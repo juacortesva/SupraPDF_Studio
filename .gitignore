@@ -1,0 +1,21 @@
+# Dependencias y entornos
+venv/
+env/
+ENV/
+
+# Compilacion y empaquetado
+dist/
+build/
+*.spec
+
+# Cache de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Archivos del sistema y logs
+*.log
+.DS_Store
+Thumbs.db

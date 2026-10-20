@@ -93,7 +93,7 @@ class FlowSelectorButton(QPushButton):
             self.setStyleSheet("""
                 QPushButton {
                     background-color: #242628;
-                    border: 1px solid #334155;
+                    border: 1px solid #27272A;
                     border-radius: 10px;
                 }
                 QPushButton:hover {
@@ -176,7 +176,7 @@ class TargetFormatCard(QWidget):
             self.setStyleSheet("""
                 QWidget {
                     background-color: #242628;
-                    border: 1px solid #334155;
+                    border: 1px solid #27272A;
                     border-radius: 8px;
                 }
                 QWidget:hover {
@@ -248,7 +248,7 @@ class AnyToPdfView(QWidget):
         self.file_list.setStyleSheet(f"""
             QListWidget {{
                 background-color: #242628;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 8px;
                 padding: 6px;
             }}
@@ -626,7 +626,7 @@ class ConvertPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         outer.addWidget(sep)
 
         # Selectores de Flujo superiores

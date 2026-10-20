@@ -125,7 +125,7 @@ class HistoryPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # Contador de registros

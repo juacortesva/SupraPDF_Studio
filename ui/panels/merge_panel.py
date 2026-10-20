@@ -69,7 +69,7 @@ class MergePanel(QWidget):
         # Separador neutro corporativo
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -95,7 +95,7 @@ class MergePanel(QWidget):
         self.file_list.setStyleSheet(f"""
             QListWidget {{
                 background-color: #242628;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 10px;
                 padding: 4px;
             }}

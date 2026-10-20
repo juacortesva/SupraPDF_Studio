@@ -88,8 +88,8 @@ class SidebarButton(QPushButton):
                     text-align: left;
                 }
                 QPushButton:hover {
-                    background-color: #1E293B;
-                    border: 1px solid #334155;
+                    background-color: #27272A;
+                    border: 1px solid #3F3F46;
                 }
             """)
             self.text_label.setStyleSheet(
@@ -135,8 +135,8 @@ class Sidebar(QWidget):
 
         self.setStyleSheet("""
             QWidget#sidebar {
-                background-color: #111315;
-                border-right: 1px solid #334155;
+                background-color: #18181B;
+                border-right: 1px solid #27272A;
             }
         """)
 
@@ -152,7 +152,7 @@ class Sidebar(QWidget):
         tools_label.setContentsMargins(14, 6, 0, 8)
         tools_label.setStyleSheet(
             "background: transparent; border: none; "
-            "color: #64748B; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
+            "color: #71717A; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
         )
 
         main_layout.addWidget(tools_label)
@@ -171,7 +171,7 @@ class Sidebar(QWidget):
         # === Footer ===
         sep2 = QFrame()
         sep2.setFrameShape(QFrame.Shape.HLine)
-        sep2.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep2.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         main_layout.addWidget(sep2)
         main_layout.addSpacing(10)
 
@@ -179,7 +179,7 @@ class Sidebar(QWidget):
         version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version_label.setStyleSheet(
             "background: transparent; border: none; "
-            "color: #64748B; font-size: 8pt; font-weight: 600;"
+            "color: #71717A; font-size: 8pt; font-weight: 600;"
         )
         main_layout.addWidget(version_label)
 

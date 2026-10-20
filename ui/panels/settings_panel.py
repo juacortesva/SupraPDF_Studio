@@ -51,8 +51,8 @@ class FluentToggleSwitch(QCheckBox):
             border_color = QColor("#059669")
             knob_x = rect.right() - rect.height() + 2
         else:
-            track_color = QColor("#1E293B")
-            border_color = QColor("#475569")
+            track_color = QColor("#27272A")
+            border_color = QColor("#3F3F46")
             knob_x = rect.left() + 2
 
         painter.setPen(QPen(border_color, 1.2))
@@ -115,8 +115,8 @@ class SettingsPanel(QWidget):
         self.btn_restore_defaults.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_restore_defaults.setStyleSheet("""
             QPushButton {
-                background-color: #1E293B;
-                border: 1px solid #334155;
+                background-color: #202023;
+                border: 1px solid #27272A;
                 border-radius: 7px;
                 color: #E2E8F0;
                 font-size: 8.5pt;
@@ -126,6 +126,7 @@ class SettingsPanel(QWidget):
             QPushButton:hover {
                 border-color: #10B981;
                 color: #FFFFFF;
+                background-color: #27272A;
             }
         """)
         self.btn_restore_defaults.clicked.connect(self._on_restore_defaults)
@@ -143,7 +144,7 @@ class SettingsPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Notificación / Toast de Éxito (oculto por defecto) ===
@@ -319,8 +320,8 @@ class SettingsPanel(QWidget):
 
         combo_style = """
             QComboBox {
-                background-color: #161920;
-                border: 1px solid #334155;
+                background-color: #121215;
+                border: 1px solid #27272A;
                 border-radius: 7px;
                 color: #FFFFFF;
                 font-size: 9.5pt;
@@ -331,7 +332,7 @@ class SettingsPanel(QWidget):
                 border-color: #10B981;
             }
             QComboBox QAbstractItemView {
-                background-color: #161920;
+                background-color: #18181B;
                 border: 1px solid #10B981;
                 color: #FFFFFF;
                 selection-background-color: #133A2E;
@@ -437,8 +438,8 @@ class SettingsPanel(QWidget):
         card = QFrame()
         card.setStyleSheet("""
             QFrame {
-                background-color: #1E2228;
-                border: 1px solid #334155;
+                background-color: #18181B;
+                border: 1px solid #27272A;
                 border-radius: 12px;
             }
         """)
@@ -465,7 +466,7 @@ class SettingsPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         card_layout.addWidget(sep)
 
         return card
@@ -479,8 +480,8 @@ class SettingsPanel(QWidget):
         line_edit.setMinimumHeight(36)
         line_edit.setStyleSheet("""
             QLineEdit {
-                background-color: #161920;
-                border: 1px solid #334155;
+                background-color: #121215;
+                border: 1px solid #27272A;
                 border-radius: 7px;
                 color: #FFFFFF;
                 font-size: 9.5pt;
@@ -506,7 +507,7 @@ class SettingsPanel(QWidget):
             }
             QPushButton:hover {
                 background-color: #10B981;
-                color: #0F172A;
+                color: #121215;
             }
         """)
         btn_browse.clicked.connect(browse_slot)

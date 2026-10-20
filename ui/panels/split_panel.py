@@ -71,7 +71,7 @@ class SplitPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -91,7 +91,7 @@ class SplitPanel(QWidget):
         mode_group.setStyleSheet(f"""
             QGroupBox {{
                 background-color: #242628;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 12px;
                 margin-top: 12px;
                 padding-top: 10px;

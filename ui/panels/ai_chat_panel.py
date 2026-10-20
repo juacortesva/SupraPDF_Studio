@@ -85,7 +85,7 @@ class UserMessageBubble(QFrame):
             file_pill = QFrame()
             file_pill.setStyleSheet("""
                 background-color: #0F1F1A;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 6px;
             """)
             pill_layout = QHBoxLayout(file_pill)
@@ -111,7 +111,7 @@ class AIMessageBubble(QFrame):
         self.setStyleSheet("""
             AIMessageBubble {
                 background-color: #16201D;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 14px;
             }
         """)
@@ -209,7 +209,7 @@ class AIMessageBubble(QFrame):
         card.setStyleSheet("""
             QFrame {
                 background-color: #111A16;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 10px;
             }
         """)
@@ -263,7 +263,7 @@ class AIMessageBubble(QFrame):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         card_layout.addWidget(sep)
 
         lbl_summary = QLabel(report.get("risk_desc", ""))
@@ -377,7 +377,7 @@ class AIMessageBubble(QFrame):
         btn_folder.setStyleSheet("""
             QPushButton {
                 background-color: #242628;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-size: 8.5pt;
@@ -398,7 +398,7 @@ class AIMessageBubble(QFrame):
         btn_cont.setStyleSheet(f"""
             QPushButton {{
                 background-color: #242628;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-size: 8.5pt;
@@ -506,7 +506,7 @@ class AIChatPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         main_layout.addWidget(sep)
 
         # ── Barra de Archivos Activos ──
@@ -514,7 +514,7 @@ class AIChatPanel(QWidget):
         self.file_banner.setStyleSheet("""
             QFrame {
                 background-color: #16221E;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 8px;
             }
         """)
@@ -644,7 +644,7 @@ class AIChatPanel(QWidget):
         self.txt_input.setStyleSheet(f"""
             QLineEdit {{
                 background-color: #242628;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 8px;
                 color: #FFFFFF;
                 font-size: 9.5pt;
@@ -711,7 +711,7 @@ class AIChatPanel(QWidget):
         btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: #192622;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 13px;
                 color: #FFFFFF;
                 font-size: 8pt;

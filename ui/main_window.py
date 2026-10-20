@@ -86,10 +86,10 @@ class AntigravityDualHeader(QWidget):
     def _setup_ui(self):
         self.setStyleSheet("""
             QWidget#antigravity_header {
-                background-color: #0F1115;
+                background-color: #121215;
                 border-top-left-radius: 13px;
                 border-top-right-radius: 13px;
-                border-bottom: 1px solid #334155;
+                border-bottom: 1px solid #27272A;
             }
         """)
 
@@ -104,10 +104,10 @@ class AntigravityDualHeader(QWidget):
         self.top_row_widget.setFixedHeight(36)
         self.top_row_widget.setStyleSheet("""
             QWidget {
-                background-color: #0D0F12;
+                background-color: #121215;
                 border-top-left-radius: 13px;
                 border-top-right-radius: 13px;
-                border-bottom: 1px solid #1E293B;
+                border-bottom: 1px solid #27272A;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
             }
         """)
@@ -150,7 +150,7 @@ class AntigravityDualHeader(QWidget):
                 min-height: 24px;
             }
             QPushButton:hover {
-                background-color: #1E293B;
+                background-color: #27272A;
                 color: #FFFFFF;
             }
             QPushButton::menu-indicator {
@@ -160,8 +160,8 @@ class AntigravityDualHeader(QWidget):
         """
         dropdown_menu_style = """
             QMenu {
-                background-color: #181B20;
-                border: 1px solid #334155;
+                background-color: #18181B;
+                border: 1px solid #27272A;
                 border-radius: 8px;
                 padding: 4px;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
@@ -179,7 +179,7 @@ class AntigravityDualHeader(QWidget):
             }
             QMenu::separator {
                 height: 1px;
-                background: #334155;
+                background: #27272A;
                 margin: 4px 6px;
             }
         """
@@ -270,7 +270,7 @@ class AntigravityDualHeader(QWidget):
                 padding: 4px;
             }
             QToolButton:hover {
-                background-color: #1E293B;
+                background-color: #27272A;
             }
         """
         win_close_style = """
@@ -319,8 +319,8 @@ class AntigravityDualHeader(QWidget):
         self.bottom_row_widget.setFixedHeight(46)
         self.bottom_row_widget.setStyleSheet("""
             QWidget {
-                background-color: #14171C;
-                border-bottom: 1px solid #334155;
+                background-color: #18181B;
+                border-bottom: 1px solid #27272A;
             }
         """)
         bot_layout = QHBoxLayout(self.bottom_row_widget)
@@ -347,18 +347,18 @@ class AntigravityDualHeader(QWidget):
 
         nav_btn_style = """
             QToolButton {
-                background-color: #1E2229;
-                border: 1px solid #334155;
+                background-color: #202023;
+                border: 1px solid #27272A;
                 border-radius: 6px;
                 padding: 4px;
             }
             QToolButton:hover {
-                background-color: #272C35;
+                background-color: #27272A;
                 border-color: #10B981;
             }
             QToolButton:disabled {
-                background-color: #16191E;
-                border-color: #22262E;
+                background-color: #141416;
+                border-color: #27272A;
             }
         """
 
@@ -404,8 +404,8 @@ class AntigravityDualHeader(QWidget):
         )
         self.search_input.setStyleSheet("""
             QLineEdit {
-                background-color: #1C1F26;
-                border: 1px solid #334155;
+                background-color: #121215;
+                border: 1px solid #27272A;
                 border-radius: 7px;
                 color: #FFFFFF;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
@@ -413,11 +413,11 @@ class AntigravityDualHeader(QWidget):
                 padding: 4px 12px;
             }
             QLineEdit:hover {
-                border-color: #475569;
+                border-color: #3F3F46;
             }
             QLineEdit:focus {
                 border: 1.5px solid #10B981;
-                background-color: #22262F;
+                background-color: #161619;
             }
         """)
         self._setup_quick_search()
@@ -491,7 +491,7 @@ class AntigravityDualHeader(QWidget):
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         completer.popup().setStyleSheet("""
             QListView {
-                background-color: #181B20;
+                background-color: #18181B;
                 border: 1px solid #10B981;
                 border-radius: 6px;
                 color: #FFFFFF;
@@ -689,7 +689,7 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(self.sidebar)
 
         self.stack = QStackedWidget()
-        self.stack.setStyleSheet("background-color: #1C1C1E; border: none;")
+        self.stack.setStyleSheet("background-color: #18181B; border: none;")
 
         self.settings_panel = SettingsPanel()
         self.settings_panel.settings_saved.connect(self._on_settings_saved)
@@ -731,7 +731,7 @@ class MainWindow(QMainWindow):
             self.outer_layout.setContentsMargins(0, 0, 0, 0)
             self.central_container.setStyleSheet("""
                 QFrame#central_widget {
-                    background-color: #0F172A;
+                    background-color: #121215;
                     border-radius: 0px;
                     border: none;
                 }
@@ -740,9 +740,9 @@ class MainWindow(QMainWindow):
             self.outer_layout.setContentsMargins(6, 6, 6, 6)
             self.central_container.setStyleSheet("""
                 QFrame#central_widget {
-                    background-color: #0F172A;
+                    background-color: #121215;
                     border-radius: 14px;
-                    border: 1px solid #1E293B;
+                    border: 1px solid #27272A;
                 }
             """)
 
@@ -921,10 +921,16 @@ class MainWindow(QMainWindow):
                     self.header.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
         super().changeEvent(event)
 
+    def resizeEvent(self, event):
+        """Asegura márgenes dinámicos a 0px al maximizar para ocupar el 100% de la pantalla sin cortes."""
+        is_max = self.isMaximized()
+        self._apply_rounded_frame_style(maximized=is_max)
+        super().resizeEvent(event)
+
     def nativeEvent(self, eventType, message):
         """
         Controlador nativo de Windows para gestionar WM_NCHITTEST:
-          - Zona perimetral de 8px en bordes y esquinas para habilitar el redimensionamiento nativo.
+          - Zona perimetral de 10px en bordes y esquinas para habilitar el redimensionamiento nativo.
           - Área del encabezado como HTCAPTION para dragging fluido, doble clic y Aero Snap.
           - Preserva botones (minimizar, maximizar, cerrar), menús y buscador como HTCLIENT.
         """
@@ -939,7 +945,7 @@ class MainWindow(QMainWindow):
                     ly = local_pt.y()
                     w = self.width()
                     h = self.height()
-                    border = 8
+                    border = 10
 
                     # 1. Zona de redimensionamiento nativo en bordes y esquinas (solo en estado normal)
                     if not self.isMaximized():

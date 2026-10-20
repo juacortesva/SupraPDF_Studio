@@ -1,22 +1,57 @@
-# Dependencias y entornos
+# ==============================================================================
+# PrivatePDF Pro - Git Ignore Configuration
+# ==============================================================================
+
+# Entornos virtuales de Python
 venv/
+.venv/
 env/
 ENV/
+env.bak/
+venv.bak/
 
-# Compilacion y empaquetado
+# Compilacion y empaquetado de ejecutables
 dist/
 build/
 installer/Output/
+*.egg-info/
+*.egg
 !PrivatePDF_Pro.spec
 
-# Cache de Python
+# Cache de interprete Python y pruebas
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 .pytest_cache/
+.coverage
+htmlcov/
 
-# Archivos del sistema y logs
+# Configuraciones de usuario y temporales
+config/user_settings.json
+*.tmp
+*.temp
+
+# Seguridad, secretos y variables de entorno
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.crt
+*.pfx
+*.p12
+credentials*
+secrets*
+
+# IDEs y herramientas de desarrollo
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Archivos del sistema operativo
 *.log
 .DS_Store
 Thumbs.db
+desktop.ini

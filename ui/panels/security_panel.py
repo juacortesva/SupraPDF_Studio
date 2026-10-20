@@ -68,7 +68,7 @@ class SecurityPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -161,7 +161,7 @@ class SecurityPanel(QWidget):
         )
         decrypt_info.setWordWrap(True)
         decrypt_info.setStyleSheet(
-            "background: #242628; border: 1px solid #334155; border-radius: 8px; "
+            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
             "padding: 12px; color: #94A3B8; font-size: 9pt;"
         )
 

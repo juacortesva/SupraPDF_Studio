@@ -38,7 +38,7 @@ class RotationButton(QPushButton):
         self.setStyleSheet(f"""
             QPushButton {{
                 background-color: #242628;
-                border: 1px solid #334155;
+                border: 1px solid #27272A;
                 border-radius: 10px;
                 color: #94A3B8;
                 font-size: 9pt;
@@ -104,7 +104,7 @@ class OrganizePanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -204,7 +204,7 @@ class OrganizePanel(QWidget):
         )
         delete_info.setWordWrap(True)
         delete_info.setStyleSheet(
-            "background: #242628; border: 1px solid #334155; border-radius: 8px; "
+            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
             "padding: 12px; color: #94A3B8; font-size: 9pt;"
         )
 

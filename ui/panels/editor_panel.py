@@ -682,7 +682,7 @@ class EditorPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         main_layout.addWidget(sep)
 
         # ── Contenedor central (Stack: Vista vacía / Vista de trabajo) ──

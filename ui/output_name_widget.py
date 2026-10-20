@@ -55,8 +55,8 @@ class SmartOutputNameWidget(QWidget):
         self.setObjectName("smart_output_bar")
         self.setStyleSheet("""
             QWidget#smart_output_bar {
-                background-color: #242628;
-                border: 1px solid #334155;
+                background-color: #18181B;
+                border: 1px solid #27272A;
                 border-radius: 8px;
             }
         """)
@@ -86,8 +86,8 @@ class SmartOutputNameWidget(QWidget):
         self.name_input.setMinimumHeight(32)
         self.name_input.setStyleSheet("""
             QLineEdit {
-                background-color: #1C1C1E;
-                border: 1px solid #334155;
+                background-color: #121215;
+                border: 1px solid #27272A;
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-size: 9.5pt;
@@ -96,7 +96,7 @@ class SmartOutputNameWidget(QWidget):
             }
             QLineEdit:focus {
                 border: 1.5px solid #10B981;
-                background-color: #1E2022;
+                background-color: #161619;
             }
         """)
         self.name_input.textEdited.connect(self._on_text_edited)
@@ -110,8 +110,8 @@ class SmartOutputNameWidget(QWidget):
         self.btn_folder.setFixedHeight(32)
         self.btn_folder.setStyleSheet("""
             QPushButton {
-                background-color: #1C1C1E;
-                border: 1px solid #334155;
+                background-color: #18181B;
+                border: 1px solid #27272A;
                 border-radius: 6px;
                 color: #94A3B8;
                 font-size: 8.5pt;
@@ -122,7 +122,7 @@ class SmartOutputNameWidget(QWidget):
             QPushButton:hover {
                 border-color: #10B981;
                 color: #FFFFFF;
-                background-color: #2D3136;
+                background-color: #27272A;
             }
         """)
         self.btn_folder.clicked.connect(self._choose_custom_dir)

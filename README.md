@@ -10,40 +10,49 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-0.4.0--dev-10B981?style=for-the-badge&logo=git" alt="Versión">
-  <img src="https://img.shields.io/badge/Arquitectura-100%25%20Offline-10B981?style=for-the-badge&logo=shield" alt="100% Offline">
-  <img src="https://img.shields.io/badge/GUI-PySide6%20%7C%20Qt6-06B6D4?style=for-the-badge&logo=qt" alt="Qt6 GUI">
-  <img src="https://img.shields.io/badge/Motor-PyMuPDF%20%2B%20pikepdf-3B82F6?style=for-the-badge&logo=c%2B%2B" alt="C++ Engine">
-  <img src="https://img.shields.io/badge/Plataforma-Windows%2011%20Ready-64748B?style=for-the-badge&logo=windows" alt="Windows Platform">
+  <a href="https://github.com/juacortesva/pdf-suite/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-v0.9.0--dev-10B981?style=for-the-badge&logo=git" alt="Versión"></a>
+  <a href="https://github.com/juacortesva/pdf-suite/actions"><img src="https://img.shields.io/github/actions/workflow/status/juacortesva/pdf-suite/build.yml?branch=master&style=for-the-badge&logo=github-actions&label=CI%2FCD" alt="Build Status"></a>
+  <img src="https://img.shields.io/badge/Licencia-MIT-06B6D4?style=for-the-badge&logo=open-source-initiative" alt="Licencia MIT">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3B82F6?style=for-the-badge&logo=python" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/Arquitectura-100%25%20Offline-10B981?style=for-the-badge&logo=shield" alt="100% Offline / Privado">
+  <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20x64-64748B?style=for-the-badge&logo=windows" alt="Windows Platform">
 </p>
+
+---
+
+> ### 👤 Autor y Desarrollador Principal
+> **Desarrollado por Juan Cortés**  
+> Repositorio oficial: [https://github.com/juacortesva/pdf-suite](https://github.com/juacortesva/pdf-suite)
 
 ---
 
 ## 1. Visión General y Propuesta de Valor
 
-**PrivatePDF Pro** es una plataforma de software de escritorio de grado corporativo diseñada para la manipulación, conversión, seguridad y análisis semántico de documentos PDF bajo una política inquebrantable de **Soberanía y Privacidad de Datos**.
+**PrivatePDF Pro** es una plataforma de software de escritorio concebida para firmas legales, entidades bancarias, instituciones gubernamentales, consultoras y analistas que gestionan información de alta confidencialidad y requieren manipular documentos PDF sin exponer datos a internet.
 
-A diferencia de las utilidades web tradicionales que transmiten el contenido a servidores y nubes públicas externas, PrivatePDF Pro ejecuta **el 100% de los cómputos de forma local en el endpoint del usuario**:
-- **Cero Fuga de Datos (Zero-Exfiltration):** Los documentos sensibles nunca salen de la memoria física del equipo. Apto para entornos aislados (*air-gapped*), firmas legales, banca, auditoría financiera y salud (cumplimiento GDPR, HIPAA, SOC 2).
-- **Rendimiento Industrial en C++:** Renderizado vectorial y reestructuración de árboles de objetos en fracciones de segundo utilizando bindings nativos a librerías de alto rendimiento (**MuPDF** y **QPDF**).
-- **Inteligencia NLU Desconectada:** Motor de procesamiento de lenguaje natural integrado que interpreta instrucciones complejas y ejecuta marcados semánticos sin depender de GPUs pesadas ni servicios de terceros.
+A diferencia de las herramientas en línea que transfieren archivos a servidores remotos o nubes públicas, PrivatePDF Pro garantiza una política estricta de **Soberanía y Privacidad de Datos (Zero-Exfiltration)**:
+- **100% Offline / Zero Network Footprint:** La aplicación no abre sockets de red, no utiliza endpoints HTTP/HTTPS ni envía telemetría. Puede ejecutarse con total confianza en estaciones de trabajo aisladas de la red (*air-gapped*).
+- **Rendimiento Nativo en C++:** Procesamiento de alta velocidad mediante motores nativos compilados (**MuPDF** y **QPDF**), permitiendo fusionar, dividir, renderizar y reorganizar pliegos documentales en milisegundos.
+- **Inteligencia NLU Local Desconectada:** Motor de procesamiento de lenguaje natural integrado que interpreta solicitudes en español e inglés sin recurrir a LLMs remotos ni incurrir en costos de suscripción.
+- **Interfaz Frameless Fluent Antigravity:** Experiencia de usuario pulida con paleta gris slate (`#121215`, `#18181B`, `#27272A`), bordes redondeados Fluent de 14px y soporte nativo completo para Windows Aero Snap y redimensionamiento dinámico.
 
 ---
 
-## 2. Arquitectura del Sistema
+## 2. Arquitectura y Tecnologías
 
-La arquitectura sigue los principios de separación de responsabilidades y diseño desacoplado:
+PrivatePDF Pro combina una interfaz moderna en Qt con un núcleo modular de ingeniería documental:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │                      CAPA DE PRESENTACIÓN (UI/UX)                      │
-│      PySide6 (Qt6) • Fluent UI Dark • qtawesome • High-DPI Scaling     │
+│     PySide6 (Qt6) • Ventana Frameless Fluent • Paleta Gris Slate       │
+│         Encabezado Dual Antigravity • Universal Search (Ctrl+K)        │
 └───────────────────────────────────┬────────────────────────────────────┘
-                                    │ Señales Qt / Pipeline
+                                    │ Señales Qt / Worker Threads
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │                    CAPA DE CONTROL Y CONTINUIDAD                       │
-│    PipelineManager (Orquestador) • PDFWorker (Hilos Asíncronos)        │
-│          HistoryRepository (Auditoría Local SQLite Transaccional)      │
+│    PipelineManager (Orquestador) • PDFWorker (QThread Asíncrono)       │
+│    SettingsManager (Singleton JSON) • LocalNLUEngine (Reglas Offline)  │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │ Invocación Core
 ┌───────────────────────────────────▼────────────────────────────────────┐
@@ -56,92 +65,137 @@ La arquitectura sigue los principios de separación de responsabilidades y dise�
 │  └─────────────────────────┘  └─────────────────────────────────────┘  │
 │  ┌─────────────────────────┐  ┌─────────────────────────────────────┐  │
 │  │     LocalNLUEngine      │  │        Enterprise Converters        │  │
-│  │  Regex Pattern Matcher  │  │    win32com (Office Nativo)         │  │
-│  │  Agente Semántico Multi │  │    pdf2docx, Pillow & img2pdf       │  │
+│  │  Tokenizer + Rule Match │  │    python-docx, openpyxl, pptx      │  │
+│  │  Slot/Entity Extraction │  │    Pillow, reportlab & img2pdf      │  │
 │  └─────────────────────────┘  └─────────────────────────────────────┘  │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
----
+### Tabla de Dependencias y Tecnologías Clave
 
-## 3. Matriz de Capacidades y Módulos
-
-| Módulo | Color Semántico | Capacidades Clave |
+| Componente | Versión | Rol Arquitectónico |
 | :--- | :---: | :--- |
-| **Unir PDFs** | `#3B82F6` Azul | Combinación masiva de documentos con reordenamiento interactivo (botones y drag-and-drop). |
-| **Dividir PDF** | `#F97316` Naranja | Extracción por rangos específicos (ej. `1-5, 8, 11-14`), partes uniformes o páginas independientes. |
-| **Comprimir PDF** | `#EF4444` Rojo | Reducción de peso en 3 perfiles (Máxima, Equilibrada, Calidad de Impresión) con desduplicación de streams. |
-| **Seguridad** | `#EAB308` Ámbar | Cifrado simétrico AES-256 estándar con contraseñas de usuario/propietario y desbloqueo local. |
-| **Organizar** | `#8B5CF6` Violeta | Rotación de páginas en cualquier cuadrante (90°, 180°, 270°) y supresión de pliegos no deseados. |
-| **Conversiones** | `#10B981` Verde | Bidireccional de alta fidelidad: PDF a Word/Imágenes y Word/Excel/PowerPoint a PDF mediante automatización nativa de Office. |
-| **Editor Visual** | `#06B6D4` Turquesa | Lienzo de alta resolución para anotaciones a mano alzada, inserción de formas geométricas, textos y marcas de agua. |
-| **Historial** | `#64748B` Slate | Base de datos SQLite local para auditoría de trazabilidad operativa y métricas de reducción de peso. |
-| **Asistente NLU** | `#34D399` Menta | Procesamiento conversacional de comandos en lenguaje natural con marcado semántico dinámico. |
+| **PySide6** | `6.7+` | Framework gráfico nativo Qt6 para la interfaz Frameless Fluent. |
+| **PyMuPDF (`fitz`)** | `1.24+` | Motor C de renderizado vectorial ultrarrápido y manipulación geométrica de páginas. |
+| **pikepdf (`QPDF`)** | `8.15+` | Manipulación de bajo nivel de árboles de objetos PDF y cifrado AES-256. |
+| **python-docx** | `1.1+` | Reconstrucción estructural y exportación a documentos Microsoft Word (`.docx`). |
+| **openpyxl** | `3.1+` | Generación de libros y extracción de tablas tabuladas a Microsoft Excel (`.xlsx`). |
+| **python-pptx** | `0.6+` | Generación de presentaciones de diapositivas Microsoft PowerPoint (`.pptx`). |
+| **Pillow (PIL)** | `10.3+` | Procesamiento, downsampling y optimización de espacios de color en imágenes rasterizadas. |
+| **reportlab** | `4.2+` | Ensamblado de lienzos vectoriales, composición de documentos e imposición de páginas. |
+| **qtawesome** | `1.3+` | Integración de tipografía vectorial e iconografía FontAwesome 5. |
 
 ---
 
-## 4. Agente NLU Local Dinámico (Sprint v0.4.0)
+## 3. Matriz de Herramientas de la Suite
 
-El nuevo motor NLU local (`core/nlu_agent.py`) permite emitir solicitudes de marcado semántico compuestas mediante lenguaje natural en español:
+La suite incluye 10 herramientas especializadas accesibles desde la barra lateral o mediante el Agente NLU:
 
-- **Acciones Vectoriales:** Resaltar (`highlight`), Subrayar (`underline`), Encerrar en óvalo (`circle`), Enmarcar en recuadro (`box`), Tachar (`strikeout`) y Censurar destructivamente (`redact`).
-- **Criterios Dinámicos:** Cifras monetarias y montos (`$1,250.00 USD`, `€50`), Fechas (`15/04/2024`, `12 de enero de 2026`), Correos electrónicos (`usuario@empresa.com`), Sustantivos propios y Términos entre comillas.
-- **Normalización de Colores:** Soporte para nombres nativos en español (`verde`, `azul`, `rojo`, `amarillo`, `morado`, `naranja`, `negro`, `turquesa`) o códigos hexadecimales (`#RRGGBB`).
-
-> **Ejemplo de comando compuesto:**  
-> *"Resalta los montos en verde y enmarca las fechas en azul"*  
-> **Respuesta del Asistente:**  
-> *"He resaltado 14 montos en verde y enmarcado 3 fechas en azul en tu documento."*
+1. **Unir PDFs (Merge):** Fusión masiva de documentos con reordenamiento interactivo mediante arrastre.
+2. **Dividir PDF (Split):** Extracción por rangos de páginas (ej. `1-3, 5, 8-12`), separación en partes uniformes o páginas sueltas.
+3. **Comprimir PDF (Compress):** Optimización adaptativa en 3 perfiles: *Extrema*, *Equilibrada (Recomendada)* y *Ligera*.
+4. **Seguridad (Security):** Cifrado robusto AES-256 con contraseñas de apertura/permisos y descifrado offline.
+5. **Organizar (Organize):** Rotación de páginas en cuadrantes (90°, 180°, 270°) y supresión permanente de pliegos.
+6. **Conversiones (Convert):** Detección multiformato bidireccional (PDF ↔ Word, Excel, PowerPoint, Imágenes PNG/JPG).
+7. **Editor Visual (Editor):** Lienzo interactivo de alta resolución para anotaciones, formas vectoriales, firmas y marcas de agua.
+8. **Historial de Auditoría (History):** Registro transaccional local de archivos generados y métricas de optimización.
+9. **Asistente NLU (AI Agent):** Interfaz conversacional desconectada para orquestar la suite mediante lenguaje natural.
+10. **Panel de Configuración (Settings):** Administración de rutas de salida (Downloads o por categorías) y plantillas dinámicas de nombramiento (`{original}_{action}_{date}`).
 
 ---
 
-## 5. Puesta en Marcha y Ejecución
+## 4. Guía de Instalación y Puesta en Marcha
 
-### Opción A: Distribución Standalone (Ejecutable Binario Portátil)
-Ejecute directamente el script de lanzamiento:
-```cmd
-Lanzar_Ejecutable.bat
-```
-O abra directamente el ejecutable compilado:
-```
-dist\PrivatePDF_Pro\PrivatePDF_Pro.exe
-```
+### Opción A: Instalador Oficial para Windows (Recomendado)
+Descarga la última versión empaquetada lista para instalar desde la sección de **Releases**:
+1. Descarga el archivo instalador: `PrivatePDF_Pro_Setup_v0.9.0.exe`.
+2. Ejecuta el asistente de instalación. No requiere permisos de administrador obligatorios (`PrivilegesRequired=lowest`).
+3. El instalador creará automáticamente accesos directos en el Menú Inicio y en el Escritorio.
 
-### Opción B: Entorno de Desarrollo (Python 3.10+)
-1. **Creación del entorno virtual e instalación de dependencias:**
+### Opción B: Ejecución desde Código Fuente (Entorno de Desarrollo)
+1. **Clonar el repositorio:**
+   ```powershell
+   git clone https://github.com/juacortesva/pdf-suite.git
+   cd pdf-suite
+   ```
+2. **Crear y activar un entorno virtual de Python 3.11+:**
    ```powershell
    python -m venv venv
-   .\venv\Scripts\pip install -r requirements.txt
+   .\venv\Scripts\activate
    ```
-2. **Generación de iconos y activos estáticos:**
+3. **Instalar dependencias:**
    ```powershell
-   .\venv\Scripts\python.exe scripts/build_assets.py
+   pip install -r requirements.txt
    ```
-3. **Lanzamiento de la aplicación:**
+4. **Ejecutar la aplicación:**
    ```powershell
-   .\venv\Scripts\python.exe main.py
+   python main.py
    ```
 
 ---
 
-## 6. Compilación de Nuevos Binarios (.EXE)
+## 5. Compilación del Instalador y Binarios
 
-Para empaquetar una nueva versión congelada para Windows sin consola:
-```cmd
-Compilar.bat
+Para compilar el binario ejecutable y el instalador Setup oficial de forma local:
+
+1. **Compilación limpia con PyInstaller:**
+   ```powershell
+   pyinstaller PrivatePDF_Pro.spec --noconfirm --clean
+   ```
+2. **Generación del Instalador Inno Setup:**
+   ```powershell
+   iscc installer/setup.iss
+   ```
+   El instalador se generará en `installer/Output/PrivatePDF_Pro_Setup_v0.9.0.exe`.
+
+---
+
+## 6. Estructura del Proyecto
+
 ```
-El archivo de especificación `PrivatePDF_Pro.spec` compila la suite integrando los iconos multicapa generados en `assets/icon.ico`, los temas de diseño, los binarios de PyMuPDF y pikepdf, y oculta la consola de depuración en modo producción (`console=False`).
+PrivatePDF_Pro/
+├── assets/                     # Iconos multicapa (.ico, .png) y logotipos oficiales
+├── config/                     # Configuraciones persistentes del usuario (user_settings.json)
+├── core/                       # Núcleo de lógica de negocio y motores documentales
+│   ├── config.py               # Metadatos, versión y rutas del sistema
+│   ├── nlu_agent.py            # Motor NLU offline determinista
+│   ├── pipeline_manager.py     # Encadenamiento y continuidad entre herramientas
+│   ├── settings_manager.py     # Gestor singleton de preferencias y rutas
+│   └── ...                     # Motores de compresión, conversión, cifrado y fusión
+├── docs/                       # Suite de Documentación de Ingeniería de Software
+│   ├── requirements/srs.md     # Software Requirements Specification (IEEE/ISO)
+│   ├── architecture/c4_model.md# C4 Architecture Model (Nivel 1, 2 y 3)
+│   ├── architecture/nlu_pipeline.md # Pipeline NLU y Diagramas de Secuencia
+│   └── adr/                    # Architecture Decision Records (ADR-001 a ADR-004)
+├── installer/                  # Script oficial de compilación Inno Setup (setup.iss)
+├── ui/                         # Capa de presentación gráfica PySide6 / Qt6
+│   ├── main_window.py          # Ventana Frameless Fluent, WM_NCHITTEST y Header Dual
+│   ├── sidebar.py              # Barra de navegación lateral de 10 herramientas
+│   ├── theme.py                # Paleta corporativa Gris Slate y estilos QSS
+│   └── panels/                 # Paneles especializados (Merge, Split, Convert, etc.)
+├── main.py                     # Punto de entrada de la aplicación y AppUserModelID
+├── PrivatePDF_Pro.spec         # Especificación de compilación congelada de PyInstaller
+└── requirements.txt            # Dependencias del ecosistema Python
+```
 
 ---
 
-## 7. Registro de Decisiones de Arquitectura (ADR)
+## 7. Suite de Documentación de Arquitectura e Ingeniería
 
-Consulte la carpeta `docs/adr/` para la justificación técnica de las decisiones de diseño:
-- [ADR 001: Arquitectura 100% Local y Desconectada (Offline-First)](docs/adr/001-offline-first-architecture.md)
-- [ADR 002: Motor NLU Local Dinámico y Marcado Semántico Vectorial](docs/adr/002-dynamic-nlu-engine.md)
+Consulte la carpeta [`docs/`](docs/) para acceder a la especificación técnica integral del sistema:
+- **[Especificación de Requisitos de Software (SRS)](docs/requirements/srs.md):** Requisitos funcionales (RF01-RF05) y no funcionales (RNF01-RNF04).
+- **[Modelo C4 de Arquitectura](docs/architecture/c4_model.md):** Diagramas Mermaid.js de Contexto de Sistema, Contenedores Lógicos y Componentes de Procesamiento.
+- **[Pipeline de NLU Offline](docs/architecture/nlu_pipeline.md):** Diagrama de flujo y secuencia del Agente NLU y Despachador de Comandos.
+- **Architecture Decision Records (ADRs):**
+  - [ADR-001: Selección de PySide6 con Ventana Frameless Fluent](docs/adr/ADR-001-pyside6-frameless-ui.md)
+  - [ADR-002: Motor de Lenguaje Natural Offline Basado en Reglas Locales](docs/adr/ADR-002-offline-local-nlu.md)
+  - [ADR-003: Empaquetado y Distribución mediante Inno Setup y PyInstaller](docs/adr/ADR-003-inno-setup-distribution.md)
+  - [ADR-004: Almacenamiento Desacoplado en JSON con SettingsManager Singleton](docs/adr/ADR-004-json-persistent-settings.md)
 
 ---
 
-## 8. Licencia y Cumplimiento
+## 8. Licencia y Privacidad
 
-Privacidad por diseño (**Privacy by Design**). Todos los derechos reservados. Desarrollado para uso empresarial e infraestructura crítica.
+Distribuido bajo la Licencia **MIT**. Consulte el archivo `LICENSE` para más información.
+
+**Privacidad por Diseño (Privacy by Design):** Ningún dato, archivo o fragmento de texto procesado por PrivatePDF Pro sale de su equipo.

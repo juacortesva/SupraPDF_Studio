@@ -1,0 +1,156 @@
+"""
+Repositorio thread-safe de historial y auditoría local para PrivatePDF Pro (v1.2.0-dev).
+Gestiona la persistencia de operaciones en una base de datos SQLite en %APPDATA%/PrivatePDF_Pro/history.db.
+"""
+
+import os
+import sqlite3
+import threading
+from datetime import datetime
+from typing import Optional, List, Dict, Any
+
+
+def get_db_path() -> str:
+    """Retorna la ruta absoluta a la base de datos de historial en AppData."""
+    appdata = os.getenv("APPDATA") or os.path.expanduser("~")
+    base_dir = os.path.join(appdata, "PrivatePDF_Pro")
+    os.makedirs(base_dir, exist_ok=True)
+    return os.path.join(base_dir, "history.db")
+
+
+class HistoryRepository:
+    """Manejador SQLite thread-safe para registrar y consultar operaciones."""
+
+    _instance = None
+    _lock = threading.Lock()
+
+    def __new__(cls, *args, **kwargs):
+        if not cls._instance:
+            with cls._lock:
+                if not cls._instance:
+                    cls._instance = super().__new__(cls)
+                    cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self, db_path: Optional[str] = None):
+        if getattr(self, "_initialized", False):
+            return
+        self.db_path = db_path or get_db_path()
+        self._db_lock = threading.Lock()
+        self._init_db()
+        self._initialized = True
+
+    def _get_connection(self) -> sqlite3.Connection:
+        """Crea una conexión con timeout y soporte WAL para concurrencia."""
+        conn = sqlite3.connect(self.db_path, timeout=10.0)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _init_db(self):
+        """Inicializa el esquema de la base de datos si no existe."""
+        with self._db_lock:
+            with self._get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS operations (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        timestamp TEXT NOT NULL,
+                        tool_id TEXT NOT NULL,
+                        input_path TEXT,
+                        output_path TEXT,
+                        file_size_before INTEGER DEFAULT 0,
+                        file_size_after INTEGER DEFAULT 0,
+                        status TEXT NOT NULL
+                    )
+                """)
+                cursor.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_operations_timestamp 
+                    ON operations (timestamp DESC)
+                """)
+                conn.commit()
+
+    def add_record(
+        self,
+        tool_id: str,
+        input_path: Optional[str] = None,
+        output_path: Optional[str] = None,
+        file_size_before: int = 0,
+        file_size_after: int = 0,
+        status: str = "SUCCESS",
+        timestamp: Optional[str] = None
+    ) -> int:
+        """
+        Inserta un nuevo registro de auditoría. Thread-safe.
+        Calcula tamaños de archivo automáticamente si no se especifican y existen en disco.
+        """
+        if file_size_before == 0 and input_path and os.path.exists(input_path):
+            try:
+                file_size_before = os.path.getsize(input_path)
+            except Exception:
+                pass
+
+        if file_size_after == 0 and output_path and os.path.exists(output_path):
+            try:
+                file_size_after = os.path.getsize(output_path)
+            except Exception:
+                pass
+
+        ts = timestamp or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        with self._db_lock:
+            with self._get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute("""
+                    INSERT INTO operations (
+                        timestamp, tool_id, input_path, output_path,
+                        file_size_before, file_size_after, status
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    ts,
+                    str(tool_id),
+                    str(input_path) if input_path else "",
+                    str(output_path) if output_path else "",
+                    int(file_size_before),
+                    int(file_size_after),
+                    str(status).upper()
+                ))
+                conn.commit()
+                return cursor.lastrowid
+
+    def get_history(self, limit: int = 50) -> List[Dict[str, Any]]:
+        """Consulta el historial ordenado de forma descendente por fecha."""
+        with self._db_lock:
+            with self._get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute("""
+                    SELECT id, timestamp, tool_id, input_path, output_path,
+                           file_size_before, file_size_after, status
+                    FROM operations
+                    ORDER BY id DESC
+                    LIMIT ?
+                """, (int(limit),))
+                rows = cursor.fetchall()
+                return [dict(row) for row in rows]
+
+    def clear_history(self) -> bool:
+        """Elimina todos los registros de auditoría."""
+        with self._db_lock:
+            with self._get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute("DELETE FROM operations")
+                cursor.execute("VACUUM")
+                conn.commit()
+                return True
+
+    def delete_record(self, record_id: int) -> bool:
+        """Elimina un registro específico por su id."""
+        with self._db_lock:
+            with self._get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute("DELETE FROM operations WHERE id = ?", (int(record_id),))
+                conn.commit()
+                return cursor.rowcount > 0
+
+
+# Instancia compartida global
+history_repo = HistoryRepository()

@@ -1,22 +1,23 @@
 """
-Panel de Unión de PDFs (Merge).
-Permite reordenar archivos con botones arriba/abajo antes de unir.
+Panel de Unión de PDFs (Merge) — v1.2.0-dev.
+Color de herramienta: Azul (#3B82F6). Contenedor QScrollArea responsivo y acciones post-procesado.
 """
 import os
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QListWidget, QListWidgetItem,
-    QFileDialog, QMessageBox, QFrame
+    QFileDialog, QMessageBox, QFrame, QScrollArea, QSizePolicy
 )
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QFont
+from PySide6.QtCore import Qt
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from core.merger import merge_pdfs
 from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
-from utils.theme import get_icon
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+
+ACCENT = TOOL_COLORS["merge"]  # #3B82F6 Azul
 
 
 class MergePanel(QWidget):
@@ -28,38 +29,48 @@ class MergePanel(QWidget):
         self._setup_ui()
 
     def _setup_ui(self):
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 24, 32, 24)
-        layout.setSpacing(16)
+        outer_layout = QVBoxLayout(self)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+
+        container = QWidget()
+        layout = QVBoxLayout(container)
+        layout.setContentsMargins(28, 22, 28, 22)
+        layout.setSpacing(14)
 
         # === Encabezado ===
         header_row = QHBoxLayout()
+        header_row.setSpacing(10)
         icon_title = QLabel()
-        icon_title.setPixmap(get_icon("fa5s.link", color="#6E6AE8").pixmap(24, 24))
+        icon_title.setPixmap(get_icon("fa5s.link", color=ACCENT).pixmap(26, 26))
         title = QLabel("Unir PDFs")
         title.setStyleSheet(
-            "font-size: 20pt; font-weight: 700; color: #FFFFFF; background: transparent; border: none;"
+            f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         header_row.addWidget(icon_title)
         header_row.addWidget(title)
         header_row.addStretch()
 
         subtitle = QLabel("Combina múltiples archivos PDF en uno solo. Reordena la lista antes de unir.")
+        subtitle.setWordWrap(True)
         subtitle.setStyleSheet(
-            "font-size: 10pt; color: #ABABAB; background: transparent; border: none;"
+            "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
-        # Separador
+        # Separador con acento
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #3D3D3F; max-height: 1px;")
+        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
-        self.drop_zone = DropZone(self, single_file=False)
-        self.drop_zone.setFixedHeight(150)
+        self.drop_zone = DropZone(self, single_file=False, accent_color=ACCENT)
         self.drop_zone.files_dropped.connect(self._add_files)
         layout.addWidget(self.drop_zone)
 
@@ -71,12 +82,30 @@ class MergePanel(QWidget):
         layout.addWidget(list_label)
 
         list_row = QHBoxLayout()
+        list_row.setSpacing(10)
 
         # Lista de archivos
         self.file_list = QListWidget()
         self.file_list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
         self.file_list.setAlternatingRowColors(False)
-        self.file_list.setMinimumHeight(200)
+        self.file_list.setMinimumHeight(150)
+        self.file_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.file_list.setStyleSheet(f"""
+            QListWidget {{
+                background-color: #242426;
+                border: 1px solid #3D3D3F;
+                border-radius: 10px;
+                padding: 4px;
+            }}
+            QListWidget:focus {{
+                border-color: {ACCENT};
+            }}
+            QListWidget::item:selected {{
+                background-color: {ACCENT}33;
+                border: 1px solid {ACCENT};
+                color: #FFFFFF;
+            }}
+        """)
         self.file_list.currentRowChanged.connect(self._on_selection_changed)
         list_row.addWidget(self.file_list)
 
@@ -85,21 +114,21 @@ class MergePanel(QWidget):
         btn_col.setSpacing(6)
 
         self.btn_up = QPushButton()
-        self.btn_up.setIcon(get_icon("fa5s.arrow-up", color="#FFFFFF"))
+        self.btn_up.setIcon(get_icon("fa5s.arrow-up", color=ACCENT))
         self.btn_up.setFixedSize(40, 40)
         self.btn_up.setToolTip("Mover arriba")
         self.btn_up.clicked.connect(self._move_up)
         self.btn_up.setEnabled(False)
 
         self.btn_down = QPushButton()
-        self.btn_down.setIcon(get_icon("fa5s.arrow-down", color="#FFFFFF"))
+        self.btn_down.setIcon(get_icon("fa5s.arrow-down", color=ACCENT))
         self.btn_down.setFixedSize(40, 40)
         self.btn_down.setToolTip("Mover abajo")
         self.btn_down.clicked.connect(self._move_down)
         self.btn_down.setEnabled(False)
 
         self.btn_remove = QPushButton()
-        self.btn_remove.setIcon(get_icon("fa5s.trash-alt", color="#FF453A"))
+        self.btn_remove.setIcon(get_icon("fa5s.trash-alt", color="#EF4444"))
         self.btn_remove.setFixedSize(40, 40)
         self.btn_remove.setObjectName("btn_danger")
         self.btn_remove.setToolTip("Eliminar de la lista")
@@ -123,13 +152,12 @@ class MergePanel(QWidget):
         layout.addLayout(list_row)
 
         # === Panel de progreso ===
-        self.progress_panel = ProgressPanel(self)
+        self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="merge")
         self.progress_panel.cancelled.connect(self._cancel_operation)
         layout.addWidget(self.progress_panel)
 
         # === Botón de acción ===
         action_row = QHBoxLayout()
-        action_row.addStretch()
 
         self.count_label = QLabel("0 archivos seleccionados")
         self.count_label.setStyleSheet(
@@ -138,9 +166,10 @@ class MergePanel(QWidget):
 
         self.btn_merge = QPushButton("Unir PDFs")
         self.btn_merge.setIcon(get_icon("fa5s.link", color="#FFFFFF"))
-        self.btn_merge.setObjectName("btn_primary")
-        self.btn_merge.setFixedWidth(180)
+        self.btn_merge.setMinimumWidth(180)
         self.btn_merge.setMinimumHeight(44)
+        self.btn_merge.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_merge.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_merge.clicked.connect(self._start_merge)
 
         action_row.addWidget(self.count_label)
@@ -149,9 +178,11 @@ class MergePanel(QWidget):
 
         layout.addLayout(action_row)
 
+        scroll.setWidget(container)
+        outer_layout.addWidget(scroll)
+
     def _add_files(self, filepaths: list):
         """Añade archivos a la lista."""
-        added = 0
         for fp in filepaths:
             valid, error = validate_pdf_file(fp)
             if not valid:
@@ -166,16 +197,14 @@ class MergePanel(QWidget):
                 )
                 continue
 
-            # Verificar duplicados
             existing = [self.file_list.item(i).data(Qt.ItemDataRole.UserRole)
                         for i in range(self.file_list.count())]
             if fp not in existing:
                 size = os.path.getsize(fp)
                 item = QListWidgetItem(f"{os.path.basename(fp)}  —  {format_file_size(size)}")
-                item.setIcon(get_icon("fa5s.file-pdf", color="#6E6AE8"))
+                item.setIcon(get_icon("fa5s.file-pdf", color=ACCENT))
                 item.setData(Qt.ItemDataRole.UserRole, fp)
                 self.file_list.addItem(item)
-                added += 1
 
         self._update_count()
 
@@ -231,7 +260,7 @@ class MergePanel(QWidget):
         if not output_path:
             return
 
-        self.progress_panel.start("Uniendo PDFs...")
+        self.progress_panel.start("Uniendo PDFs...", output_path=output_path, input_path=files[0], tool_id="merge")
         self.btn_merge.setEnabled(False)
 
         self._worker = PDFWorker(merge_pdfs, files, output_path)
@@ -243,8 +272,6 @@ class MergePanel(QWidget):
     def _on_finished(self, success: bool, message: str):
         self.progress_panel.finish(success, message)
         self.btn_merge.setEnabled(True)
-        if success:
-            QTimer.singleShot(4000, self.progress_panel.reset)
 
     def _cancel_operation(self):
         if self._worker and self._worker.isRunning():

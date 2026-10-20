@@ -1,7 +1,9 @@
 """
-Motor de edición y visor interactivo de PDFs para PrivatePDF Pro.
+Motor de edición y visor interactivo de PDFs para PrivatePDF Pro (v1.2.0-dev).
 Funcionalidades:
-  - Renderizado de miniaturas y vistas HD (PyMuPDF + Pillow)
+  - Renderizado de páginas a QImage / QPixmap en alta resolución (DPI 150-200) con PyMuPDF
+  - Consolidación y exportación vectorial de elementos del canvas (export_edited_pdf):
+    trazos libres (Lápiz), cajas de texto editables, rectángulos, círculos y líneas
   - Marca de agua (texto rotado con opacidad o imagen PNG transparente)
   - Estampado de firma (imagen o texto en posiciones predefinidas o coordenadas)
   - Numeración de páginas configurable (formatos, alineaciones y márgenes)
@@ -14,22 +16,85 @@ from pathlib import Path
 from typing import Callable, Optional
 import pymupdf as fitz
 from PIL import Image, ImageDraw, ImageFont
+from PySide6.QtGui import QImage, QPixmap
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 1. RENDERIZADO DE MINIATURAS Y PÁGINAS HD
+# 1. RENDERIZADO DE MINIATURAS Y PÁGINAS HD (Bytes, QImage y QPixmap)
 # ──────────────────────────────────────────────────────────────────────────────
 
-def render_page_pixmap_bytes(doc: fitz.Document, page_index: int, dpi: int = 72) -> bytes:
-    """Renderiza una página de fitz.Document a bytes PNG."""
+def render_page_pixmap_bytes(doc: fitz.Document, page_index: int, dpi: int = 150) -> bytes:
+    """Renderiza una página de fitz.Document a bytes PNG en alta resolución."""
     if page_index < 0 or page_index >= doc.page_count:
         raise ValueError(f"Índice de página {page_index} fuera de rango.")
-    
+
     page = doc[page_index]
     zoom = dpi / 72.0
     mat = fitz.Matrix(zoom, zoom)
     pix = page.get_pixmap(matrix=mat, alpha=False)
     return pix.tobytes("png")
+
+
+def render_page_to_qimage(
+    input_path_or_doc,
+    page_index: int,
+    dpi: int = 150,
+    rotation_offset: int = 0
+) -> tuple[QImage, float, float]:
+    """
+    Renderiza una página PDF a un objeto QImage en alta resolución (150-200 DPI).
+    Retorna (qimage, pdf_page_width, pdf_page_height).
+    """
+    close_doc = False
+    if isinstance(input_path_or_doc, str):
+        doc = fitz.open(input_path_or_doc)
+        close_doc = True
+    else:
+        doc = input_path_or_doc
+
+    try:
+        if page_index < 0 or page_index >= doc.page_count:
+            raise ValueError(f"Índice de página {page_index} fuera de rango.")
+
+        page = doc[page_index]
+        orig_rot = page.rotation
+        if rotation_offset != 0:
+            page.set_rotation((orig_rot + rotation_offset) % 360)
+
+        pdf_w = float(page.rect.width)
+        pdf_h = float(page.rect.height)
+
+        zoom = dpi / 72.0
+        mat = fitz.Matrix(zoom, zoom)
+        pix = page.get_pixmap(matrix=mat, alpha=False)
+
+        qimg = QImage(
+            pix.samples, pix.width, pix.height, pix.stride, QImage.Format.Format_RGB888
+        ).copy()
+
+        if rotation_offset != 0 and not close_doc:
+            page.set_rotation(orig_rot)
+
+        return qimg, pdf_w, pdf_h
+    finally:
+        if close_doc:
+            doc.close()
+
+
+def render_page_to_qpixmap(
+    input_path_or_doc,
+    page_index: int,
+    dpi: int = 150,
+    rotation_offset: int = 0
+) -> tuple[QPixmap, float, float]:
+    """
+    Renderiza una página PDF a QPixmap en alta resolución (150-200 DPI).
+    Retorna (qpixmap, pdf_page_width, pdf_page_height).
+    """
+    qimg, pdf_w, pdf_h = render_page_to_qimage(
+        input_path_or_doc, page_index, dpi=dpi, rotation_offset=rotation_offset
+    )
+    return QPixmap.fromImage(qimg), pdf_w, pdf_h
 
 
 def render_page_thumbnail(input_path_or_doc, page_index: int, target_width: int = 180) -> bytes:
@@ -53,7 +118,7 @@ def render_page_thumbnail(input_path_or_doc, page_index: int, target_width: int 
             doc.close()
 
 
-def render_page_hd(input_path_or_doc, page_index: int, zoom: float = 1.6) -> bytes:
+def render_page_hd(input_path_or_doc, page_index: int, zoom: float = 2.0) -> bytes:
     """Genera bytes PNG de una página en alta resolución para el visor central."""
     close_doc = False
     if isinstance(input_path_or_doc, str):
@@ -82,7 +147,7 @@ def _make_text_watermark_png(
     page_h: int,
     angle: int = 45,
     opacity: float = 0.3,
-    color_rgb: tuple[int, int, int] = (110, 106, 232),
+    color_rgb: tuple[int, int, int] = (6, 182, 212),
     fontsize: int = 54
 ) -> bytes:
     """
@@ -96,7 +161,6 @@ def _make_text_watermark_png(
     alpha = max(0, min(255, int(255 * opacity)))
     fill_color = (color_rgb[0], color_rgb[1], color_rgb[2], alpha)
 
-    # Buscar fuente disponible en el sistema
     font = None
     font_candidates = ["arial.ttf", "segoeui.ttf", "calibri.ttf", "tahoma.ttf"]
     for fn in font_candidates:
@@ -115,10 +179,8 @@ def _make_text_watermark_png(
     cx, cy = diag // 2, diag // 2
     draw.text((cx - tw // 2, cy - th // 2), text, font=font, fill=fill_color)
 
-    # Rotar imagen con antialiasing
     rotated = canvas.rotate(angle, resample=Image.Resampling.BICUBIC)
 
-    # Recortar al tamaño exacto de la página centrado
     x0 = (diag - page_w) // 2
     y0 = (diag - page_h) // 2
     cropped = rotated.crop((x0, y0, x0 + page_w, y0 + page_h))
@@ -137,19 +199,16 @@ def _make_image_watermark_png(
 ) -> bytes:
     """Prepara una imagen como marca de agua semitransparente centrada."""
     src_img = Image.open(image_path).convert("RGBA")
-    
-    # Escalar según porcentaje del ancho o alto de la página
+
     max_w = int(page_w * scale)
     max_h = int(page_h * scale)
     src_img.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
 
-    # Ajustar opacidad en el canal alfa
     alpha = max(0.0, min(1.0, opacity))
     r, g, b, a = src_img.split()
     a = a.point(lambda p: int(p * alpha))
     src_img.putalpha(a)
 
-    # Crear lienzo transparente del tamaño de página y pegar centrado
     canvas = Image.new("RGBA", (page_w, page_h), (0, 0, 0, 0))
     paste_x = (page_w - src_img.width) // 2
     paste_y = (page_h - src_img.height) // 2
@@ -171,7 +230,7 @@ def apply_watermark_text(
     opacity: float = 0.3,
     angle: int = 45,
     fontsize: int = 54,
-    color_rgb: tuple[int, int, int] = (110, 106, 232),
+    color_rgb: tuple[int, int, int] = (6, 182, 212),
     pages: Optional[list[int]] = None,
     progress_callback: Optional[Callable] = None,
     status_callback: Optional[Callable] = None
@@ -212,7 +271,7 @@ def apply_watermark_text(
     if progress_callback:
         progress_callback(100)
     if status_callback:
-        status_callback(f"✓ Marca de agua aplicada en {os.path.basename(output_path)}")
+        status_callback(f"Marca de agua aplicada en {os.path.basename(output_path)}")
     return output_path
 
 
@@ -260,7 +319,7 @@ def apply_watermark_image(
     if progress_callback:
         progress_callback(100)
     if status_callback:
-        status_callback(f"✓ Marca de agua con imagen aplicada: {os.path.basename(output_path)}")
+        status_callback(f"Marca de agua con imagen aplicada: {os.path.basename(output_path)}")
     return output_path
 
 
@@ -282,12 +341,7 @@ def stamp_signature(
     progress_callback: Optional[Callable] = None,
     status_callback: Optional[Callable] = None
 ) -> str:
-    """
-    Estampa una imagen de firma o texto en una posición específica de una página.
-    Posiciones posibles:
-      'bottom-right', 'bottom-left', 'bottom-center',
-      'top-right', 'top-left', 'top-center', 'center'
-    """
+    """Estampa una imagen de firma o texto en una posición específica de una página."""
     if status_callback:
         status_callback("Abriendo documento...")
     doc = fitz.open(input_path)
@@ -298,7 +352,6 @@ def stamp_signature(
     page = doc[target_page]
     pw, ph = page.rect.width, page.rect.height
 
-    # Calcular rect de destino según posición
     if position == "bottom-right":
         x0 = pw - margin_x - width_pt
         y0 = ph - margin_y - height_pt
@@ -329,13 +382,11 @@ def stamp_signature(
     if progress_callback:
         progress_callback(40)
 
-    # Insertar imagen si está provista
     if sig_image_path and os.path.exists(sig_image_path):
         if status_callback:
             status_callback("Insertando firma de imagen...")
         page.insert_image(stamp_rect, filename=sig_image_path, overlay=True)
 
-    # Insertar texto si está provisto
     if sig_text and sig_text.strip():
         if status_callback:
             status_callback("Insertando texto de firma...")
@@ -360,7 +411,7 @@ def stamp_signature(
     if progress_callback:
         progress_callback(100)
     if status_callback:
-        status_callback(f"✓ Firma estampada en página {target_page + 1}")
+        status_callback(f"Firma estampada en página {target_page + 1}")
     return output_path
 
 
@@ -381,12 +432,7 @@ def add_page_numbers(
     progress_callback: Optional[Callable] = None,
     status_callback: Optional[Callable] = None
 ) -> str:
-    """
-    Inserta numeración de páginas en el encabezado o pie de página.
-    Alineaciones:
-      'bottom-center', 'bottom-right', 'bottom-left',
-      'top-center', 'top-right', 'top-left'
-    """
+    """Inserta numeración de páginas en el encabezado o pie de página."""
     if status_callback:
         status_callback("Abriendo PDF...")
     doc = fitz.open(input_path)
@@ -413,7 +459,6 @@ def add_page_numbers(
         curr_page_num = start_num + i
         label = format_str.format(page=curr_page_num, total=total_pages)
 
-        # Definir el rectángulo donde se escribirá el texto
         box_height = fontsize * 2.2
         if is_top:
             y0 = margin
@@ -446,93 +491,200 @@ def add_page_numbers(
     if progress_callback:
         progress_callback(100)
     if status_callback:
-        status_callback(f"✓ Numeración agregada: {os.path.basename(output_path)}")
+        status_callback(f"Numeración agregada: {os.path.basename(output_path)}")
     return output_path
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 6. ANOTACIONES INTERACTIVAS (Trazos, Formas, Textos)
+# 6. ANOTACIONES INTERACTIVAS Y MAPEO DE COORDENADAS CANVAS -> PYMUPDF
 # ──────────────────────────────────────────────────────────────────────────────
+
+def _normalize_color(c) -> tuple[float, float, float]:
+    """Normaliza una tupla RGB o string Hex a (r, g, b) en rango 0.0..1.0 para PyMuPDF."""
+    if isinstance(c, str):
+        h = c.lstrip("#")
+        if len(h) == 6:
+            return (int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0)
+        return (0.02, 0.71, 0.83)
+    if isinstance(c, (tuple, list)) and len(c) >= 3:
+        r, g, b = float(c[0]), float(c[1]), float(c[2])
+        if r > 1.0 or g > 1.0 or b > 1.0:
+            return (r / 255.0, g / 255.0, b / 255.0)
+        return (max(0.0, min(1.0, r)), max(0.0, min(1.0, g)), max(0.0, min(1.0, b)))
+    return (0.02, 0.71, 0.83)
+
+
+def _map_coord(
+    x: float,
+    y: float,
+    pw: float,
+    ph: float,
+    canvas_size: Optional[tuple[float, float]] = None
+) -> tuple[float, float]:
+    """
+    Mapea coordenadas desde el QGraphicsScene (canvas_size = (cw, ch))
+    o desde coordenadas normalizadas (0.0..1.0) hacia el espacio real de PyMuPDF (pw, ph).
+    """
+    if canvas_size and canvas_size[0] > 0 and canvas_size[1] > 0:
+        cw, ch = float(canvas_size[0]), float(canvas_size[1])
+        return (x / cw) * pw, (y / ch) * ph
+    return x * pw, y * ph
+
 
 def apply_annotations_to_page(page: fitz.Page, annotations: list[dict]):
     """
-    Aplica una lista de anotaciones a una página de PyMuPDF.
-    Las coordenadas están normalizadas (0.0 a 1.0) respecto al ancho y alto de la página.
+    Aplica una lista de elementos dibujados/añadidos sobre un fitz.Page.
+    Soporta tanto coordenadas de escena (con `canvas_size`) como coordenadas normalizadas (0..1).
     """
     if not annotations:
         return
 
-    pw = page.rect.width
-    ph = page.rect.height
+    pw = float(page.rect.width)
+    ph = float(page.rect.height)
 
     for ann in annotations:
-        ann_type = ann.get("type")
-        if ann_type == "pen":
-            # Dibujo libre (polyline)
+        ann_type = str(ann.get("type", "")).lower()
+        canvas_size = ann.get("canvas_size")
+        scale_ratio = (pw / float(canvas_size[0])) if (canvas_size and canvas_size[0] > 0) else 1.0
+
+        if ann_type in ("pen", "pencil"):
             points = ann.get("points", [])
-            color = ann.get("color", (0.43, 0.41, 0.91))
-            width = float(ann.get("width", 2.0))
+            color = _normalize_color(ann.get("color", (0.02, 0.71, 0.83)))
+            raw_w = float(ann.get("width", ann.get("stroke_width", 2.5)))
+            width = max(0.75, raw_w * scale_ratio if canvas_size else raw_w)
+
             if len(points) >= 2:
-                fitz_pts = [fitz.Point(x * pw, y * ph) for x, y in points]
-                page.draw_polyline(fitz_pts, color=color, width=width)
+                fitz_pts = [
+                    fitz.Point(*_map_coord(pt[0], pt[1], pw, ph, canvas_size))
+                    for pt in points
+                ]
+                page.draw_polyline(fitz_pts, color=color, width=width, overlay=True)
             elif len(points) == 1:
-                pt = points[0]
+                px, py = _map_coord(points[0][0], points[0][1], pw, ph, canvas_size)
                 radius = max(1.0, width / 2.0)
-                page.draw_circle(fitz.Point(pt[0] * pw, pt[1] * ph), radius, color=color, fill=color)
+                page.draw_circle(fitz.Point(px, py), radius, color=color, fill=color, overlay=True)
 
         elif ann_type == "line":
-            # Línea recta
             x0, y0 = ann.get("start", (0, 0))
             x1, y1 = ann.get("end", (0, 0))
-            color = ann.get("stroke_color", (0.43, 0.41, 0.91))
-            width = float(ann.get("stroke_width", 2.0))
-            page.draw_line(fitz.Point(x0 * pw, y0 * ph), fitz.Point(x1 * pw, y1 * ph), color=color, width=width)
+            px0, py0 = _map_coord(x0, y0, pw, ph, canvas_size)
+            px1, py1 = _map_coord(x1, y1, pw, ph, canvas_size)
+            color = _normalize_color(ann.get("stroke_color", ann.get("color", (0.02, 0.71, 0.83))))
+            raw_w = float(ann.get("stroke_width", ann.get("width", 2.0)))
+            width = max(0.75, raw_w * scale_ratio if canvas_size else raw_w)
+            page.draw_line(fitz.Point(px0, py0), fitz.Point(px1, py1), color=color, width=width, overlay=True)
 
         elif ann_type == "rect":
-            # Rectángulo
             x0, y0 = ann.get("start", (0, 0))
             x1, y1 = ann.get("end", (0, 0))
-            rx0, rx1 = min(x0, x1) * pw, max(x0, x1) * pw
-            ry0, ry1 = min(y0, y1) * ph, max(y0, y1) * ph
+            px0, py0 = _map_coord(x0, y0, pw, ph, canvas_size)
+            px1, py1 = _map_coord(x1, y1, pw, ph, canvas_size)
+            rx0, rx1 = min(px0, px1), max(px0, px1)
+            ry0, ry1 = min(py0, py1), max(py0, py1)
             rect = fitz.Rect(rx0, ry0, rx1, ry1)
-            stroke_color = ann.get("stroke_color", (0.43, 0.41, 0.91))
-            fill_color = ann.get("fill_color", None)
-            width = float(ann.get("stroke_width", 2.0))
-            page.draw_rect(rect, color=stroke_color, fill=fill_color, width=width)
+            stroke_color = _normalize_color(ann.get("stroke_color", ann.get("color", (0.02, 0.71, 0.83))))
+            raw_fill = ann.get("fill_color")
+            fill_color = _normalize_color(raw_fill) if raw_fill else None
+            raw_w = float(ann.get("stroke_width", ann.get("width", 2.0)))
+            width = max(0.75, raw_w * scale_ratio if canvas_size else raw_w)
+            page.draw_rect(rect, color=stroke_color, fill=fill_color, width=width, overlay=True)
 
-        elif ann_type == "circle":
-            # Círculo
+        elif ann_type in ("circle", "ellipse"):
             x0, y0 = ann.get("start", (0, 0))
             x1, y1 = ann.get("end", (0, 0))
-            cx = (x0 + x1) / 2.0 * pw
-            cy = (y0 + y1) / 2.0 * ph
-            dx = abs(x1 - x0) * pw / 2.0
-            dy = abs(y1 - y0) * ph / 2.0
-            radius = max(dx, dy)
-            stroke_color = ann.get("stroke_color", (0.43, 0.41, 0.91))
-            fill_color = ann.get("fill_color", None)
-            width = float(ann.get("stroke_width", 2.0))
-            page.draw_circle(fitz.Point(cx, cy), radius, color=stroke_color, fill=fill_color, width=width)
+            px0, py0 = _map_coord(x0, y0, pw, ph, canvas_size)
+            px1, py1 = _map_coord(x1, y1, pw, ph, canvas_size)
+            rx0, rx1 = min(px0, px1), max(px0, px1)
+            ry0, ry1 = min(py0, py1), max(py0, py1)
+            rect = fitz.Rect(rx0, ry0, rx1, ry1)
+            stroke_color = _normalize_color(ann.get("stroke_color", ann.get("color", (0.02, 0.71, 0.83))))
+            raw_fill = ann.get("fill_color")
+            fill_color = _normalize_color(raw_fill) if raw_fill else None
+            raw_w = float(ann.get("stroke_width", ann.get("width", 2.0)))
+            width = max(0.75, raw_w * scale_ratio if canvas_size else raw_w)
+            page.draw_oval(rect, color=stroke_color, fill=fill_color, width=width, overlay=True)
 
         elif ann_type == "text":
-            # Cuadro de texto
             x, y = ann.get("pos", (0.1, 0.1))
-            text = ann.get("text", "")
-            fontsize = float(ann.get("fontsize", 14.0))
-            color = ann.get("color", (0.1, 0.1, 0.1))
+            px, py = _map_coord(x, y, pw, ph, canvas_size)
+            text = str(ann.get("text", "")).strip()
+            if not text:
+                continue
+            raw_fs = float(ann.get("fontsize", 14.0))
+            fontsize = max(6.0, raw_fs * scale_ratio if canvas_size else raw_fs)
+            color = _normalize_color(ann.get("color", (0.02, 0.71, 0.83)))
 
-            w = ann.get("width_norm", 0.4) * pw
-            h = ann.get("height_norm", 0.12) * ph
-            if w <= 0: w = 220
-            if h <= 0: h = fontsize * 3.5
+            # Insertar línea por línea con page.insert_text para garantizar visibilidad 100%
+            lines = text.splitlines()
+            line_height = fontsize * 1.25
+            for idx_line, line in enumerate(lines):
+                baseline_y = py + fontsize + (idx_line * line_height)
+                page.insert_text(
+                    fitz.Point(px, baseline_y),
+                    line,
+                    fontsize=fontsize,
+                    fontname="helv",
+                    color=color,
+                    overlay=True
+                )
 
-            rect = fitz.Rect(x * pw, y * ph, x * pw + w, y * ph + h)
-            page.insert_textbox(rect, text, fontsize=fontsize, color=color, fontname="helv", align=fitz.TEXT_ALIGN_LEFT)
 
+def export_edited_pdf(
+    input_path: str,
+    output_path: str,
+    annotations_by_page: Optional[dict[int, list[dict]]] = None,
+    page_order: Optional[list[int]] = None,
+    rotations: Optional[dict[int, int]] = None,
+    progress_callback: Optional[Callable] = None,
+    status_callback: Optional[Callable] = None
+) -> str:
+    """
+    Consolida y exporta un PDF con el orden de páginas, rotaciones y todos los elementos
+    interactivos añadidos en el canvas (Lápiz, Cajas de Texto, Rectángulos, Círculos, Líneas).
+    """
+    if status_callback:
+        status_callback("Abriendo documento base para consolidación...")
 
-# ──────────────────────────────────────────────────────────────────────────────
-# 7. GUARDAR DOCUMENTO REORDENADO / CON PÁGINAS ELIMINADAS, ROTADAS Y ANOTACIONES
-# ──────────────────────────────────────────────────────────────────────────────
+    src_doc = fitz.open(input_path)
+    if page_order is None:
+        page_order = list(range(src_doc.page_count))
+
+    if not page_order:
+        src_doc.close()
+        raise ValueError("El documento debe contener al menos una página.")
+
+    out_doc = fitz.open()
+    total = len(page_order)
+
+    for new_idx, orig_idx in enumerate(page_order):
+        out_doc.insert_pdf(src_doc, from_page=orig_idx, to_page=orig_idx)
+        page = out_doc[new_idx]
+
+        if rotations and new_idx in rotations:
+            rot = rotations[new_idx]
+            page.set_rotation((page.rotation + rot) % 360)
+
+        if annotations_by_page and new_idx in annotations_by_page:
+            if status_callback:
+                status_callback(f"Consolidando anotaciones en página {new_idx + 1}...")
+            apply_annotations_to_page(page, annotations_by_page[new_idx])
+
+        if progress_callback:
+            progress_callback(int((new_idx + 1) / total * 88))
+
+    src_doc.close()
+
+    if status_callback:
+        status_callback("Guardando PDF exportado...")
+    out_doc.save(output_path, garbage=4, deflate=True)
+    out_doc.close()
+
+    if progress_callback:
+        progress_callback(100)
+    if status_callback:
+        status_callback(f"PDF exportado con éxito: {os.path.basename(output_path)}")
+    return output_path
+
 
 def save_reordered_document(
     input_path: str,
@@ -543,55 +695,20 @@ def save_reordered_document(
     progress_callback: Optional[Callable] = None,
     status_callback: Optional[Callable] = None
 ) -> str:
-    """
-    Crea un nuevo PDF con las páginas en el orden especificado, con rotaciones
-    y anotaciones consolidadas permanentemente en el archivo.
-    `page_order`: lista de índices originales en el nuevo orden.
-    `rotations`: dict con {nuevo_indice: angulo_rotacion_acumulado}
-    `annotations_by_page`: dict con {nuevo_indice: [lista_de_anotaciones]}
-    """
-    if not page_order:
-        raise ValueError("El documento debe contener al menos una página.")
-
-    if status_callback:
-        status_callback("Reorganizando páginas...")
-
-    src_doc = fitz.open(input_path)
-    out_doc = fitz.open()
-
-    total = len(page_order)
-    for new_idx, orig_idx in enumerate(page_order):
-        out_doc.insert_pdf(src_doc, from_page=orig_idx, to_page=orig_idx)
-        page = out_doc[new_idx]
-
-        # Aplicar rotación adicional si existe
-        if rotations and new_idx in rotations:
-            rot = rotations[new_idx]
-            page.set_rotation((page.rotation + rot) % 360)
-
-        # Aplicar anotaciones interactivas si existen
-        if annotations_by_page and new_idx in annotations_by_page:
-            apply_annotations_to_page(page, annotations_by_page[new_idx])
-
-        if progress_callback:
-            progress_callback(int((new_idx + 1) / total * 85))
-
-    src_doc.close()
-
-    if status_callback:
-        status_callback("Guardando nuevo documento...")
-    out_doc.save(output_path, garbage=4, deflate=True)
-    out_doc.close()
-
-    if progress_callback:
-        progress_callback(100)
-    if status_callback:
-        status_callback(f"Documento guardado con éxito: {os.path.basename(output_path)}")
-    return output_path
+    """Alias compatible con export_edited_pdf para guardar orden, rotaciones y anotaciones."""
+    return export_edited_pdf(
+        input_path=input_path,
+        output_path=output_path,
+        annotations_by_page=annotations_by_page,
+        page_order=page_order,
+        rotations=rotations,
+        progress_callback=progress_callback,
+        status_callback=status_callback
+    )
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 8. GENERACIÓN DE VISTA PREVIA TEMPORAL EN MEMORIA (Para la UI en tiempo real)
+# 7. GENERACIÓN DE VISTA PREVIA TEMPORAL EN MEMORIA
 # ──────────────────────────────────────────────────────────────────────────────
 
 def generate_live_preview(
@@ -600,17 +717,18 @@ def generate_live_preview(
     watermark_text: Optional[str] = None,
     watermark_opacity: float = 0.3,
     watermark_angle: int = 45,
-    watermark_color: tuple[int, int, int] = (110, 106, 232),
+    watermark_color: tuple[int, int, int] = (6, 182, 212),
     watermark_fontsize: int = 48,
     stamp_img_path: Optional[str] = None,
     stamp_position: Optional[str] = None,
     numbering_format: Optional[str] = None,
     numbering_position: Optional[str] = None,
     rotation_offset: int = 0,
-    annotations: Optional[list[dict]] = None
+    annotations: Optional[list[dict]] = None,
+    dpi: int = 150
 ) -> bytes:
     """
-    Genera en memoria un renderizado HD de la página con los efectos aplicados
+    Genera en memoria un renderizado HD (150 DPI) de la página con los efectos aplicados
     temporalmente para previsualización inmediata.
     """
     doc = fitz.open(input_path)
@@ -624,11 +742,9 @@ def generate_live_preview(
 
     pw, ph = int(page.rect.width), int(page.rect.height)
 
-    # 1. Anotaciones interactivas
     if annotations:
         apply_annotations_to_page(page, annotations)
 
-    # 2. Marca de agua
     if watermark_text and watermark_text.strip():
         wm_png = _make_text_watermark_png(
             watermark_text.strip(),
@@ -640,7 +756,6 @@ def generate_live_preview(
         )
         page.insert_image(page.rect, stream=wm_png, overlay=True)
 
-    # 3. Firma
     if stamp_img_path and os.path.exists(stamp_img_path) and stamp_position:
         w_pt, h_pt = 160.0, 70.0
         margin_x, margin_y = 40.0, 40.0
@@ -661,7 +776,6 @@ def generate_live_preview(
             x0 = (pw - w_pt) / 2; y0 = (ph - h_pt) / 2
         page.insert_image(fitz.Rect(x0, y0, x0 + w_pt, y0 + h_pt), filename=stamp_img_path, overlay=True)
 
-    # 4. Numeración
     if numbering_format and numbering_position:
         label = numbering_format.format(page=page_index + 1, total=doc.page_count)
         align_map = {"left": fitz.TEXT_ALIGN_LEFT, "center": fitz.TEXT_ALIGN_CENTER, "right": fitz.TEXT_ALIGN_RIGHT}
@@ -674,9 +788,9 @@ def generate_live_preview(
         rect = fitz.Rect(margin, y0, pw - margin, y1)
         page.insert_textbox(rect, label, fontsize=10, fontname="helv", color=(0.4, 0.4, 0.4), align=align)
 
-    mat = fitz.Matrix(1.5, 1.5)
+    zoom = dpi / 72.0
+    mat = fitz.Matrix(zoom, zoom)
     pix = page.get_pixmap(matrix=mat, alpha=False)
     png_bytes = pix.tobytes("png")
     doc.close()
     return png_bytes
-

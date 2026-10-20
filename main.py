@@ -21,7 +21,7 @@ def main():
 
     app = QApplication(sys.argv)
     app.setApplicationName("PrivatePDF Pro")
-    app.setApplicationVersion("1.1.0-dev")
+    app.setApplicationVersion("1.2.0")
     app.setOrganizationName("PrivatePDF")
 
     # Fuente moderna

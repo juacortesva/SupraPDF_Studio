@@ -1,6 +1,6 @@
 """
-Widget de zona Drag & Drop con animación visual e iconos vectoriales qtawesome.
-100% responsiva y adaptable a cualquier tipo de archivo soportado.
+Widget de zona Drag & Drop con animación visual e iconos vectoriales qtawesome (v1.2.0-dev).
+100% responsiva y adaptable a cualquier tipo de archivo soportado y color de acento por herramienta.
 """
 import os
 from pathlib import Path
@@ -12,6 +12,7 @@ from PySide6.QtGui import (
     QPainter, QColor, QPen, QLinearGradient, QDragEnterEvent, QDropEvent
 )
 import qtawesome as qta
+from utils.theme import COLORS
 
 
 class DropZone(QWidget):
@@ -25,19 +26,21 @@ class DropZone(QWidget):
         single_file=False,
         allowed_extensions=None,
         dialog_filter="Archivos PDF (*.pdf);;Todos los archivos (*.*)",
-        dialog_title="Seleccionar archivo"
+        dialog_title="Seleccionar archivo",
+        accent_color: str = None
     ):
         super().__init__(parent)
         self.single_file = single_file
         self.allowed_extensions = allowed_extensions or [".pdf"]
         self.dialog_filter = dialog_filter
         self.dialog_title = dialog_title
+        self.accent_color = accent_color or COLORS["accent_primary"]
 
         self._hover = False
         self._drag_active = False
 
         self.setAcceptDrops(True)
-        self.setMinimumHeight(140)
+        self.setMinimumHeight(130)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -46,14 +49,15 @@ class DropZone(QWidget):
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.setContentsMargins(16, 20, 16, 20)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(8)
 
         # Icono vectorial
         self.icon_label = QLabel()
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.icon_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.icon_label.setStyleSheet("background: transparent; border: none;")
-        self._update_icon("fa5s.cloud-upload-alt", "#6E6AE8")
+        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
 
         # Texto principal
         self.main_label = QLabel(
@@ -62,19 +66,23 @@ class DropZone(QWidget):
         )
         self.main_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.main_label.setWordWrap(True)
+        self.main_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.main_label.setStyleSheet(
             "background: transparent; border: none; "
-            "color: #ABABAB; font-size: 12pt; font-weight: 600;"
+            "color: #ABABAB; font-size: 11.5pt; font-weight: 600;"
         )
 
         # Texto secundario
-        ext_hint = ", ".join(self.allowed_extensions).upper()
+        ext_hint = ", ".join(self.allowed_extensions[:6]).upper()
+        if len(self.allowed_extensions) > 6:
+            ext_hint += "..."
         self.sub_label = QLabel(f"Soporta {ext_hint}  •  o haz clic para explorar")
         self.sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.sub_label.setWordWrap(True)
+        self.sub_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.sub_label.setStyleSheet(
             "background: transparent; border: none; "
-            "color: #77777A; font-size: 9.5pt;"
+            "color: #77777A; font-size: 9pt;"
         )
 
         layout.addStretch(1)
@@ -83,9 +91,10 @@ class DropZone(QWidget):
         layout.addWidget(self.sub_label)
         layout.addStretch(1)
 
-    def _update_icon(self, icon_name: str, color: str = "#6E6AE8", size: int = 42):
+    def _update_icon(self, icon_name: str, color: str = None, size: int = 38):
         try:
-            pix = qta.icon(icon_name, color=color).pixmap(size, size)
+            c = color or self.accent_color
+            pix = qta.icon(icon_name, color=c).pixmap(size, size)
             self.icon_label.setPixmap(pix)
         except Exception:
             pass
@@ -95,15 +104,22 @@ class DropZone(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         rect = self.rect().adjusted(2, 2, -2, -2)
+        base_col = QColor(self.accent_color)
 
         # Fondo con gradiente sutil al interactuar
         if self._drag_active:
             grad = QLinearGradient(0, 0, 0, rect.height())
-            grad.setColorAt(0, QColor(110, 106, 232, 45))
-            grad.setColorAt(1, QColor(74, 144, 217, 30))
+            c1 = QColor(base_col)
+            c1.setAlpha(45)
+            c2 = QColor(base_col)
+            c2.setAlpha(20)
+            grad.setColorAt(0, c1)
+            grad.setColorAt(1, c2)
             painter.fillRect(rect, grad)
         elif self._hover:
-            painter.fillRect(rect, QColor(110, 106, 232, 20))
+            c_hover = QColor(base_col)
+            c_hover.setAlpha(22)
+            painter.fillRect(rect, c_hover)
         else:
             painter.fillRect(rect, QColor(36, 36, 38, 200))
 
@@ -111,10 +127,8 @@ class DropZone(QWidget):
         pen = QPen()
         pen.setWidth(2)
         pen.setStyle(Qt.PenStyle.DashLine)
-        if self._drag_active:
-            pen.setColor(QColor("#6E6AE8"))
-        elif self._hover:
-            pen.setColor(QColor("#8480F0"))
+        if self._drag_active or self._hover:
+            pen.setColor(base_col)
         else:
             pen.setColor(QColor("#4A4A4D"))
 
@@ -125,18 +139,18 @@ class DropZone(QWidget):
         self._hover = True
         self.main_label.setStyleSheet(
             "background: transparent; border: none; "
-            "color: #FFFFFF; font-size: 12pt; font-weight: 600;"
+            "color: #FFFFFF; font-size: 11.5pt; font-weight: 600;"
         )
-        self._update_icon("fa5s.cloud-upload-alt", "#8480F0")
+        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
         self.update()
 
     def leaveEvent(self, event):
         self._hover = False
         self.main_label.setStyleSheet(
             "background: transparent; border: none; "
-            "color: #ABABAB; font-size: 12pt; font-weight: 600;"
+            "color: #ABABAB; font-size: 11.5pt; font-weight: 600;"
         )
-        self._update_icon("fa5s.cloud-upload-alt", "#6E6AE8")
+        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
         self.update()
 
     def mousePressEvent(self, event):
@@ -175,7 +189,7 @@ class DropZone(QWidget):
             if valid_files:
                 event.acceptProposedAction()
                 self._drag_active = True
-                self._update_icon("fa5s.inbox", "#8480F0")
+                self._update_icon("fa5s.inbox", self.accent_color)
                 self.main_label.setText("Soltar para cargar archivos")
                 self.update()
                 return
@@ -183,7 +197,7 @@ class DropZone(QWidget):
 
     def dragLeaveEvent(self, event):
         self._drag_active = False
-        self._update_icon("fa5s.cloud-upload-alt", "#6E6AE8")
+        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
         self.main_label.setText(
             "Arrastra aquí tus archivos" if not self.single_file
             else "Arrastra aquí un archivo"
@@ -192,7 +206,7 @@ class DropZone(QWidget):
 
     def dropEvent(self, event: QDropEvent):
         self._drag_active = False
-        self._update_icon("fa5s.cloud-upload-alt", "#6E6AE8")
+        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
         self.main_label.setText(
             "Arrastra aquí tus archivos" if not self.single_file
             else "Arrastra aquí un archivo"
@@ -214,7 +228,7 @@ class DropZone(QWidget):
     def set_status_text(self, text: str, success: bool = True):
         """Actualiza el texto y el icono de estado de la DropZone."""
         icon_name = "fa5s.check-circle" if success else "fa5s.times-circle"
-        icon_color = "#30D158" if success else "#FF453A"
-        self._update_icon(icon_name, icon_color, size=36)
+        icon_color = "#10B981" if success else "#EF4444"
+        self._update_icon(icon_name, icon_color, size=34)
         self.main_label.setText(text)
         self.sub_label.setText("Arrastra más archivos o haz clic para cambiar")

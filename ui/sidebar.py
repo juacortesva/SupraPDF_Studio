@@ -1,6 +1,6 @@
 """
-Sidebar de navegación lateral estilo Windows 11 Fluent UI.
-Iconos vectoriales profesionales usando qtawesome sin emojis.
+Sidebar de navegación lateral estilo Windows 11 Fluent UI (v1.2.0-dev).
+Iconos vectoriales profesionales usando qtawesome con paleta cromática por herramienta.
 """
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
@@ -8,15 +8,17 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
+from utils.theme import COLORS, TOOL_COLORS
 
 
 class SidebarButton(QPushButton):
-    """Botón de navegación lateral con icono vectorial qtawesome y etiqueta."""
+    """Botón de navegación lateral con icono vectorial qtawesome, etiqueta y acento propio."""
 
-    def __init__(self, icon_name: str, text: str, parent=None):
+    def __init__(self, icon_name: str, text: str, accent_color: str = "#10B981", parent=None):
         super().__init__(parent)
         self.icon_name = icon_name
         self.label_text = text
+        self.accent_color = accent_color
         self._active = False
 
         self.setCheckable(False)
@@ -54,34 +56,36 @@ class SidebarButton(QPushButton):
 
     def _apply_style(self, active: bool):
         if active:
-            self.active_indicator.setStyleSheet("background: #6E6AE8; border-radius: 2px;")
-            self.setStyleSheet("""
-                QPushButton {
-                    background-color: #282650;
-                    border: 1px solid #4D48A5;
+            self.active_indicator.setStyleSheet(
+                f"background: {self.accent_color}; border-radius: 2px;"
+            )
+            self.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #242628;
+                    border: 1px solid {self.accent_color};
                     border-radius: 8px;
                     text-align: left;
-                }
+                }}
             """)
             self.text_label.setStyleSheet(
                 "background: transparent; border: none; "
                 "font-size: 10pt; color: #FFFFFF; font-weight: 600;"
             )
-            pix = qta.icon(self.icon_name, color="#8480F0").pixmap(18, 18)
+            pix = qta.icon(self.icon_name, color=self.accent_color).pixmap(18, 18)
             self.icon_label.setPixmap(pix)
         else:
             self.active_indicator.setStyleSheet("background: transparent; border-radius: 2px;")
-            self.setStyleSheet("""
-                QPushButton {
+            self.setStyleSheet(f"""
+                QPushButton {{
                     background-color: transparent;
                     border: 1px solid transparent;
                     border-radius: 8px;
                     text-align: left;
-                }
-                QPushButton:hover {
+                }}
+                QPushButton:hover {{
                     background-color: #262628;
-                    border: 1px solid #38383B;
-                }
+                    border: 1px solid {self.accent_color}88;
+                }}
             """)
             self.text_label.setStyleSheet(
                 "background: transparent; border: none; "
@@ -99,18 +103,20 @@ class SidebarButton(QPushButton):
 
 
 class Sidebar(QWidget):
-    """Panel lateral de navegación con iconos vectoriales Fluent."""
+    """Panel lateral de navegación con iconos vectoriales Fluent y colores por herramienta."""
 
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
 
     TOOLS = [
-        ("fa5s.link", "Unir PDFs"),
-        ("fa5s.cut", "Dividir PDF"),
-        ("fa5s.compress-arrows-alt", "Comprimir PDF"),
-        ("fa5s.lock", "Seguridad"),
-        ("fa5s.th-large", "Organizar"),
-        ("fa5s.exchange-alt", "Conversiones"),
-        ("fa5s.edit", "Editor Visual"),
+        ("fa5s.link",                "Unir PDFs",      TOOL_COLORS["merge"]),
+        ("fa5s.cut",                 "Dividir PDF",    TOOL_COLORS["split"]),
+        ("fa5s.compress-arrows-alt", "Comprimir PDF",  TOOL_COLORS["compress"]),
+        ("fa5s.lock",                "Seguridad",      TOOL_COLORS["security"]),
+        ("fa5s.th-large",            "Organizar",      TOOL_COLORS["organize"]),
+        ("fa5s.exchange-alt",        "Conversiones",   TOOL_COLORS["convert"]),
+        ("fa5s.edit",                "Editor Visual",  TOOL_COLORS["editor"]),
+        ("fa5s.history",             "Historial",      TOOL_COLORS["history"]),
+        ("fa5s.robot",               "Asistente IA",   TOOL_COLORS["ai_assistant"]),
     ]
 
     def __init__(self, parent=None):
@@ -142,7 +148,7 @@ class Sidebar(QWidget):
         header_layout.setSpacing(10)
 
         logo_icon = QLabel()
-        logo_icon.setPixmap(qta.icon("fa5s.shield-alt", color="#6E6AE8").pixmap(24, 24))
+        logo_icon.setPixmap(qta.icon("fa5s.shield-alt", color=COLORS["accent_primary"]).pixmap(24, 24))
         logo_icon.setStyleSheet("background: transparent; border: none;")
 
         logo_text = QLabel("PrivatePDF Pro")
@@ -173,9 +179,9 @@ class Sidebar(QWidget):
         main_layout.addWidget(tools_label)
         main_layout.addSpacing(2)
 
-        # Botones de herramientas con iconos vectoriales
-        for i, (icon_name, name) in enumerate(self.TOOLS):
-            btn = SidebarButton(icon_name, name)
+        # Botones de herramientas con iconos vectoriales y color semántico
+        for i, (icon_name, name, accent_color) in enumerate(self.TOOLS):
+            btn = SidebarButton(icon_name, name, accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
             self._buttons.append(btn)
             main_layout.addWidget(btn)
@@ -190,7 +196,7 @@ class Sidebar(QWidget):
         main_layout.addWidget(sep2)
         main_layout.addSpacing(10)
 
-        version_label = QLabel("v1.1.0-dev • 100% Offline")
+        version_label = QLabel("v1.2.0 • 100% Offline")
         version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version_label.setStyleSheet(
             "background: transparent; border: none; "

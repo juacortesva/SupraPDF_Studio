@@ -6,7 +6,7 @@ ENV/
 # Compilacion y empaquetado
 dist/
 build/
-*.spec
+!PrivatePDF_Pro.spec
 
 # Cache de Python
 __pycache__/

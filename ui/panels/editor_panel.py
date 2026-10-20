@@ -1,11 +1,16 @@
 """
-Panel de Editor y Visor interactivo de PDFs para PrivatePDF Pro.
-Incluye:
-  - Miniaturas laterales de páginas con carga asíncrona (multihilo)
-  - Reordenamiento, rotación y eliminación de páginas individuales
-  - Visor central en alta definición con zoom y controles de navegación
-  - Panel de herramientas: Marca de Agua, Firma / Estampado y Numeración
-  - Previsualización en tiempo real de modificaciones
+Panel de Editor y Visor interactivo de PDFs para PrivatePDF Pro — v1.2.0-dev.
+Color de herramienta: Turquesa (#06B6D4).
+Arquitectura basada en QGraphicsView + QGraphicsScene:
+  - Navegación: Miniaturas laterales asíncronas + botones Anterior / Siguiente / Zoom In / Zoom Out / Reset
+  - Barra de Herramientas de Dibujo en Lienzo:
+      * SELECT (Seleccionar / Mover elementos en el lienzo)
+      * PENCIL (Dibujo libre continuo con QPainterPath / QGraphicsPathItem)
+      * TEXT   (Cuadro de texto flotante y editable QGraphicsTextItem)
+      * SHAPE  (Rectángulo QGraphicsRectItem, Círculo QGraphicsEllipseItem, Línea QGraphicsLineItem)
+  - Controles de estilo: Selector de color (QColorDialog + botones rápidos) y grosor de trazo (QSpinBox / QSlider)
+  - Herramientas de documento: Marca de Agua, Firma / Estampado y Numeración de páginas
+  - Exportación asíncrona con PDFWorker -> export_edited_pdf -> ProgressPanel (HistoryRepository + PipelineManager)
 """
 
 import os
@@ -18,22 +23,35 @@ from PySide6.QtWidgets import (
     QComboBox, QFileDialog, QMessageBox, QFrame,
     QStackedWidget, QTabWidget, QScrollArea,
     QLineEdit, QSlider, QSpinBox, QRadioButton,
-    QButtonGroup, QSplitter, QSizePolicy, QToolButton
+    QButtonGroup, QSplitter, QToolButton,
+    QColorDialog, QCheckBox, QGraphicsView,
+    QGraphicsScene, QGraphicsPixmapItem, QGraphicsPathItem,
+    QGraphicsTextItem, QGraphicsRectItem, QGraphicsEllipseItem,
+    QGraphicsLineItem, QGraphicsItem
 )
-from PySide6.QtCore import Qt, Signal, QThread, QTimer, QSize
-from PySide6.QtGui import QPixmap, QImage, QIcon, QFont, QColor
+from PySide6.QtCore import Qt, Signal, QThread, QTimer, QSize, QPointF, QRectF
+from PySide6.QtGui import (
+    QPixmap, QImage, QIcon, QColor, QPainter, QPen, QBrush,
+    QFont, QPainterPath
+)
+import qtawesome as qta
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from core.editor import (
-    render_page_thumbnail, render_page_hd,
+    render_page_to_qpixmap, export_edited_pdf,
     apply_watermark_text, apply_watermark_image,
     stamp_signature, add_page_numbers,
     save_reordered_document, generate_live_preview
 )
 from core.worker import PDFWorker
-from utils.helpers import format_file_size, validate_pdf_file, parse_page_ranges
+from utils.helpers import validate_pdf_file
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 import pymupdf as fitz
+
+ACCENT = TOOL_COLORS["editor"]  # #06B6D4 Turquesa
+
+ROLE_ITEM_TYPE = Qt.ItemDataRole.UserRole + 1
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -42,10 +60,10 @@ import pymupdf as fitz
 
 class ThumbnailLoaderThread(QThread):
     """Carga miniaturas de páginas en segundo plano sin congelar la interfaz."""
-    thumbnail_ready = Signal(int, QImage)  # (page_index, image)
+    thumbnail_ready = Signal(int, QImage)
     finished_loading = Signal()
 
-    def __init__(self, filepath: str, page_indices: list[int], target_width: int = 150):
+    def __init__(self, filepath: str, page_indices: list[int], target_width: int = 140):
         super().__init__()
         self.filepath = filepath
         self.page_indices = page_indices
@@ -66,7 +84,6 @@ class ThumbnailLoaderThread(QThread):
                 mat = fitz.Matrix(scale, scale)
                 pix = page.get_pixmap(matrix=mat, alpha=False)
 
-                # Convertir a QImage
                 img_format = QImage.Format.Format_RGB888
                 qimg = QImage(
                     pix.samples, pix.width, pix.height, pix.stride, img_format
@@ -85,26 +102,514 @@ class ThumbnailLoaderThread(QThread):
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# ESCENA Y VISTA INTERACTIVA (QGraphicsScene + QGraphicsView)
+# ──────────────────────────────────────────────────────────────────────────────
+
+class PDFGraphicsScene(QGraphicsScene):
+    """
+    Escena gráfica interactiva que aloja la página PDF renderizada como fondo
+    y los objetos vectoriales añadidos por el usuario:
+      - SELECT: Seleccionar y mover elementos existentes
+      - PENCIL: Trazo libre continuo con QPainterPath (QGraphicsPathItem)
+      - TEXT:   Cuadro de texto flotante y editable (QGraphicsTextItem)
+      - SHAPE:  Rectángulo (QGraphicsRectItem), Círculo (QGraphicsEllipseItem), Línea (QGraphicsLineItem)
+    """
+
+    scene_modified = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.tool_mode: str = "SELECT"     # 'SELECT', 'PENCIL', 'TEXT', 'SHAPE', 'RECT', 'CIRCLE', 'LINE'
+        self.shape_kind: str = "rect"      # 'rect', 'circle', 'line'
+        self.stroke_color: QColor = QColor("#06B6D4")
+        self.stroke_width: int = 3
+        self.fill_enabled: bool = False
+        self.font_size: int = 16
+        self.default_text: str = "Texto de nota"
+
+        self._bg_item: Optional[QGraphicsPixmapItem] = None
+        self._drawing: bool = False
+        self._start_pt: QPointF = QPointF()
+        self._current_path: Optional[QPainterPath] = None
+        self._active_item: Optional[QGraphicsItem] = None
+
+    # ── Gestión del fondo PDF ──
+
+    def set_background_pixmap(self, pixmap: QPixmap):
+        """Actualiza el QPixmap de la página PDF de fondo manteniendo los elementos dibujados."""
+        if self._bg_item is None:
+            self._bg_item = QGraphicsPixmapItem(pixmap)
+            self._bg_item.setZValue(-1000)
+            self._bg_item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, False)
+            self._bg_item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, False)
+            self.addItem(self._bg_item)
+        else:
+            self._bg_item.setPixmap(pixmap)
+
+        self.setSceneRect(QRectF(0, 0, pixmap.width(), pixmap.height()))
+
+    def canvas_dimensions(self) -> tuple[float, float]:
+        """Retorna (ancho, alto) del lienzo de la página actual."""
+        if self._bg_item and not self._bg_item.pixmap().isNull():
+            return float(self._bg_item.pixmap().width()), float(self._bg_item.pixmap().height())
+        r = self.sceneRect()
+        return max(1.0, float(r.width())), max(1.0, float(r.height()))
+
+    def user_items(self) -> list[QGraphicsItem]:
+        """Retorna los elementos creados por el usuario en orden de creación (Z ascendente)."""
+        items = [it for it in self.items(Qt.SortOrder.AscendingOrder) if it is not self._bg_item]
+        return [it for it in items if it.data(ROLE_ITEM_TYPE) is not None]
+
+    def clear_user_items(self):
+        """Elimina todos los elementos dibujados por el usuario conservando el fondo."""
+        for it in list(self.user_items()):
+            self.removeItem(it)
+        self.scene_modified.emit()
+
+    def undo_last_item(self):
+        """Elimina el último elemento añadido a la escena."""
+        items = self.user_items()
+        if items:
+            self.removeItem(items[-1])
+            self.scene_modified.emit()
+
+    def delete_selected_items(self):
+        """Elimina los elementos actualmente seleccionados en la escena."""
+        removed = False
+        for it in list(self.selectedItems()):
+            if it is not self._bg_item:
+                self.removeItem(it)
+                removed = True
+        if removed:
+            self.scene_modified.emit()
+
+    # ── Helpers de creación programática y de ratón ──
+
+    def _make_pen(self, color: Optional[QColor] = None, width: Optional[float] = None) -> QPen:
+        c = color if color is not None else self.stroke_color
+        w = float(width if width is not None else self.stroke_width)
+        return QPen(c, w, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+
+    def _make_brush(self, color: Optional[QColor] = None, fill: Optional[bool] = None) -> QBrush:
+        use_fill = self.fill_enabled if fill is None else fill
+        if not use_fill:
+            return QBrush(Qt.BrushStyle.NoBrush)
+        c = QColor(color if color is not None else self.stroke_color)
+        c.setAlpha(65)
+        return QBrush(c)
+
+    def _apply_interactive_flags(self, item: QGraphicsItem):
+        item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
+        item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
+
+    def add_pencil_stroke(
+        self,
+        points: list[tuple[float, float]],
+        color: Optional[QColor] = None,
+        width: Optional[float] = None
+    ) -> Optional[QGraphicsPathItem]:
+        """Añade un trazo libre (QGraphicsPathItem) a partir de una lista de puntos en escena."""
+        if not points:
+            return None
+        path = QPainterPath(QPointF(points[0][0], points[0][1]))
+        for pt in points[1:]:
+            path.lineTo(QPointF(pt[0], pt[1]))
+        if len(points) == 1:
+            path.lineTo(QPointF(points[0][0] + 0.5, points[0][1] + 0.5))
+
+        item = QGraphicsPathItem(path)
+        item.setPen(self._make_pen(color, width))
+        item.setData(ROLE_ITEM_TYPE, "pencil")
+        self._apply_interactive_flags(item)
+        self.addItem(item)
+        self.scene_modified.emit()
+        return item
+
+    def add_text_box(
+        self,
+        text: str,
+        x: float,
+        y: float,
+        color: Optional[QColor] = None,
+        font_size: Optional[int] = None,
+        focus: bool = False
+    ) -> QGraphicsTextItem:
+        """Inserta un cuadro de texto flotante y editable (QGraphicsTextItem) en la escena."""
+        c = color if color is not None else self.stroke_color
+        fs = int(font_size if font_size is not None else self.font_size)
+
+        item = QGraphicsTextItem(text)
+        font = QFont("Segoe UI", fs)
+        item.setFont(font)
+        item.setDefaultTextColor(c)
+        item.setPos(QPointF(x, y))
+        item.setData(ROLE_ITEM_TYPE, "text")
+        item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
+        item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
+        item.setTextInteractionFlags(Qt.TextInteractionFlag.TextEditorInteraction)
+        self.addItem(item)
+
+        if focus:
+            item.setFocus()
+        self.scene_modified.emit()
+        return item
+
+    def add_shape_item(
+        self,
+        shape_type: str,
+        start: tuple[float, float],
+        end: tuple[float, float],
+        stroke_color: Optional[QColor] = None,
+        fill_color: Optional[QColor] = None,
+        width: Optional[float] = None
+    ) -> QGraphicsItem:
+        """Inserta un rectángulo, círculo o línea en la escena."""
+        x0, y0 = start
+        x1, y1 = end
+        pen = self._make_pen(stroke_color, width)
+
+        if fill_color is not None:
+            fc = QColor(fill_color)
+            fc.setAlpha(65)
+            brush = QBrush(fc)
+        else:
+            brush = self._make_brush(stroke_color, fill=False)
+
+        st = shape_type.lower()
+        if st == "line":
+            item = QGraphicsLineItem(x0, y0, x1, y1)
+            item.setPen(pen)
+            item.setData(ROLE_ITEM_TYPE, "line")
+        elif st in ("circle", "ellipse"):
+            rect = QRectF(QPointF(x0, y0), QPointF(x1, y1)).normalized()
+            item = QGraphicsEllipseItem(rect)
+            item.setPen(pen)
+            item.setBrush(brush)
+            item.setData(ROLE_ITEM_TYPE, "circle")
+        else:
+            rect = QRectF(QPointF(x0, y0), QPointF(x1, y1)).normalized()
+            item = QGraphicsRectItem(rect)
+            item.setPen(pen)
+            item.setBrush(brush)
+            item.setData(ROLE_ITEM_TYPE, "rect")
+
+        self._apply_interactive_flags(item)
+        self.addItem(item)
+        self.scene_modified.emit()
+        return item
+
+    # ── Eventos de ratón sobre la escena ──
+
+    def _effective_shape_mode(self) -> Optional[str]:
+        mode = self.tool_mode.upper()
+        if mode == "SHAPE":
+            return self.shape_kind.lower()
+        if mode in ("RECT", "CIRCLE", "LINE"):
+            return mode.lower()
+        return None
+
+    def mousePressEvent(self, event):
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mousePressEvent(event)
+            return
+
+        mode = self.tool_mode.upper()
+        pt = event.scenePos()
+
+        if mode in ("SELECT", "VIEW"):
+            super().mousePressEvent(event)
+            return
+
+        if mode == "TEXT":
+            # Si se hace clic sobre un QGraphicsTextItem ya existente, permitir editarlo
+            existing = self.itemAt(pt, self.views()[0].transform() if self.views() else QPainter().transform())
+            if isinstance(existing, QGraphicsTextItem):
+                super().mousePressEvent(event)
+                return
+            txt = self.default_text.strip() or "Texto"
+            self.add_text_box(txt, pt.x(), pt.y(), focus=True)
+            event.accept()
+            return
+
+        if mode in ("PENCIL", "PEN"):
+            self._drawing = True
+            self._start_pt = pt
+            self._current_path = QPainterPath(pt)
+            path_item = QGraphicsPathItem(self._current_path)
+            path_item.setPen(self._make_pen())
+            path_item.setData(ROLE_ITEM_TYPE, "pencil")
+            self.addItem(path_item)
+            self._active_item = path_item
+            event.accept()
+            return
+
+        shape_kind = self._effective_shape_mode()
+        if shape_kind:
+            self._drawing = True
+            self._start_pt = pt
+            pen = self._make_pen()
+            brush = self._make_brush()
+
+            if shape_kind == "line":
+                item = QGraphicsLineItem(pt.x(), pt.y(), pt.x(), pt.y())
+                item.setPen(pen)
+                item.setData(ROLE_ITEM_TYPE, "line")
+            elif shape_kind == "circle":
+                item = QGraphicsEllipseItem(QRectF(pt, pt))
+                item.setPen(pen)
+                item.setBrush(brush)
+                item.setData(ROLE_ITEM_TYPE, "circle")
+            else:
+                item = QGraphicsRectItem(QRectF(pt, pt))
+                item.setPen(pen)
+                item.setBrush(brush)
+                item.setData(ROLE_ITEM_TYPE, "rect")
+
+            self.addItem(item)
+            self._active_item = item
+            event.accept()
+            return
+
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if not self._drawing or self._active_item is None:
+            super().mouseMoveEvent(event)
+            return
+
+        pt = event.scenePos()
+        mode = self.tool_mode.upper()
+
+        if mode in ("PENCIL", "PEN") and isinstance(self._active_item, QGraphicsPathItem) and self._current_path is not None:
+            self._current_path.lineTo(pt)
+            self._active_item.setPath(self._current_path)
+            event.accept()
+            return
+
+        if isinstance(self._active_item, QGraphicsLineItem):
+            self._active_item.setLine(self._start_pt.x(), self._start_pt.y(), pt.x(), pt.y())
+            event.accept()
+            return
+
+        if isinstance(self._active_item, (QGraphicsRectItem, QGraphicsEllipseItem)):
+            rect = QRectF(self._start_pt, pt).normalized()
+            self._active_item.setRect(rect)
+            event.accept()
+            return
+
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self._drawing and event.button() == Qt.MouseButton.LeftButton:
+            self._drawing = False
+            if self._active_item is not None:
+                self._apply_interactive_flags(self._active_item)
+                self._active_item = None
+                self._current_path = None
+                self.scene_modified.emit()
+            event.accept()
+            return
+
+        super().mouseReleaseEvent(event)
+
+    # ── Serialización y Restauración para core/editor.py (export_edited_pdf) ──
+
+    @staticmethod
+    def _qcolor_to_rgb(c: QColor) -> tuple[float, float, float]:
+        return (c.redF(), c.greenF(), c.blueF())
+
+    def extract_annotations(self) -> list[dict]:
+        """
+        Extrae todos los elementos de la escena en diccionarios con coordenadas de escena
+        y `canvas_size = (cw, ch)` listos para `export_edited_pdf`.
+        """
+        cw, ch = self.canvas_dimensions()
+        canvas_size = (cw, ch)
+        result: list[dict] = []
+
+        for item in self.user_items():
+            itype = item.data(ROLE_ITEM_TYPE)
+
+            if itype == "pencil" and isinstance(item, QGraphicsPathItem):
+                path = item.path()
+                pts: list[tuple[float, float]] = []
+                for i in range(path.elementCount()):
+                    el = path.elementAt(i)
+                    sp = item.mapToScene(QPointF(el.x, el.y))
+                    pts.append((float(sp.x()), float(sp.y())))
+                if pts:
+                    pen = item.pen()
+                    result.append({
+                        "type": "pencil",
+                        "points": pts,
+                        "color": self._qcolor_to_rgb(pen.color()),
+                        "width": float(pen.widthF()),
+                        "canvas_size": canvas_size,
+                    })
+
+            elif itype == "text" and isinstance(item, QGraphicsTextItem):
+                txt = item.toPlainText().strip()
+                if not txt:
+                    continue
+                sp = item.scenePos()
+                font = item.font()
+                fs = font.pointSizeF() if font.pointSizeF() > 0 else float(font.pixelSize() or 14)
+                result.append({
+                    "type": "text",
+                    "pos": (float(sp.x()), float(sp.y())),
+                    "text": txt,
+                    "fontsize": float(fs),
+                    "color": self._qcolor_to_rgb(item.defaultTextColor()),
+                    "canvas_size": canvas_size,
+                })
+
+            elif itype in ("rect", "circle") and isinstance(item, (QGraphicsRectItem, QGraphicsEllipseItem)):
+                r = item.rect()
+                tl = item.mapToScene(r.topLeft())
+                br = item.mapToScene(r.bottomRight())
+                pen = item.pen()
+                brush = item.brush()
+                fill_rgb = (
+                    self._qcolor_to_rgb(brush.color())
+                    if brush.style() != Qt.BrushStyle.NoBrush
+                    else None
+                )
+                result.append({
+                    "type": itype,
+                    "start": (float(tl.x()), float(tl.y())),
+                    "end": (float(br.x()), float(br.y())),
+                    "stroke_color": self._qcolor_to_rgb(pen.color()),
+                    "fill_color": fill_rgb,
+                    "stroke_width": float(pen.widthF()),
+                    "canvas_size": canvas_size,
+                })
+
+            elif itype == "line" and isinstance(item, QGraphicsLineItem):
+                ln = item.line()
+                p1 = item.mapToScene(ln.p1())
+                p2 = item.mapToScene(ln.p2())
+                pen = item.pen()
+                result.append({
+                    "type": "line",
+                    "start": (float(p1.x()), float(p1.y())),
+                    "end": (float(p2.x()), float(p2.y())),
+                    "stroke_color": self._qcolor_to_rgb(pen.color()),
+                    "stroke_width": float(pen.widthF()),
+                    "canvas_size": canvas_size,
+                })
+
+        return result
+
+    def load_annotations(self, annotations: list[dict]):
+        """Reconstruye los QGraphicsItem en la escena al cambiar de página."""
+        for it in list(self.user_items()):
+            self.removeItem(it)
+
+        if not annotations:
+            return
+
+        cw, ch = self.canvas_dimensions()
+
+        def _to_scene_pt(pt: tuple[float, float], ann_cs) -> tuple[float, float]:
+            if ann_cs and ann_cs[0] > 0 and ann_cs[1] > 0:
+                return (pt[0] / float(ann_cs[0])) * cw, (pt[1] / float(ann_cs[1])) * ch
+            if 0.0 <= pt[0] <= 1.0 and 0.0 <= pt[1] <= 1.0:
+                return pt[0] * cw, pt[1] * ch
+            return float(pt[0]), float(pt[1])
+
+        def _to_qcolor(rgb) -> QColor:
+            if isinstance(rgb, str):
+                return QColor(rgb)
+            if isinstance(rgb, (tuple, list)) and len(rgb) >= 3:
+                r, g, b = float(rgb[0]), float(rgb[1]), float(rgb[2])
+                if r <= 1.0 and g <= 1.0 and b <= 1.0:
+                    return QColor.fromRgbF(r, g, b)
+                return QColor(int(r), int(g), int(b))
+            return QColor(ACCENT)
+
+        self.blockSignals(True)
+        try:
+            for ann in annotations:
+                atype = str(ann.get("type", "")).lower()
+                ann_cs = ann.get("canvas_size")
+
+                if atype in ("pencil", "pen"):
+                    pts = [_to_scene_pt(p, ann_cs) for p in ann.get("points", [])]
+                    col = _to_qcolor(ann.get("color", ACCENT))
+                    w = float(ann.get("width", 3.0))
+                    self.add_pencil_stroke(pts, color=col, width=w)
+
+                elif atype == "text":
+                    pos = _to_scene_pt(ann.get("pos", (40.0, 40.0)), ann_cs)
+                    col = _to_qcolor(ann.get("color", ACCENT))
+                    fs = int(ann.get("fontsize", 16))
+                    self.add_text_box(ann.get("text", ""), pos[0], pos[1], color=col, font_size=fs, focus=False)
+
+                elif atype in ("rect", "circle", "ellipse", "line"):
+                    s = _to_scene_pt(ann.get("start", (0.0, 0.0)), ann_cs)
+                    e = _to_scene_pt(ann.get("end", (0.0, 0.0)), ann_cs)
+                    sc = _to_qcolor(ann.get("stroke_color", ann.get("color", ACCENT)))
+                    fc_raw = ann.get("fill_color")
+                    fc = _to_qcolor(fc_raw) if fc_raw else None
+                    w = float(ann.get("stroke_width", ann.get("width", 3.0)))
+                    self.add_shape_item(atype, s, e, stroke_color=sc, fill_color=fc, width=w)
+        finally:
+            self.blockSignals(False)
+
+
+class PDFGraphicsView(QGraphicsView):
+    """Vista interactiva con soporte de antialiasing, zoom suave y cursores dinámicos."""
+
+    def __init__(self, scene: PDFGraphicsScene, parent=None):
+        super().__init__(scene, parent)
+        self.setRenderHints(
+            QPainter.RenderHint.Antialiasing
+            | QPainter.RenderHint.SmoothPixmapTransform
+            | QPainter.RenderHint.TextAntialiasing
+        )
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
+        self.setMinimumHeight(280)
+        self.setStyleSheet(f"""
+            QGraphicsView {{
+                background-color: #111113;
+                border: 1px solid {ACCENT}55;
+                border-radius: 12px;
+            }}
+        """)
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+            sc = self.scene()
+            if isinstance(sc, PDFGraphicsScene):
+                focus_item = sc.focusItem()
+                if not isinstance(focus_item, QGraphicsTextItem):
+                    sc.delete_selected_items()
+                    event.accept()
+                    return
+        super().keyPressEvent(event)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # PANEL PRINCIPAL DEL EDITOR Y VISOR
 # ──────────────────────────────────────────────────────────────────────────────
 
 class EditorPanel(QWidget):
-    """Panel interactivo de edición y visor de páginas PDF."""
+    """Panel interactivo de edición y visor de páginas PDF con QGraphicsView + QGraphicsScene."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._current_file: Optional[str] = None
         self._current_page_idx: int = 0
-        self._page_order: list[int] = []       # Índices de páginas en el orden actual
-        self._rotations: dict[int, int] = {}    # Rotaciones adicionales por índice de visualización
+        self._page_order: list[int] = []
+        self._rotations: dict[int, int] = {}
+        self._annotations: dict[int, list[dict]] = {}
         self._thumb_thread: Optional[ThumbnailLoaderThread] = None
         self._worker: Optional[PDFWorker] = None
         self._zoom_factor: float = 1.0
-
-        # Ruta temporal de firma en imagen
         self._signature_image_path: Optional[str] = None
 
-        # Timer para debouncing suave de previsualizaciones
         self._preview_timer = QTimer(self)
         self._preview_timer.setSingleShot(True)
         self._preview_timer.timeout.connect(self._render_current_page_preview)
@@ -112,38 +617,61 @@ class EditorPanel(QWidget):
         self._setup_ui()
 
     def _setup_ui(self):
-        main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(24, 20, 24, 20)
-        main_layout.setSpacing(12)
+        outer_layout = QVBoxLayout(self)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+
+        container = QWidget()
+        main_layout = QVBoxLayout(container)
+        main_layout.setContentsMargins(24, 18, 24, 18)
+        main_layout.setSpacing(10)
 
         # ── Encabezado ──
         header_row = QHBoxLayout()
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
 
-        title = QLabel("✏️  Editor y Visor PDF")
+        title_line = QHBoxLayout()
+        title_line.setSpacing(10)
+        icon_title = QLabel()
+        icon_title.setPixmap(get_icon("fa5s.edit", color=ACCENT).pixmap(26, 26))
+        title = QLabel("Editor y Visor PDF")
         title.setStyleSheet(
-            "font-size: 20pt; font-weight: 700; color: #FFFFFF; background: transparent; border: none;"
+            f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
-        subtitle = QLabel("Visualiza, reordena y aplica marcas de agua, firmas o numeración en tiempo real.")
+        title_line.addWidget(icon_title)
+        title_line.addWidget(title)
+        title_line.addStretch()
+
+        subtitle = QLabel(
+            "Visualiza, reordena, dibuja en el lienzo interactivo y aplica marcas de agua, firmas o numeración."
+        )
+        subtitle.setWordWrap(True)
         subtitle.setStyleSheet(
-            "font-size: 10pt; color: #ABABAB; background: transparent; border: none;"
+            "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
         )
-        title_box.addWidget(title)
+        title_box.addLayout(title_line)
         title_box.addWidget(subtitle)
-        header_row.addLayout(title_box)
-        header_row.addStretch()
+        header_row.addLayout(title_box, 1)
 
         # Botones de cabecera
-        self.btn_open_file = QPushButton("📂 Abrir PDF")
+        self.btn_open_file = QPushButton("Abrir PDF")
+        self.btn_open_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
         self.btn_open_file.setFixedHeight(38)
+        self.btn_open_file.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_file.setToolTip("Cargar un documento PDF para ver y editar sus páginas")
         self.btn_open_file.clicked.connect(self._choose_file)
 
-        self.btn_save_all = QPushButton("💾 Guardar Como...")
-        self.btn_save_all.setObjectName("btn_primary")
+        self.btn_save_all = QPushButton("Guardar / Exportar PDF")
+        self.btn_save_all.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
         self.btn_save_all.setFixedHeight(38)
-        self.btn_save_all.setToolTip("Guardar el documento completo con el nuevo orden de páginas y rotaciones")
+        self.btn_save_all.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_save_all.setStyleSheet(get_accent_button_style(ACCENT))
+        self.btn_save_all.setToolTip("Consolidar y exportar el PDF con trazos, textos, formas y orden de páginas")
         self.btn_save_all.setEnabled(False)
         self.btn_save_all.clicked.connect(self._save_modified_pdf)
 
@@ -153,7 +681,7 @@ class EditorPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #3D3D3F; max-height: 1px;")
+        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
         main_layout.addWidget(sep)
 
         # ── Contenedor central (Stack: Vista vacía / Vista de trabajo) ──
@@ -163,9 +691,9 @@ class EditorPanel(QWidget):
         self.empty_view = QWidget()
         empty_layout = QVBoxLayout(self.empty_view)
         empty_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.drop_zone = DropZone(self, single_file=True)
-        self.drop_zone.setFixedHeight(260)
-        self.drop_zone.setFixedWidth(550)
+        self.drop_zone = DropZone(self, single_file=True, accent_color=ACCENT)
+        self.drop_zone.setMinimumHeight(220)
+        self.drop_zone.setMaximumWidth(640)
         self.drop_zone.files_dropped.connect(self._load_file)
         empty_layout.addWidget(self.drop_zone)
         self.view_stack.addWidget(self.empty_view)
@@ -177,12 +705,15 @@ class EditorPanel(QWidget):
 
         main_layout.addWidget(self.view_stack, 1)
 
-        # Barra de progreso común para operaciones
-        self.progress_panel = ProgressPanel(self)
+        # Barra de progreso común para operaciones (conectada a HistoryRepository + PipelineManager)
+        self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="editor")
         self.progress_panel.cancelled.connect(self._cancel_worker)
         main_layout.addWidget(self.progress_panel)
 
         self.view_stack.setCurrentIndex(0)
+
+        scroll.setWidget(container)
+        outer_layout.addWidget(scroll)
 
     # ──────────────────────────────────────────────────────────────────────────
     # CONSTRUCCIÓN DE LA VISTA DE EDICIÓN (3 COLUMNAS)
@@ -191,62 +722,59 @@ class EditorPanel(QWidget):
     def _setup_editor_view(self):
         layout = QHBoxLayout(self.editor_view)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.setStyleSheet("QSplitter::handle { background-color: #3D3D3F; width: 2px; }")
+        splitter.setStyleSheet(f"QSplitter::handle {{ background-color: {ACCENT}44; width: 2px; }}")
 
         # ══════════════════════════════════════════════════════════════════════
         # COLUMNA 1: MINIATURAS DE PÁGINAS (Izquierda)
         # ══════════════════════════════════════════════════════════════════════
         left_widget = QWidget()
+        left_widget.setMinimumWidth(165)
         left_layout = QVBoxLayout(left_widget)
-        left_layout.setContentsMargins(0, 0, 8, 0)
+        left_layout.setContentsMargins(0, 0, 6, 0)
         left_layout.setSpacing(8)
 
-        # Título y acciones rápidas
         top_bar = QHBoxLayout()
         self.lbl_pages_count = QLabel("PÁGINAS")
         self.lbl_pages_count.setStyleSheet(
-            "color: #ABABAB; font-size: 9pt; font-weight: 700; background: transparent; border: none;"
+            f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;"
         )
         top_bar.addWidget(self.lbl_pages_count)
         top_bar.addStretch()
 
-        self.btn_move_up = _mini_btn("▲", "Mover arriba", self._move_page_up)
-        self.btn_move_down = _mini_btn("▼", "Mover abajo", self._move_page_down)
-        self.btn_rotate_page = _mini_btn("↻", "Rotar página 90°", self._rotate_current_page)
-        self.btn_delete_page = _mini_btn("🗑️", "Eliminar página", self._delete_current_page)
-        self.btn_delete_page.setObjectName("btn_danger")
+        self.btn_move_up = _mini_btn("fa5s.arrow-up", "Mover arriba", self._move_page_up, ACCENT)
+        self.btn_move_down = _mini_btn("fa5s.arrow-down", "Mover abajo", self._move_page_down, ACCENT)
+        self.btn_rotate_page = _mini_btn("fa5s.redo", "Rotar página 90°", self._rotate_current_page, ACCENT)
+        self.btn_delete_page = _mini_btn("fa5s.trash-alt", "Eliminar página", self._delete_current_page, "#EF4444")
 
         for b in (self.btn_move_up, self.btn_move_down, self.btn_rotate_page, self.btn_delete_page):
             top_bar.addWidget(b)
         left_layout.addLayout(top_bar)
 
-        # Lista de miniaturas
         self.thumb_list = QListWidget()
         self.thumb_list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
-        self.thumb_list.setIconSize(QSize(130, 170))
+        self.thumb_list.setIconSize(QSize(115, 150))
         self.thumb_list.setSpacing(6)
-        self.thumb_list.setFixedWidth(200)
-        self.thumb_list.setStyleSheet("""
-            QListWidget {
+        self.thumb_list.setStyleSheet(f"""
+            QListWidget {{
                 background-color: #161618;
                 border: 1px solid #3D3D3F;
                 border-radius: 10px;
                 padding: 6px;
-            }
-            QListWidget::item {
+            }}
+            QListWidget::item {{
                 background-color: #242426;
                 color: #FFFFFF;
                 border-radius: 8px;
                 padding: 6px;
                 margin-bottom: 4px;
-            }
-            QListWidget::item:selected {
-                background-color: #383478;
-                border: 2px solid #6E6AE8;
-            }
+            }}
+            QListWidget::item:selected {{
+                background-color: #12353C;
+                border: 2px solid {ACCENT};
+            }}
         """)
         self.thumb_list.currentRowChanged.connect(self._on_page_selected)
         self.thumb_list.model().rowsMoved.connect(self._on_rows_moved)
@@ -255,42 +783,66 @@ class EditorPanel(QWidget):
         splitter.addWidget(left_widget)
 
         # ══════════════════════════════════════════════════════════════════════
-        # COLUMNA 2: VISOR CENTRAL HD (Centro)
+        # COLUMNA 2: VISOR CENTRAL HD INTERACTIVO (QGraphicsView + QGraphicsScene)
         # ══════════════════════════════════════════════════════════════════════
         center_widget = QWidget()
         center_layout = QVBoxLayout(center_widget)
-        center_layout.setContentsMargins(8, 0, 8, 0)
+        center_layout.setContentsMargins(4, 0, 4, 0)
         center_layout.setSpacing(8)
 
-        # Barra superior del visor con navegación y zoom
+        # Barra superior del visor: Navegación + Modos (SELECT, PENCIL, TEXT, SHAPE) + Estilo + Zoom
         nav_bar = QHBoxLayout()
-        self.btn_prev_page = QPushButton("◀ Anterior")
-        self.btn_prev_page.setFixedHeight(32)
-        self.btn_prev_page.clicked.connect(self._prev_page)
+        nav_bar.setSpacing(5)
 
-        self.lbl_current_page = QLabel("Página 1 de 1")
+        self.btn_prev_page = _mini_btn("fa5s.chevron-left", "Página anterior", self._prev_page, ACCENT)
+        self.lbl_current_page = QLabel("Pág. 1 / 1")
         self.lbl_current_page.setStyleSheet(
-            "font-weight: 600; font-size: 10pt; color: #FFFFFF; background: transparent; border: none;"
+            "font-weight: 600; font-size: 9pt; color: #FFFFFF; background: transparent; border: none;"
         )
-
-        self.btn_next_page = QPushButton("Siguiente ▶")
-        self.btn_next_page.setFixedHeight(32)
-        self.btn_next_page.clicked.connect(self._next_page)
+        self.btn_next_page = _mini_btn("fa5s.chevron-right", "Página siguiente", self._next_page, ACCENT)
 
         nav_bar.addWidget(self.btn_prev_page)
         nav_bar.addWidget(self.lbl_current_page)
         nav_bar.addWidget(self.btn_next_page)
+        nav_bar.addSpacing(8)
+
+        # Modos del lienzo interactivo
+        self.canvas_tool_group = QButtonGroup(self)
+        self.canvas_tool_group.setExclusive(True)
+        canvas_tools = [
+            ("SELECT", "fa5s.mouse-pointer", "Modo Selección / Mover (SELECT)"),
+            ("PENCIL", "fa5s.pen",           "Dibujo Libre con Lápiz (PENCIL)"),
+            ("TEXT",   "fa5s.font",          "Insertar Cuadro de Texto Editable (TEXT)"),
+            ("RECT",   "fa5s.vector-square", "Insertar Rectángulo (SHAPE - Rect)"),
+            ("CIRCLE", "fa5s.circle",        "Insertar Círculo (SHAPE - Circle)"),
+            ("LINE",   "fa5s.slash",         "Insertar Línea (SHAPE - Line)"),
+        ]
+        self._tool_buttons: dict[str, QToolButton] = {}
+        for idx, (mode_key, icon_name, tip) in enumerate(canvas_tools):
+            tbtn = _mini_btn(icon_name, tip, lambda _, m=mode_key: self._set_canvas_tool(m), ACCENT, checkable=True)
+            if idx == 0:
+                tbtn.setChecked(True)
+            self.canvas_tool_group.addButton(tbtn, idx)
+            self._tool_buttons[mode_key] = tbtn
+            nav_bar.addWidget(tbtn)
+
+        # Botón selector rápido de color en barra superior + grosor rápido
+        self.btn_toolbar_color = _mini_btn("fa5s.palette", "Cambiar color de trazo/texto", self._pick_annotation_color, ACCENT)
+        nav_bar.addWidget(self.btn_toolbar_color)
+
+        self.btn_undo_ann = _mini_btn("fa5s.undo", "Deshacer último elemento", self._undo_annotation, "#EAB308")
+        self.btn_clear_ann = _mini_btn("fa5s.eraser", "Limpiar elementos de la página", self._clear_page_annotations, "#EF4444")
+        nav_bar.addWidget(self.btn_undo_ann)
+        nav_bar.addWidget(self.btn_clear_ann)
+
         nav_bar.addStretch()
 
         # Controles de Zoom
-        self.btn_zoom_out = _mini_btn("－", "Alejar", self._zoom_out)
+        self.btn_zoom_out = _mini_btn("fa5s.search-minus", "Alejar (Zoom Out)", self._zoom_out, "#ABABAB")
         self.lbl_zoom = QLabel("100%")
         self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 9pt; background: transparent; border: none;")
-        self.btn_zoom_in = _mini_btn("＋", "Acercar", self._zoom_in)
-        self.btn_zoom_fit = QPushButton("Ajustar")
-        self.btn_zoom_fit.setFixedHeight(28)
-        self.btn_zoom_fit.setStyleSheet("padding: 2px 10px; font-size: 8pt;")
-        self.btn_zoom_fit.clicked.connect(self._zoom_reset)
+        self.btn_zoom_in = _mini_btn("fa5s.search-plus", "Acercar (Zoom In)", self._zoom_in, "#ABABAB")
+        self.btn_zoom_fit = _mini_btn("fa5s.compress", "Restablecer zoom 100%", self._zoom_reset, "#ABABAB")
 
         nav_bar.addWidget(self.btn_zoom_out)
         nav_bar.addWidget(self.lbl_zoom)
@@ -299,43 +851,36 @@ class EditorPanel(QWidget):
 
         center_layout.addLayout(nav_bar)
 
-        # Área de Scroll del Visor
-        self.viewer_scroll = QScrollArea()
-        self.viewer_scroll.setWidgetResizable(True)
-        self.viewer_scroll.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.viewer_scroll.setStyleSheet("""
-            QScrollArea {
-                background-color: #111113;
-                border: 1px solid #3D3D3F;
-                border-radius: 12px;
-            }
-        """)
+        # Escena y Vista Gráfica (QGraphicsScene + QGraphicsView)
+        self.canvas_scene = PDFGraphicsScene(self)
+        self.canvas_view = PDFGraphicsView(self.canvas_scene, self)
+        self.viewer_label = self.canvas_scene  # Alias de compatibilidad
+        center_layout.addWidget(self.canvas_view, 1)
 
-        # Label contenedor de la imagen de la página
-        self.viewer_label = QLabel()
-        self.viewer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.viewer_label.setStyleSheet("background: transparent; border: none;")
-        self.viewer_scroll.setWidget(self.viewer_label)
-        center_layout.addWidget(self.viewer_scroll, 1)
-
-        # Botón para actualizar vista previa en vivo
+        # Barra inferior del visor
         preview_bar = QHBoxLayout()
-        self.btn_refresh_preview = QPushButton("👁️ Actualizar Vista Previa")
-        self.btn_refresh_preview.setFixedHeight(34)
-        self.btn_refresh_preview.setStyleSheet("""
-            QPushButton {
+        self.lbl_mode_hint = QLabel("Modo activo: Seleccionar / Mover elementos")
+        self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
+        preview_bar.addWidget(self.lbl_mode_hint)
+        preview_bar.addStretch()
+
+        self.btn_refresh_preview = QPushButton("Actualizar Vista Previa")
+        self.btn_refresh_preview.setIcon(get_icon("fa5s.sync-alt", color=ACCENT))
+        self.btn_refresh_preview.setFixedHeight(30)
+        self.btn_refresh_preview.setStyleSheet(f"""
+            QPushButton {{
                 background-color: #2C2C2E;
-                border: 1px solid #6E6AE8;
+                border: 1px solid {ACCENT};
                 border-radius: 8px;
                 color: #FFFFFF;
-                font-size: 9pt;
-            }
-            QPushButton:hover {
-                background-color: #383478;
-            }
+                font-size: 8.5pt;
+                padding: 4px 12px;
+            }}
+            QPushButton:hover {{
+                background-color: #12353C;
+            }}
         """)
         self.btn_refresh_preview.clicked.connect(self._render_current_page_preview)
-        preview_bar.addStretch()
         preview_bar.addWidget(self.btn_refresh_preview)
         center_layout.addLayout(preview_bar)
 
@@ -345,46 +890,142 @@ class EditorPanel(QWidget):
         # COLUMNA 3: HERRAMIENTAS DE EDICIÓN (Derecha)
         # ══════════════════════════════════════════════════════════════════════
         tools_widget = QWidget()
+        tools_widget.setMinimumWidth(265)
+        tools_widget.setMaximumWidth(355)
         tools_layout = QVBoxLayout(tools_widget)
-        tools_layout.setContentsMargins(8, 0, 0, 0)
-        tools_layout.setSpacing(10)
-        tools_widget.setFixedWidth(330)
+        tools_layout.setContentsMargins(6, 0, 0, 0)
+        tools_layout.setSpacing(8)
 
-        tools_title = QLabel("HERRAMIENTAS")
+        tools_title = QLabel("HERRAMIENTAS DE EDICIÓN")
         tools_title.setStyleSheet(
-            "color: #ABABAB; font-size: 9pt; font-weight: 700; background: transparent; border: none;"
+            f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;"
         )
         tools_layout.addWidget(tools_title)
 
-        # Tabs de herramientas
         self.tool_tabs = QTabWidget()
-        self.tool_tabs.setStyleSheet("""
-            QTabBar::tab {
-                padding: 8px 12px;
-                font-size: 9pt;
-            }
+        self.tool_tabs.setStyleSheet(f"""
+            QTabBar::tab {{
+                padding: 7px 9px;
+                font-size: 8.5pt;
+            }}
+            QTabBar::tab:selected {{
+                color: {ACCENT};
+                border-bottom: 2px solid {ACCENT};
+                font-weight: 600;
+            }}
         """)
 
-        # ── TAB 1: MARCA DE AGUA ──
+        # ── TAB 1: LIENZO / DIBUJO INTERACTIVO ──
+        tab_ann = QWidget()
+        tab_ann_layout = QVBoxLayout(tab_ann)
+        tab_ann_layout.setContentsMargins(8, 12, 8, 8)
+        tab_ann_layout.setSpacing(8)
+
+        tab_ann_layout.addWidget(_label("Herramienta de dibujo:"))
+        mode_row = QHBoxLayout()
+        mode_row.setSpacing(6)
+        for m_label, m_key, m_icon in (
+            ("Mover", "SELECT", "fa5s.mouse-pointer"),
+            ("Lápiz", "PENCIL", "fa5s.pen"),
+            ("Texto", "TEXT", "fa5s.font"),
+            ("Forma", "SHAPE", "fa5s.shapes"),
+        ):
+            mbtn = QPushButton(m_label)
+            mbtn.setIcon(get_icon(m_icon, color=ACCENT))
+            mbtn.setFixedHeight(28)
+            mbtn.setStyleSheet("font-size: 8pt; padding: 2px 6px; border-radius: 6px;")
+            mbtn.clicked.connect(lambda _, mk=m_key: self._set_canvas_tool(mk))
+            mode_row.addWidget(mbtn)
+        tab_ann_layout.addLayout(mode_row)
+
+        tab_ann_layout.addWidget(_label("Tipo de forma geométrica (SHAPE):"))
+        self.combo_shape_kind = QComboBox()
+        self.combo_shape_kind.addItem("Rectángulo", "rect")
+        self.combo_shape_kind.addItem("Círculo / Elipse", "circle")
+        self.combo_shape_kind.addItem("Línea Recta", "line")
+        self.combo_shape_kind.currentIndexChanged.connect(self._on_shape_kind_changed)
+        tab_ann_layout.addWidget(self.combo_shape_kind)
+
+        tab_ann_layout.addWidget(_label("Color de trazo y texto:"))
+        swatches_row = QHBoxLayout()
+        swatches_row.setSpacing(6)
+        quick_colors = ["#06B6D4", "#EF4444", "#10B981", "#F59E0B", "#3B82F6", "#FFFFFF"]
+        for hex_col in quick_colors:
+            cbtn = QPushButton()
+            cbtn.setFixedSize(24, 24)
+            cbtn.setCursor(Qt.CursorShape.PointingHandCursor)
+            cbtn.setToolTip(f"Color {hex_col}")
+            cbtn.setStyleSheet(
+                f"background-color: {hex_col}; border: 1.5px solid #3D3D3F; border-radius: 12px;"
+            )
+            cbtn.clicked.connect(lambda _, hc=hex_col: self._apply_quick_color(hc))
+            swatches_row.addWidget(cbtn)
+
+        self.btn_pick_color = QPushButton("Más...")
+        self.btn_pick_color.setIcon(get_icon("fa5s.palette", color=ACCENT))
+        self.btn_pick_color.setFixedHeight(26)
+        self.btn_pick_color.setStyleSheet("font-size: 8pt; padding: 2px 8px;")
+        self.btn_pick_color.clicked.connect(self._pick_annotation_color)
+        swatches_row.addWidget(self.btn_pick_color)
+        tab_ann_layout.addLayout(swatches_row)
+
+        tab_ann_layout.addWidget(_label("Grosor de línea (px):"))
+        width_row = QHBoxLayout()
+        self.slider_ann_width = QSlider(Qt.Orientation.Horizontal)
+        self.slider_ann_width.setRange(1, 20)
+        self.slider_ann_width.setValue(3)
+        self.spin_ann_width = QSpinBox()
+        self.spin_ann_width.setRange(1, 20)
+        self.spin_ann_width.setValue(3)
+        self.slider_ann_width.valueChanged.connect(self.spin_ann_width.setValue)
+        self.spin_ann_width.valueChanged.connect(self._on_stroke_width_changed)
+        width_row.addWidget(self.slider_ann_width, 1)
+        width_row.addWidget(self.spin_ann_width)
+        tab_ann_layout.addLayout(width_row)
+
+        tab_ann_layout.addWidget(_label("Texto inicial y tamaño de fuente (pt):"))
+        txt_row = QHBoxLayout()
+        self.ann_text_input = QLineEdit("Nota importante")
+        self.ann_text_input.textChanged.connect(lambda t: setattr(self.canvas_scene, "default_text", t))
+        self.spin_ann_fontsize = QSpinBox()
+        self.spin_ann_fontsize.setRange(8, 72)
+        self.spin_ann_fontsize.setValue(16)
+        self.spin_ann_fontsize.valueChanged.connect(self._on_font_size_changed)
+        txt_row.addWidget(self.ann_text_input, 1)
+        txt_row.addWidget(self.spin_ann_fontsize)
+        tab_ann_layout.addLayout(txt_row)
+
+        self.chk_ann_fill = QCheckBox("Rellenar formas geométricas")
+        self.chk_ann_fill.toggled.connect(lambda c: setattr(self.canvas_scene, "fill_enabled", c))
+        tab_ann_layout.addWidget(self.chk_ann_fill)
+
+        tab_ann_layout.addStretch()
+        self.btn_save_annotations = QPushButton("Guardar / Exportar PDF")
+        self.btn_save_annotations.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
+        self.btn_save_annotations.setFixedHeight(38)
+        self.btn_save_annotations.setStyleSheet(get_accent_button_style(ACCENT))
+        self.btn_save_annotations.clicked.connect(self._save_modified_pdf)
+        tab_ann_layout.addWidget(self.btn_save_annotations)
+
+        self.tool_tabs.addTab(tab_ann, get_icon("fa5s.pen-nib", color=ACCENT), "Lienzo")
+
+        # ── TAB 2: MARCA DE AGUA ──
         tab_wm = QWidget()
         tab_wm_layout = QVBoxLayout(tab_wm)
         tab_wm_layout.setContentsMargins(8, 12, 8, 8)
-        tab_wm_layout.setSpacing(10)
+        tab_wm_layout.setSpacing(8)
 
-        # Tipo
         self.radio_wm_text = QRadioButton("Texto personalizado")
         self.radio_wm_text.setChecked(True)
         self.radio_wm_img = QRadioButton("Imagen (.PNG)")
         tab_wm_layout.addWidget(self.radio_wm_text)
 
-        # Opciones de Texto
         self.wm_text_input = QLineEdit()
         self.wm_text_input.setPlaceholderText("Ej. CONFIDENCIAL")
-        self.wm_text_input.setText("CONFIDENCIAL")
+        self.wm_text_input.setText("")
         self.wm_text_input.textChanged.connect(self._on_tool_input_changed)
         tab_wm_layout.addWidget(self.wm_text_input)
 
-        # Presets rápidos
         presets_row = QHBoxLayout()
         for preset in ("CONFIDENCIAL", "BORRADOR", "COPIA"):
             pbtn = QPushButton(preset)
@@ -396,16 +1037,16 @@ class EditorPanel(QWidget):
 
         tab_wm_layout.addWidget(self.radio_wm_img)
 
-        # Selector de imagen para marca de agua
-        self.wm_img_btn = QPushButton("📁 Seleccionar Imagen PNG...")
+        self.wm_img_btn = QPushButton("Seleccionar Imagen PNG...")
+        self.wm_img_btn.setIcon(get_icon("fa5s.image", color=ACCENT))
         self.wm_img_btn.setFixedHeight(30)
         self.wm_img_btn.clicked.connect(self._select_wm_image)
         tab_wm_layout.addWidget(self.wm_img_btn)
+
         self.lbl_wm_img_name = QLabel("Ninguna imagen seleccionada")
-        self.lbl_wm_img_name.setStyleSheet("color: #6E6AE8; font-size: 8pt; background: transparent; border: none;")
+        self.lbl_wm_img_name.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; background: transparent; border: none;")
         tab_wm_layout.addWidget(self.lbl_wm_img_name)
 
-        # Slider Ángulo
         tab_wm_layout.addWidget(_label("Ángulo de rotación:"))
         rot_row = QHBoxLayout()
         self.slider_wm_angle = QSlider(Qt.Orientation.Horizontal)
@@ -419,7 +1060,6 @@ class EditorPanel(QWidget):
         rot_row.addWidget(self.lbl_wm_angle_val)
         tab_wm_layout.addLayout(rot_row)
 
-        # Slider Opacidad
         tab_wm_layout.addWidget(_label("Opacidad / Transparencia:"))
         op_row = QHBoxLayout()
         self.slider_wm_opacity = QSlider(Qt.Orientation.Horizontal)
@@ -433,35 +1073,36 @@ class EditorPanel(QWidget):
         op_row.addWidget(self.lbl_wm_op_val)
         tab_wm_layout.addLayout(op_row)
 
-        # Ámbito
         tab_wm_layout.addWidget(_label("Aplicar en:"))
         self.combo_wm_scope = QComboBox()
         self.combo_wm_scope.addItems(["Todas las páginas", "Solo página actual"])
         tab_wm_layout.addWidget(self.combo_wm_scope)
 
-        self.btn_apply_watermark = QPushButton("💧 Aplicar Marca de Agua")
-        self.btn_apply_watermark.setObjectName("btn_primary")
+        self.btn_apply_watermark = QPushButton("Aplicar Marca de Agua")
+        self.btn_apply_watermark.setIcon(get_icon("fa5s.tint", color="#FFFFFF"))
         self.btn_apply_watermark.setFixedHeight(38)
+        self.btn_apply_watermark.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_apply_watermark.clicked.connect(self._apply_watermark_action)
         tab_wm_layout.addStretch()
         tab_wm_layout.addWidget(self.btn_apply_watermark)
 
-        self.tool_tabs.addTab(tab_wm, "💧 Marca Agua")
+        self.tool_tabs.addTab(tab_wm, get_icon("fa5s.tint", color=ACCENT), "Marca Agua")
 
-        # ── TAB 2: FIRMA / ESTAMPAR ──
+        # ── TAB 3: FIRMA / ESTAMPAR ──
         tab_sig = QWidget()
         tab_sig_layout = QVBoxLayout(tab_sig)
         tab_sig_layout.setContentsMargins(8, 12, 8, 8)
-        tab_sig_layout.setSpacing(10)
+        tab_sig_layout.setSpacing(8)
 
         tab_sig_layout.addWidget(_label("Imagen de la firma (.png transparente):"))
-        self.btn_select_sig = QPushButton("📁 Cargar Firma...")
+        self.btn_select_sig = QPushButton("Cargar Firma...")
+        self.btn_select_sig.setIcon(get_icon("fa5s.file-signature", color=ACCENT))
         self.btn_select_sig.setFixedHeight(32)
         self.btn_select_sig.clicked.connect(self._select_sig_image)
         tab_sig_layout.addWidget(self.btn_select_sig)
 
         self.lbl_sig_file = QLabel("Ninguna firma cargada")
-        self.lbl_sig_file.setStyleSheet("color: #6E6AE8; font-size: 8pt; background: transparent; border: none;")
+        self.lbl_sig_file.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; background: transparent; border: none;")
         tab_sig_layout.addWidget(self.lbl_sig_file)
 
         tab_sig_layout.addWidget(_label("Texto aclaratorio / pie:"))
@@ -485,23 +1126,25 @@ class EditorPanel(QWidget):
         self.combo_sig_scope.addItems(["Página actual", "Todas las páginas"])
         tab_sig_layout.addWidget(self.combo_sig_scope)
 
-        self.btn_apply_signature = QPushButton("✍️ Estampar Firma")
-        self.btn_apply_signature.setObjectName("btn_primary")
+        self.btn_apply_signature = QPushButton("Estampar Firma")
+        self.btn_apply_signature.setIcon(get_icon("fa5s.signature", color="#FFFFFF"))
         self.btn_apply_signature.setFixedHeight(38)
+        self.btn_apply_signature.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_apply_signature.clicked.connect(self._apply_signature_action)
         tab_sig_layout.addStretch()
         tab_sig_layout.addWidget(self.btn_apply_signature)
 
-        self.tool_tabs.addTab(tab_sig, "✍️ Firma")
+        self.tool_tabs.addTab(tab_sig, get_icon("fa5s.signature", color=ACCENT), "Firma")
 
-        # ── TAB 3: NUMERACIÓN ──
+        # ── TAB 4: NUMERACIÓN ──
         tab_num = QWidget()
         tab_num_layout = QVBoxLayout(tab_num)
         tab_num_layout.setContentsMargins(8, 12, 8, 8)
-        tab_num_layout.setSpacing(10)
+        tab_num_layout.setSpacing(8)
 
         tab_num_layout.addWidget(_label("Formato de numeración:"))
         self.combo_num_fmt = QComboBox()
+        self.combo_num_fmt.addItem("Sin vista previa de numeración", "")
         self.combo_num_fmt.addItem("Página {page} de {total}", "Página {page} de {total}")
         self.combo_num_fmt.addItem("Pág. {page}/{total}", "Pág. {page}/{total}")
         self.combo_num_fmt.addItem("{page} / {total}", "{page} / {total}")
@@ -527,21 +1170,127 @@ class EditorPanel(QWidget):
         self.spin_num_start.valueChanged.connect(self._on_tool_input_changed)
         tab_num_layout.addWidget(self.spin_num_start)
 
-        self.btn_apply_numbers = QPushButton("🔢 Insertar Numeración")
-        self.btn_apply_numbers.setObjectName("btn_primary")
+        self.btn_apply_numbers = QPushButton("Insertar Numeración")
+        self.btn_apply_numbers.setIcon(get_icon("fa5s.list-ol", color="#FFFFFF"))
         self.btn_apply_numbers.setFixedHeight(38)
+        self.btn_apply_numbers.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_apply_numbers.clicked.connect(self._apply_numbering_action)
         tab_num_layout.addStretch()
         tab_num_layout.addWidget(self.btn_apply_numbers)
 
-        self.tool_tabs.addTab(tab_num, "🔢 Numeración")
+        self.tool_tabs.addTab(tab_num, get_icon("fa5s.list-ol", color=ACCENT), "Numeración")
 
         tools_layout.addWidget(self.tool_tabs)
         splitter.addWidget(tools_widget)
 
-        # Ajuste de proporciones iniciales: 20% lista, 50% visor, 30% herramientas
-        splitter.setSizes([200, 520, 320])
+        splitter.setSizes([185, 530, 295])
         layout.addWidget(splitter)
+
+    # ──────────────────────────────────────────────────────────────────────────
+    # GESTIÓN DE HERRAMIENTAS DE DIBUJO EN QGRAPHICSSCENE
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _set_canvas_tool(self, mode: str):
+        mode_up = mode.upper()
+        if mode_up == "VIEW":
+            mode_up = "SELECT"
+
+        if mode_up in ("RECT", "CIRCLE", "LINE"):
+            self.canvas_scene.tool_mode = "SHAPE"
+            self.canvas_scene.shape_kind = mode_up.lower()
+            idx = self.combo_shape_kind.findData(mode_up.lower())
+            if idx >= 0:
+                self.combo_shape_kind.blockSignals(True)
+                self.combo_shape_kind.setCurrentIndex(idx)
+                self.combo_shape_kind.blockSignals(False)
+            btn_key = mode_up
+        elif mode_up == "SHAPE":
+            self.canvas_scene.tool_mode = "SHAPE"
+            btn_key = self.canvas_scene.shape_kind.upper()
+        else:
+            self.canvas_scene.tool_mode = mode_up
+            btn_key = mode_up
+
+        if btn_key in self._tool_buttons:
+            self._tool_buttons[btn_key].setChecked(True)
+
+        hints = {
+            "SELECT": "Modo activo: Seleccionar / Mover elementos (haz clic o arrastra)",
+            "PENCIL": "Modo activo: Lápiz libre (mantén presionado y arrastra sobre la página)",
+            "TEXT":   "Modo activo: Cuadro de Texto (haz clic donde quieras escribir)",
+            "SHAPE":  f"Modo activo: Forma geométrica ({self.canvas_scene.shape_kind.upper()})",
+        }
+        self.lbl_mode_hint.setText(hints.get(self.canvas_scene.tool_mode, ""))
+
+        if self.canvas_scene.tool_mode == "SELECT":
+            self.canvas_view.setCursor(Qt.CursorShape.ArrowCursor)
+        elif self.canvas_scene.tool_mode == "TEXT":
+            self.canvas_view.setCursor(Qt.CursorShape.IBeamCursor)
+        else:
+            self.canvas_view.setCursor(Qt.CursorShape.CrossCursor)
+
+    def _on_shape_kind_changed(self):
+        kind = self.combo_shape_kind.currentData()
+        if kind:
+            self.canvas_scene.shape_kind = kind
+            self._set_canvas_tool(kind.upper())
+
+    def _apply_quick_color(self, hex_color: str):
+        col = QColor(hex_color)
+        if col.isValid():
+            self._update_selected_color(col)
+
+    def _pick_annotation_color(self):
+        col = QColorDialog.getColor(self.canvas_scene.stroke_color, self, "Seleccionar color")
+        if col.isValid():
+            self._update_selected_color(col)
+
+    def _update_selected_color(self, col: QColor):
+        self.canvas_scene.stroke_color = col
+        self.btn_toolbar_color.setIcon(qta.icon("fa5s.palette", color=col.name()))
+        for item in self.canvas_scene.selectedItems():
+            if isinstance(item, QGraphicsTextItem):
+                item.setDefaultTextColor(col)
+            elif hasattr(item, "pen") and hasattr(item, "setPen"):
+                p = item.pen()
+                p.setColor(col)
+                item.setPen(p)
+
+    def _on_stroke_width_changed(self, value: int):
+        self.canvas_scene.stroke_width = value
+        if self.slider_ann_width.value() != value:
+            self.slider_ann_width.setValue(value)
+        for item in self.canvas_scene.selectedItems():
+            if hasattr(item, "pen") and hasattr(item, "setPen"):
+                p = item.pen()
+                p.setWidthF(float(value))
+                item.setPen(p)
+
+    def _on_font_size_changed(self, value: int):
+        self.canvas_scene.font_size = value
+        for item in self.canvas_scene.selectedItems():
+            if isinstance(item, QGraphicsTextItem):
+                f = item.font()
+                f.setPointSize(value)
+                item.setFont(f)
+
+    def _sync_current_page_annotations(self):
+        """Sincroniza los elementos actuales del QGraphicsScene en el diccionario por página."""
+        if not self._current_file or not self._page_order:
+            return
+        extracted = self.canvas_scene.extract_annotations()
+        if extracted:
+            self._annotations[self._current_page_idx] = extracted
+        elif self._current_page_idx in self._annotations:
+            self._annotations.pop(self._current_page_idx, None)
+
+    def _undo_annotation(self):
+        self.canvas_scene.undo_last_item()
+        self._sync_current_page_annotations()
+
+    def _clear_page_annotations(self):
+        self.canvas_scene.clear_user_items()
+        self._annotations.pop(self._current_page_idx, None)
 
     # ──────────────────────────────────────────────────────────────────────────
     # CARGA DE ARCHIVO Y MINIATURAS MULTIHILO
@@ -567,13 +1316,15 @@ class EditorPanel(QWidget):
             QMessageBox.warning(
                 self, "Documento Protegido",
                 f"El archivo '{Path(fp).name}' tiene contraseña de protección.\n\n"
-                "Para poder editarlo o visualizarlo, descífralo primero en la pestaña '🔐 Seguridad' de PrivatePDF Pro."
+                "Para poder editarlo o visualizarlo, descífralo primero en la pestaña 'Seguridad'."
             )
             return
 
         self._current_file = fp
         self._current_page_idx = 0
         self._rotations.clear()
+        self._annotations.clear()
+        self.canvas_scene.clear_user_items()
 
         try:
             doc = fitz.open(fp)
@@ -587,25 +1338,17 @@ class EditorPanel(QWidget):
         self.lbl_pages_count.setText(f"PÁGINAS ({total_pages})")
         self.btn_save_all.setEnabled(True)
 
-        # Cambiar al modo de edición interactiva
         self.view_stack.setCurrentIndex(1)
-
-        # Poblar lista de miniaturas e iniciar carga asíncrona
         self._start_async_thumbnail_loading()
-
-        # Renderizar la primera página en el visor central
-        self._render_current_page_preview()
+        self._render_current_page_preview(reload_scene_items=True)
 
     def _start_async_thumbnail_loading(self):
-        """Inicializa los ítems en la lista y lanza el QThread para renderizar miniaturas."""
-        # Cancelar thread anterior si existía
         if self._thumb_thread and self._thumb_thread.isRunning():
             self._thumb_thread.cancel()
             self._thumb_thread.wait(1000)
 
         self.thumb_list.clear()
 
-        # Crear placeholders rápidos
         for i, orig_idx in enumerate(self._page_order):
             item = QListWidgetItem(f"Página {i + 1}")
             item.setData(Qt.ItemDataRole.UserRole, orig_idx)
@@ -613,16 +1356,15 @@ class EditorPanel(QWidget):
             self.thumb_list.addItem(item)
 
         if self.thumb_list.count() > 0:
+            self.thumb_list.blockSignals(True)
             self.thumb_list.setCurrentRow(0)
+            self.thumb_list.blockSignals(False)
 
-        # Lanzar loader multihilo
         self._thumb_thread = ThumbnailLoaderThread(self._current_file, self._page_order)
         self._thumb_thread.thumbnail_ready.connect(self._on_thumbnail_ready)
         self._thumb_thread.start()
 
     def _on_thumbnail_ready(self, page_index: int, image: QImage):
-        """Recibe una miniatura procesada desde el thread y la asigna al ítem correspondiente."""
-        # Buscar el ítem que corresponde a este page_index
         for row in range(self.thumb_list.count()):
             item = self.thumb_list.item(row)
             if item.data(Qt.ItemDataRole.UserRole) == page_index:
@@ -631,11 +1373,10 @@ class EditorPanel(QWidget):
                 break
 
     # ──────────────────────────────────────────────────────────────────────────
-    # RENDERIZADO DEL VISOR CENTRAL HD
+    # RENDERIZADO DEL VISOR CENTRAL HD (150 DPI)
     # ──────────────────────────────────────────────────────────────────────────
 
-    def _render_current_page_preview(self):
-        """Renderiza en alta calidad la página activa con previsualización de cambios."""
+    def _render_current_page_preview(self, reload_scene_items: bool = False):
         if not self._current_file or not self._page_order:
             return
 
@@ -646,74 +1387,84 @@ class EditorPanel(QWidget):
         orig_idx = self._page_order[self._current_page_idx]
         rot_offset = self._rotations.get(self._current_page_idx, 0)
 
-        self.lbl_current_page.setText(f"Página {self._current_page_idx + 1} de {total}")
+        self.lbl_current_page.setText(f"Pág. {self._current_page_idx + 1} / {total}")
         self.btn_prev_page.setEnabled(self._current_page_idx > 0)
         self.btn_next_page.setEnabled(self._current_page_idx < total - 1)
 
-        # Parámetros en vivo de Marca de agua
         wm_text = None
         wm_angle = 45
         wm_opacity = 0.3
-        if self.radio_wm_text.isChecked():
-            wm_text = self.wm_text_input.text()
+        if self.radio_wm_text.isChecked() and self.wm_text_input.text().strip():
+            wm_text = self.wm_text_input.text().strip()
             wm_angle = self.slider_wm_angle.value()
             wm_opacity = self.slider_wm_opacity.value() / 100.0
 
-        # Parámetros en vivo de Firma
         sig_img = self._signature_image_path
         sig_pos = self.combo_sig_pos.currentData()
 
-        # Parámetros en vivo de Numeración
         num_fmt = self.combo_num_fmt.currentData()
         num_pos = self.combo_num_pos.currentData()
 
         try:
-            png_data = generate_live_preview(
-                input_path=self._current_file,
-                page_index=orig_idx,
-                watermark_text=wm_text,
-                watermark_opacity=wm_opacity,
-                watermark_angle=wm_angle,
-                stamp_img_path=sig_img,
-                stamp_position=sig_pos,
-                numbering_format=num_fmt,
-                numbering_position=num_pos,
-                rotation_offset=rot_offset
-            )
-            pix = QPixmap()
-            pix.loadFromData(png_data)
+            has_overlay_effects = bool(wm_text or (sig_img and os.path.exists(sig_img)) or num_fmt)
+            if not has_overlay_effects:
+                pix, _, _ = render_page_to_qpixmap(
+                    self._current_file, orig_idx, dpi=150, rotation_offset=rot_offset
+                )
+            else:
+                png_data = generate_live_preview(
+                    input_path=self._current_file,
+                    page_index=orig_idx,
+                    watermark_text=wm_text,
+                    watermark_opacity=wm_opacity,
+                    watermark_angle=wm_angle,
+                    stamp_img_path=sig_img,
+                    stamp_position=sig_pos,
+                    numbering_format=num_fmt if num_fmt else None,
+                    numbering_position=num_pos,
+                    rotation_offset=rot_offset,
+                    annotations=None,
+                    dpi=150
+                )
+                pix = QPixmap()
+                pix.loadFromData(png_data)
 
-            # Aplicar zoom
-            if self._zoom_factor != 1.0:
-                scaled_w = int(pix.width() * self._zoom_factor)
-                scaled_h = int(pix.height() * self._zoom_factor)
-                pix = pix.scaled(scaled_w, scaled_h, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            self.canvas_scene.set_background_pixmap(pix)
 
-            self.viewer_label.setPixmap(pix)
-            self.lbl_zoom.setText(f"{int(self._zoom_factor * 100)}%")
-        except Exception as e:
+            if reload_scene_items:
+                page_anns = self._annotations.get(self._current_page_idx, [])
+                self.canvas_scene.load_annotations(page_anns)
+
+            self._apply_view_zoom()
+        except Exception:
             pass
 
+    def _apply_view_zoom(self):
+        self.canvas_view.resetTransform()
+        if self._zoom_factor != 1.0:
+            self.canvas_view.scale(self._zoom_factor, self._zoom_factor)
+        self.lbl_zoom.setText(f"{int(round(self._zoom_factor * 100))}%")
+
     def _on_tool_input_changed(self):
-        """Debounce sutil para actualizar la vista previa interactiva sin congelar."""
-        if hasattr(self, '_preview_timer'):
+        if hasattr(self, "_preview_timer"):
             self._preview_timer.start(120)
         else:
-            self._render_current_page_preview()
+            self._render_current_page_preview(reload_scene_items=False)
 
     def _on_page_selected(self, row: int):
         if row >= 0 and row != self._current_page_idx:
+            self._sync_current_page_annotations()
             self._current_page_idx = row
-            self._render_current_page_preview()
+            self._render_current_page_preview(reload_scene_items=True)
 
     def _on_rows_moved(self, parent, start, end, destination, row):
-        """Actualiza el orden de las páginas tras arrastrar y soltar en la lista."""
+        self._sync_current_page_annotations()
         new_order = []
         for i in range(self.thumb_list.count()):
             new_order.append(self.thumb_list.item(i).data(Qt.ItemDataRole.UserRole))
         self._page_order = new_order
         self._current_page_idx = self.thumb_list.currentRow()
-        self._render_current_page_preview()
+        self._render_current_page_preview(reload_scene_items=True)
 
     # ──────────────────────────────────────────────────────────────────────────
     # NAVEGACIÓN Y ZOOM
@@ -729,17 +1480,17 @@ class EditorPanel(QWidget):
 
     def _zoom_in(self):
         if self._zoom_factor < 3.0:
-            self._zoom_factor += 0.2
-            self._render_current_page_preview()
+            self._zoom_factor = round(self._zoom_factor + 0.2, 2)
+            self._apply_view_zoom()
 
     def _zoom_out(self):
         if self._zoom_factor > 0.4:
-            self._zoom_factor -= 0.2
-            self._render_current_page_preview()
+            self._zoom_factor = round(self._zoom_factor - 0.2, 2)
+            self._apply_view_zoom()
 
     def _zoom_reset(self):
         self._zoom_factor = 1.0
-        self._render_current_page_preview()
+        self._apply_view_zoom()
 
     # ──────────────────────────────────────────────────────────────────────────
     # ACCIONES RÁPIDAS DE PÁGINAS
@@ -748,25 +1499,35 @@ class EditorPanel(QWidget):
     def _move_page_up(self):
         row = self.thumb_list.currentRow()
         if row > 0:
+            self._sync_current_page_annotations()
             item = self.thumb_list.takeItem(row)
             self.thumb_list.insertItem(row - 1, item)
-            self.thumb_list.setCurrentRow(row - 1)
             self._page_order.insert(row - 1, self._page_order.pop(row))
-            self._render_current_page_preview()
+            self._annotations[row], self._annotations[row - 1] = (
+                self._annotations.get(row - 1, []),
+                self._annotations.get(row, []),
+            )
+            self.thumb_list.setCurrentRow(row - 1)
+            self._render_current_page_preview(reload_scene_items=True)
 
     def _move_page_down(self):
         row = self.thumb_list.currentRow()
         if row < self.thumb_list.count() - 1:
+            self._sync_current_page_annotations()
             item = self.thumb_list.takeItem(row)
             self.thumb_list.insertItem(row + 1, item)
-            self.thumb_list.setCurrentRow(row + 1)
             self._page_order.insert(row + 1, self._page_order.pop(row))
-            self._render_current_page_preview()
+            self._annotations[row], self._annotations[row + 1] = (
+                self._annotations.get(row + 1, []),
+                self._annotations.get(row, []),
+            )
+            self.thumb_list.setCurrentRow(row + 1)
+            self._render_current_page_preview(reload_scene_items=True)
 
     def _rotate_current_page(self):
         curr = self._rotations.get(self._current_page_idx, 0)
         self._rotations[self._current_page_idx] = (curr + 90) % 360
-        self._render_current_page_preview()
+        self._render_current_page_preview(reload_scene_items=False)
 
     def _delete_current_page(self):
         if len(self._page_order) <= 1:
@@ -777,13 +1538,14 @@ class EditorPanel(QWidget):
         if row >= 0:
             self.thumb_list.takeItem(row)
             self._page_order.pop(row)
+            self._annotations.pop(row, None)
             self._current_page_idx = min(row, len(self._page_order) - 1)
             self.thumb_list.setCurrentRow(self._current_page_idx)
             self.lbl_pages_count.setText(f"PÁGINAS ({len(self._page_order)})")
-            self._render_current_page_preview()
+            self._render_current_page_preview(reload_scene_items=True)
 
     # ──────────────────────────────────────────────────────────────────────────
-    # OPERACIONES DEL PANEL DE HERRAMIENTAS
+    # OPERACIONES DE GUARDADO Y EXPORTACIÓN (PASO 3: PIPELINE + HISTORIAL)
     # ──────────────────────────────────────────────────────────────────────────
 
     def _select_wm_image(self):
@@ -793,7 +1555,7 @@ class EditorPanel(QWidget):
         if path:
             self._signature_image_path = path
             self.lbl_wm_img_name.setText(Path(path).name)
-            self._render_current_page_preview()
+            self._render_current_page_preview(reload_scene_items=False)
 
     def _select_sig_image(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -801,8 +1563,8 @@ class EditorPanel(QWidget):
         )
         if path:
             self._signature_image_path = path
-            self.lbl_sig_file.setText(f"✓ {Path(path).name}")
-            self._render_current_page_preview()
+            self.lbl_sig_file.setText(Path(path).name)
+            self._render_current_page_preview(reload_scene_items=False)
 
     def _apply_watermark_action(self):
         if not self._current_file:
@@ -818,10 +1580,15 @@ class EditorPanel(QWidget):
         scope = self.combo_wm_scope.currentIndex()
         pages = [self._page_order[self._current_page_idx]] if scope == 1 else None
 
-        self.progress_panel.start("Aplicando marca de agua...")
+        self.progress_panel.start(
+            "Aplicando marca de agua...",
+            output_path=out_path,
+            input_path=self._current_file,
+            tool_id="editor"
+        )
 
         if self.radio_wm_text.isChecked():
-            text = self.wm_text_input.text()
+            text = self.wm_text_input.text().strip() or "CONFIDENCIAL"
             angle = self.slider_wm_angle.value()
             opacity = self.slider_wm_opacity.value() / 100.0
             self._worker = PDFWorker(
@@ -855,7 +1622,12 @@ class EditorPanel(QWidget):
         pos = self.combo_sig_pos.currentData()
         target_p = self._page_order[self._current_page_idx]
 
-        self.progress_panel.start("Estampando firma en documento...")
+        self.progress_panel.start(
+            "Estampando firma en documento...",
+            output_path=out_path,
+            input_path=self._current_file,
+            tool_id="editor"
+        )
         self._worker = PDFWorker(
             stamp_signature,
             self._current_file, out_path,
@@ -877,11 +1649,16 @@ class EditorPanel(QWidget):
         if not out_path:
             return
 
-        fmt = self.combo_num_fmt.currentData()
+        fmt = self.combo_num_fmt.currentData() or "Página {page} de {total}"
         pos = self.combo_num_pos.currentData()
         start = self.spin_num_start.value()
 
-        self.progress_panel.start("Insertando números de página...")
+        self.progress_panel.start(
+            "Insertando números de página...",
+            output_path=out_path,
+            input_path=self._current_file,
+            tool_id="editor"
+        )
         self._worker = PDFWorker(
             add_page_numbers,
             self._current_file, out_path,
@@ -891,24 +1668,39 @@ class EditorPanel(QWidget):
         )
         self._start_worker()
 
-    def _save_modified_pdf(self):
-        """Guarda el PDF con el orden reordenado y rotaciones aplicadas."""
+    def _save_modified_pdf(self, output_path: Optional[str] = None):
+        """
+        Consolida y exporta el PDF con el orden de páginas, rotaciones y todos los
+        elementos añadidos en el QGraphicsScene invocando `export_edited_pdf` mediante PDFWorker.
+        """
         if not self._current_file:
             return
-        default_dir = os.path.dirname(self._current_file)
-        default_name = os.path.join(default_dir, f"editado_{Path(self._current_file).name}")
-        out_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar Documento Reorganizado", default_name, "PDF (*.pdf)"
-        )
+
+        self._sync_current_page_annotations()
+
+        out_path = output_path if isinstance(output_path, str) and output_path else None
+        if not out_path:
+            default_dir = os.path.dirname(self._current_file)
+            default_name = os.path.join(default_dir, f"editado_{Path(self._current_file).name}")
+            out_path, _ = QFileDialog.getSaveFileName(
+                self, "Guardar / Exportar PDF Editado", default_name, "PDF (*.pdf)"
+            )
         if not out_path:
             return
 
-        self.progress_panel.start("Guardando documento modificado...")
+        self.progress_panel.start(
+            "Consolidando anotaciones y exportando PDF...",
+            output_path=out_path,
+            input_path=self._current_file,
+            tool_id="editor"
+        )
         self._worker = PDFWorker(
-            save_reordered_document,
-            self._current_file, out_path,
-            self._page_order,
-            rotations=self._rotations
+            export_edited_pdf,
+            self._current_file,
+            out_path,
+            annotations_by_page=dict(self._annotations),
+            page_order=list(self._page_order),
+            rotations=dict(self._rotations)
         )
         self._start_worker()
 
@@ -920,8 +1712,6 @@ class EditorPanel(QWidget):
 
     def _on_worker_finished(self, success: bool, message: str):
         self.progress_panel.finish(success, message)
-        if success:
-            QTimer.singleShot(4500, self.progress_panel.reset)
 
     def _cancel_worker(self):
         if self._worker and self._worker.isRunning():
@@ -934,23 +1724,27 @@ class EditorPanel(QWidget):
 # HELPERS DE UI
 # ──────────────────────────────────────────────────────────────────────────────
 
-def _mini_btn(icon: str, tooltip: str, slot) -> QToolButton:
+def _mini_btn(icon_name: str, tooltip: str, slot, color: str = "#FFFFFF", checkable: bool = False) -> QToolButton:
     btn = QToolButton()
-    btn.setText(icon)
+    btn.setIcon(qta.icon(icon_name, color=color))
     btn.setToolTip(tooltip)
     btn.setFixedSize(30, 30)
-    btn.setStyleSheet("""
-        QToolButton {
+    btn.setCheckable(checkable)
+    btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    btn.setStyleSheet(f"""
+        QToolButton {{
             background-color: #2C2C2E;
             border: 1px solid #3D3D3F;
             border-radius: 6px;
-            color: #FFFFFF;
-            font-size: 10pt;
-        }
-        QToolButton:hover {
-            border-color: #6E6AE8;
+        }}
+        QToolButton:hover {{
+            border-color: {ACCENT};
             background-color: #3A3A3C;
-        }
+        }}
+        QToolButton:checked {{
+            background-color: #12353C;
+            border: 1.5px solid {ACCENT};
+        }}
     """)
     btn.clicked.connect(slot)
     return btn

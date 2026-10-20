@@ -1,34 +1,46 @@
 """
-Barra de progreso flotante y panel de estado para operaciones PDF.
-Iconos vectoriales profesionales y diseño 100% libre de emojis.
+Barra de progreso flotante y panel de estado con acciones rápidas y continuidad de flujo (v1.2.0-dev).
+Incluye botones 'Abrir Archivo', 'Abrir Carpeta', 'Continuar procesando en...' y auditoría automática en SQLite.
 """
+import os
+import subprocess
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QProgressBar, QPushButton, QSizePolicy
+    QProgressBar, QPushButton, QSizePolicy, QMessageBox,
+    QMenu
 )
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QUrl
+from PySide6.QtGui import QDesktopServices, QAction
 import qtawesome as qta
+from utils.theme import COLORS, TOOL_COLORS
+from core.history_repository import history_repo
+from core.pipeline_manager import pipeline_manager
 
 
 class ProgressPanel(QWidget):
-    """Panel de progreso para operaciones largas."""
+    """Panel de progreso para operaciones con auditoría y continuidad de pipeline."""
 
     cancelled = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, accent_color: str = None, tool_id: str = "generic"):
         super().__init__(parent)
+        self.accent_color = accent_color or COLORS["accent_primary"]
+        self.tool_id = tool_id
+        self._output_path: str | None = None
+        self._input_path: str | None = None
         self.setVisible(False)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._setup_ui()
 
     def _setup_ui(self):
         self.setStyleSheet("""
-            QWidget {
+            QWidget#progress_container {
                 background-color: #242426;
                 border: 1px solid #38383B;
                 border-radius: 10px;
             }
         """)
+        self.setObjectName("progress_container")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 14, 18, 14)
@@ -39,9 +51,9 @@ class ProgressPanel(QWidget):
         top_row.setSpacing(8)
 
         self.status_icon = QLabel()
-        self.status_icon.setFixedSize(18, 18)
+        self.status_icon.setFixedSize(20, 20)
         self.status_icon.setStyleSheet("background: transparent; border: none;")
-        self._set_icon("fa5s.spinner", "#6E6AE8")
+        self._set_icon("fa5s.spinner", self.accent_color)
 
         self.title_label = QLabel("Procesando...")
         self.title_label.setStyleSheet(
@@ -50,20 +62,21 @@ class ProgressPanel(QWidget):
         )
 
         self.cancel_btn = QPushButton("Cancelar")
-        self.cancel_btn.setIcon(qta.icon("fa5s.times", color="#FF453A"))
-        self.cancel_btn.setFixedWidth(100)
+        self.cancel_btn.setIcon(qta.icon("fa5s.times", color="#EF4444"))
+        self.cancel_btn.setFixedWidth(105)
+        self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cancel_btn.setStyleSheet("""
             QPushButton {
                 background: transparent;
-                border: 1px solid #FF453A;
+                border: 1px solid #EF4444;
                 border-radius: 6px;
-                color: #FF453A;
+                color: #EF4444;
                 font-size: 9pt;
                 padding: 4px 8px;
                 min-height: 26px;
             }
             QPushButton:hover {
-                background: #FF453A;
+                background: #EF4444;
                 color: #FFFFFF;
             }
         """)
@@ -79,17 +92,17 @@ class ProgressPanel(QWidget):
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
         self.progress_bar.setFixedHeight(6)
-        self.progress_bar.setStyleSheet("""
-            QProgressBar {
+        self.progress_bar.setStyleSheet(f"""
+            QProgressBar {{
                 background-color: #333336;
                 border: none;
                 border-radius: 3px;
-            }
-            QProgressBar::chunk {
+            }}
+            QProgressBar::chunk {{
                 background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #6E6AE8, stop:1 #4A90D9);
+                    stop:0 {self.accent_color}, stop:1 #06B6D4);
                 border-radius: 3px;
-            }
+            }}
         """)
 
         # Mensaje de estado
@@ -100,20 +113,167 @@ class ProgressPanel(QWidget):
             "color: #ABABAB; font-size: 9pt;"
         )
 
+        # Contenedor de acciones rápidas post-procesado y continuidad
+        self.actions_widget = QWidget()
+        self.actions_widget.setStyleSheet("background: transparent; border: none;")
+        actions_layout = QHBoxLayout(self.actions_widget)
+        actions_layout.setContentsMargins(0, 4, 0, 0)
+        actions_layout.setSpacing(8)
+
+        # Botón Abrir Archivo
+        self.btn_open_file = QPushButton("Abrir Archivo")
+        self.btn_open_file.setIcon(qta.icon("fa5s.external-link-alt", color="#FFFFFF"))
+        self.btn_open_file.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_open_file.setMinimumHeight(34)
+        self.btn_open_file.setStyleSheet("""
+            QPushButton {
+                background-color: #10B981;
+                border: 1px solid #10B981;
+                border-radius: 7px;
+                color: #FFFFFF;
+                font-weight: 600;
+                font-size: 9pt;
+                padding: 6px 14px;
+            }
+            QPushButton:hover {
+                background-color: #34D399;
+                border-color: #34D399;
+            }
+            QPushButton:pressed {
+                background-color: #059669;
+            }
+        """)
+        self.btn_open_file.clicked.connect(self._open_output_file)
+
+        # Botón Abrir Carpeta
+        self.btn_open_folder = QPushButton("Abrir Carpeta")
+        self.btn_open_folder.setIcon(qta.icon("fa5s.folder-open", color="#FFFFFF"))
+        self.btn_open_folder.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_open_folder.setMinimumHeight(34)
+        self.btn_open_folder.setStyleSheet("""
+            QPushButton {
+                background-color: #2C2C2E;
+                border: 1px solid #3D3D3F;
+                border-radius: 7px;
+                color: #FFFFFF;
+                font-weight: 600;
+                font-size: 9pt;
+                padding: 6px 14px;
+            }
+            QPushButton:hover {
+                background-color: #3A3A3C;
+                border-color: #10B981;
+            }
+        """)
+        self.btn_open_folder.clicked.connect(self._open_output_folder)
+
+        # Botón de Continuidad: "Continuar procesando en..."
+        self.btn_continue = QPushButton("Continuar procesando en...")
+        self.btn_continue.setIcon(qta.icon("fa5s.arrow-right", color="#FFFFFF"))
+        self.btn_continue.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_continue.setMinimumHeight(34)
+        self.btn_continue.setStyleSheet("""
+            QPushButton {
+                background-color: #2A2860;
+                border: 1px solid #6E6AE8;
+                border-radius: 7px;
+                color: #FFFFFF;
+                font-weight: 600;
+                font-size: 9pt;
+                padding: 6px 14px;
+            }
+            QPushButton:hover {
+                background-color: #39348A;
+                border-color: #8480F0;
+            }
+        """)
+        self._setup_continue_menu()
+
+        actions_layout.addWidget(self.btn_open_file)
+        actions_layout.addWidget(self.btn_open_folder)
+        actions_layout.addWidget(self.btn_continue)
+        actions_layout.addStretch()
+        self.actions_widget.setVisible(False)
+
         layout.addLayout(top_row)
         layout.addWidget(self.progress_bar)
         layout.addWidget(self.status_label)
+        layout.addWidget(self.actions_widget)
 
-    def _set_icon(self, icon_name: str, color: str = "#6E6AE8"):
+    def _setup_continue_menu(self):
+        """Crea el menú contextual desplegable con las herramientas de destino para el pipeline."""
+        self.continue_menu = QMenu(self)
+        self.continue_menu.setStyleSheet("""
+            QMenu {
+                background-color: #242426;
+                border: 1px solid #3D3D3F;
+                border-radius: 8px;
+                padding: 4px;
+            }
+            QMenu::item {
+                background-color: transparent;
+                color: #FFFFFF;
+                padding: 8px 24px 8px 12px;
+                border-radius: 6px;
+                font-size: 9.5pt;
+            }
+            QMenu::item:selected {
+                background-color: #323236;
+                color: #10B981;
+            }
+        """)
+
+        targets = [
+            ("editor",       "Editor Visual",     "fa5s.edit",                TOOL_COLORS.get("editor", "#06B6D4")),
+            ("organize",     "Organizar Páginas", "fa5s.th-large",            TOOL_COLORS.get("organize", "#8B5CF6")),
+            ("compress",     "Comprimir PDF",     "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#EF4444")),
+            ("split",        "Dividir PDF",       "fa5s.cut",                 TOOL_COLORS.get("split", "#F97316")),
+            ("security",     "Seguridad",         "fa5s.lock",                TOOL_COLORS.get("security", "#EAB308")),
+            ("convert",      "Conversiones",      "fa5s.exchange-alt",        TOOL_COLORS.get("convert", "#10B981")),
+            ("ai_assistant", "Asistente IA",      "fa5s.robot",               TOOL_COLORS.get("ai_assistant", "#34D399")),
+        ]
+
+        for tool_id, label, icon_name, color in targets:
+            action = QAction(qta.icon(icon_name, color=color), label, self)
+            action.triggered.connect(lambda checked, tid=tool_id: self._trigger_pipeline_transfer(tid))
+            self.continue_menu.addAction(action)
+
+        self.btn_continue.setMenu(self.continue_menu)
+
+    def _trigger_pipeline_transfer(self, target_tool_id: str):
+        """Envía el archivo activo al PipelineManager para conmutar y cargarlo."""
+        if self._output_path and os.path.exists(self._output_path):
+            pipeline_manager.transfer_to_tool(target_tool_id, self._output_path)
+        else:
+            QMessageBox.warning(self, "Archivo no disponible", "No hay un archivo disponible para transferir.")
+
+    def _set_icon(self, icon_name: str, color: str = None):
         try:
-            pix = qta.icon(icon_name, color=color).pixmap(16, 16)
+            c = color or self.accent_color
+            pix = qta.icon(icon_name, color=c).pixmap(18, 18)
             self.status_icon.setPixmap(pix)
         except Exception:
             pass
 
-    def start(self, title: str = "Procesando..."):
+    def set_output_path(self, path: str | list | None):
+        """Registra la ruta del archivo o carpeta resultante para las acciones rápidas."""
+        if isinstance(path, list) and path:
+            self._output_path = str(path[0])
+        elif isinstance(path, str):
+            self._output_path = path
+        else:
+            self._output_path = None
+
+    def start(self, title: str = "Procesando...", output_path: str = None, input_path: str = None, tool_id: str = None):
         """Muestra el panel e inicia la animación."""
-        self._set_icon("fa5s.circle-notch", "#6E6AE8")
+        if tool_id:
+            self.tool_id = tool_id
+        if input_path:
+            self._input_path = input_path
+        if output_path:
+            self.set_output_path(output_path)
+
+        self._set_icon("fa5s.circle-notch", self.accent_color)
         self.title_label.setText(title)
         self.title_label.setStyleSheet(
             "background: transparent; border: none; "
@@ -121,7 +281,9 @@ class ProgressPanel(QWidget):
         )
         self.progress_bar.setValue(0)
         self.status_label.setText("Iniciando...")
+        self.cancel_btn.setVisible(True)
         self.cancel_btn.setEnabled(True)
+        self.actions_widget.setVisible(False)
         self.setVisible(True)
 
     def update_progress(self, value: int):
@@ -130,34 +292,91 @@ class ProgressPanel(QWidget):
     def update_status(self, message: str):
         self.status_label.setText(message)
 
-    def finish(self, success: bool, message: str):
-        """Finaliza el panel con resultado."""
+    def finish(self, success: bool, message: str, output_path: str = None):
+        """Finaliza el panel con resultado, registra auditoría en DB y muestra botones si tuvo éxito."""
+        if output_path:
+            self.set_output_path(output_path)
+        elif not self._output_path and isinstance(message, str) and os.path.exists(message):
+            self.set_output_path(message)
+
         self.progress_bar.setValue(100 if success else self.progress_bar.value())
         self.cancel_btn.setEnabled(False)
+        self.cancel_btn.setVisible(False)
+
+        # Registro automático de auditoría en base de datos SQLite
+        try:
+            history_repo.add_record(
+                tool_id=self.tool_id,
+                input_path=self._input_path,
+                output_path=self._output_path,
+                status="SUCCESS" if success else "FAILED"
+            )
+        except Exception:
+            pass
+
         if success:
-            self._set_icon("fa5s.check-circle", "#30D158")
+            self._set_icon("fa5s.check-circle", "#10B981")
             self.title_label.setText("Completado con éxito")
             self.title_label.setStyleSheet(
                 "background: transparent; border: none; "
-                "font-size: 10.5pt; font-weight: 600; color: #30D158;"
+                "font-size: 10.5pt; font-weight: 600; color: #10B981;"
             )
+            if self._output_path and os.path.exists(self._output_path):
+                is_dir = os.path.isdir(self._output_path)
+                self.btn_open_file.setText("Abrir Carpeta" if is_dir else "Abrir Archivo")
+                # Habilitar botón de continuidad si es un archivo PDF
+                is_pdf = self._output_path.lower().endswith(".pdf")
+                self.btn_continue.setVisible(is_pdf)
+                pipeline_manager.set_active_file(self._output_path)
+                self.actions_widget.setVisible(True)
+            else:
+                self.actions_widget.setVisible(False)
         else:
-            self._set_icon("fa5s.exclamation-circle", "#FF453A")
+            self._set_icon("fa5s.exclamation-circle", "#EF4444")
             self.title_label.setText("Error en la operación")
             self.title_label.setStyleSheet(
                 "background: transparent; border: none; "
-                "font-size: 10.5pt; font-weight: 600; color: #FF453A;"
+                "font-size: 10.5pt; font-weight: 600; color: #EF4444;"
             )
+            self.actions_widget.setVisible(False)
+
         self.status_label.setText(message)
+
+    def _open_output_file(self):
+        """Abre el archivo o directorio resultante en el sistema operativo."""
+        if not self._output_path or not os.path.exists(self._output_path):
+            QMessageBox.warning(self, "Archivo no encontrado", "El archivo resultante ya no se encuentra en la ruta.")
+            return
+        try:
+            os.startfile(os.path.normpath(self._output_path))
+        except Exception:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(self._output_path))
+
+    def _open_output_folder(self):
+        """Abre el Explorador de Windows seleccionando el archivo resultante."""
+        if not self._output_path or not os.path.exists(self._output_path):
+            QMessageBox.warning(self, "Ruta no encontrada", "La carpeta de destino no existe.")
+            return
+        norm_path = os.path.normpath(self._output_path)
+        try:
+            if os.path.isfile(norm_path):
+                subprocess.Popen(f'explorer /select,"{norm_path}"')
+            else:
+                subprocess.Popen(f'explorer "{norm_path}"')
+        except Exception:
+            folder = norm_path if os.path.isdir(norm_path) else os.path.dirname(norm_path)
+            QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
 
     def reset(self):
         """Resetea y oculta el panel."""
         self.setVisible(False)
         self.progress_bar.setValue(0)
-        self._set_icon("fa5s.circle-notch", "#6E6AE8")
+        self._set_icon("fa5s.circle-notch", self.accent_color)
         self.title_label.setText("Procesando...")
         self.title_label.setStyleSheet(
             "background: transparent; border: none; "
             "font-size: 10.5pt; font-weight: 600; color: #FFFFFF;"
         )
+        self.cancel_btn.setVisible(True)
         self.cancel_btn.setEnabled(True)
+        self.actions_widget.setVisible(False)

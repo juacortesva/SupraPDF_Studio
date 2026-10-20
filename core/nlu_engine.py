@@ -36,6 +36,7 @@ from core.security import encrypt_pdf
 from core.merger import merge_pdfs
 from core.splitter import split_by_ranges
 from core.organizer import delete_pages, rotate_pages
+from core.nlu_agent import DynamicNLUParser, apply_nlu_annotations
 from utils.helpers import parse_page_ranges
 
 
@@ -551,6 +552,21 @@ class LocalNLUEngine:
         if target_path:
             common_params["target_path"] = target_path
 
+        # 0. Anotaciones Dinámicas Semánticas (Resaltar, Enmarcar, Encerrar, Subrayar, Censurar, Tachar)
+        if DynamicNLUParser.is_annotation_query(raw):
+            tasks = DynamicNLUParser.parse(raw)
+            if tasks:
+                task_descs = [f"{t.action_spanish} {t.criterion_spanish} en {t.color_name}" for t in tasks]
+                params = dict(common_params)
+                params["tasks"] = tasks
+                return NLUResult(
+                    intent="DYNAMIC_ANNOTATION",
+                    confidence=0.96,
+                    parameters=params,
+                    explanation=f"Anotación dinámica: {', '.join(task_descs)}.",
+                    action_label="Aplicar Marcado"
+                )
+
         # 1. Auditoría e Inspección de Copy-Paste y Fuentes
         if any(p.search(lower) for p in self.PATTERNS_INSPECTOR):
             return NLUResult(
@@ -796,6 +812,23 @@ def execute_nlu_action(
     intent = result.intent
     params = result.parameters
     user_target = output_path or params.get("target_path")
+
+    # 0. Anotación dinámica, multicolor y multi-criterio
+    if intent == "DYNAMIC_ANNOTATION":
+        tasks = params.get("tasks", [])
+        out_p = _resolve_output_path(input_path, user_target, f"{stem}_anotado.pdf")
+        saved_file, natural_msg, stats = apply_nlu_annotations(
+            input_path=input_path,
+            tasks=tasks,
+            output_path=out_p,
+            progress_callback=progress_callback,
+            status_callback=status_callback
+        )
+        return json.dumps({
+            "output_path": saved_file,
+            "message": natural_msg,
+            "stats": stats
+        })
 
     # 1. Auditoría de Integridad y Copy-Paste
     if intent == "COPYPASTE_INSPECTOR":

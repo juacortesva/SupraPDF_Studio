@@ -13,7 +13,7 @@ from PySide6.QtGui import QIcon, QFont
 
 from ui.main_window import MainWindow
 from utils.theme import apply_dark_theme
-from core.config import APP_NAME, APP_VERSION
+from core.config import APP_NAME, APP_VERSION, get_asset_path
 
 
 def main():
@@ -24,6 +24,11 @@ def main():
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("PrivatePDF")
+
+    # Icono oficial de la aplicación
+    icon_path = get_asset_path("icon.png")
+    if os.path.exists(icon_path):
+        app.setWindowIcon(QIcon(icon_path))
 
     # Fuente moderna
     font = QFont("Segoe UI", 10)

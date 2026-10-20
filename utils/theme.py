@@ -17,8 +17,8 @@ COLORS = {
 
     # Acentos (Verde Ejecutivo Emerald)
     "accent_primary":   "#10B981",   # Verde Ejecutivo principal
-    "accent_hover":     "#34D399",   # Hover del acento
-    "accent_pressed":   "#059669",   # Pressed del acento
+    "accent_hover":     "#059669",   # Hover del acento (Verde Ejecutivo profundo)
+    "accent_pressed":   "#047857",   # Pressed del acento
     "accent_secondary": "#06B6D4",   # Turquesa secundario
 
     # Texto
@@ -172,16 +172,18 @@ QPushButton:disabled {
 
 QPushButton#btn_primary {
     background-color: #10B981;
-    border-color: #10B981;
+    border: 1px solid #10B981;
+    border-radius: 8px;
     color: #FFFFFF;
     font-weight: 600;
 }
 QPushButton#btn_primary:hover {
-    background-color: #34D399;
-    border-color: #34D399;
+    background-color: #059669;
+    border-color: #059669;
 }
 QPushButton#btn_primary:pressed {
-    background-color: #059669;
+    background-color: #047857;
+    border-color: #047857;
 }
 QPushButton#btn_primary:disabled {
     background-color: #1E3A34;
@@ -201,16 +203,22 @@ QPushButton#btn_danger:hover {
 
 QPushButton#btn_success {
     background-color: #10B981;
-    border-color: #10B981;
+    border: 1px solid #10B981;
+    border-radius: 8px;
     color: #FFFFFF;
     font-weight: 600;
 }
 QPushButton#btn_success:hover {
-    background-color: #34D399;
+    background-color: #059669;
+    border-color: #059669;
+}
+QPushButton#btn_success:pressed {
+    background-color: #047857;
+    border-color: #047857;
 }
 
 /* ===== INPUTS ===== */
-QLineEdit, QTextEdit, QSpinBox, QDoubleSpinBox {
+QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox {
     background-color: #242426;
     color: #FFFFFF;
     border: 1px solid #3D3D3F;
@@ -219,8 +227,8 @@ QLineEdit, QTextEdit, QSpinBox, QDoubleSpinBox {
     font-size: 10pt;
     selection-background-color: #10B981;
 }
-QLineEdit:focus, QTextEdit:focus, QSpinBox:focus {
-    border-color: #10B981;
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {
+    border: 1.5px solid #10B981;
     background-color: #2A2A2E;
 }
 QLineEdit::placeholder {
@@ -250,7 +258,7 @@ QComboBox:hover {
     border-color: #10B981;
 }
 QComboBox:focus {
-    border-color: #10B981;
+    border: 1.5px solid #10B981;
 }
 QComboBox::drop-down {
     border: none;
@@ -291,6 +299,28 @@ QLabel#label_title {
 QLabel#label_subtitle {
     font-size: 11pt;
     color: #ABABAB;
+}
+QLabel#module_title {
+    font-size: 18pt;
+    font-weight: 700;
+    color: #10B981;
+}
+QLabel#badge_status_active {
+    background-color: #064E3B;
+    color: #10B981;
+    border: 1px solid #10B981;
+    border-radius: 10px;
+    padding: 2px 8px;
+    font-size: 8pt;
+    font-weight: 600;
+}
+QLabel#badge_status_idle {
+    background-color: #2C2C2E;
+    color: #ABABAB;
+    border: 1px solid #3D3D3F;
+    border-radius: 10px;
+    padding: 2px 8px;
+    font-size: 8pt;
 }
 
 /* ===== PROGRESS BAR ===== */

@@ -7,9 +7,11 @@ from PySide6.QtWidgets import (
     QLabel, QFrame
 )
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPixmap
+import os
 import qtawesome as qta
 from utils.theme import COLORS, TOOL_COLORS
-from core.config import APP_NAME, APP_VERSION
+from core.config import APP_NAME, APP_VERSION, get_asset_path
 
 
 class SidebarButton(QPushButton):
@@ -149,7 +151,13 @@ class Sidebar(QWidget):
         header_layout.setSpacing(10)
 
         logo_icon = QLabel()
-        logo_icon.setPixmap(qta.icon("fa5s.shield-alt", color=COLORS["accent_primary"]).pixmap(24, 24))
+        icon_path = get_asset_path("icon.png")
+        if os.path.exists(icon_path):
+            logo_icon.setPixmap(
+                QPixmap(icon_path).scaled(26, 26, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            )
+        else:
+            logo_icon.setPixmap(qta.icon("fa5s.shield-alt", color=COLORS["accent_primary"]).pixmap(24, 24))
         logo_icon.setStyleSheet("background: transparent; border: none;")
 
         logo_text = QLabel(APP_NAME)

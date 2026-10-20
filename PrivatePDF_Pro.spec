@@ -16,6 +16,7 @@ datas = [
     ('ui', 'ui'),
     ('core', 'core'),
     ('docs', 'docs'),
+    ('assets', 'assets'),
 ]
 
 # Agregar datos y fuentes de qtawesome, pikepdf y pdf2docx
@@ -62,6 +63,7 @@ hiddenimports = [
     # Módulos internos
     'core.config',
     'core.nlu_engine',
+    'core.nlu_agent',
     'core.history_repository',
     'core.pipeline_manager',
     'core.editor',
@@ -103,6 +105,7 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,   # Modo ventana (sin consola de fondo en producción)
+    icon='assets/icon.ico',
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

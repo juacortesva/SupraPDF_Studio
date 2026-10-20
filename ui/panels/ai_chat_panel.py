@@ -574,10 +574,11 @@ class AIChatPanel(QWidget):
         chips_row_1 = QHBoxLayout()
         chips_row_1.setSpacing(6)
         suggestions_1 = [
-            ("Auditar Copy-Paste y Fuentes", "fa5s.search",             "analizar copy paste y metadatos"),
-            ("Extraer Imágenes a Carpeta",   "fa5s.images",             "extraer todas las imagenes"),
-            ("2 páginas en 1 hoja",          "fa5s.columns",            "convertir 2 paginas por hoja"),
-            ("Rotar 90°",                    "fa5s.redo",               "rotar 90 grados a la derecha"),
+            ("Resaltar montos y fechas",     "fa5s.highlighter",         "resalta los montos en verde y enmarca las fechas en azul"),
+            ("Subrayar emails en rojo",      "fa5s.envelope",            "subraya los emails en rojo"),
+            ("Censurar cifras en negro",     "fa5s.user-secret",         "censura los montos"),
+            ("Auditar Copy-Paste",           "fa5s.search",              "analizar copy paste y metadatos"),
+            ("2 páginas en 1 hoja",          "fa5s.columns",             "convertir 2 paginas por hoja"),
         ]
         for label, icon_name, prompt in suggestions_1:
             btn_chip = self._make_chip(label, icon_name, prompt)
@@ -589,7 +590,7 @@ class AIChatPanel(QWidget):
         chips_row_2 = QHBoxLayout()
         chips_row_2.setSpacing(6)
         suggestions_2 = [
-            ("Encriptar con Contraseña",     "fa5s.lock",                "proteger con contraseña 'Secret2026'"),
+            ("Encriptar con Clave",          "fa5s.lock",                "proteger con contraseña 'Secret2026'"),
             ("Eliminar Páginas",             "fa5s.trash-alt",           "eliminar pagina 2"),
             ("Marca 'CONFIDENCIAL'",         "fa5s.tint",                "marca de agua 'CONFIDENCIAL'"),
             ("Comprimir PDF",                "fa5s.compress-arrows-alt", "comprimir pdf al maximo"),
@@ -656,8 +657,10 @@ class AIChatPanel(QWidget):
         # Mensaje de bienvenida inicial de la IA
         self._add_ai_message(
             "¡Hola! Soy tu Agente Conversacional Omnipresente 100% local y offline.\n"
-            "Puedo ejecutar cualquier herramienta de PrivatePDF Pro mediante comandos en español.\n\n"
+            "Puedo ejecutar cualquier herramienta de PrivatePDF Pro y procesar anotaciones semánticas abiertas mediante comandos en español.\n\n"
             "Ejemplos que puedes probar:\n"
+            " • \"Resalta los montos en verde y enmarca las fechas en azul\"\n"
+            " • \"Subraya los correos en rojo y censura los montos\"\n"
             " • \"Auditar si tiene copy paste y revisar fuentes\"\n"
             " • \"Extraer todas las imágenes a carpeta\"\n"
             " • \"Proteger con contraseña 'MiClave2026'\"\n"
@@ -863,6 +866,33 @@ class AIChatPanel(QWidget):
                 if self._active_ai_bubble:
                     self._active_ai_bubble.set_status_text("Auditoría de integridad y análisis de copy-paste completada exitosamente:")
                     self._active_ai_bubble.attach_inspector_report(report_dict)
+                    self._scroll_to_bottom()
+                return
+            except Exception:
+                pass
+
+        # Caso especial 2: Anotación Dinámica (Highlighter / Box / Circle / Redact / Underline)
+        if result.intent == "DYNAMIC_ANNOTATION":
+            try:
+                data = json.loads(output_or_err)
+                out_p = data.get("output_path", "")
+                natural_msg = data.get("message", "Operación de marcado completada.")
+                HistoryRepository().add_record(
+                    tool_id="ai_assistant",
+                    input_path=self._current_file,
+                    output_path=out_p,
+                    status="SUCCESS"
+                )
+                if os.path.isfile(out_p):
+                    pipeline_manager.set_active_file(out_p)
+
+                if self._active_ai_bubble:
+                    self._active_ai_bubble.set_status_text(
+                        f"{natural_msg}\n\n"
+                        f"• Archivo generado: {Path(out_p).name}\n"
+                        f"• Ubicación: {out_p}"
+                    )
+                    self._active_ai_bubble.attach_result_actions(out_p)
                     self._scroll_to_bottom()
                 return
             except Exception:

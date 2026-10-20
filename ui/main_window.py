@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QStackedWidget
 )
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon
 
 from ui.sidebar import Sidebar
 from ui.panels.merge_panel import MergePanel
@@ -20,7 +21,7 @@ from ui.panels.editor_panel import EditorPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
 from core.pipeline_manager import pipeline_manager
-from core.config import APP_NAME, APP_VERSION
+from core.config import APP_NAME, APP_VERSION, get_asset_path
 
 
 class MainWindow(QMainWindow):
@@ -44,6 +45,11 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}  —  100% Offline")
         self.setMinimumSize(800, 600)
         self.resize(1200, 780)
+
+        # Configurar icono de ventana oficial
+        icon_path = get_asset_path("icon.png")
+        if os.path.exists(icon_path):
+            self.setWindowIcon(QIcon(icon_path))
 
         self._center_on_screen()
         self._setup_ui()

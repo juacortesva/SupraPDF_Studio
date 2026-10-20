@@ -15,6 +15,7 @@ from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
 from core.merger import merge_pdfs
+from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style

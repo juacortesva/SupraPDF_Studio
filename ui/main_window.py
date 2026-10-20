@@ -29,7 +29,9 @@ from ui.panels.convert_panel import ConvertPanel
 from ui.panels.editor_panel import EditorPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
+from ui.panels.settings_panel import SettingsPanel
 from core.pipeline_manager import pipeline_manager
+from core.settings_manager import settings_manager
 from core.config import (
     APP_NAME, APP_VERSION, GITHUB_REPO_URL,
     get_asset_path, get_default_output_dir
@@ -56,6 +58,8 @@ class AntigravityDualHeader(QWidget):
         self.setStyleSheet("""
             QWidget#antigravity_header {
                 background-color: #0F1115;
+                border-top-left-radius: 13px;
+                border-top-right-radius: 13px;
                 border-bottom: 1px solid #334155;
             }
         """)
@@ -72,6 +76,8 @@ class AntigravityDualHeader(QWidget):
         self.top_row_widget.setStyleSheet("""
             QWidget {
                 background-color: #0D0F12;
+                border-top-left-radius: 13px;
+                border-top-right-radius: 13px;
                 border-bottom: 1px solid #1E293B;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
             }
@@ -200,6 +206,7 @@ class AntigravityDualHeader(QWidget):
             (6, "Editor Visual Interactivo", "fa5s.edit"),
             (7, "Historial y Auditoría", "fa5s.history"),
             (8, "Asistente IA (Motor NLU)", "fa5s.robot"),
+            (9, "Configuración y Preferencias", "fa5s.sliders-h"),
         ]
         for idx, tname, ticon in tool_entries:
             act = QAction(qta.icon(ticon, color="#10B981"), tname, self)
@@ -446,6 +453,7 @@ class AntigravityDualHeader(QWidget):
             "Editor Visual Interactivo — Anotar y firmar",
             "Historial y Auditoría Local",
             "Asistente IA — Agente NLU Multiformato",
+            "Configuración y Preferencias — Rutas, márgenes y privacidad",
             "Cargar documento desde el equipo...",
         ]
         model = QStringListModel(self._search_items, self)
@@ -513,6 +521,8 @@ class AntigravityDualHeader(QWidget):
             self.win.navigate_to_tool(7)
         elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
             self.win.navigate_to_tool(8)
+        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+            self.win.navigate_to_tool(9)
         elif "cargar" in q or "abrir" in q or "documento" in q:
             self.win._quick_open_document()
 
@@ -569,6 +579,7 @@ class MainWindow(QMainWindow):
         "history": 7,
         "ai_assistant": 8,
         "ai": 8,
+        "settings": 9,
     }
 
     def __init__(self):
@@ -579,6 +590,9 @@ class MainWindow(QMainWindow):
             | Qt.WindowType.WindowSystemMenuHint
             | Qt.WindowType.WindowMinMaxButtonsHint
         )
+        # PASO 1: Esquinas redondeadas Fluent mediante fondo translúcido
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+
         self.setMinimumSize(860, 620)
         self.resize(1240, 800)
 
@@ -610,18 +624,24 @@ class MainWindow(QMainWindow):
             self.move(x, y)
 
     def _setup_ui(self):
-        central = QWidget()
-        central.setObjectName("central_frame")
-        central.setStyleSheet("""
-            QWidget#central_frame {
-                background-color: #1C1C1E;
-                border: 1px solid #334155;
-            }
-        """)
-        self.setCentralWidget(central)
+        # Contenedor exterior transparente con margen de respiro para sombra y esquinas redondeadas
+        outer_shell = QWidget()
+        outer_shell.setObjectName("outer_shell")
+        outer_shell.setStyleSheet("QWidget#outer_shell { background: transparent; border: none; }")
+        self.setCentralWidget(outer_shell)
 
-        root_v = QVBoxLayout(central)
-        root_v.setContentsMargins(1, 1, 1, 1)
+        self.outer_layout = QVBoxLayout(outer_shell)
+        self.outer_layout.setContentsMargins(6, 6, 6, 6)
+        self.outer_layout.setSpacing(0)
+
+        # Contenedor raíz redondeado (#central_widget)
+        self.central_container = QFrame()
+        self.central_container.setObjectName("central_widget")
+        self._apply_rounded_frame_style(maximized=False)
+        self.outer_layout.addWidget(self.central_container)
+
+        root_v = QVBoxLayout(self.central_container)
+        root_v.setContentsMargins(2, 2, 2, 4)
         root_v.setSpacing(0)
 
         # === Barra de Título Dual Frameless (Estilo Antigravity) ===
@@ -630,6 +650,7 @@ class MainWindow(QMainWindow):
 
         # === Cuerpo central: Sidebar + Stack de Paneles ===
         body_widget = QWidget()
+        body_widget.setStyleSheet("background: transparent; border: none;")
         main_layout = QHBoxLayout(body_widget)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
@@ -641,16 +662,20 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.stack.setStyleSheet("background-color: #1C1C1E; border: none;")
 
+        self.settings_panel = SettingsPanel()
+        self.settings_panel.settings_saved.connect(self._on_settings_saved)
+
         self.panels = [
-            MergePanel(),       # 0 — Unir PDFs
-            SplitPanel(),       # 1 — Dividir PDF
-            CompressPanel(),    # 2 — Comprimir PDF
-            SecurityPanel(),    # 3 — Seguridad
-            OrganizePanel(),    # 4 — Organizar
-            ConvertPanel(),     # 5 — Conversiones
-            EditorPanel(),      # 6 — Editor Visual
-            HistoryPanel(),     # 7 — Historial
-            AIChatPanel(),      # 8 — Asistente IA
+            MergePanel(),          # 0 — Unir PDFs
+            SplitPanel(),          # 1 — Dividir PDF
+            CompressPanel(),       # 2 — Comprimir PDF
+            SecurityPanel(),       # 3 — Seguridad
+            OrganizePanel(),       # 4 — Organizar
+            ConvertPanel(),        # 5 — Conversiones
+            EditorPanel(),         # 6 — Editor Visual
+            HistoryPanel(),        # 7 — Historial
+            AIChatPanel(),         # 8 — Asistente IA
+            self.settings_panel,   # 9 — Configuración
         ]
 
         for panel in self.panels:
@@ -661,7 +686,7 @@ class MainWindow(QMainWindow):
 
         # Grip de redimensionado inferior derecho para ventana frameless
         grip_bar = QHBoxLayout()
-        grip_bar.setContentsMargins(0, 0, 2, 2)
+        grip_bar.setContentsMargins(6, 0, 6, 2)
         grip_bar.addStretch()
         self.size_grip = QSizeGrip(self)
         self.size_grip.setFixedSize(14, 14)
@@ -670,6 +695,33 @@ class MainWindow(QMainWindow):
         root_v.addLayout(grip_bar)
 
         self._switch_panel(0, record_history=False)
+
+    def _apply_rounded_frame_style(self, maximized: bool = False):
+        """Aplica el estilo Fluent de esquinas redondeadas (14px) o cuadrado al maximizar."""
+        if maximized:
+            self.outer_layout.setContentsMargins(0, 0, 0, 0)
+            self.central_container.setStyleSheet("""
+                QFrame#central_widget {
+                    background-color: #0F172A;
+                    border-radius: 0px;
+                    border: none;
+                }
+            """)
+        else:
+            self.outer_layout.setContentsMargins(6, 6, 6, 6)
+            self.central_container.setStyleSheet("""
+                QFrame#central_widget {
+                    background-color: #0F172A;
+                    border-radius: 14px;
+                    border: 1px solid #1E293B;
+                }
+            """)
+
+    def _on_settings_saved(self, new_settings: dict):
+        """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""
+        comp_panel = self.panels[2]
+        if hasattr(comp_panel, "apply_user_settings"):
+            comp_panel.apply_user_settings()
 
     def _setup_shortcuts(self):
         """Atajos de teclado globales (Ctrl+K, Ctrl+B, Alt+Left, Alt+Right)."""
@@ -696,8 +748,10 @@ class MainWindow(QMainWindow):
     def toggle_maximize(self):
         if self.isMaximized():
             self.showNormal()
+            self._apply_rounded_frame_style(maximized=False)
             self.header.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
         else:
+            self._apply_rounded_frame_style(maximized=True)
             self.showMaximized()
             self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#10B981"))
 
@@ -769,12 +823,12 @@ class MainWindow(QMainWindow):
             panel._add_files([fp])
 
     def _open_outputs_folder(self):
-        """Abre la carpeta del último archivo procesado o la carpeta de salidas predeterminada."""
+        """Abre la carpeta configurada en SettingsManager o la del último archivo procesado."""
         active = pipeline_manager.active_file_path
         if active and os.path.exists(active):
             target = active if os.path.isdir(active) else os.path.dirname(active)
         else:
-            target = get_default_output_dir()
+            target = settings_manager.output_directory or get_default_output_dir()
 
         norm = os.path.normpath(target)
         try:

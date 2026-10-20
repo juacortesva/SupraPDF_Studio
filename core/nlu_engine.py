@@ -39,6 +39,7 @@ from core.merger import merge_pdfs
 from core.splitter import split_by_ranges
 from core.organizer import delete_pages, rotate_pages
 from core.nlu_agent import DynamicNLUParser, apply_nlu_annotations, consolidate_multiformat_to_pdf
+from core.settings_manager import settings_manager
 from utils.helpers import parse_page_ranges
 
 
@@ -776,7 +777,12 @@ class LocalNLUEngine:
 
         # 10. Compresión
         if any(p.search(lower) for p in self.PATTERNS_COMPRESS):
-            profile = "max" if ("máxima" in lower or "max" in lower or "mucho" in lower) else "balanced"
+            if "máxima" in lower or "max" in lower or "mucho" in lower:
+                profile = "max"
+            elif "calidad" in lower or "lossless" in lower:
+                profile = "quality"
+            else:
+                profile = settings_manager.get_compressor_profile_key()
             params = dict(common_params)
             params["profile"] = profile
             return NLUResult(
@@ -842,11 +848,15 @@ def _resolve_output_path(
     default_filename: str,
     is_dir: bool = False
 ) -> str:
-    """Resuelve la ruta final considerando si el usuario especificó TARGET_PATH."""
+    """Resuelve la ruta final considerando TARGET_PATH o SettingsManager.output_directory."""
     in_p = Path(input_path)
-    parent_dir = str(in_p.parent)
+    parent_dir = settings_manager.output_directory or str(in_p.parent)
 
     if not target_path:
+        if is_dir:
+            out_d = os.path.join(parent_dir, default_filename)
+            os.makedirs(out_d, exist_ok=True)
+            return out_d
         return os.path.join(parent_dir, default_filename)
 
     tp = os.path.normpath(target_path.strip())

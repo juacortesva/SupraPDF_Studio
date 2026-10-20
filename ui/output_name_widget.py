@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
 from core.config import get_default_output_dir
+from core.settings_manager import settings_manager
 
 
 class SmartOutputNameWidget(QWidget):
@@ -130,7 +131,7 @@ class SmartOutputNameWidget(QWidget):
             self._user_edited = bool(text.strip())
 
     def _choose_custom_dir(self):
-        start_dir = self._custom_dir or get_default_output_dir()
+        start_dir = self._custom_dir or settings_manager.output_directory or get_default_output_dir()
         chosen = QFileDialog.getExistingDirectory(
             self, "Seleccionar carpeta de destino", start_dir
         )
@@ -202,6 +203,8 @@ class SmartOutputNameWidget(QWidget):
         ref = source_file or reference_file
         if self._custom_dir and os.path.isdir(self._custom_dir):
             base_dir = self._custom_dir
+        elif settings_manager.output_directory:
+            base_dir = settings_manager.output_directory
         elif ref and os.path.exists(ref):
             base_dir = os.path.dirname(os.path.abspath(ref))
         else:

@@ -1,9 +1,10 @@
 """
 Motor de unión de PDFs usando PyMuPDF (fitz).
-Soporta reordenamiento y unión de múltiples archivos.
+Soporta reordenamiento, unión de múltiples archivos y limpieza opcional de metadatos desde SettingsManager.
 """
 import pymupdf as fitz
 import os
+from core.settings_manager import settings_manager
 
 
 def merge_pdfs(
@@ -48,8 +49,11 @@ def merge_pdfs(
     if status_callback:
         status_callback("Guardando archivo unido...")
 
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     result_doc.save(output_path, garbage=4, deflate=True)
     result_doc.close()
+
+    settings_manager.scrub_metadata_if_enabled(output_path)
 
     if progress_callback:
         progress_callback(100)

@@ -1,0 +1,8 @@
+{
+    "output_directory": "C:\\Projects\\PrivatePDF_Pro\\Outputs",
+    "auto_open_output": true,
+    "image_to_pdf_margin": "none",
+    "default_page_size": "A4",
+    "auto_scrub_metadata": false,
+    "default_compression_ratio": "medium"
+}

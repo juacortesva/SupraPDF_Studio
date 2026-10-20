@@ -21,6 +21,7 @@ from core.converter import (
     convert_any_to_pdf, convert_pdf_to_format,
     IMAGE_EXTENSIONS, OFFICE_FORMATS
 )
+from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
@@ -355,11 +356,19 @@ class AnyToPdfView(QWidget):
                  for i in range(self.file_list.count())]
 
         output_path = self.output_name_bar.resolve_output_path(files[0])
+        margin_pref = settings_manager.image_to_pdf_margin
+        page_size_pref = settings_manager.default_page_size
 
         self.progress_panel.start("Convirtiendo a PDF...", output_path=output_path, input_path=files[0], tool_id="convert")
         self.btn_convert.setEnabled(False)
 
-        self._worker = PDFWorker(convert_any_to_pdf, files, output_path)
+        self._worker = PDFWorker(
+            convert_any_to_pdf,
+            files,
+            output_path,
+            margin_mode=margin_pref,
+            page_size_mode=page_size_pref,
+        )
         self._worker.progress.connect(self.progress_panel.update_progress)
         self._worker.status_message.connect(self.progress_panel.update_status)
         self._worker.finished.connect(self._on_finished)

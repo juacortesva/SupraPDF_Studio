@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional, Any
 import pymupdf as fitz
+from core.settings_manager import settings_manager
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -354,10 +355,11 @@ def apply_nlu_annotations(
     if status_callback:
         status_callback("Guardando PDF con marcas vectoriales...")
 
-    # Determinar ruta de salida
+    # Determinar ruta de salida (respetando SettingsManager.output_directory si no se especifica)
     if not output_path:
         in_p = Path(input_path)
-        output_path = str(in_p.parent / f"{in_p.stem}_anotado.pdf")
+        out_dir = settings_manager.output_directory or str(in_p.parent)
+        output_path = os.path.join(out_dir, f"{in_p.stem}_anotado.pdf")
 
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     same_file = os.path.abspath(input_path) == os.path.abspath(output_path)
@@ -366,6 +368,8 @@ def apply_nlu_annotations(
     doc.close()
     if same_file:
         os.replace(save_target, output_path)
+
+    settings_manager.scrub_metadata_if_enabled(output_path)
 
     if progress_callback:
         progress_callback(100)
@@ -432,13 +436,14 @@ SUPPORTED_MULTIFORMAT_EXTS = {
 
 def consolidate_multiformat_to_pdf(
     input_files: list[str] | str,
-    output_path: str,
+    output_path: Optional[str] = None,
     progress_callback: Optional[Callable] = None,
     status_callback: Optional[Callable] = None,
 ) -> str:
     """
     Recibe una lista de archivos de formatos mixtos (.png, .jpg, .pptx, .pdf, .docx, .xlsx)
-    y los consolida automáticamente en un único documento PDF unificado.
+    y los consolida automáticamente en un único documento PDF unificado respetando
+    márgenes, tamaño de hoja y directorio de salida de SettingsManager.
     """
     from core.converter import convert_any_to_pdf
 
@@ -450,11 +455,17 @@ def consolidate_multiformat_to_pdf(
     if not file_list:
         raise ValueError("No se proporcionaron archivos válidos para consolidar.")
 
+    if not output_path:
+        out_dir = settings_manager.output_directory or os.path.dirname(os.path.abspath(file_list[0]))
+        output_path = os.path.join(out_dir, "Documento_Unido.pdf")
+
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     return convert_any_to_pdf(
         input_files=file_list,
         output_path=output_path,
         progress_callback=progress_callback,
         status_callback=status_callback,
+        margin_mode=settings_manager.image_to_pdf_margin,
+        page_size_mode=settings_manager.default_page_size,
     )
 

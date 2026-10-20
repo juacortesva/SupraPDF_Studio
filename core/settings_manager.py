@@ -1,0 +1,209 @@
+"""
+Gestor de Configuración Persistente (Singleton) para PrivatePDF Pro (v0.6.0-dev).
+Carga y almacena las preferencias del usuario en 'config/user_settings.json':
+  - output_directory: Ruta personalizada de salida (por defecto carpeta Outputs)
+  - auto_open_output: Booleano (por defecto True)
+  - image_to_pdf_margin: Opción de márgenes ('none' / 0mm, 'small' / 10mm, 'large' / 20mm)
+  - default_page_size: Tamaño de página ('Letter', 'A4', 'Fit_Image')
+  - auto_scrub_metadata: Booleano para limpiar datos personales al exportar (por defecto False)
+  - default_compression_ratio: Nivel de compresión ('medium', 'high', 'lossless')
+"""
+import os
+import json
+from pathlib import Path
+from typing import Any, Optional
+import pymupdf as fitz
+
+from core.config import get_default_output_dir, get_config_file_path
+
+
+class SettingsManager:
+    """Singleton que gestiona las preferencias persistentes del usuario en JSON."""
+
+    _instance: Optional["SettingsManager"] = None
+
+    VALID_MARGINS = ("none", "small", "large")
+    VALID_PAGE_SIZES = ("Letter", "A4", "Fit_Image")
+    VALID_COMPRESSION = ("medium", "high", "lossless")
+
+    def __new__(cls, *args, **kwargs):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self, config_path: Optional[str] = None):
+        if getattr(self, "_initialized", False) and config_path is None:
+            return
+        self._config_path = config_path or get_config_file_path()
+        self._settings: dict[str, Any] = self._default_schema()
+        self.load()
+        self._initialized = True
+
+    @staticmethod
+    def _default_schema() -> dict[str, Any]:
+        return {
+            "output_directory": get_default_output_dir(),
+            "auto_open_output": True,
+            "image_to_pdf_margin": "none",          # 'none' (0mm), 'small' (10mm), 'large' (20mm)
+            "default_page_size": "A4",              # 'Letter', 'A4', 'Fit_Image'
+            "auto_scrub_metadata": False,           # Limpiar metadatos personales al exportar
+            "default_compression_ratio": "medium",  # 'medium', 'high', 'lossless'
+        }
+
+    @property
+    def config_path(self) -> str:
+        return self._config_path
+
+    def load(self) -> dict[str, Any]:
+        """Carga las preferencias desde 'config/user_settings.json' o inicializa el archivo con valores por defecto."""
+        defaults = self._default_schema()
+        if os.path.exists(self._config_path):
+            try:
+                with open(self._config_path, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    defaults.update(loaded)
+            except Exception:
+                pass
+
+        # Validar valores e integridad
+        if not defaults.get("output_directory"):
+            defaults["output_directory"] = get_default_output_dir()
+        if defaults.get("image_to_pdf_margin") not in self.VALID_MARGINS:
+            defaults["image_to_pdf_margin"] = "none"
+        if defaults.get("default_page_size") not in self.VALID_PAGE_SIZES:
+            defaults["default_page_size"] = "A4"
+        if defaults.get("default_compression_ratio") not in self.VALID_COMPRESSION:
+            defaults["default_compression_ratio"] = "medium"
+        defaults["auto_open_output"] = bool(defaults.get("auto_open_output", True))
+        defaults["auto_scrub_metadata"] = bool(defaults.get("auto_scrub_metadata", False))
+
+        self._settings = defaults
+        if not os.path.exists(self._config_path):
+            self.save()
+        return dict(self._settings)
+
+    def save(self) -> bool:
+        """Persiste el diccionario actual de preferencias en 'config/user_settings.json'."""
+        try:
+            os.makedirs(os.path.dirname(self._config_path) or ".", exist_ok=True)
+            with open(self._config_path, "w", encoding="utf-8") as f:
+                json.dump(self._settings, f, indent=4, ensure_ascii=False)
+            return True
+        except Exception:
+            return False
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return self._settings.get(key, default)
+
+    def set(self, key: str, value: Any, save_now: bool = True) -> None:
+        self._settings[key] = value
+        if save_now:
+            self.save()
+
+    def update(self, new_values: dict[str, Any], save_now: bool = True) -> None:
+        self._settings.update(new_values)
+        if save_now:
+            self.save()
+
+    def reset_defaults(self) -> dict[str, Any]:
+        self._settings = self._default_schema()
+        self.save()
+        return dict(self._settings)
+
+    def get_all(self) -> dict[str, Any]:
+        return dict(self._settings)
+
+    # ── Propiedades tipadas de acceso rápido ──
+
+    @property
+    def output_directory(self) -> str:
+        out_dir = self._settings.get("output_directory") or get_default_output_dir()
+        try:
+            os.makedirs(out_dir, exist_ok=True)
+            return out_dir
+        except Exception:
+            return get_default_output_dir()
+
+    @property
+    def auto_open_output(self) -> bool:
+        return bool(self._settings.get("auto_open_output", True))
+
+    @property
+    def image_to_pdf_margin(self) -> str:
+        val = self._settings.get("image_to_pdf_margin", "none")
+        return val if val in self.VALID_MARGINS else "none"
+
+    @property
+    def default_page_size(self) -> str:
+        val = self._settings.get("default_page_size", "A4")
+        return val if val in self.VALID_PAGE_SIZES else "A4"
+
+    @property
+    def auto_scrub_metadata(self) -> bool:
+        return bool(self._settings.get("auto_scrub_metadata", False))
+
+    @property
+    def default_compression_ratio(self) -> str:
+        val = self._settings.get("default_compression_ratio", "medium")
+        return val if val in self.VALID_COMPRESSION else "medium"
+
+    # ── Helpers de traducción para motores de conversión y compresión ──
+
+    def get_margin_points(self) -> float:
+        """Retorna el margen en puntos PDF (1 mm = 2.83465 pt)."""
+        margin_key = self.image_to_pdf_margin
+        if margin_key == "small":
+            return 28.35  # 10 mm
+        elif margin_key == "large":
+            return 56.69  # 20 mm
+        return 0.0        # 0 mm ('none')
+
+    def get_page_size_points(self) -> Optional[tuple[float, float]]:
+        """
+        Retorna (ancho_pt, alto_pt) según 'default_page_size',
+        o None si es 'Fit_Image' (ajustar al tamaño de la imagen).
+        """
+        ps = self.default_page_size
+        if ps == "Letter":
+            return (612.0, 792.0)  # 8.5 x 11 in
+        elif ps == "A4":
+            return (595.28, 841.89)  # 210 x 297 mm
+        return None  # 'Fit_Image'
+
+    def get_compressor_profile_key(self) -> str:
+        """Mapea 'default_compression_ratio' ('medium', 'high', 'lossless') al perfil de core/compressor.py."""
+        ratio = self.default_compression_ratio
+        if ratio == "high":
+            return "max"
+        elif ratio == "lossless":
+            return "quality"
+        return "balanced"
+
+    def scrub_metadata_if_enabled(self, pdf_path: str) -> None:
+        """
+        Si 'auto_scrub_metadata' está activo y pdf_path es un archivo PDF válido,
+        elimina todos los metadatos personales (Autor, Creador, Productor, Fechas, XMP).
+        """
+        if not self.auto_scrub_metadata:
+            return
+        if not pdf_path or not os.path.isfile(pdf_path) or not pdf_path.lower().endswith(".pdf"):
+            return
+        try:
+            doc = fitz.open(pdf_path)
+            doc.set_metadata({})
+            try:
+                doc.del_xml_metadata()
+            except Exception:
+                pass
+            tmp_path = pdf_path + ".scrub.tmp.pdf"
+            doc.save(tmp_path, garbage=3, deflate=True)
+            doc.close()
+            os.replace(tmp_path, pdf_path)
+        except Exception:
+            pass
+
+
+# Instancia global singleton
+settings_manager = SettingsManager()

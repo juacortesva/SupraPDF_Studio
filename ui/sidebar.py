@@ -123,6 +123,7 @@ class Sidebar(QWidget):
         ("fa5s.edit",                "Editor Visual",  TOOL_COLORS["editor"]),
         ("fa5s.history",             "Historial",      TOOL_COLORS["history"]),
         ("fa5s.robot",               "Asistente IA",   TOOL_COLORS["ai_assistant"]),
+        ("fa5s.sliders-h",           "Configuración",  TOOL_COLORS["settings"]),
     ]
 
     def __init__(self, parent=None):

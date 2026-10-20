@@ -15,6 +15,7 @@ from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
 from core.compressor import compress_pdf, COMPRESSION_PROFILES
+from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
@@ -196,7 +197,7 @@ class CompressPanel(QWidget):
             self._profile_cards.append(card)
             layout.addWidget(card)
 
-        self._profile_cards[1].set_selected(True)
+        self.apply_user_settings()
 
         # === Nombramiento inteligente de archivo de salida ===
         self.output_name_bar = SmartOutputNameWidget(
@@ -231,6 +232,16 @@ class CompressPanel(QWidget):
 
         scroll.setWidget(container)
         outer_layout.addWidget(scroll)
+
+    def apply_user_settings(self):
+        """Selecciona el perfil de compresión predeterminado configurado en SettingsManager."""
+        pref_key = settings_manager.get_compressor_profile_key()
+        for card in self._profile_cards:
+            if card.key == pref_key:
+                card.set_selected(True)
+                return
+        if len(self._profile_cards) > 1:
+            self._profile_cards[1].set_selected(True)
 
     def _on_profile_toggled(self, card: ProfileCard, checked: bool):
         for c in self._profile_cards:

@@ -15,6 +15,7 @@ import qtawesome as qta
 from utils.theme import COLORS, TOOL_COLORS
 from core.history_repository import history_repo
 from core.pipeline_manager import pipeline_manager
+from core.settings_manager import settings_manager
 
 
 class ProgressPanel(QWidget):
@@ -315,6 +316,8 @@ class ProgressPanel(QWidget):
             pass
 
         if success:
+            if self._output_path and os.path.isfile(self._output_path):
+                settings_manager.scrub_metadata_if_enabled(self._output_path)
             self._set_icon("fa5s.check-circle", "#10B981")
             self.title_label.setText("Completado con éxito")
             self.title_label.setStyleSheet(

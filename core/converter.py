@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Callable
 
 import pymupdf as fitz
+from core.settings_manager import settings_manager
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Constantes
@@ -40,17 +41,25 @@ def images_to_pdf(
     output_path: str,
     progress_callback: Callable = None,
     status_callback: Callable = None,
+    margin_mode: str = None,
+    page_size_mode: str = None,
 ) -> str:
     """
     Convierte una lista de imágenes (JPG, PNG, WEBP, BMP…) en un PDF consolidado.
-    Usa img2pdf para preservar la resolución original sin pérdida.
-    Imágenes no compatibles con img2pdf se convierten a PNG temporalmente con Pillow.
+    Respeta las preferencias de margen ('none'/0mm, 'small'/10mm, 'large'/20mm) y tamaño de hoja
+    ('A4', 'Letter', 'Fit_Image') desde SettingsManager.
     """
     import img2pdf
     from PIL import Image
 
     if not input_files:
         raise ValueError("No hay imágenes para convertir.")
+
+    eff_margin = margin_mode if margin_mode is not None else settings_manager.image_to_pdf_margin
+    eff_page_size = page_size_mode if page_size_mode is not None else settings_manager.default_page_size
+
+    margin_map = {"none": 0.0, "small": 28.35, "large": 56.69}
+    margin_pt = margin_map.get(eff_margin, settings_manager.get_margin_points())
 
     _status(status_callback, "Preparando imágenes…")
     _progress(progress_callback, 5)
@@ -64,11 +73,9 @@ def images_to_pdf(
             _status(status_callback, f"Procesando imagen {i+1}/{total}: {Path(src).name}")
             ext = Path(src).suffix.lower()
 
-            # img2pdf acepta JPEG y PNG nativamente; el resto se convierte
             if ext in (".jpg", ".jpeg", ".png"):
                 prepared.append(src)
             else:
-                # Convertir a PNG preservando resolución
                 img = Image.open(src)
                 if img.mode in ("RGBA", "P", "LA"):
                     img = img.convert("RGB")
@@ -81,8 +88,39 @@ def images_to_pdf(
         _status(status_callback, "Generando PDF…")
         _progress(progress_callback, 80)
 
-        with open(output_path, "wb") as f:
-            f.write(img2pdf.convert(prepared))
+        os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+
+        if eff_page_size == "Fit_Image" and margin_pt == 0.0:
+            with open(output_path, "wb") as f:
+                f.write(img2pdf.convert(prepared))
+        else:
+            doc = fitz.open()
+            for img_path in prepared:
+                with Image.open(img_path) as im:
+                    iw, ih = im.size
+                if eff_page_size == "Letter":
+                    pw, ph = 612.0, 792.0
+                elif eff_page_size == "A4":
+                    pw, ph = 595.28, 841.89
+                else:
+                    pw = max(100.0, float(iw) + 2.0 * margin_pt)
+                    ph = max(100.0, float(ih) + 2.0 * margin_pt)
+
+                page = doc.new_page(width=pw, height=ph)
+                avail_w = max(20.0, pw - 2.0 * margin_pt)
+                avail_h = max(20.0, ph - 2.0 * margin_pt)
+                target_rect = fitz.Rect(
+                    margin_pt,
+                    margin_pt,
+                    margin_pt + avail_w,
+                    margin_pt + avail_h,
+                )
+                page.insert_image(target_rect, filename=img_path, keep_proportion=True)
+
+            doc.save(output_path, garbage=4, deflate=True)
+            doc.close()
+
+        settings_manager.scrub_metadata_if_enabled(output_path)
 
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -896,11 +934,14 @@ def convert_any_to_pdf(
     output_path: str,
     progress_callback: Callable = None,
     status_callback: Callable = None,
+    margin_mode: str = None,
+    page_size_mode: str = None,
 ) -> str:
     """
     FLUJO 1: Auto-detección de tipo de archivo para conversión universal a PDF.
     Soporta Word, Excel, PowerPoint e Imágenes.
-    Si se envían múltiples archivos, los consolida todos en un único PDF.
+    Si se envían múltiples archivos, los consolida todos en un único PDF respetando
+    los márgenes y preferencias de SettingsManager.
     """
     if isinstance(input_files, str):
         input_files = [input_files]
@@ -914,17 +955,29 @@ def convert_any_to_pdf(
         ext = Path(fp).suffix.lower()
 
         if ext in IMAGE_EXTENSIONS:
-            return images_to_pdf([fp], output_path, progress_callback, status_callback)
+            out = images_to_pdf(
+                [fp], output_path, progress_callback, status_callback,
+                margin_mode=margin_mode, page_size_mode=page_size_mode
+            )
+            settings_manager.scrub_metadata_if_enabled(out)
+            return out
         elif ext in OFFICE_FORMATS["word"]:
-            return word_to_pdf(fp, output_path, progress_callback, status_callback)
+            out = word_to_pdf(fp, output_path, progress_callback, status_callback)
+            settings_manager.scrub_metadata_if_enabled(out)
+            return out
         elif ext in OFFICE_FORMATS["excel"]:
-            return excel_to_pdf(fp, output_path, progress_callback, status_callback)
+            out = excel_to_pdf(fp, output_path, progress_callback, status_callback)
+            settings_manager.scrub_metadata_if_enabled(out)
+            return out
         elif ext in OFFICE_FORMATS["pptx"]:
-            return pptx_to_pdf(fp, output_path, progress_callback, status_callback)
+            out = pptx_to_pdf(fp, output_path, progress_callback, status_callback)
+            settings_manager.scrub_metadata_if_enabled(out)
+            return out
         elif ext == ".pdf":
             # Si ya es PDF, copiarlo directamente (evitando SameFileError)
             if os.path.abspath(fp) != os.path.abspath(output_path):
                 shutil.copy2(fp, output_path)
+            settings_manager.scrub_metadata_if_enabled(output_path)
             if progress_callback: progress_callback(100)
             if status_callback: status_callback(f"PDF listo: {Path(output_path).name}")
             return output_path
@@ -935,7 +988,10 @@ def convert_any_to_pdf(
     # o convertir cada uno a PDF temporal y unirlos
     all_images = all(Path(f).suffix.lower() in IMAGE_EXTENSIONS for f in input_files)
     if all_images:
-        return images_to_pdf(input_files, output_path, progress_callback, status_callback)
+        return images_to_pdf(
+            input_files, output_path, progress_callback, status_callback,
+            margin_mode=margin_mode, page_size_mode=page_size_mode
+        )
 
     # Conversión mixta consolidada
     from core.merger import merge_pdfs
@@ -950,7 +1006,7 @@ def convert_any_to_pdf(
             temp_out = os.path.join(tmp_dir, f"part_{i:04d}.pdf")
 
             if ext in IMAGE_EXTENSIONS:
-                images_to_pdf([fp], temp_out)
+                images_to_pdf([fp], temp_out, margin_mode=margin_mode, page_size_mode=page_size_mode)
             elif ext in OFFICE_FORMATS["word"]:
                 word_to_pdf(fp, temp_out)
             elif ext in OFFICE_FORMATS["excel"]:
@@ -970,6 +1026,7 @@ def convert_any_to_pdf(
 
         _status(status_callback, "Consolidando todos los documentos en el PDF final...")
         merge_pdfs(temp_pdfs, output_path)
+        settings_manager.scrub_metadata_if_enabled(output_path)
         _progress(progress_callback, 100)
         _status(status_callback, f"PDF consolidado generado con éxito: {Path(output_path).name}")
         return output_path

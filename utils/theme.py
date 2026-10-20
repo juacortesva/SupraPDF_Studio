@@ -54,6 +54,7 @@ TOOL_COLORS = {
     "history":      "#64748B",  # Historial: Gris Slate
     "ai_assistant": "#10B981",  # Asistente IA: Verde Ejecutivo
     "ai":           "#10B981",  # Alias Asistente IA
+    "settings":     "#10B981",  # Configuración: Verde Ejecutivo
 }
 
 

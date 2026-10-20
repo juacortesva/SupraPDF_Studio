@@ -136,11 +136,11 @@ class ProgressPanel(QWidget):
                 padding: 6px 14px;
             }
             QPushButton:hover {
-                background-color: #34D399;
-                border-color: #34D399;
+                background-color: #059669;
+                border-color: #059669;
             }
             QPushButton:pressed {
-                background-color: #059669;
+                background-color: #047857;
             }
         """)
         self.btn_open_file.clicked.connect(self._open_output_file)
@@ -169,13 +169,13 @@ class ProgressPanel(QWidget):
 
         # Botón de Continuidad: "Continuar procesando en..."
         self.btn_continue = QPushButton("Continuar procesando en...")
-        self.btn_continue.setIcon(qta.icon("fa5s.arrow-right", color="#FFFFFF"))
+        self.btn_continue.setIcon(qta.icon("fa5s.arrow-right", color="#10B981"))
         self.btn_continue.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_continue.setMinimumHeight(34)
         self.btn_continue.setStyleSheet("""
             QPushButton {
-                background-color: #2A2860;
-                border: 1px solid #6E6AE8;
+                background-color: #133A2E;
+                border: 1px solid #10B981;
                 border-radius: 7px;
                 color: #FFFFFF;
                 font-weight: 600;
@@ -183,8 +183,8 @@ class ProgressPanel(QWidget):
                 padding: 6px 14px;
             }
             QPushButton:hover {
-                background-color: #39348A;
-                border-color: #8480F0;
+                background-color: #065F46;
+                border-color: #10B981;
             }
         """)
         self._setup_continue_menu()
@@ -224,13 +224,13 @@ class ProgressPanel(QWidget):
         """)
 
         targets = [
-            ("editor",       "Editor Visual",     "fa5s.edit",                TOOL_COLORS.get("editor", "#06B6D4")),
-            ("organize",     "Organizar Páginas", "fa5s.th-large",            TOOL_COLORS.get("organize", "#8B5CF6")),
-            ("compress",     "Comprimir PDF",     "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#EF4444")),
-            ("split",        "Dividir PDF",       "fa5s.cut",                 TOOL_COLORS.get("split", "#F97316")),
-            ("security",     "Seguridad",         "fa5s.lock",                TOOL_COLORS.get("security", "#EAB308")),
-            ("convert",      "Conversiones",      "fa5s.exchange-alt",        TOOL_COLORS.get("convert", "#10B981")),
-            ("ai_assistant", "Asistente IA",      "fa5s.robot",               TOOL_COLORS.get("ai_assistant", "#34D399")),
+            ("editor",       "Editor Visual",     "fa5s.edit",                "#06B6D4"),
+            ("organize",     "Organizar Páginas", "fa5s.th-large",            "#10B981"),
+            ("compress",     "Comprimir PDF",     "fa5s.compress-arrows-alt", "#10B981"),
+            ("split",        "Dividir PDF",       "fa5s.cut",                 "#10B981"),
+            ("security",     "Seguridad",         "fa5s.lock",                "#10B981"),
+            ("convert",      "Conversiones",      "fa5s.exchange-alt",        "#10B981"),
+            ("ai_assistant", "Asistente IA",      "fa5s.robot",               "#10B981"),
         ]
 
         for tool_id, label, icon_name, color in targets:
@@ -324,9 +324,8 @@ class ProgressPanel(QWidget):
             if self._output_path and os.path.exists(self._output_path):
                 is_dir = os.path.isdir(self._output_path)
                 self.btn_open_file.setText("Abrir Carpeta" if is_dir else "Abrir Archivo")
-                # Habilitar botón de continuidad si es un archivo PDF
-                is_pdf = self._output_path.lower().endswith(".pdf")
-                self.btn_continue.setVisible(is_pdf)
+                # Habilitar botón de continuidad para archivos generados
+                self.btn_continue.setVisible(not is_dir)
                 pipeline_manager.set_active_file(self._output_path)
                 self.actions_widget.setVisible(True)
             else:

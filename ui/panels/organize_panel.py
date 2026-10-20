@@ -1,28 +1,30 @@
 """
-Panel de Organización de PDFs: Rotar páginas y eliminar páginas — v1.2.0-dev.
-Color de herramienta: Violeta (#8B5CF6). Contenedor QScrollArea responsivo y acciones post-procesado.
+Panel de Organización de PDFs: Rotar páginas y eliminar páginas — v0.5.0-dev.
+Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
+from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QLineEdit, QFileDialog, QMessageBox,
+    QPushButton, QLineEdit, QMessageBox,
     QFrame, QTabWidget, QButtonGroup, QScrollArea, QSizePolicy
 )
 from PySide6.QtCore import Qt
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
+from ui.output_name_widget import SmartOutputNameWidget
 from core.organizer import rotate_pages, delete_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 import pymupdf as fitz
 
-ACCENT = TOOL_COLORS["organize"]  # #8B5CF6 Violeta
+ACCENT = TOOL_COLORS["organize"]  # #10B981 Verde Ejecutivo
 
 
 class RotationButton(QPushButton):
-    """Botón de rotación con ícono vectorial y acento Violeta."""
+    """Botón de rotación con ícono vectorial y acento Verde Ejecutivo."""
 
     def __init__(self, icon_name: str, label: str, degrees: int, parent=None):
         super().__init__(parent)
@@ -35,10 +37,10 @@ class RotationButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setStyleSheet(f"""
             QPushButton {{
-                background-color: #2C2C2E;
-                border: 1px solid #3D3D3F;
+                background-color: #242628;
+                border: 1px solid #334155;
                 border-radius: 10px;
-                color: #ABABAB;
+                color: #94A3B8;
                 font-size: 9pt;
                 padding: 6px 10px;
             }}
@@ -47,7 +49,7 @@ class RotationButton(QPushButton):
                 color: #FFFFFF;
             }}
             QPushButton:checked {{
-                background-color: #2C2346;
+                background-color: #133A2E;
                 border: 1.5px solid {ACCENT};
                 color: #FFFFFF;
                 font-weight: 600;
@@ -95,14 +97,14 @@ class OrganizePanel(QWidget):
         subtitle = QLabel("Rota páginas en cualquier dirección o elimina páginas no deseadas.")
         subtitle.setWordWrap(True)
         subtitle.setStyleSheet(
-            "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
+            "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -117,6 +119,16 @@ class OrganizePanel(QWidget):
         )
         layout.addWidget(self.file_info_label)
 
+        # === Nombramiento inteligente de archivo de salida ===
+        self.output_name_bar = SmartOutputNameWidget(
+            default_filename="Documento_Rotado.pdf",
+            default_ext=".pdf",
+            label_text="Nombre del PDF organizado:",
+            parent=self
+        )
+        self.output_name_bar.enter_pressed.connect(self._trigger_active_tab_action)
+        layout.addWidget(self.output_name_bar)
+
         # === Tabs ===
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
@@ -127,6 +139,7 @@ class OrganizePanel(QWidget):
                 font-weight: 600;
             }}
         """)
+        self.tabs.currentChanged.connect(self._on_tab_changed)
 
         # -- Tab ROTAR --
         rotate_widget = QWidget()
@@ -135,7 +148,7 @@ class OrganizePanel(QWidget):
         rotate_layout.setSpacing(14)
 
         rot_label = QLabel("Selecciona la rotación:")
-        rot_label.setStyleSheet("background: transparent; border: none; color: #ABABAB; font-size: 9pt;")
+        rot_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
 
         rot_buttons_row = QHBoxLayout()
         rot_buttons_row.setSpacing(10)
@@ -156,13 +169,14 @@ class OrganizePanel(QWidget):
 
         pages_rot_label = QLabel("Páginas a rotar (dejar vacío = todas):")
         pages_rot_label.setStyleSheet(
-            "background: transparent; border: none; color: #ABABAB; font-size: 9pt;"
+            "background: transparent; border: none; color: #94A3B8; font-size: 9pt;"
         )
 
         self.rot_pages_input = QLineEdit()
         self.rot_pages_input.setPlaceholderText("Ej: 1, 3-5, 7  —  o vacío para rotar todas")
         self.rot_pages_input.setMaximumWidth(420)
         self.rot_pages_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.rot_pages_input.returnPressed.connect(self._start_rotate)
 
         self.btn_rotate = QPushButton("Rotar Páginas")
         self.btn_rotate.setIcon(get_icon("fa5s.redo", color="#FFFFFF"))
@@ -190,23 +204,24 @@ class OrganizePanel(QWidget):
         )
         delete_info.setWordWrap(True)
         delete_info.setStyleSheet(
-            "background: #2D1C1C; border: 1px solid #EF4444; border-radius: 8px; "
-            "padding: 12px; color: #FF9F9F; font-size: 9pt;"
+            "background: #242628; border: 1px solid #334155; border-radius: 8px; "
+            "padding: 12px; color: #94A3B8; font-size: 9pt;"
         )
 
         del_pages_label = QLabel("Páginas a eliminar:")
         del_pages_label.setStyleSheet(
-            "background: transparent; border: none; color: #ABABAB; font-size: 9pt;"
+            "background: transparent; border: none; color: #94A3B8; font-size: 9pt;"
         )
 
         self.del_pages_input = QLineEdit()
         self.del_pages_input.setPlaceholderText("Ej: 2, 4-6, 8  (números de página del documento)")
         self.del_pages_input.setMaximumWidth(420)
         self.del_pages_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.del_pages_input.returnPressed.connect(self._start_delete)
 
         self.page_count_label = QLabel("Selecciona un archivo para ver el número de páginas.")
         self.page_count_label.setStyleSheet(
-            "background: transparent; border: none; color: #555558; font-size: 9pt;"
+            "background: transparent; border: none; color: #64748B; font-size: 9pt;"
         )
 
         self.btn_delete = QPushButton("Eliminar Páginas")
@@ -236,6 +251,19 @@ class OrganizePanel(QWidget):
         scroll.setWidget(container)
         outer_layout.addWidget(scroll)
 
+    def _on_tab_changed(self, idx: int):
+        stem = Path(self._current_file).stem if self._current_file else "Documento"
+        if idx == 0:
+            self.output_name_bar.set_suggested_name(f"{stem}_Rotado.pdf", ".pdf")
+        else:
+            self.output_name_bar.set_suggested_name(f"{stem}_Sin_Paginas.pdf", ".pdf")
+
+    def _trigger_active_tab_action(self):
+        if self.tabs.currentIndex() == 0:
+            self._start_rotate()
+        else:
+            self._start_delete()
+
     def _load_file(self, filepaths: list):
         if not filepaths:
             return
@@ -253,6 +281,9 @@ class OrganizePanel(QWidget):
             )
             return
 
+        self.progress_panel.reset()
+        self.btn_rotate.setEnabled(True)
+        self.btn_delete.setEnabled(True)
         self._current_file = fp
         try:
             doc = fitz.open(fp)
@@ -269,6 +300,7 @@ class OrganizePanel(QWidget):
             f"El documento tiene {self._page_count} página(s)."
         )
         self.drop_zone.set_status_text(os.path.basename(fp))
+        self._on_tab_changed(self.tabs.currentIndex())
 
     def _start_rotate(self):
         if not self._current_file:
@@ -290,16 +322,7 @@ class OrganizePanel(QWidget):
         else:
             page_indices = None
 
-        default_dir = os.path.dirname(self._current_file)
-        default_out = os.path.join(default_dir, f"rotado_{os.path.basename(self._current_file)}")
-
-        output_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF rotado",
-            default_out,
-            "Archivos PDF (*.pdf)"
-        )
-        if not output_path:
-            return
+        output_path = self.output_name_bar.resolve_output_path(self._current_file)
 
         self.progress_panel.start("Rotando páginas...", output_path=output_path, input_path=self._current_file, tool_id="organize")
         self.btn_rotate.setEnabled(False)
@@ -327,25 +350,7 @@ class OrganizePanel(QWidget):
             QMessageBox.warning(self, "Rango inválido", "El rango de páginas es inválido o está vacío.")
             return
 
-        reply = QMessageBox.question(
-            self, "Confirmar eliminación",
-            f"¿Estás seguro de que quieres eliminar {len(page_indices)} página(s)?\n"
-            f"Se creará un nuevo archivo sin esas páginas.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
-        if reply != QMessageBox.StandardButton.Yes:
-            return
-
-        default_dir = os.path.dirname(self._current_file)
-        default_out = os.path.join(default_dir, f"sin_paginas_{os.path.basename(self._current_file)}")
-
-        output_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF resultante",
-            default_out,
-            "Archivos PDF (*.pdf)"
-        )
-        if not output_path:
-            return
+        output_path = self.output_name_bar.resolve_output_path(self._current_file)
 
         self.progress_panel.start("Eliminando páginas...", output_path=output_path, input_path=self._current_file, tool_id="organize")
         self.btn_delete.setEnabled(False)
@@ -367,6 +372,6 @@ class OrganizePanel(QWidget):
         if self._worker and self._worker.isRunning():
             self._worker.cancel()
             self._worker.wait(2000)
-            self.progress_panel.reset()
-            self.btn_rotate.setEnabled(True)
-            self.btn_delete.setEnabled(True)
+        self.progress_panel.reset()
+        self.btn_rotate.setEnabled(True)
+        self.btn_delete.setEnabled(True)

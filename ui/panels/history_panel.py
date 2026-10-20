@@ -30,12 +30,13 @@ class HistoryPanel(QWidget):
 
     TOOL_NAMES = {
         "merge":    ("Unir PDFs",      "fa5s.link",                TOOL_COLORS.get("merge", "#3B82F6")),
-        "split":    ("Dividir PDF",    "fa5s.cut",                 TOOL_COLORS.get("split", "#F97316")),
+        "split":    ("Dividir PDF",    "fa5s.cut",                 TOOL_COLORS.get("split", "#0EA5E9")),
         "compress": ("Comprimir PDF",  "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#EF4444")),
-        "security": ("Seguridad",      "fa5s.lock",                TOOL_COLORS.get("security", "#EAB308")),
-        "organize": ("Organizar",      "fa5s.th-large",            TOOL_COLORS.get("organize", "#8B5CF6")),
+        "security": ("Seguridad",      "fa5s.lock",                TOOL_COLORS.get("security", "#14B8A6")),
+        "organize": ("Organizar",      "fa5s.th-large",            TOOL_COLORS.get("organize", "#2563EB")),
         "convert":  ("Conversiones",   "fa5s.exchange-alt",        TOOL_COLORS.get("convert", "#10B981")),
         "editor":   ("Editor Visual",  "fa5s.edit",                TOOL_COLORS.get("editor", "#06B6D4")),
+        "ai_chat":  ("Agente IA",      "fa5s.robot",               TOOL_COLORS.get("ai_chat", "#10B981")),
     }
 
     def __init__(self, parent=None):
@@ -124,7 +125,7 @@ class HistoryPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # Contador de registros
@@ -270,7 +271,7 @@ class HistoryPanel(QWidget):
                 # Si es un PDF, botón de continuidad
                 if out_p.lower().endswith(".pdf"):
                     btn_cont = QPushButton()
-                    btn_cont.setIcon(get_icon("fa5s.share", color="#6E6AE8"))
+                    btn_cont.setIcon(get_icon("fa5s.share", color="#10B981"))
                     btn_cont.setToolTip("Continuar procesando en otra herramienta...")
                     btn_cont.setFixedSize(28, 28)
                     btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -281,7 +282,7 @@ class HistoryPanel(QWidget):
                             border-radius: 6px;
                         }
                         QPushButton:hover {
-                            border-color: #6E6AE8;
+                            border-color: #10B981;
                             background-color: #38383B;
                         }
                     """)
@@ -315,10 +316,11 @@ class HistoryPanel(QWidget):
 
         targets = [
             ("editor",   "Editor Visual",     "fa5s.edit",                TOOL_COLORS.get("editor", "#06B6D4")),
-            ("organize", "Organizar Páginas", "fa5s.th-large",            TOOL_COLORS.get("organize", "#8B5CF6")),
+            ("organize", "Organizar Páginas", "fa5s.th-large",            TOOL_COLORS.get("organize", "#2563EB")),
             ("compress", "Comprimir PDF",     "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#EF4444")),
-            ("split",    "Dividir PDF",       "fa5s.cut",                 TOOL_COLORS.get("split", "#F97316")),
-            ("security", "Seguridad",         "fa5s.lock",                TOOL_COLORS.get("security", "#EAB308")),
+            ("split",    "Dividir PDF",       "fa5s.cut",                 TOOL_COLORS.get("split", "#0EA5E9")),
+            ("security", "Seguridad",         "fa5s.lock",                TOOL_COLORS.get("security", "#14B8A6")),
+            ("ai_chat",  "Agente IA",         "fa5s.robot",               TOOL_COLORS.get("ai_chat", "#10B981")),
         ]
 
         for tool_id, label, icon_name, color in targets:

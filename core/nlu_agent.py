@@ -360,8 +360,12 @@ def apply_nlu_annotations(
         output_path = str(in_p.parent / f"{in_p.stem}_anotado.pdf")
 
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
-    doc.save(output_path, garbage=4, deflate=True)
+    same_file = os.path.abspath(input_path) == os.path.abspath(output_path)
+    save_target = output_path + ".tmp.pdf" if same_file else output_path
+    doc.save(save_target, garbage=4, deflate=True)
     doc.close()
+    if same_file:
+        os.replace(save_target, output_path)
 
     if progress_callback:
         progress_callback(100)
@@ -412,3 +416,45 @@ def apply_nlu_annotations(
         msg = f"He {', '.join(summary_parts[:-1])} y {summary_parts[-1]} en tu documento."
 
     return output_path, msg, stats
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# CONSOLIDACIÓN MULTIFORMATO DE ARCHIVOS MIXTOS A PDF UNIFICADO (v0.5.0)
+# ──────────────────────────────────────────────────────────────────────────────
+
+SUPPORTED_MULTIFORMAT_EXTS = {
+    ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".tif", ".gif",
+    ".docx", ".doc", ".odt", ".rtf",
+    ".xlsx", ".xls", ".ods", ".csv",
+    ".pptx", ".ppt", ".odp",
+}
+
+
+def consolidate_multiformat_to_pdf(
+    input_files: list[str] | str,
+    output_path: str,
+    progress_callback: Optional[Callable] = None,
+    status_callback: Optional[Callable] = None,
+) -> str:
+    """
+    Recibe una lista de archivos de formatos mixtos (.png, .jpg, .pptx, .pdf, .docx, .xlsx)
+    y los consolida automáticamente en un único documento PDF unificado.
+    """
+    from core.converter import convert_any_to_pdf
+
+    if isinstance(input_files, str):
+        file_list = [input_files]
+    else:
+        file_list = [f for f in input_files if f and os.path.exists(f)]
+
+    if not file_list:
+        raise ValueError("No se proporcionaron archivos válidos para consolidar.")
+
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    return convert_any_to_pdf(
+        input_files=file_list,
+        output_path=output_path,
+        progress_callback=progress_callback,
+        status_callback=status_callback,
+    )
+

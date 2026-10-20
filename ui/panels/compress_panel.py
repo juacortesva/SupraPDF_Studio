@@ -1,23 +1,25 @@
 """
-Panel de Compresión de PDFs — v1.2.0-dev.
-Color de herramienta: Rojo (#EF4444). Contenedor QScrollArea responsivo y acciones post-procesado.
+Panel de Compresión de PDFs — v0.5.0-dev.
+Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
+from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QRadioButton, QButtonGroup,
-    QFileDialog, QMessageBox, QFrame, QScrollArea, QSizePolicy
+    QMessageBox, QFrame, QScrollArea, QSizePolicy
 )
 from PySide6.QtCore import Qt
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
+from ui.output_name_widget import SmartOutputNameWidget
 from core.compressor import compress_pdf, COMPRESSION_PROFILES
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS["compress"]  # #EF4444 Rojo
+ACCENT = TOOL_COLORS["compress"]  # #10B981 Verde Ejecutivo
 
 
 class ProfileCard(QWidget):
@@ -51,8 +53,8 @@ class ProfileCard(QWidget):
 
         # Icono vectorial
         icons = {
-            "max": ("fa5s.compress", "#EF4444"),
-            "balanced": ("fa5s.balance-scale", "#F97316"),
+            "max": ("fa5s.compress", "#10B981"),
+            "balanced": ("fa5s.balance-scale", "#06B6D4"),
             "quality": ("fa5s.gem", "#10B981")
         }
         icon_name, icon_color = icons.get(self.key, ("fa5s.file-pdf", ACCENT))
@@ -73,7 +75,7 @@ class ProfileCard(QWidget):
         desc_label = QLabel(profile["description"])
         desc_label.setWordWrap(True)
         desc_label.setStyleSheet(
-            "background: transparent; border: none; font-size: 9pt; color: #ABABAB;"
+            "background: transparent; border: none; font-size: 9pt; color: #94A3B8;"
         )
 
         text_col.addWidget(name_label)
@@ -87,21 +89,21 @@ class ProfileCard(QWidget):
         if selected:
             self.setStyleSheet(f"""
                 QWidget {{
-                    background-color: #362022;
+                    background-color: #133A2E;
                     border: 1px solid {ACCENT};
                     border-radius: 12px;
                 }}
             """)
         else:
-            self.setStyleSheet(f"""
-                QWidget {{
-                    background-color: #2C2C2E;
-                    border: 1px solid #3D3D3F;
+            self.setStyleSheet("""
+                QWidget {
+                    background-color: #242628;
+                    border: 1px solid #334155;
                     border-radius: 12px;
-                }}
-                QWidget:hover {{
-                    border-color: {ACCENT}88;
-                }}
+                }
+                QWidget:hover {
+                    border-color: #10B981;
+                }
             """)
 
     def set_selected(self, selected: bool):
@@ -156,14 +158,14 @@ class CompressPanel(QWidget):
         subtitle = QLabel("Reduce el tamaño de tus PDFs manteniendo la máxima calidad posible.")
         subtitle.setWordWrap(True)
         subtitle.setStyleSheet(
-            "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
+            "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -181,7 +183,7 @@ class CompressPanel(QWidget):
         # === Perfiles de compresión ===
         profiles_label = QLabel("Nivel de compresión:")
         profiles_label.setStyleSheet(
-            "color: #ABABAB; font-weight: 600; font-size: 9pt; background: transparent; border: none;"
+            "color: #94A3B8; font-weight: 600; font-size: 9pt; background: transparent; border: none;"
         )
         layout.addWidget(profiles_label)
 
@@ -195,6 +197,16 @@ class CompressPanel(QWidget):
             layout.addWidget(card)
 
         self._profile_cards[1].set_selected(True)
+
+        # === Nombramiento inteligente de archivo de salida ===
+        self.output_name_bar = SmartOutputNameWidget(
+            default_filename="PDF_Comprimido.pdf",
+            default_ext=".pdf",
+            label_text="Nombre del PDF comprimido:",
+            parent=self
+        )
+        self.output_name_bar.enter_pressed.connect(self._start_compress)
+        layout.addWidget(self.output_name_bar)
 
         # === Panel de progreso ===
         self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="compress")
@@ -241,12 +253,15 @@ class CompressPanel(QWidget):
             )
             return
 
+        self.progress_panel.reset()
+        self.btn_compress.setEnabled(True)
         self._current_file = fp
         size = os.path.getsize(fp)
         self.file_info_label.setText(
             f"{os.path.basename(fp)}  •  {format_file_size(size)}"
         )
         self.drop_zone.set_status_text(os.path.basename(fp))
+        self.output_name_bar.set_suggested_name(f"{Path(fp).stem}_Comprimido.pdf", ".pdf")
 
     def _get_selected_profile(self) -> str:
         keys = list(COMPRESSION_PROFILES.keys())
@@ -260,17 +275,7 @@ class CompressPanel(QWidget):
             QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
             return
 
-        default_dir = os.path.dirname(self._current_file)
-        default_out = os.path.join(default_dir, f"comprimido_{os.path.basename(self._current_file)}")
-
-        output_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF comprimido",
-            default_out,
-            "Archivos PDF (*.pdf)"
-        )
-        if not output_path:
-            return
-
+        output_path = self.output_name_bar.resolve_output_path(self._current_file)
         profile = self._get_selected_profile()
 
         self.progress_panel.start("Comprimiendo PDF...", output_path=output_path, input_path=self._current_file, tool_id="compress")
@@ -293,5 +298,5 @@ class CompressPanel(QWidget):
         if self._worker and self._worker.isRunning():
             self._worker.cancel()
             self._worker.wait(2000)
-            self.progress_panel.reset()
-            self.btn_compress.setEnabled(True)
+        self.progress_panel.reset()
+        self.btn_compress.setEnabled(True)

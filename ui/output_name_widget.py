@@ -1,0 +1,218 @@
+"""
+Componente de Nombramiento Inteligente de Archivos de Salida para PrivatePDF Pro (v0.5.0-dev).
+Proporciona un campo de entrada estilizado (QLineEdit) con sugerencia automática de nombre
+y extensión correcta según el tipo de operación, permitiendo ejecución directa con Enter
+o respaldo al nombre genérico si se deja en blanco.
+"""
+import os
+from pathlib import Path
+from typing import Optional
+from PySide6.QtWidgets import (
+    QWidget, QHBoxLayout, QLabel, QLineEdit, QPushButton,
+    QFileDialog, QSizePolicy
+)
+from PySide6.QtCore import Qt, Signal
+import qtawesome as qta
+from core.config import get_default_output_dir
+
+
+class SmartOutputNameWidget(QWidget):
+    """Barra estilizada para configurar el nombre y carpeta del archivo de salida sin bloqueos."""
+
+    enter_pressed = Signal()
+
+    def __init__(
+        self,
+        default_filename: str = "Documento_Generado.pdf",
+        default_ext: str = ".pdf",
+        label_text: str = "Archivo de salida:",
+        parent=None,
+        *,
+        default_stem: Optional[str] = None,
+        extension: Optional[str] = None,
+        accent_color: str = "#10B981",
+    ):
+        super().__init__(parent)
+        ext_val = extension if extension is not None else default_ext
+        self._default_ext = ext_val if (ext_val.startswith(".") or not ext_val) else f".{ext_val}"
+        if default_stem is not None:
+            stem_clean = Path(default_stem).stem if "." in default_stem else default_stem
+            self._default_filename = f"{stem_clean}{self._default_ext}"
+        else:
+            self._default_filename = default_filename
+        self._accent_color = accent_color or "#10B981"
+        self._custom_dir: Optional[str] = None
+        self._user_edited = False
+        self._programmatic_change = False
+
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._setup_ui(label_text)
+
+    def _setup_ui(self, label_text: str):
+        self.setObjectName("smart_output_bar")
+        self.setStyleSheet("""
+            QWidget#smart_output_bar {
+                background-color: #242628;
+                border: 1px solid #334155;
+                border-radius: 8px;
+            }
+        """)
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(10)
+
+        icon_lbl = QLabel()
+        icon_lbl.setPixmap(qta.icon("fa5s.file-signature", color="#10B981").pixmap(16, 16))
+        icon_lbl.setStyleSheet("background: transparent; border: none;")
+        layout.addWidget(icon_lbl)
+
+        lbl = QLabel(label_text)
+        lbl.setStyleSheet(
+            "color: #94A3B8; font-size: 9pt; font-weight: 600; "
+            "background: transparent; border: none;"
+        )
+        layout.addWidget(lbl)
+
+        self.name_input = QLineEdit()
+        self.name_edit = self.name_input  # Alias de compatibilidad
+        self._programmatic_change = True
+        self.name_input.setText(self._default_filename)
+        self.name_input.setPlaceholderText(f"Por defecto: {self._default_filename}")
+        self._programmatic_change = False
+        self.name_input.setMinimumHeight(32)
+        self.name_input.setStyleSheet("""
+            QLineEdit {
+                background-color: #1C1C1E;
+                border: 1px solid #334155;
+                border-radius: 6px;
+                color: #FFFFFF;
+                font-size: 9.5pt;
+                font-weight: 500;
+                padding: 4px 10px;
+            }
+            QLineEdit:focus {
+                border: 1.5px solid #10B981;
+                background-color: #1E2022;
+            }
+        """)
+        self.name_input.textEdited.connect(self._on_text_edited)
+        self.name_input.returnPressed.connect(self.enter_pressed.emit)
+        layout.addWidget(self.name_input, 1)
+
+        self.btn_folder = QPushButton("Carpeta destino")
+        self.btn_folder.setIcon(qta.icon("fa5s.folder-open", color="#10B981"))
+        self.btn_folder.setToolTip("Seleccionar carpeta de salida personalizada (opcional)")
+        self.btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_folder.setFixedHeight(32)
+        self.btn_folder.setStyleSheet("""
+            QPushButton {
+                background-color: #1C1C1E;
+                border: 1px solid #334155;
+                border-radius: 6px;
+                color: #94A3B8;
+                font-size: 8.5pt;
+                font-weight: 600;
+                padding: 4px 10px;
+                min-height: 28px;
+            }
+            QPushButton:hover {
+                border-color: #10B981;
+                color: #FFFFFF;
+                background-color: #2D3136;
+            }
+        """)
+        self.btn_folder.clicked.connect(self._choose_custom_dir)
+        layout.addWidget(self.btn_folder)
+
+    def _on_text_edited(self, text: str):
+        if not self._programmatic_change:
+            self._user_edited = bool(text.strip())
+
+    def _choose_custom_dir(self):
+        start_dir = self._custom_dir or get_default_output_dir()
+        chosen = QFileDialog.getExistingDirectory(
+            self, "Seleccionar carpeta de destino", start_dir
+        )
+        if chosen:
+            self._custom_dir = chosen
+            folder_name = Path(chosen).name or chosen
+            self.btn_folder.setText(f"En: {folder_name[:18]}")
+            self.btn_folder.setToolTip(f"Carpeta de salida: {chosen}")
+
+    def set_suggested_name(self, filename: str, ext: Optional[str] = None, force: bool = False):
+        """
+        Actualiza el nombre sugerido y la extensión esperada.
+        Si el usuario ya editó el nombre manualmente y force=False, solo corrige la extensión.
+        """
+        if ext is not None:
+            self._default_ext = ext if (ext.startswith(".") or ext == "") else f".{ext}"
+
+        if self._default_ext and not filename.lower().endswith(self._default_ext.lower()):
+            stem_part = Path(filename).stem if "." in filename else filename
+            self._default_filename = f"{stem_part}{self._default_ext}"
+        else:
+            self._default_filename = filename
+
+        self.name_input.setPlaceholderText(f"Por defecto: {self._default_filename}")
+
+        current = self.name_input.text().strip()
+        self._programmatic_change = True
+        if force or not self._user_edited or not current:
+            self.name_input.setText(self._default_filename)
+            self._user_edited = False
+        else:
+            # Si el usuario escribió un nombre personalizado pero cambió el formato de salida,
+            # ajustar la extensión automáticamente
+            stem = Path(current).stem
+            self.name_input.setText(f"{stem}{self._default_ext}" if self._default_ext else stem)
+        self._programmatic_change = False
+
+    def get_filename(self, fallback_stem: Optional[str] = None) -> str:
+        """Retorna el nombre de archivo limpio con la extensión garantizada."""
+        raw = self.name_input.text().strip()
+        if not raw:
+            if fallback_stem:
+                raw = f"{Path(fallback_stem).stem}{self._default_ext}"
+            else:
+                raw = self._default_filename
+
+        # Limpiar caracteres inválidos en Windows
+        for ch in '<>:"/\\|?*':
+            raw = raw.replace(ch, "_")
+
+        if self._default_ext:
+            if not raw.lower().endswith(self._default_ext.lower()):
+                stem = Path(raw).stem if "." in raw else raw
+                raw = f"{stem}{self._default_ext}"
+        return raw
+
+    def resolve_output_path(
+        self,
+        source_file: Optional[str] = None,
+        is_dir: bool = False,
+        *,
+        reference_file: Optional[str] = None,
+        fallback_stem: Optional[str] = None,
+    ) -> str:
+        """
+        Resuelve la ruta absoluta de salida combinando la carpeta destino (personalizada o del archivo origen)
+        con el nombre inteligente configurado en el QLineEdit.
+        """
+        ref = source_file or reference_file
+        if self._custom_dir and os.path.isdir(self._custom_dir):
+            base_dir = self._custom_dir
+        elif ref and os.path.exists(ref):
+            base_dir = os.path.dirname(os.path.abspath(ref))
+        else:
+            base_dir = get_default_output_dir()
+
+        os.makedirs(base_dir, exist_ok=True)
+        fname = self.get_filename(fallback_stem=fallback_stem)
+        if is_dir:
+            stem = Path(fname).stem
+            target_dir = os.path.join(base_dir, stem)
+            os.makedirs(target_dir, exist_ok=True)
+            return target_dir
+
+        return os.path.join(base_dir, fname)

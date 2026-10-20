@@ -48,8 +48,13 @@ def rotate_pages(
     if status_callback:
         status_callback("Guardando PDF rotado...")
 
-    doc.save(output_path, garbage=3, deflate=True)
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    same_file = os.path.abspath(input_path) == os.path.abspath(output_path)
+    save_target = output_path + ".tmp.pdf" if same_file else output_path
+    doc.save(save_target, garbage=3, deflate=True)
     doc.close()
+    if same_file:
+        os.replace(save_target, output_path)
 
     if progress_callback:
         progress_callback(100)
@@ -87,11 +92,13 @@ def delete_pages(
     total = doc.page_count
 
     if not page_indices:
+        doc.close()
         raise ValueError("No se especificaron páginas para eliminar.")
 
     # Validar que no se eliminen todas las páginas
     valid_indices = [i for i in page_indices if 0 <= i < total]
     if len(valid_indices) >= total:
+        doc.close()
         raise ValueError("No se pueden eliminar todas las páginas del documento.")
 
     if status_callback:
@@ -105,8 +112,13 @@ def delete_pages(
     if status_callback:
         status_callback("Guardando PDF resultante...")
 
-    doc.save(output_path, garbage=4, deflate=True)
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    same_file = os.path.abspath(input_path) == os.path.abspath(output_path)
+    save_target = output_path + ".tmp.pdf" if same_file else output_path
+    doc.save(save_target, garbage=4, deflate=True)
     doc.close()
+    if same_file:
+        os.replace(save_target, output_path)
 
     if progress_callback:
         progress_callback(100)

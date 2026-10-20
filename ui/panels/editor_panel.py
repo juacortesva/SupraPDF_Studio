@@ -38,6 +38,7 @@ import qtawesome as qta
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
+from ui.output_name_widget import SmartOutputNameWidget
 from core.editor import (
     render_page_to_qpixmap, export_edited_pdf,
     apply_watermark_text, apply_watermark_image,
@@ -681,7 +682,7 @@ class EditorPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         main_layout.addWidget(sep)
 
         # ── Contenedor central (Stack: Vista vacía / Vista de trabajo) ──
@@ -704,6 +705,16 @@ class EditorPanel(QWidget):
         self.view_stack.addWidget(self.editor_view)
 
         main_layout.addWidget(self.view_stack, 1)
+
+        # Barra de nombre inteligente de salida
+        self.output_name_bar = SmartOutputNameWidget(
+            default_stem="Documento_Editado",
+            extension=".pdf",
+            accent_color=ACCENT,
+            parent=self,
+        )
+        self.output_name_bar.enter_pressed.connect(self._save_modified_pdf)
+        main_layout.addWidget(self.output_name_bar)
 
         # Barra de progreso común para operaciones (conectada a HistoryRepository + PipelineManager)
         self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="editor")
@@ -830,7 +841,7 @@ class EditorPanel(QWidget):
         self.btn_toolbar_color = _mini_btn("fa5s.palette", "Cambiar color de trazo/texto", self._pick_annotation_color, ACCENT)
         nav_bar.addWidget(self.btn_toolbar_color)
 
-        self.btn_undo_ann = _mini_btn("fa5s.undo", "Deshacer último elemento", self._undo_annotation, "#EAB308")
+        self.btn_undo_ann = _mini_btn("fa5s.undo", "Deshacer último elemento", self._undo_annotation, "#94A3B8")
         self.btn_clear_ann = _mini_btn("fa5s.eraser", "Limpiar elementos de la página", self._clear_page_annotations, "#EF4444")
         nav_bar.addWidget(self.btn_undo_ann)
         nav_bar.addWidget(self.btn_clear_ann)
@@ -1337,6 +1348,8 @@ class EditorPanel(QWidget):
         self._page_order = list(range(total_pages))
         self.lbl_pages_count.setText(f"PÁGINAS ({total_pages})")
         self.btn_save_all.setEnabled(True)
+        self.progress_panel.reset()
+        self.output_name_bar.set_suggested_name(f"{Path(fp).stem}_Editado", ".pdf")
 
         self.view_stack.setCurrentIndex(1)
         self._start_async_thumbnail_loading()
@@ -1569,13 +1582,11 @@ class EditorPanel(QWidget):
     def _apply_watermark_action(self):
         if not self._current_file:
             return
-        default_dir = os.path.dirname(self._current_file)
-        default_name = os.path.join(default_dir, f"marca_agua_{Path(self._current_file).name}")
-        out_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF con Marca de Agua", default_name, "PDF (*.pdf)"
+        fallback_stem = f"{Path(self._current_file).stem}_MarcaAgua"
+        out_path = self.output_name_bar.resolve_output_path(
+            reference_file=self._current_file,
+            fallback_stem=fallback_stem,
         )
-        if not out_path:
-            return
 
         scope = self.combo_wm_scope.currentIndex()
         pages = [self._page_order[self._current_page_idx]] if scope == 1 else None
@@ -1611,13 +1622,11 @@ class EditorPanel(QWidget):
     def _apply_signature_action(self):
         if not self._current_file:
             return
-        default_dir = os.path.dirname(self._current_file)
-        default_name = os.path.join(default_dir, f"firmado_{Path(self._current_file).name}")
-        out_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF con Firma", default_name, "PDF (*.pdf)"
+        fallback_stem = f"{Path(self._current_file).stem}_Firmado"
+        out_path = self.output_name_bar.resolve_output_path(
+            reference_file=self._current_file,
+            fallback_stem=fallback_stem,
         )
-        if not out_path:
-            return
 
         pos = self.combo_sig_pos.currentData()
         target_p = self._page_order[self._current_page_idx]
@@ -1641,13 +1650,11 @@ class EditorPanel(QWidget):
     def _apply_numbering_action(self):
         if not self._current_file:
             return
-        default_dir = os.path.dirname(self._current_file)
-        default_name = os.path.join(default_dir, f"numerado_{Path(self._current_file).name}")
-        out_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF con Numeración", default_name, "PDF (*.pdf)"
+        fallback_stem = f"{Path(self._current_file).stem}_Numerado"
+        out_path = self.output_name_bar.resolve_output_path(
+            reference_file=self._current_file,
+            fallback_stem=fallback_stem,
         )
-        if not out_path:
-            return
 
         fmt = self.combo_num_fmt.currentData() or "Página {page} de {total}"
         pos = self.combo_num_pos.currentData()
@@ -1680,10 +1687,9 @@ class EditorPanel(QWidget):
 
         out_path = output_path if isinstance(output_path, str) and output_path else None
         if not out_path:
-            default_dir = os.path.dirname(self._current_file)
-            default_name = os.path.join(default_dir, f"editado_{Path(self._current_file).name}")
-            out_path, _ = QFileDialog.getSaveFileName(
-                self, "Guardar / Exportar PDF Editado", default_name, "PDF (*.pdf)"
+            out_path = self.output_name_bar.resolve_output_path(
+                reference_file=self._current_file,
+                fallback_stem=f"{Path(self._current_file).stem}_Editado",
             )
         if not out_path:
             return

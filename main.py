@@ -1,8 +1,9 @@
 """
-PrivatePDF Pro - Punto de entrada principal
+PrivatePDF Pro - Punto de entrada principal (v0.5.0-dev)
 """
 import sys
 import os
+import ctypes
 
 # Añadir directorio raíz al path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,24 +18,29 @@ from core.config import APP_NAME, APP_VERSION, get_asset_path
 
 
 def main():
-    # Atributos High-DPI antes de crear la app
-    QCoreApplication.setAttribute(Qt.AA_EnableHighDpiScaling if hasattr(Qt, 'AA_EnableHighDpiScaling') else Qt.ApplicationAttribute.AA_UseHighDpiPixmaps)
+    # PASO 1: Registrar AppUserModelID en Windows antes de instanciar QApplication
+    myappid = 'juacortesva.privatepdfpro.suite.0.5'
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+    except Exception:
+        pass
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("PrivatePDF")
 
-    # Icono oficial de la aplicación
+    # Asignar icono oficial en barra de tareas y ventanas
     icon_path = get_asset_path("icon.png")
     if os.path.exists(icon_path):
         app.setWindowIcon(QIcon(icon_path))
 
-    # Fuente moderna
+    # Tipografía Sans-Serif corporativa limpia
     font = QFont("Segoe UI", 10)
+    font.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
     app.setFont(font)
 
-    # Aplicar tema oscuro estilo Windows 11
+    # Aplicar Design System oscuro con acento Verde Ejecutivo (#10B981)
     apply_dark_theme(app)
 
     window = MainWindow()

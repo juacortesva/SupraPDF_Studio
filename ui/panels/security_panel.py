@@ -1,23 +1,25 @@
 """
-Panel de Seguridad: Cifrar y Descifrar PDFs — v1.2.0-dev.
-Color de herramienta: Ámbar (#EAB308). Contenedor QScrollArea responsivo y acciones post-procesado.
+Panel de Seguridad: Cifrar y Descifrar PDFs — v0.5.0-dev.
+Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
+from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QLineEdit, QFileDialog, QMessageBox,
+    QPushButton, QLineEdit, QMessageBox,
     QFrame, QTabWidget, QCheckBox, QScrollArea
 )
 from PySide6.QtCore import Qt
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
+from ui.output_name_widget import SmartOutputNameWidget
 from core.security import encrypt_pdf, decrypt_pdf, is_encrypted
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS["security"]  # #EAB308 Ámbar
+ACCENT = TOOL_COLORS["security"]  # #10B981 Verde Ejecutivo
 
 
 class SecurityPanel(QWidget):
@@ -59,14 +61,14 @@ class SecurityPanel(QWidget):
         subtitle = QLabel("Protege tus documentos con cifrado AES-256 o elimina la protección existente.")
         subtitle.setWordWrap(True)
         subtitle.setStyleSheet(
-            "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
+            "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -81,6 +83,16 @@ class SecurityPanel(QWidget):
         )
         layout.addWidget(self.file_info_label)
 
+        # === Nombramiento inteligente de archivo de salida ===
+        self.output_name_bar = SmartOutputNameWidget(
+            default_filename="Documento_Protegido.pdf",
+            default_ext=".pdf",
+            label_text="Nombre del PDF resultante:",
+            parent=self
+        )
+        self.output_name_bar.enter_pressed.connect(self._trigger_active_tab_action)
+        layout.addWidget(self.output_name_bar)
+
         # === Tabs: Cifrar / Descifrar ===
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
@@ -91,6 +103,7 @@ class SecurityPanel(QWidget):
                 font-weight: 600;
             }}
         """)
+        self.tabs.currentChanged.connect(self._on_tab_changed)
 
         # -- Tab CIFRAR --
         encrypt_widget = QWidget()
@@ -99,18 +112,20 @@ class SecurityPanel(QWidget):
         encrypt_layout.setSpacing(12)
 
         user_pw_label = QLabel("Contraseña de usuario (para abrir el PDF):")
-        user_pw_label.setStyleSheet("background: transparent; border: none; color: #ABABAB; font-size: 9pt;")
+        user_pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
 
         self.user_pw_input = QLineEdit()
         self.user_pw_input.setPlaceholderText("Contraseña para abrir el documento...")
         self.user_pw_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.user_pw_input.returnPressed.connect(self._start_encrypt)
 
         owner_pw_label = QLabel("Contraseña de propietario (opcional, para permisos):")
-        owner_pw_label.setStyleSheet("background: transparent; border: none; color: #ABABAB; font-size: 9pt;")
+        owner_pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
 
         self.owner_pw_input = QLineEdit()
         self.owner_pw_input.setPlaceholderText("Dejar vacío para usar la misma contraseña de usuario...")
         self.owner_pw_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.owner_pw_input.returnPressed.connect(self._start_encrypt)
 
         self.show_pw_check = QCheckBox("Mostrar contraseñas")
         self.show_pw_check.toggled.connect(self._toggle_show_password)
@@ -120,28 +135,10 @@ class SecurityPanel(QWidget):
         self.user_pw_input.textChanged.connect(self._update_strength)
 
         self.btn_encrypt = QPushButton("Cifrar PDF")
-        self.btn_encrypt.setIcon(get_icon("fa5s.lock", color="#111113"))
+        self.btn_encrypt.setIcon(get_icon("fa5s.lock", color="#FFFFFF"))
         self.btn_encrypt.setMinimumHeight(44)
         self.btn_encrypt.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_encrypt.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {ACCENT};
-                border: 1px solid {ACCENT};
-                border-radius: 8px;
-                color: #111113;
-                font-weight: 700;
-                font-size: 10pt;
-            }}
-            QPushButton:hover {{
-                background-color: #FACC15;
-                border-color: #FFFFFF;
-            }}
-            QPushButton:disabled {{
-                background-color: #2A2A2C;
-                border-color: #333335;
-                color: #555558;
-            }}
-        """)
+        self.btn_encrypt.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_encrypt.clicked.connect(self._start_encrypt)
 
         encrypt_layout.addWidget(user_pw_label)
@@ -164,16 +161,17 @@ class SecurityPanel(QWidget):
         )
         decrypt_info.setWordWrap(True)
         decrypt_info.setStyleSheet(
-            f"background: #242426; border: 1px solid {ACCENT}66; border-radius: 8px; "
-            "padding: 12px; color: #ABABAB; font-size: 9pt;"
+            "background: #242628; border: 1px solid #334155; border-radius: 8px; "
+            "padding: 12px; color: #94A3B8; font-size: 9pt;"
         )
 
         pw_label = QLabel("Contraseña del PDF:")
-        pw_label.setStyleSheet("background: transparent; border: none; color: #ABABAB; font-size: 9pt;")
+        pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
 
         self.decrypt_pw_input = QLineEdit()
         self.decrypt_pw_input.setPlaceholderText("Introduce la contraseña para desbloquear...")
         self.decrypt_pw_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.decrypt_pw_input.returnPressed.connect(self._start_decrypt)
 
         self.show_decrypt_pw_check = QCheckBox("Mostrar contraseña")
         self.show_decrypt_pw_check.toggled.connect(
@@ -183,28 +181,10 @@ class SecurityPanel(QWidget):
         )
 
         self.btn_decrypt = QPushButton("Desbloquear PDF")
-        self.btn_decrypt.setIcon(get_icon("fa5s.unlock", color="#111113"))
+        self.btn_decrypt.setIcon(get_icon("fa5s.unlock", color="#FFFFFF"))
         self.btn_decrypt.setMinimumHeight(44)
         self.btn_decrypt.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_decrypt.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {ACCENT};
-                border: 1px solid {ACCENT};
-                border-radius: 8px;
-                color: #111113;
-                font-weight: 700;
-                font-size: 10pt;
-            }}
-            QPushButton:hover {{
-                background-color: #FACC15;
-                border-color: #FFFFFF;
-            }}
-            QPushButton:disabled {{
-                background-color: #2A2A2C;
-                border-color: #333335;
-                color: #555558;
-            }}
-        """)
+        self.btn_decrypt.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_decrypt.clicked.connect(self._start_decrypt)
 
         decrypt_layout.addWidget(decrypt_info)
@@ -227,6 +207,19 @@ class SecurityPanel(QWidget):
         scroll.setWidget(container)
         outer_layout.addWidget(scroll)
 
+    def _on_tab_changed(self, idx: int):
+        stem = Path(self._current_file).stem if self._current_file else "Documento"
+        if idx == 0:
+            self.output_name_bar.set_suggested_name(f"{stem}_Protegido.pdf", ".pdf")
+        else:
+            self.output_name_bar.set_suggested_name(f"{stem}_Desbloqueado.pdf", ".pdf")
+
+    def _trigger_active_tab_action(self):
+        if self.tabs.currentIndex() == 0:
+            self._start_encrypt()
+        else:
+            self._start_decrypt()
+
     def _load_file(self, filepaths: list):
         if not filepaths:
             return
@@ -236,6 +229,9 @@ class SecurityPanel(QWidget):
             QMessageBox.warning(self, "Archivo inválido", error)
             return
 
+        self.progress_panel.reset()
+        self.btn_encrypt.setEnabled(True)
+        self.btn_decrypt.setEnabled(True)
         self._current_file = fp
         size = os.path.getsize(fp)
         encrypted = is_encrypted(fp)
@@ -247,8 +243,10 @@ class SecurityPanel(QWidget):
 
         if encrypted:
             self.tabs.setCurrentIndex(1)
+            self._on_tab_changed(1)
         else:
             self.tabs.setCurrentIndex(0)
+            self._on_tab_changed(0)
 
     def _toggle_show_password(self, checked: bool):
         mode = QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password
@@ -268,8 +266,8 @@ class SecurityPanel(QWidget):
 
         levels = [
             (1, "Muy débil", "#EF4444"),
-            (2, "Débil", "#F97316"),
-            (3, "Moderada", "#EAB308"),
+            (2, "Débil", "#EF4444"),
+            (3, "Moderada", "#06B6D4"),
             (4, "Fuerte", "#10B981"),
             (5, "Muy fuerte", "#10B981"),
         ]
@@ -292,17 +290,7 @@ class SecurityPanel(QWidget):
             return
 
         owner_pw = self.owner_pw_input.text() or None
-
-        default_dir = os.path.dirname(self._current_file)
-        default_out = os.path.join(default_dir, f"cifrado_{os.path.basename(self._current_file)}")
-
-        output_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF cifrado",
-            default_out,
-            "Archivos PDF (*.pdf)"
-        )
-        if not output_path:
-            return
+        output_path = self.output_name_bar.resolve_output_path(self._current_file)
 
         self.progress_panel.start("Cifrando PDF...", output_path=output_path, input_path=self._current_file, tool_id="security")
         self.btn_encrypt.setEnabled(False)
@@ -325,16 +313,7 @@ class SecurityPanel(QWidget):
             QMessageBox.warning(self, "Sin contraseña", "Ingresa la contraseña del PDF.")
             return
 
-        default_dir = os.path.dirname(self._current_file)
-        default_out = os.path.join(default_dir, f"desbloqueado_{os.path.basename(self._current_file)}")
-
-        output_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF desbloqueado",
-            default_out,
-            "Archivos PDF (*.pdf)"
-        )
-        if not output_path:
-            return
+        output_path = self.output_name_bar.resolve_output_path(self._current_file)
 
         self.progress_panel.start("Desbloqueando PDF...", output_path=output_path, input_path=self._current_file, tool_id="security")
         self.btn_decrypt.setEnabled(False)
@@ -356,6 +335,6 @@ class SecurityPanel(QWidget):
         if self._worker and self._worker.isRunning():
             self._worker.cancel()
             self._worker.wait(2000)
-            self.progress_panel.reset()
-            self.btn_encrypt.setEnabled(True)
-            self.btn_decrypt.setEnabled(True)
+        self.progress_panel.reset()
+        self.btn_encrypt.setEnabled(True)
+        self.btn_decrypt.setEnabled(True)

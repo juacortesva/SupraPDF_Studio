@@ -23,6 +23,8 @@ import os
 import re
 import math
 import json
+import shutil
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional, Any
@@ -31,12 +33,12 @@ import pymupdf as fitz
 
 from core.editor import apply_watermark_text
 from core.compressor import compress_pdf
-from core.converter import pdf_to_word, pdf_to_images
+from core.converter import pdf_to_word, pdf_to_images, pdf_to_pptx, pdf_to_excel, convert_any_to_pdf
 from core.security import encrypt_pdf
 from core.merger import merge_pdfs
 from core.splitter import split_by_ranges
 from core.organizer import delete_pages, rotate_pages
-from core.nlu_agent import DynamicNLUParser, apply_nlu_annotations
+from core.nlu_agent import DynamicNLUParser, apply_nlu_annotations, consolidate_multiformat_to_pdf
 from utils.helpers import parse_page_ranges
 
 
@@ -128,8 +130,13 @@ def apply_nup_imposition(
 
     if status_callback:
         status_callback("Guardando PDF con imposición...")
-    out_doc.save(output_path, garbage=3, deflate=True)
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    same_file = os.path.abspath(input_path) == os.path.abspath(output_path)
+    save_target = output_path + ".tmp.pdf" if same_file else output_path
+    out_doc.save(save_target, garbage=3, deflate=True)
     out_doc.close()
+    if same_file:
+        os.replace(save_target, output_path)
 
     if progress_callback:
         progress_callback(100)
@@ -164,8 +171,13 @@ def apply_rotation(
 
     if status_callback:
         status_callback("Guardando documento rotado...")
-    doc.save(output_path, garbage=3, deflate=True)
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    same_file = os.path.abspath(input_path) == os.path.abspath(output_path)
+    save_target = output_path + ".tmp.pdf" if same_file else output_path
+    doc.save(save_target, garbage=3, deflate=True)
     doc.close()
+    if same_file:
+        os.replace(save_target, output_path)
 
     if progress_callback:
         progress_callback(100)
@@ -424,6 +436,16 @@ class LocalNLUEngine:
     ]
 
     # Patrones Regex para conversiones
+    PATTERNS_CONVERT_PPTX = [
+        re.compile(r"\b(?:convertir|pasar|exportar|transformar|guardar|hacer|generar).*?(?:power\s*point|powerpoint|pptx|ppt|presentaci[oó]n|diapositivas?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:pdf\s*a\s*(?:power\s*point|powerpoint|pptx|ppt)|a\s*(?:power\s*point|powerpoint|pptx|presentaci[oó]n))\b", re.IGNORECASE),
+    ]
+
+    PATTERNS_CONVERT_EXCEL = [
+        re.compile(r"\b(?:convertir|pasar|exportar|transformar|extraer).*?(?:excel|xlsx|xls|hoja\s*de\s*c[aá]lculo|tablas?\s*a\s*excel)\b", re.IGNORECASE),
+        re.compile(r"\b(?:pdf\s*a\s*(?:excel|xlsx)|a\s*(?:excel|xlsx))\b", re.IGNORECASE),
+    ]
+
     PATTERNS_CONVERT_WORD = [
         re.compile(r"\b(?:convertir|pasar|exportar|transformar).*?(?:word|docx|doc)\b", re.IGNORECASE),
         re.compile(r"\b(?:pdf\s*a\s*word|a\s*word)\b", re.IGNORECASE),
@@ -432,6 +454,11 @@ class LocalNLUEngine:
     PATTERNS_CONVERT_IMAGES = [
         re.compile(r"\b(?:convertir|pasar|exportar).*?(?:im[aá]genes?|fotos?|png|jpg|jpeg)\b", re.IGNORECASE),
         re.compile(r"\b(?:pdf\s*a\s*(?:im[aá]genes?|png|jpg))\b", re.IGNORECASE),
+    ]
+
+    PATTERNS_CONSOLIDATE_PDF = [
+        re.compile(r"\b(?:convertir|pasar|consolidar|unificar|juntar|unir|combinar).*?(?:a\s*pdf|en\s*un\s*(?:solo\s*)?pdf|en\s*pdf)\b", re.IGNORECASE),
+        re.compile(r"\b(?:crear|generar|armar)\s*(?:un\s*(?:solo\s*)?)?pdf\b", re.IGNORECASE),
     ]
 
     # Nuevos patrones
@@ -459,7 +486,7 @@ class LocalNLUEngine:
     ]
 
     PATTERNS_MERGE = [
-        re.compile(r"\b(?:unir|combinar|juntar|consolidar)\s*(?:con|pdfs?|archivos?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:unir|combinar|juntar|consolidar)(?:\s+(?:con|pdfs?|archivos?|documentos?|todo|todos))?\b", re.IGNORECASE),
     ]
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -627,17 +654,63 @@ class LocalNLUEngine:
                 action_label="Dividir PDF"
             )
 
-        # 6. Unir / Combinar PDFs
-        if any(p.search(lower) for p in self.PATTERNS_MERGE) and not any(p.search(lower) for p in self.PATTERNS_NUP):
+        # 5.5 Conversiones a formatos Office / Imágenes (evaluadas ANTES de MERGE para evitar falsos positivos)
+        if any(p.search(lower) for p in self.PATTERNS_CONVERT_PPTX):
+            params = dict(common_params)
+            params["target"] = "pptx"
+            return NLUResult(
+                intent="CONVERT_PPTX",
+                confidence=0.95,
+                parameters=params,
+                explanation="Exportación de presentación: Convertir documento a PowerPoint (.pptx).",
+                action_label="Exportar a PowerPoint"
+            )
+
+        if any(p.search(lower) for p in self.PATTERNS_CONVERT_EXCEL):
+            params = dict(common_params)
+            params["target"] = "xlsx"
+            return NLUResult(
+                intent="CONVERT_EXCEL",
+                confidence=0.95,
+                parameters=params,
+                explanation="Exportación de datos: Extraer tablas del documento a Excel (.xlsx).",
+                action_label="Exportar a Excel"
+            )
+
+        if any(p.search(lower) for p in self.PATTERNS_CONVERT_WORD):
+            params = dict(common_params)
+            params["target"] = "docx"
+            return NLUResult(
+                intent="CONVERT_WORD",
+                confidence=0.94,
+                parameters=params,
+                explanation="Conversión de documento: Transformar PDF a formato editable Word (.docx).",
+                action_label="Convertir a Word"
+            )
+
+        if any(p.search(lower) for p in self.PATTERNS_CONVERT_IMAGES):
+            params = dict(common_params)
+            params["format"] = "jpg" if ("jpg" in lower or "jpeg" in lower) else "png"
+            params["dpi"] = 150
+            return NLUResult(
+                intent="CONVERT_IMAGES",
+                confidence=0.92,
+                parameters=params,
+                explanation="Exportación gráfica: Convertir páginas a imágenes HD (PNG/JPG).",
+                action_label="Convertir a Imágenes"
+            )
+
+        # 6. Consolidar múltiples formatos o Unir PDFs
+        if (any(p.search(lower) for p in self.PATTERNS_CONSOLIDATE_PDF) or any(p.search(lower) for p in self.PATTERNS_MERGE)) and not any(p.search(lower) for p in self.PATTERNS_NUP):
             params = dict(common_params)
             if other_file:
                 params["other_file"] = other_file
             return NLUResult(
                 intent="MERGE_ALL",
-                confidence=0.90,
+                confidence=0.92,
                 parameters=params,
-                explanation=f"Unir PDFs: Combinar el documento actual con {Path(other_file).name if other_file else 'los archivos seleccionados'}.",
-                action_label="Unir PDFs"
+                explanation=f"Consolidar en PDF: Unificar todos los archivos cargados (.pdf, .png, .jpg, .pptx, .docx, .xlsx) en un único PDF.",
+                action_label="Consolidar en PDF"
             )
 
         # 7. Imposición N-up (2 en 1 / 4 en 1)
@@ -793,222 +866,311 @@ def _resolve_output_path(
     return tp
 
 
+def get_intent_output_suggestion(intent: str, stem: str = "Documento") -> tuple[str, str]:
+    """
+    Retorna (nombre_sugerido_sin_ext, extension_exacta) según la intención detectada.
+    Garantiza que una conversión a PowerPoint use .pptx y jamás sea nombrada como PDF unido.
+    """
+    base = stem if stem and stem != "Documento" else ""
+    mapping = {
+        "CONVERT_PPTX":       (f"{base}_Presentacion" if base else "Presentacion_Exportada", ".pptx"),
+        "CONVERT_WORD":       (f"{base}_Editable" if base else "Documento_Editable", ".docx"),
+        "CONVERT_EXCEL":      (f"{base}_Tablas" if base else "Tablas_Exportadas", ".xlsx"),
+        "MERGE_ALL":          ("Documento_Unido", ".pdf"),
+        "CONSOLIDATE_TO_PDF": ("Documento_Unido", ".pdf"),
+        "COMPRESS":           (f"{base}_Comprimido" if base else "PDF_Comprimido", ".pdf"),
+        "PROTECT_ENCRYPT":    (f"{base}_Protegido" if base else "Documento_Protegido", ".pdf"),
+        "ROTATE":             (f"{base}_Rotado" if base else "Documento_Rotado", ".pdf"),
+        "WATERMARK":          (f"{base}_MarcaAgua" if base else "Documento_MarcaAgua", ".pdf"),
+        "IMPOSITION_NUP":     (f"{base}_2en1" if base else "Documento_2en1", ".pdf"),
+        "DYNAMIC_ANNOTATION": (f"{base}_Anotado" if base else "Documento_Anotado", ".pdf"),
+        "DELETE_PAGES":       (f"{base}_SinPaginas" if base else "Documento_SinPaginas", ".pdf"),
+    }
+    return mapping.get(intent, (f"{base}_Procesado" if base else "Documento_Procesado", ".pdf"))
+
+
+def _ensure_extension(path_str: str, required_ext: str) -> str:
+    """Garantiza que la ruta tenga la extensión requerida por la operación."""
+    req = required_ext if required_ext.startswith(".") else f".{required_ext}"
+    root, ext = os.path.splitext(path_str)
+    if ext.lower() != req.lower():
+        return f"{root}{req}"
+    return path_str
+
+
 def execute_nlu_action(
     result: NLUResult,
-    input_path: str,
+    input_path: str | list[str],
     output_path: Optional[str] = None,
     progress_callback: Optional[Callable] = None,
     status_callback: Optional[Callable] = None
 ) -> str:
     """
     Ejecuta la función del backend correspondiente al resultado NLU.
-    Respeta la ruta de destino (TARGET_PATH) si fue especificada por el usuario.
+    Soporta entrada multiformato: una lista de archivos mixtos (.png, .jpg, .pptx, .pdf, .docx, .xlsx)
+    se consolida automáticamente en un PDF unificado antes o durante la operación.
     """
-    if not os.path.exists(input_path):
+    if isinstance(input_path, list):
+        file_list = [f for f in input_path if f and os.path.exists(f)]
+    elif isinstance(input_path, str) and os.path.exists(input_path):
+        file_list = [input_path]
+    else:
         raise FileNotFoundError(f"El archivo origen '{input_path}' no existe.")
 
-    in_p = Path(input_path)
+    if not file_list:
+        raise FileNotFoundError("No se encontraron archivos de entrada válidos.")
+
+    primary_file = file_list[0]
+    in_p = Path(primary_file)
     stem = in_p.stem
     intent = result.intent
     params = result.parameters
     user_target = output_path or params.get("target_path")
 
-    # 0. Anotación dinámica, multicolor y multi-criterio
-    if intent == "DYNAMIC_ANNOTATION":
-        tasks = params.get("tasks", [])
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}_anotado.pdf")
-        saved_file, natural_msg, stats = apply_nlu_annotations(
-            input_path=input_path,
-            tasks=tasks,
-            output_path=out_p,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-        return json.dumps({
-            "output_path": saved_file,
-            "message": natural_msg,
-            "stats": stats
-        })
-
-    # 1. Auditoría de Integridad y Copy-Paste
-    if intent == "COPYPASTE_INSPECTOR":
-        report_dict = inspect_document_integrity(
-            pdf_path=input_path,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-        return json.dumps(report_dict)
-
-    # 2. Extracción de imágenes incrustadas
-    elif intent == "EXTRACT_IMAGES":
-        out_dir = _resolve_output_path(input_path, user_target, f"{stem}_imagenes", is_dir=True)
-        extract_pdf_images(
-            pdf_path=input_path,
-            output_dir=out_dir,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-        return out_dir
-
-    # 3. Eliminar páginas
-    elif intent == "DELETE_PAGES":
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}_paginas_eliminadas.pdf")
-        doc = fitz.open(input_path)
-        total_p = doc.page_count
-        doc.close()
-
-        page_str = params.get("page_ranges_str", "1")
-        indices = parse_page_ranges(page_str, total_p)
-        if not indices:
-            indices = [0]  # Por defecto primera si no se reconoce
-
-        return delete_pages(
-            input_path=input_path,
-            output_path=out_p,
-            page_indices=indices,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-
-    # 4. Proteger / Encriptar con contraseña
-    elif intent == "PROTECT_ENCRYPT":
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}_protegido.pdf")
-        pwd = params.get("password", "1234")
-        return encrypt_pdf(
-            input_path=input_path,
-            output_path=out_p,
-            user_password=pwd,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-
-    # 5. Dividir / Extraer rangos
-    elif intent == "SPLIT_RANGES":
-        out_dir = _resolve_output_path(input_path, user_target, f"{stem}_dividido", is_dir=True)
-        doc = fitz.open(input_path)
-        total_p = doc.page_count
-        doc.close()
-
-        page_str = params.get("page_ranges_str")
-        if page_str:
-            indices = parse_page_ranges(page_str, total_p)
-            # Agrupar en rangos continuos
-            ranges = []
-            if indices:
-                start = indices[0]
-                prev = indices[0]
-                for x in indices[1:]:
-                    if x == prev + 1:
-                        prev = x
-                    else:
-                        ranges.append((start, prev))
-                        start = x
-                        prev = x
-                ranges.append((start, prev))
-            else:
-                ranges = [(0, min(1, total_p - 1))]
-        else:
-            # Dividir cada página por separado
-            ranges = [(i, i) for i in range(total_p)]
-
-        split_by_ranges(
-            input_path=input_path,
-            ranges=ranges,
-            output_dir=out_dir,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-        return out_dir
-
-    # 6. Unir PDFs
-    elif intent == "MERGE_ALL":
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}_unido.pdf")
+    # 6. Consolidar múltiples archivos / formatos mixtos en un único PDF (MERGE_ALL / CONSOLIDATE_TO_PDF)
+    if intent in ("MERGE_ALL", "CONSOLIDATE_TO_PDF"):
+        out_p = _resolve_output_path(primary_file, user_target, "Documento_Unido.pdf")
+        out_p = _ensure_extension(out_p, ".pdf")
         other = params.get("other_file")
-        files_to_merge = [input_path]
-        if other and os.path.exists(other):
-            files_to_merge.append(other)
+        files_to_consolidate = list(file_list)
+        if other and os.path.exists(other) and other not in files_to_consolidate:
+            files_to_consolidate.append(other)
+
+        return consolidate_multiformat_to_pdf(
+            input_files=files_to_consolidate,
+            output_path=out_p,
+            progress_callback=progress_callback,
+            status_callback=status_callback,
+        )
+
+    # Si hay múltiples archivos o el archivo único no es PDF (.png, .jpg, .pptx, .docx, .xlsx),
+    # consolidarlos automáticamente en un PDF temporal antes de aplicar la operación solicitada
+    needs_pre_consolidation = (len(file_list) > 1) or (in_p.suffix.lower() != ".pdf")
+    tmp_consolidated_dir = None
+    working_pdf = primary_file
+
+    try:
+        if needs_pre_consolidation:
+            tmp_consolidated_dir = tempfile.mkdtemp(prefix="ppdf_nlu_multi_")
+            working_pdf = os.path.join(tmp_consolidated_dir, f"{stem}_consolidado.pdf")
+            if status_callback:
+                status_callback("Consolidando archivos multiformato en PDF base…")
+            consolidate_multiformat_to_pdf(
+                input_files=file_list,
+                output_path=working_pdf,
+                progress_callback=None,
+                status_callback=status_callback,
+            )
+
+        # 0. Anotación dinámica, multicolor y multi-criterio
+        if intent == "DYNAMIC_ANNOTATION":
+            tasks = params.get("tasks", [])
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_Anotado.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            saved_file, natural_msg, stats = apply_nlu_annotations(
+                input_path=working_pdf,
+                tasks=tasks,
+                output_path=out_p,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+            return json.dumps({
+                "output_path": saved_file,
+                "message": natural_msg,
+                "stats": stats
+            })
+
+        # 1. Auditoría de Integridad y Copy-Paste
+        if intent == "COPYPASTE_INSPECTOR":
+            report_dict = inspect_document_integrity(
+                pdf_path=working_pdf,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+            return json.dumps(report_dict)
+
+        # 2. Extracción de imágenes incrustadas
+        elif intent == "EXTRACT_IMAGES":
+            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_imagenes", is_dir=True)
+            extract_pdf_images(
+                pdf_path=working_pdf,
+                output_dir=out_dir,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+            return out_dir
+
+        # 3. Eliminar páginas
+        elif intent == "DELETE_PAGES":
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_SinPaginas.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            doc = fitz.open(working_pdf)
+            total_p = doc.page_count
+            doc.close()
+
+            page_str = params.get("page_ranges_str", "1")
+            indices = parse_page_ranges(page_str, total_p)
+            if not indices:
+                indices = [0]
+
+            return delete_pages(
+                input_path=working_pdf,
+                output_path=out_p,
+                page_indices=indices,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 4. Proteger / Encriptar con contraseña
+        elif intent == "PROTECT_ENCRYPT":
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_Protegido.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            pwd = params.get("password", "1234")
+            return encrypt_pdf(
+                input_path=working_pdf,
+                output_path=out_p,
+                user_password=pwd,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 5. Dividir / Extraer rangos
+        elif intent == "SPLIT_RANGES":
+            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_dividido", is_dir=True)
+            doc = fitz.open(working_pdf)
+            total_p = doc.page_count
+            doc.close()
+
+            page_str = params.get("page_ranges_str")
+            if page_str:
+                indices = parse_page_ranges(page_str, total_p)
+                ranges = []
+                if indices:
+                    start = indices[0]
+                    prev = indices[0]
+                    for x in indices[1:]:
+                        if x == prev + 1:
+                            prev = x
+                        else:
+                            ranges.append((start, prev))
+                            start = x
+                            prev = x
+                    ranges.append((start, prev))
+                else:
+                    ranges = [(0, min(1, total_p - 1))]
+            else:
+                ranges = [(i, i) for i in range(total_p)]
+
+            split_by_ranges(
+                input_path=working_pdf,
+                ranges=ranges,
+                output_dir=out_dir,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+            return out_dir
+
+        # 7. Imposición N-up
+        elif intent == "IMPOSITION_NUP":
+            n = params.get("pages_per_sheet", 2)
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_{n}en1.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            return apply_nup_imposition(
+                input_path=working_pdf,
+                output_path=out_p,
+                pages_per_sheet=n,
+                border=True,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 8. Rotación de páginas
+        elif intent == "ROTATE":
+            deg = params.get("degrees", 90)
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_Rotado_{deg}.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            return apply_rotation(
+                input_path=working_pdf,
+                output_path=out_p,
+                degrees=deg,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 9. Marca de agua
+        elif intent == "WATERMARK":
+            text = params.get("text", "CONFIDENCIAL")
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_MarcaAgua.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            return apply_text_watermark(
+                input_path=working_pdf,
+                output_path=out_p,
+                text=text,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 10. Compresión
+        elif intent == "COMPRESS":
+            prof = params.get("profile", "balanced")
+            out_p = _resolve_output_path(primary_file, user_target, "PDF_Comprimido.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            return compress_pdf(
+                input_path=working_pdf,
+                output_path=out_p,
+                profile=prof,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 11. Conversión a PowerPoint (.pptx)
+        elif intent == "CONVERT_PPTX":
+            out_p = _resolve_output_path(primary_file, user_target, "Presentacion_Exportada.pptx")
+            out_p = _ensure_extension(out_p, ".pptx")
+            return pdf_to_pptx(
+                input_path=working_pdf,
+                output_path=out_p,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 12. Conversión a Excel (.xlsx)
+        elif intent == "CONVERT_EXCEL":
+            out_p = _resolve_output_path(primary_file, user_target, "Tablas_Exportadas.xlsx")
+            out_p = _ensure_extension(out_p, ".xlsx")
+            return pdf_to_excel(
+                input_path=working_pdf,
+                output_path=out_p,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 13. Conversión a Word (.docx)
+        elif intent == "CONVERT_WORD":
+            out_p = _resolve_output_path(primary_file, user_target, "Documento_Editable.docx")
+            out_p = _ensure_extension(out_p, ".docx")
+            return pdf_to_word(
+                input_path=working_pdf,
+                output_path=out_p,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 14. Conversión a Imágenes
+        elif intent == "CONVERT_IMAGES":
+            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_imagenes", is_dir=True)
+            pdf_to_images(
+                input_path=working_pdf,
+                output_dir=out_dir,
+                fmt=params.get("format", "png"),
+                dpi=params.get("dpi", 150),
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+            return out_dir
+
         else:
-            # Si no hay otro archivo explícito, duplicar página o unir consigo mismo como muestra
-            files_to_merge.append(input_path)
-
-        return merge_pdfs(
-            input_files=files_to_merge,
-            output_path=out_p,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-
-    # 7. Imposición N-up
-    elif intent == "IMPOSITION_NUP":
-        n = params.get("pages_per_sheet", 2)
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}_{n}en1.pdf")
-        return apply_nup_imposition(
-            input_path=input_path,
-            output_path=out_p,
-            pages_per_sheet=n,
-            border=True,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-
-    # 8. Rotación de páginas
-    elif intent == "ROTATE":
-        deg = params.get("degrees", 90)
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}_rotado_{deg}.pdf")
-        return apply_rotation(
-            input_path=input_path,
-            output_path=out_p,
-            degrees=deg,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-
-    # 9. Marca de agua
-    elif intent == "WATERMARK":
-        text = params.get("text", "CONFIDENCIAL")
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}_marca_agua.pdf")
-        return apply_text_watermark(
-            input_path=input_path,
-            output_path=out_p,
-            text=text,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-
-    # 10. Compresión
-    elif intent == "COMPRESS":
-        prof = params.get("profile", "balanced")
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}_comprimido.pdf")
-        return compress_pdf(
-            input_path=input_path,
-            output_path=out_p,
-            profile=prof,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-
-    # 11. Conversión a Word
-    elif intent == "CONVERT_WORD":
-        out_p = _resolve_output_path(input_path, user_target, f"{stem}.docx")
-        return pdf_to_word(
-            input_path=input_path,
-            output_path=out_p,
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-
-    # 12. Conversión a Imágenes
-    elif intent == "CONVERT_IMAGES":
-        out_dir = _resolve_output_path(input_path, user_target, f"{stem}_imagenes", is_dir=True)
-        pdf_to_images(
-            input_path=input_path,
-            output_dir=out_dir,
-            image_format=params.get("format", "png"),
-            dpi=params.get("dpi", 150),
-            progress_callback=progress_callback,
-            status_callback=status_callback
-        )
-        return out_dir
-
-    else:
-        raise ValueError(f"Intención '{intent}' no ejecutable automáticamente.")
+            raise ValueError(f"Intención '{intent}' no ejecutable automáticamente.")
+    finally:
+        if tmp_consolidated_dir and os.path.exists(tmp_consolidated_dir):
+            shutil.rmtree(tmp_consolidated_dir, ignore_errors=True)

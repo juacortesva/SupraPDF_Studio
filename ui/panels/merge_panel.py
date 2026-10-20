@@ -1,23 +1,25 @@
 """
-Panel de Unión de PDFs (Merge) — v1.2.0-dev.
-Color de herramienta: Azul (#3B82F6). Contenedor QScrollArea responsivo y acciones post-procesado.
+Panel de Unión de PDFs (Merge) — v0.5.0-dev.
+Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
+from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QListWidget, QListWidgetItem,
-    QFileDialog, QMessageBox, QFrame, QScrollArea, QSizePolicy
+    QMessageBox, QFrame, QScrollArea, QSizePolicy
 )
 from PySide6.QtCore import Qt
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
+from ui.output_name_widget import SmartOutputNameWidget
 from core.merger import merge_pdfs
 from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS["merge"]  # #3B82F6 Azul
+ACCENT = TOOL_COLORS["merge"]  # #10B981 Verde Ejecutivo
 
 
 class MergePanel(QWidget):
@@ -58,15 +60,15 @@ class MergePanel(QWidget):
         subtitle = QLabel("Combina múltiples archivos PDF en uno solo. Reordena la lista antes de unir.")
         subtitle.setWordWrap(True)
         subtitle.setStyleSheet(
-            "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
+            "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
-        # Separador con acento
+        # Separador neutro corporativo
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -77,23 +79,22 @@ class MergePanel(QWidget):
         # === Lista de archivos + controles ===
         list_label = QLabel("Archivos a unir (arrastra para reordenar):")
         list_label.setStyleSheet(
-            "color: #ABABAB; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
+            "color: #94A3B8; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
         )
         layout.addWidget(list_label)
 
         list_row = QHBoxLayout()
         list_row.setSpacing(10)
 
-        # Lista de archivos
         self.file_list = QListWidget()
         self.file_list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
         self.file_list.setAlternatingRowColors(False)
-        self.file_list.setMinimumHeight(150)
+        self.file_list.setMinimumHeight(140)
         self.file_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.file_list.setStyleSheet(f"""
             QListWidget {{
-                background-color: #242426;
-                border: 1px solid #3D3D3F;
+                background-color: #242628;
+                border: 1px solid #334155;
                 border-radius: 10px;
                 padding: 4px;
             }}
@@ -101,7 +102,7 @@ class MergePanel(QWidget):
                 border-color: {ACCENT};
             }}
             QListWidget::item:selected {{
-                background-color: {ACCENT}33;
+                background-color: #133A2E;
                 border: 1px solid {ACCENT};
                 color: #FFFFFF;
             }}
@@ -136,7 +137,7 @@ class MergePanel(QWidget):
         self.btn_remove.setEnabled(False)
 
         self.btn_clear = QPushButton()
-        self.btn_clear.setIcon(get_icon("fa5s.times", color="#ABABAB"))
+        self.btn_clear.setIcon(get_icon("fa5s.times", color="#94A3B8"))
         self.btn_clear.setFixedSize(40, 40)
         self.btn_clear.setToolTip("Limpiar lista")
         self.btn_clear.clicked.connect(self._clear_list)
@@ -151,6 +152,16 @@ class MergePanel(QWidget):
         list_row.addLayout(btn_col)
         layout.addLayout(list_row)
 
+        # === Nombramiento inteligente de archivo de salida ===
+        self.output_name_bar = SmartOutputNameWidget(
+            default_filename="Documento_Unido.pdf",
+            default_ext=".pdf",
+            label_text="Nombre del PDF unido:",
+            parent=self
+        )
+        self.output_name_bar.enter_pressed.connect(self._start_merge)
+        layout.addWidget(self.output_name_bar)
+
         # === Panel de progreso ===
         self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="merge")
         self.progress_panel.cancelled.connect(self._cancel_operation)
@@ -161,7 +172,7 @@ class MergePanel(QWidget):
 
         self.count_label = QLabel("0 archivos seleccionados")
         self.count_label.setStyleSheet(
-            "color: #ABABAB; font-size: 9pt; background: transparent; border: none;"
+            "color: #94A3B8; font-size: 9pt; background: transparent; border: none;"
         )
 
         self.btn_merge = QPushButton("Unir PDFs")
@@ -183,6 +194,9 @@ class MergePanel(QWidget):
 
     def _add_files(self, filepaths: list):
         """Añade archivos a la lista."""
+        self.progress_panel.reset()
+        self.btn_merge.setEnabled(True)
+
         for fp in filepaths:
             valid, error = validate_pdf_file(fp)
             if not valid:
@@ -205,6 +219,10 @@ class MergePanel(QWidget):
                 item.setIcon(get_icon("fa5s.file-pdf", color=ACCENT))
                 item.setData(Qt.ItemDataRole.UserRole, fp)
                 self.file_list.addItem(item)
+
+        if self.file_list.count() > 0:
+            first_fp = self.file_list.item(0).data(Qt.ItemDataRole.UserRole)
+            self.output_name_bar.set_suggested_name(f"{Path(first_fp).stem}_Unido.pdf", ".pdf")
 
         self._update_count()
 
@@ -240,6 +258,8 @@ class MergePanel(QWidget):
 
     def _clear_list(self):
         self.file_list.clear()
+        self.progress_panel.reset()
+        self.output_name_bar.set_suggested_name("Documento_Unido.pdf", ".pdf", force=True)
         self._update_count()
 
     def _start_merge(self):
@@ -250,15 +270,7 @@ class MergePanel(QWidget):
         files = [self.file_list.item(i).data(Qt.ItemDataRole.UserRole)
                  for i in range(self.file_list.count())]
 
-        default_dir = os.path.dirname(files[0])
-        default_out = os.path.join(default_dir, "pdf_unido.pdf")
-
-        output_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF unido", default_out,
-            "Archivos PDF (*.pdf)"
-        )
-        if not output_path:
-            return
+        output_path = self.output_name_bar.resolve_output_path(files[0])
 
         self.progress_panel.start("Uniendo PDFs...", output_path=output_path, input_path=files[0], tool_id="merge")
         self.btn_merge.setEnabled(False)
@@ -277,5 +289,5 @@ class MergePanel(QWidget):
         if self._worker and self._worker.isRunning():
             self._worker.cancel()
             self._worker.wait(2000)
-            self.progress_panel.reset()
-            self.btn_merge.setEnabled(True)
+        self.progress_panel.reset()
+        self.btn_merge.setEnabled(True)

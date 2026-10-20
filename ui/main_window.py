@@ -1,14 +1,23 @@
 """
-Ventana principal de PrivatePDF Pro (v1.2.0-dev).
-Integra el sidebar de navegación con los paneles de herramientas responsivos y el pipeline de continuidad.
+Ventana principal de PrivatePDF Pro (v0.5.0-dev).
+Incluye Barra de Título Dual Frameless estilo Antigravity, buscador rápido (Ctrl+K),
+historial de navegación (Atrás/Adelante), toggle de Sidebar y pipeline continuo.
 """
 import os
+import subprocess
+from pathlib import Path
 from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QHBoxLayout,
-    QStackedWidget
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QStackedWidget, QLabel, QPushButton, QToolButton,
+    QLineEdit, QMenu, QFileDialog, QMessageBox,
+    QCompleter, QSizeGrip, QFrame
 )
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import Qt, QPoint, QSize, QUrl, QStringListModel
+from PySide6.QtGui import (
+    QIcon, QPixmap, QAction, QDesktopServices,
+    QShortcut, QKeySequence, QMouseEvent
+)
+import qtawesome as qta
 
 from ui.sidebar import Sidebar
 from ui.panels.merge_panel import MergePanel
@@ -21,11 +30,533 @@ from ui.panels.editor_panel import EditorPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
 from core.pipeline_manager import pipeline_manager
-from core.config import APP_NAME, APP_VERSION, get_asset_path
+from core.config import (
+    APP_NAME, APP_VERSION, GITHUB_REPO_URL,
+    get_asset_path, get_default_output_dir
+)
+
+
+class AntigravityDualHeader(QWidget):
+    """
+    Contenedor de encabezado de 2 filas estilo Antigravity (Frameless):
+      - Fila Superior: Título Sans-Serif ("Private" #FFFFFF bold + "PDF Pro" #10B981 bold),
+        menú clásico (Archivo, Ver, Herramientas, Ayuda) y controles de ventana (Min, Max, Close).
+      - Fila Inferior: Icono oficial flotante (icon.png), toggle de Sidebar, flechas Atrás/Adelante,
+        buscador rápido centrado estilo Ctrl+K y botones con acento verde #10B981 (Salidas / GitHub).
+    """
+
+    def __init__(self, main_window: "MainWindow"):
+        super().__init__(main_window)
+        self.win = main_window
+        self._drag_pos: QPoint | None = None
+        self.setObjectName("antigravity_header")
+        self._setup_ui()
+
+    def _setup_ui(self):
+        self.setStyleSheet("""
+            QWidget#antigravity_header {
+                background-color: #0F1115;
+                border-bottom: 1px solid #334155;
+            }
+        """)
+
+        root_layout = QVBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        # ══════════════════════════════════════════════════════════════════════
+        # FILA SUPERIOR: BARRA DE SISTEMA Y MENÚ
+        # ══════════════════════════════════════════════════════════════════════
+        self.top_row_widget = QWidget()
+        self.top_row_widget.setFixedHeight(36)
+        self.top_row_widget.setStyleSheet("""
+            QWidget {
+                background-color: #0D0F12;
+                border-bottom: 1px solid #1E293B;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            }
+        """)
+        top_layout = QHBoxLayout(self.top_row_widget)
+        top_layout.setContentsMargins(14, 0, 6, 0)
+        top_layout.setSpacing(4)
+
+        # Título tipográfico Sans-Serif: "Private" (#FFFFFF bold) + "PDF Pro" (#10B981 bold)
+        title_container = QWidget()
+        title_container.setStyleSheet("background: transparent; border: none;")
+        title_h = QHBoxLayout(title_container)
+        title_h.setContentsMargins(0, 0, 10, 0)
+        title_h.setSpacing(4)
+
+        lbl_private = QLabel("Private")
+        lbl_private.setStyleSheet(
+            "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+            "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
+        )
+        lbl_pdfpro = QLabel("PDF Pro")
+        lbl_pdfpro.setStyleSheet(
+            "color: #10B981; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+            "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
+        )
+        title_h.addWidget(lbl_private)
+        title_h.addWidget(lbl_pdfpro)
+        top_layout.addWidget(title_container)
+
+        # Menú clásico de texto (Archivo, Ver, Herramientas, Ayuda)
+        menu_btn_style = """
+            QPushButton {
+                background-color: transparent;
+                border: none;
+                border-radius: 5px;
+                color: #94A3B8;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 9pt;
+                font-weight: 500;
+                padding: 4px 10px;
+                min-height: 24px;
+            }
+            QPushButton:hover {
+                background-color: #1E293B;
+                color: #FFFFFF;
+            }
+            QPushButton::menu-indicator {
+                image: none;
+                width: 0px;
+            }
+        """
+        dropdown_menu_style = """
+            QMenu {
+                background-color: #181B20;
+                border: 1px solid #334155;
+                border-radius: 8px;
+                padding: 4px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            }
+            QMenu::item {
+                background-color: transparent;
+                color: #E2E8F0;
+                padding: 7px 24px 7px 12px;
+                border-radius: 5px;
+                font-size: 9pt;
+            }
+            QMenu::item:selected {
+                background-color: #133A2E;
+                color: #10B981;
+            }
+            QMenu::separator {
+                height: 1px;
+                background: #334155;
+                margin: 4px 6px;
+            }
+        """
+
+        # 1. Menú Archivo
+        btn_archivo = QPushButton("Archivo")
+        btn_archivo.setStyleSheet(menu_btn_style)
+        menu_archivo = QMenu(self)
+        menu_archivo.setStyleSheet(dropdown_menu_style)
+        act_open = QAction(qta.icon("fa5s.folder-open", color="#10B981"), "Cargar documento en módulo activo...", self)
+        act_open.triggered.connect(self.win._quick_open_document)
+        act_out_dir = QAction(qta.icon("fa5s.external-link-alt", color="#10B981"), "Abrir carpeta de salidas", self)
+        act_out_dir.triggered.connect(self.win._open_outputs_folder)
+        act_exit = QAction(qta.icon("fa5s.power-off", color="#EF4444"), "Salir de PrivatePDF Pro", self)
+        act_exit.triggered.connect(self.win.close)
+        menu_archivo.addAction(act_open)
+        menu_archivo.addAction(act_out_dir)
+        menu_archivo.addSeparator()
+        menu_archivo.addAction(act_exit)
+        btn_archivo.setMenu(menu_archivo)
+        top_layout.addWidget(btn_archivo)
+
+        # 2. Menú Ver
+        btn_ver = QPushButton("Ver")
+        btn_ver.setStyleSheet(menu_btn_style)
+        menu_ver = QMenu(self)
+        menu_ver.setStyleSheet(dropdown_menu_style)
+        act_toggle_sb = QAction(qta.icon("fa5s.columns", color="#10B981"), "Mostrar / Ocultar Barra Lateral", self)
+        act_toggle_sb.triggered.connect(self.win.toggle_sidebar)
+        act_max = QAction(qta.icon("fa5s.expand", color="#10B981"), "Alternar Maximizar / Restaurar", self)
+        act_max.triggered.connect(self.win.toggle_maximize)
+        act_hist = QAction(qta.icon("fa5s.history", color="#10B981"), "Ver Historial de Operaciones", self)
+        act_hist.triggered.connect(lambda: self.win.navigate_to_tool(7))
+        menu_ver.addAction(act_toggle_sb)
+        menu_ver.addAction(act_max)
+        menu_ver.addSeparator()
+        menu_ver.addAction(act_hist)
+        btn_ver.setMenu(menu_ver)
+        top_layout.addWidget(btn_ver)
+
+        # 3. Menú Herramientas
+        btn_tools = QPushButton("Herramientas")
+        btn_tools.setStyleSheet(menu_btn_style)
+        menu_tools = QMenu(self)
+        menu_tools.setStyleSheet(dropdown_menu_style)
+        tool_entries = [
+            (0, "Unir PDFs", "fa5s.link"),
+            (1, "Dividir PDF", "fa5s.cut"),
+            (2, "Comprimir PDF", "fa5s.compress-arrows-alt"),
+            (3, "Seguridad AES-256", "fa5s.lock"),
+            (4, "Organizar Páginas", "fa5s.th-large"),
+            (5, "Conversiones Bidireccionales", "fa5s.exchange-alt"),
+            (6, "Editor Visual Interactivo", "fa5s.edit"),
+            (7, "Historial y Auditoría", "fa5s.history"),
+            (8, "Asistente IA (Motor NLU)", "fa5s.robot"),
+        ]
+        for idx, tname, ticon in tool_entries:
+            act = QAction(qta.icon(ticon, color="#10B981"), tname, self)
+            act.triggered.connect(lambda _, i=idx: self.win.navigate_to_tool(i))
+            menu_tools.addAction(act)
+        btn_tools.setMenu(menu_tools)
+        top_layout.addWidget(btn_tools)
+
+        # 4. Menú Ayuda
+        btn_ayuda = QPushButton("Ayuda")
+        btn_ayuda.setStyleSheet(menu_btn_style)
+        menu_ayuda = QMenu(self)
+        menu_ayuda.setStyleSheet(dropdown_menu_style)
+        act_repo = QAction(qta.icon("fa5b.github", color="#10B981"), "Repositorio Oficial en GitHub", self)
+        act_repo.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
+        act_about = QAction(qta.icon("fa5s.info-circle", color="#10B981"), f"Acerca de {APP_NAME} v{APP_VERSION}", self)
+        act_about.triggered.connect(self.win._show_about_dialog)
+        menu_ayuda.addAction(act_repo)
+        menu_ayuda.addSeparator()
+        menu_ayuda.addAction(act_about)
+        btn_ayuda.setMenu(menu_ayuda)
+        top_layout.addWidget(btn_ayuda)
+
+        top_layout.addStretch(1)
+
+        # Controles de ventana (Minimizar, Maximizar/Restaurar, Cerrar)
+        win_ctrl_style = """
+            QToolButton {
+                background-color: transparent;
+                border: none;
+                border-radius: 4px;
+                padding: 4px;
+            }
+            QToolButton:hover {
+                background-color: #1E293B;
+            }
+        """
+        win_close_style = """
+            QToolButton {
+                background-color: transparent;
+                border: none;
+                border-radius: 4px;
+                padding: 4px;
+            }
+            QToolButton:hover {
+                background-color: #EF4444;
+            }
+        """
+
+        self.btn_min = QToolButton()
+        self.btn_min.setIcon(qta.icon("fa5s.window-minimize", color="#94A3B8"))
+        self.btn_min.setFixedSize(36, 28)
+        self.btn_min.setToolTip("Minimizar")
+        self.btn_min.setStyleSheet(win_ctrl_style)
+        self.btn_min.clicked.connect(self.win.showMinimized)
+
+        self.btn_max = QToolButton()
+        self.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
+        self.btn_max.setFixedSize(36, 28)
+        self.btn_max.setToolTip("Maximizar / Restaurar")
+        self.btn_max.setStyleSheet(win_ctrl_style)
+        self.btn_max.clicked.connect(self.win.toggle_maximize)
+
+        self.btn_close = QToolButton()
+        self.btn_close.setIcon(qta.icon("fa5s.times", color="#94A3B8"))
+        self.btn_close.setFixedSize(38, 28)
+        self.btn_close.setToolTip("Cerrar")
+        self.btn_close.setStyleSheet(win_close_style)
+        self.btn_close.clicked.connect(self.win.close)
+
+        top_layout.addWidget(self.btn_min)
+        top_layout.addWidget(self.btn_max)
+        top_layout.addWidget(self.btn_close)
+
+        root_layout.addWidget(self.top_row_widget)
+
+        # ══════════════════════════════════════════════════════════════════════
+        # FILA INFERIOR: BARRA DE ACCIONES Y NAVEGACIÓN
+        # ══════════════════════════════════════════════════════════════════════
+        self.bottom_row_widget = QWidget()
+        self.bottom_row_widget.setFixedHeight(46)
+        self.bottom_row_widget.setStyleSheet("""
+            QWidget {
+                background-color: #14171C;
+                border-bottom: 1px solid #334155;
+            }
+        """)
+        bot_layout = QHBoxLayout(self.bottom_row_widget)
+        bot_layout.setContentsMargins(14, 0, 14, 0)
+        bot_layout.setSpacing(8)
+
+        # Izquierda: Únicamente icono oficial flotante (icon.png) + Toggle Sidebar + Flechas (←, →)
+        self.floating_icon_lbl = QLabel()
+        self.floating_icon_lbl.setFixedSize(26, 26)
+        self.floating_icon_lbl.setStyleSheet("background: transparent; border: none;")
+        icon_path = get_asset_path("icon.png")
+        if os.path.exists(icon_path):
+            self.floating_icon_lbl.setPixmap(
+                QPixmap(icon_path).scaled(
+                    24, 24,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                )
+            )
+        else:
+            self.floating_icon_lbl.setPixmap(qta.icon("fa5s.shield-alt", color="#10B981").pixmap(22, 22))
+        bot_layout.addWidget(self.floating_icon_lbl)
+        bot_layout.addSpacing(4)
+
+        nav_btn_style = """
+            QToolButton {
+                background-color: #1E2229;
+                border: 1px solid #334155;
+                border-radius: 6px;
+                padding: 4px;
+            }
+            QToolButton:hover {
+                background-color: #272C35;
+                border-color: #10B981;
+            }
+            QToolButton:disabled {
+                background-color: #16191E;
+                border-color: #22262E;
+            }
+        """
+
+        self.btn_toggle_sidebar = QToolButton()
+        self.btn_toggle_sidebar.setIcon(qta.icon("fa5s.columns", color="#10B981"))
+        self.btn_toggle_sidebar.setFixedSize(30, 30)
+        self.btn_toggle_sidebar.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_toggle_sidebar.setToolTip("Ocultar / Mostrar Barra Lateral (Ctrl+B)")
+        self.btn_toggle_sidebar.setStyleSheet(nav_btn_style)
+        self.btn_toggle_sidebar.clicked.connect(self.win.toggle_sidebar)
+        bot_layout.addWidget(self.btn_toggle_sidebar)
+
+        self.btn_nav_back = QToolButton()
+        self.btn_nav_back.setIcon(qta.icon("fa5s.arrow-left", color="#94A3B8"))
+        self.btn_nav_back.setFixedSize(30, 30)
+        self.btn_nav_back.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_nav_back.setToolTip("Navegar atrás (Alt+Izquierda)")
+        self.btn_nav_back.setStyleSheet(nav_btn_style)
+        self.btn_nav_back.setEnabled(False)
+        self.btn_nav_back.clicked.connect(self.win.navigate_back)
+        bot_layout.addWidget(self.btn_nav_back)
+
+        self.btn_nav_forward = QToolButton()
+        self.btn_nav_forward.setIcon(qta.icon("fa5s.arrow-right", color="#94A3B8"))
+        self.btn_nav_forward.setFixedSize(30, 30)
+        self.btn_nav_forward.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_nav_forward.setToolTip("Navegar adelante (Alt+Derecha)")
+        self.btn_nav_forward.setStyleSheet(nav_btn_style)
+        self.btn_nav_forward.setEnabled(False)
+        self.btn_nav_forward.clicked.connect(self.win.navigate_forward)
+        bot_layout.addWidget(self.btn_nav_forward)
+
+        bot_layout.addStretch(1)
+
+        # Centro: Buscador rápido estilo Ctrl + K
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Buscar herramienta o documento... (Ctrl+K)")
+        self.search_input.setFixedWidth(400)
+        self.search_input.setFixedHeight(32)
+        self.search_input.addAction(
+            qta.icon("fa5s.search", color="#10B981"),
+            QLineEdit.ActionPosition.LeadingPosition
+        )
+        self.search_input.setStyleSheet("""
+            QLineEdit {
+                background-color: #1C1F26;
+                border: 1px solid #334155;
+                border-radius: 7px;
+                color: #FFFFFF;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 9pt;
+                padding: 4px 12px;
+            }
+            QLineEdit:hover {
+                border-color: #475569;
+            }
+            QLineEdit:focus {
+                border: 1.5px solid #10B981;
+                background-color: #22262F;
+            }
+        """)
+        self._setup_quick_search()
+        bot_layout.addWidget(self.search_input)
+
+        bot_layout.addStretch(1)
+
+        # Derecha: Botones con acento verde #10B981 para abrir carpeta de salidas y GitHub
+        action_green_style = """
+            QPushButton {
+                background-color: #133A2E;
+                border: 1px solid #10B981;
+                border-radius: 6px;
+                color: #FFFFFF;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 8.5pt;
+                font-weight: 600;
+                padding: 4px 12px;
+                min-height: 28px;
+            }
+            QPushButton:hover {
+                background-color: #10B981;
+                color: #FFFFFF;
+            }
+            QPushButton:pressed {
+                background-color: #059669;
+            }
+        """
+
+        self.btn_open_outputs = QPushButton("Carpeta Salidas")
+        self.btn_open_outputs.setIcon(qta.icon("fa5s.folder-open", color="#10B981"))
+        self.btn_open_outputs.setFixedHeight(30)
+        self.btn_open_outputs.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_open_outputs.setToolTip("Abrir carpeta de archivos procesados")
+        self.btn_open_outputs.setStyleSheet(action_green_style)
+        self.btn_open_outputs.clicked.connect(self.win._open_outputs_folder)
+        bot_layout.addWidget(self.btn_open_outputs)
+
+        self.btn_github = QPushButton("GitHub")
+        self.btn_github.setIcon(qta.icon("fa5b.github", color="#10B981"))
+        self.btn_github.setFixedHeight(30)
+        self.btn_github.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_github.setToolTip("Abrir repositorio oficial en GitHub")
+        self.btn_github.setStyleSheet(action_green_style)
+        self.btn_github.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
+        bot_layout.addWidget(self.btn_github)
+
+        root_layout.addWidget(self.bottom_row_widget)
+
+    def _setup_quick_search(self):
+        """Configura el autocompletado y salto rápido del buscador Ctrl+K."""
+        self._search_items = [
+            "Unir PDFs — Combinar documentos",
+            "Dividir PDF — Extraer páginas o rangos",
+            "Comprimir PDF — Reducir tamaño",
+            "Seguridad — Cifrar y desbloquear AES-256",
+            "Organizar — Rotar y eliminar páginas",
+            "Conversiones — Word, Excel, PowerPoint e Imágenes a PDF",
+            "Exportar PDF a PowerPoint (.pptx)",
+            "Exportar PDF a Word (.docx)",
+            "Exportar PDF a Excel (.xlsx)",
+            "Editor Visual Interactivo — Anotar y firmar",
+            "Historial y Auditoría Local",
+            "Asistente IA — Agente NLU Multiformato",
+            "Cargar documento desde el equipo...",
+        ]
+        model = QStringListModel(self._search_items, self)
+        completer = QCompleter(model, self)
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        completer.setFilterMode(Qt.MatchFlag.MatchContains)
+        completer.popup().setStyleSheet("""
+            QListView {
+                background-color: #181B20;
+                border: 1px solid #10B981;
+                border-radius: 6px;
+                color: #FFFFFF;
+                font-size: 9pt;
+                padding: 4px;
+            }
+            QListView::item {
+                padding: 6px 10px;
+                border-radius: 4px;
+            }
+            QListView::item:selected {
+                background-color: #133A2E;
+                color: #10B981;
+            }
+        """)
+        completer.activated.connect(self._execute_search_query)
+        self.search_input.setCompleter(completer)
+        self.search_input.returnPressed.connect(lambda: self._execute_search_query(self.search_input.text()))
+
+    def _execute_search_query(self, text: str):
+        q = text.strip().lower()
+        if not q:
+            return
+        self.search_input.clear()
+
+        if "unir" in q or "combinar" in q or "merge" in q:
+            self.win.navigate_to_tool(0)
+        elif "dividir" in q or "extraer" in q or "split" in q:
+            self.win.navigate_to_tool(1)
+        elif "comprimir" in q or "peso" in q or "compress" in q:
+            self.win.navigate_to_tool(2)
+        elif "seguridad" in q or "cifrar" in q or "clave" in q or "desbloquear" in q:
+            self.win.navigate_to_tool(3)
+        elif "organizar" in q or "rotar" in q or "eliminar" in q:
+            self.win.navigate_to_tool(4)
+        elif "powerpoint" in q or "pptx" in q:
+            self.win.navigate_to_tool(5)
+            conv_panel = self.win.panels[5]
+            conv_panel._switch_flow(1)
+            conv_panel.view_from_pdf.select_format("pptx")
+        elif "word" in q or "docx" in q:
+            self.win.navigate_to_tool(5)
+            conv_panel = self.win.panels[5]
+            conv_panel._switch_flow(1)
+            conv_panel.view_from_pdf.select_format("docx")
+        elif "excel" in q or "xlsx" in q:
+            self.win.navigate_to_tool(5)
+            conv_panel = self.win.panels[5]
+            conv_panel._switch_flow(1)
+            conv_panel.view_from_pdf.select_format("xlsx")
+        elif "conver" in q or "exportar" in q:
+            self.win.navigate_to_tool(5)
+        elif "editor" in q or "anotar" in q or "firmar" in q:
+            self.win.navigate_to_tool(6)
+        elif "historial" in q or "auditor" in q:
+            self.win.navigate_to_tool(7)
+        elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
+            self.win.navigate_to_tool(8)
+        elif "cargar" in q or "abrir" in q or "documento" in q:
+            self.win._quick_open_document()
+
+    def update_nav_buttons(self, can_back: bool, can_forward: bool):
+        self.btn_nav_back.setEnabled(can_back)
+        self.btn_nav_forward.setEnabled(can_forward)
+        self.btn_nav_back.setIcon(
+            qta.icon("fa5s.arrow-left", color="#10B981" if can_back else "#475569")
+        )
+        self.btn_nav_forward.setIcon(
+            qta.icon("fa5s.arrow-right", color="#10B981" if can_forward else "#475569")
+        )
+
+    # ── Eventos de ratón para arrastre fluido de la ventana frameless ──
+    def mousePressEvent(self, event: QMouseEvent):
+        if event.button() == Qt.MouseButton.LeftButton:
+            # Intentar movimiento nativo de ventana del sistema operativo (Windows 11 Snap soporte)
+            wh = self.win.windowHandle()
+            if wh is not None and hasattr(wh, "startSystemMove"):
+                wh.startSystemMove()
+                event.accept()
+                return
+            self._drag_pos = event.globalPosition().toPoint() - self.win.frameGeometry().topLeft()
+            event.accept()
+
+    def mouseMoveEvent(self, event: QMouseEvent):
+        if self._drag_pos is not None and (event.buttons() & Qt.MouseButton.LeftButton):
+            if self.win.isMaximized():
+                self.win.showNormal()
+            self.win.move(event.globalPosition().toPoint() - self._drag_pos)
+            event.accept()
+
+    def mouseReleaseEvent(self, event: QMouseEvent):
+        self._drag_pos = None
+        event.accept()
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.win.toggle_maximize()
+            event.accept()
 
 
 class MainWindow(QMainWindow):
-    """Ventana principal de PrivatePDF Pro."""
+    """Ventana principal de PrivatePDF Pro con encabezado dual Frameless estilo Antigravity."""
 
     TOOL_INDEX_MAP = {
         "merge": 0,
@@ -43,16 +574,27 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}  —  100% Offline")
-        self.setMinimumSize(800, 600)
-        self.resize(1200, 780)
+        self.setWindowFlags(
+            Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.WindowSystemMenuHint
+            | Qt.WindowType.WindowMinMaxButtonsHint
+        )
+        self.setMinimumSize(860, 620)
+        self.resize(1240, 800)
 
         # Configurar icono de ventana oficial
         icon_path = get_asset_path("icon.png")
         if os.path.exists(icon_path):
             self.setWindowIcon(QIcon(icon_path))
 
+        # Historial de navegación para flechas Atrás / Adelante
+        self._nav_history: list[int] = [0]
+        self._nav_pos: int = 0
+        self._navigating_history: bool = False
+
         self._center_on_screen()
         self._setup_ui()
+        self._setup_shortcuts()
 
         # Conectar señal de continuidad entre herramientas
         pipeline_manager.file_transferred.connect(self._handle_pipeline_transfer)
@@ -69,50 +611,196 @@ class MainWindow(QMainWindow):
 
     def _setup_ui(self):
         central = QWidget()
+        central.setObjectName("central_frame")
+        central.setStyleSheet("""
+            QWidget#central_frame {
+                background-color: #1C1C1E;
+                border: 1px solid #334155;
+            }
+        """)
         self.setCentralWidget(central)
 
-        main_layout = QHBoxLayout(central)
+        root_v = QVBoxLayout(central)
+        root_v.setContentsMargins(1, 1, 1, 1)
+        root_v.setSpacing(0)
+
+        # === Barra de Título Dual Frameless (Estilo Antigravity) ===
+        self.header = AntigravityDualHeader(self)
+        root_v.addWidget(self.header)
+
+        # === Cuerpo central: Sidebar + Stack de Paneles ===
+        body_widget = QWidget()
+        main_layout = QHBoxLayout(body_widget)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # === Sidebar ===
         self.sidebar = Sidebar()
-        self.sidebar.tool_changed.connect(self._switch_panel)
+        self.sidebar.tool_changed.connect(self._on_sidebar_tool_changed)
         main_layout.addWidget(self.sidebar)
 
-        # === Stack de paneles (cada panel cuenta con su propio QScrollArea invisible) ===
         self.stack = QStackedWidget()
         self.stack.setStyleSheet("background-color: #1C1C1E; border: none;")
 
         self.panels = [
-            MergePanel(),       # 0 — Unir PDFs (#3B82F6)
-            SplitPanel(),       # 1 — Dividir PDF (#F97316)
-            CompressPanel(),    # 2 — Comprimir PDF (#EF4444)
-            SecurityPanel(),    # 3 — Seguridad (#EAB308)
-            OrganizePanel(),    # 4 — Organizar (#8B5CF6)
-            ConvertPanel(),     # 5 — Conversiones (#10B981)
-            EditorPanel(),      # 6 — Editor Visual (#06B6D4)
-            HistoryPanel(),     # 7 — Historial (#64748B)
-            AIChatPanel(),      # 8 — Asistente IA (#34D399)
+            MergePanel(),       # 0 — Unir PDFs
+            SplitPanel(),       # 1 — Dividir PDF
+            CompressPanel(),    # 2 — Comprimir PDF
+            SecurityPanel(),    # 3 — Seguridad
+            OrganizePanel(),    # 4 — Organizar
+            ConvertPanel(),     # 5 — Conversiones
+            EditorPanel(),      # 6 — Editor Visual
+            HistoryPanel(),     # 7 — Historial
+            AIChatPanel(),      # 8 — Asistente IA
         ]
 
         for panel in self.panels:
             self.stack.addWidget(panel)
 
         main_layout.addWidget(self.stack, 1)
+        root_v.addWidget(body_widget, 1)
 
-        self._switch_panel(0)
+        # Grip de redimensionado inferior derecho para ventana frameless
+        grip_bar = QHBoxLayout()
+        grip_bar.setContentsMargins(0, 0, 2, 2)
+        grip_bar.addStretch()
+        self.size_grip = QSizeGrip(self)
+        self.size_grip.setFixedSize(14, 14)
+        self.size_grip.setStyleSheet("background: transparent;")
+        grip_bar.addWidget(self.size_grip)
+        root_v.addLayout(grip_bar)
 
-    def _switch_panel(self, index: int):
-        """Cambia el panel visible."""
+        self._switch_panel(0, record_history=False)
+
+    def _setup_shortcuts(self):
+        """Atajos de teclado globales (Ctrl+K, Ctrl+B, Alt+Left, Alt+Right)."""
+        sc_search = QShortcut(QKeySequence("Ctrl+K"), self)
+        sc_search.activated.connect(self._focus_search)
+
+        sc_sidebar = QShortcut(QKeySequence("Ctrl+B"), self)
+        sc_sidebar.activated.connect(self.toggle_sidebar)
+
+        sc_back = QShortcut(QKeySequence("Alt+Left"), self)
+        sc_back.activated.connect(self.navigate_back)
+
+        sc_fwd = QShortcut(QKeySequence("Alt+Right"), self)
+        sc_fwd.activated.connect(self.navigate_forward)
+
+    def _focus_search(self):
+        self.header.search_input.setFocus()
+        self.header.search_input.selectAll()
+
+    def toggle_sidebar(self):
+        vis = not self.sidebar.isVisible()
+        self.sidebar.setVisible(vis)
+
+    def toggle_maximize(self):
+        if self.isMaximized():
+            self.showNormal()
+            self.header.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
+        else:
+            self.showMaximized()
+            self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#10B981"))
+
+    def navigate_to_tool(self, index: int):
+        """Navega programáticamente a una herramienta actualizando el Sidebar."""
+        self.sidebar._select_tool(index, emit_signal=True)
+
+    def _on_sidebar_tool_changed(self, index: int):
+        self._switch_panel(index, record_history=not self._navigating_history)
+
+    def _switch_panel(self, index: int, record_history: bool = True):
+        """Cambia el panel visible y actualiza el historial de navegación."""
         if 0 <= index < self.stack.count():
             self.stack.setCurrentIndex(index)
             panel = self.panels[index]
             if hasattr(panel, "load_history"):
                 panel.load_history()
 
+            if record_history:
+                if self._nav_pos < len(self._nav_history) - 1:
+                    self._nav_history = self._nav_history[:self._nav_pos + 1]
+                if not self._nav_history or self._nav_history[-1] != index:
+                    self._nav_history.append(index)
+                    self._nav_pos = len(self._nav_history) - 1
+
+            self.header.update_nav_buttons(
+                can_back=self._nav_pos > 0,
+                can_forward=self._nav_pos < len(self._nav_history) - 1
+            )
+
+    def navigate_back(self):
+        if self._nav_pos > 0:
+            self._nav_pos -= 1
+            target = self._nav_history[self._nav_pos]
+            self._navigating_history = True
+            self.sidebar._select_tool(target, emit_signal=True)
+            self._navigating_history = False
+
+    def navigate_forward(self):
+        if self._nav_pos < len(self._nav_history) - 1:
+            self._nav_pos += 1
+            target = self._nav_history[self._nav_pos]
+            self._navigating_history = True
+            self.sidebar._select_tool(target, emit_signal=True)
+            self._navigating_history = False
+
+    def _quick_open_document(self):
+        """Abre un diálogo de archivos y lo envía al panel activo."""
+        fp, _ = QFileDialog.getOpenFileName(
+            self,
+            "Cargar documento en herramienta activa",
+            "",
+            "Documentos e Imágenes (*.pdf *.docx *.doc *.xlsx *.xls *.pptx *.ppt *.png *.jpg *.jpeg);;Todos los archivos (*.*)"
+        )
+        if not fp:
+            return
+        idx = self.stack.currentIndex()
+        panel = self.panels[idx]
+        if idx == 5 and hasattr(panel, "view_to_pdf"):
+            if fp.lower().endswith(".pdf"):
+                panel._switch_flow(1)
+                panel.view_from_pdf._load_file([fp])
+            else:
+                panel._switch_flow(0)
+                panel.view_to_pdf._add_files([fp])
+        elif hasattr(panel, "_load_file"):
+            panel._load_file([fp])
+        elif hasattr(panel, "_add_files"):
+            panel._add_files([fp])
+
+    def _open_outputs_folder(self):
+        """Abre la carpeta del último archivo procesado o la carpeta de salidas predeterminada."""
+        active = pipeline_manager.active_file_path
+        if active and os.path.exists(active):
+            target = active if os.path.isdir(active) else os.path.dirname(active)
+        else:
+            target = get_default_output_dir()
+
+        norm = os.path.normpath(target)
+        try:
+            if os.name == "nt":
+                os.startfile(norm)
+            else:
+                QDesktopServices.openUrl(QUrl.fromLocalFile(norm))
+        except Exception:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(norm))
+
+    def _show_about_dialog(self):
+        QMessageBox.information(
+            self,
+            f"Acerca de {APP_NAME}",
+            f"{APP_NAME} v{APP_VERSION}\n\n"
+            "Suite Empresarial de Ingeniería Documental y Manipulación PDF.\n"
+            "• Arquitectura 100% Offline (Zero-Exfiltration)\n"
+            "• Motor C++ Nativo (PyMuPDF & pikepdf)\n"
+            "• Agente NLU Local Multiformato"
+        )
+
     def _handle_pipeline_transfer(self, target_tool_id: str, file_path: str):
-        """Transfiere el archivo resultante al panel de destino y lo carga automáticamente."""
+        """
+        Transfiere el archivo resultante al panel de destino y lo carga automáticamente,
+        reseteando el estado previo para permitir encadenar N operaciones seguidas.
+        """
         idx = self.TOOL_INDEX_MAP.get(target_tool_id)
         if idx is not None and 0 <= idx < len(self.panels):
             self.sidebar._select_tool(idx)
@@ -120,15 +808,23 @@ class MainWindow(QMainWindow):
                 return
             panel = self.panels[idx]
 
-            # Carga automática del archivo en el panel destino
-            if hasattr(panel, "_load_file"):
+            # Resetear panel de progreso previo si existe para encadenado continuo
+            if hasattr(panel, "progress_panel"):
+                panel.progress_panel.reset()
+
+            if target_tool_id == "convert" and hasattr(panel, "view_from_pdf"):
+                if file_path.lower().endswith(".pdf"):
+                    panel._switch_flow(1)
+                    panel.view_from_pdf.progress_panel.reset()
+                    panel.view_from_pdf._load_file([file_path])
+                else:
+                    panel._switch_flow(0)
+                    panel.view_to_pdf.progress_panel.reset()
+                    panel.view_to_pdf._add_files([file_path])
+            elif hasattr(panel, "_load_file"):
                 panel._load_file([file_path])
             elif hasattr(panel, "_add_files"):
                 panel._add_files([file_path])
-            elif target_tool_id == "convert" and hasattr(panel, "view_from_pdf"):
-                # En conversiones, cambiar al flujo 'PDF a Cualquier Formato' y cargar
-                panel._switch_flow(1)
-                panel.view_from_pdf._load_file([file_path])
 
     def closeEvent(self, event):
         """Limpieza al cerrar la ventana."""

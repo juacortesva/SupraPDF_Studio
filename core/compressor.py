@@ -58,6 +58,7 @@ def compress_pdf(
     if status_callback:
         status_callback(f"Comprimiendo con perfil: {config['label']}...")
 
+    original_size = os.path.getsize(input_path)
     src_doc = fitz.open(input_path)
     total_pages = src_doc.page_count
 
@@ -91,9 +92,12 @@ def compress_pdf(
         if progress_callback:
             progress_callback(int((i + 1) / total_pages * 85))
 
+    src_doc.close()
+
     if status_callback:
         status_callback("Guardando PDF comprimido...")
 
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     out_doc.save(
         output_path,
         garbage=config["garbage"],
@@ -102,10 +106,8 @@ def compress_pdf(
         deflate_fonts=True,
     )
     out_doc.close()
-    src_doc.close()
 
     # Calcular reducción
-    original_size = os.path.getsize(input_path)
     compressed_size = os.path.getsize(output_path)
     reduction = (1 - compressed_size / original_size) * 100 if original_size > 0 else 0
 

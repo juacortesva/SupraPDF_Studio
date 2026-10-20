@@ -1,14 +1,14 @@
 """
-Panel de Conversiones Avanzado para PrivatePDF Pro — v1.2.0-dev.
+Panel de Conversiones Avanzado para PrivatePDF Pro — v0.5.0-dev.
 Color de herramienta: Verde Ejecutivo (#10B981).
-Dos flujos simplificados con auto-detección y exportación bi-direccional, QScrollArea responsivo y acciones post-procesado.
+Incluye nombramiento inteligente con extensión dinámica (.docx, .xlsx, .pptx, .pdf) y pipeline continuo.
 """
 import os
 from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QListWidget, QListWidgetItem,
-    QFileDialog, QMessageBox, QFrame, QStackedWidget,
+    QMessageBox, QFrame, QStackedWidget,
     QRadioButton, QButtonGroup, QScrollArea, QSizePolicy
 )
 from PySide6.QtCore import Qt
@@ -16,6 +16,7 @@ import qtawesome as qta
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
+from ui.output_name_widget import SmartOutputNameWidget
 from core.converter import (
     convert_any_to_pdf, convert_pdf_to_format,
     IMAGE_EXTENSIONS, OFFICE_FORMATS
@@ -65,7 +66,7 @@ class FlowSelectorButton(QPushButton):
         self.sub_lbl.setWordWrap(True)
         self.sub_lbl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.sub_lbl.setStyleSheet(
-            "background: transparent; border: none; font-size: 8.5pt; color: #8E8E93;"
+            "background: transparent; border: none; font-size: 8.5pt; color: #94A3B8;"
         )
 
         text_layout.addWidget(self.title_lbl)
@@ -88,21 +89,21 @@ class FlowSelectorButton(QPushButton):
             )
             self.icon_lbl.setPixmap(qta.icon(self.icon_name, color=ACCENT).pixmap(24, 24))
         else:
-            self.setStyleSheet(f"""
-                QPushButton {{
-                    background-color: #242426;
-                    border: 1px solid #38383B;
+            self.setStyleSheet("""
+                QPushButton {
+                    background-color: #242628;
+                    border: 1px solid #334155;
                     border-radius: 10px;
-                }}
-                QPushButton:hover {{
-                    background-color: #2C2C2E;
-                    border-color: {ACCENT}88;
-                }}
+                }
+                QPushButton:hover {
+                    background-color: #2D3136;
+                    border-color: #10B981;
+                }
             """)
             self.title_lbl.setStyleSheet(
-                "background: transparent; border: none; font-size: 10.5pt; font-weight: 600; color: #ABABAB;"
+                "background: transparent; border: none; font-size: 10.5pt; font-weight: 600; color: #94A3B8;"
             )
-            self.icon_lbl.setPixmap(qta.icon(self.icon_name, color="#8E8E93").pixmap(24, 24))
+            self.icon_lbl.setPixmap(qta.icon(self.icon_name, color="#94A3B8").pixmap(24, 24))
 
     def setChecked(self, checked: bool):
         super().setChecked(checked)
@@ -150,7 +151,7 @@ class TargetFormatCard(QWidget):
         self.desc_lbl = QLabel(desc)
         self.desc_lbl.setWordWrap(True)
         self.desc_lbl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        self.desc_lbl.setStyleSheet("font-size: 8.5pt; color: #8E8E93; background: transparent;")
+        self.desc_lbl.setStyleSheet("font-size: 8.5pt; color: #94A3B8; background: transparent;")
 
         text_col.addWidget(self.name_lbl)
         text_col.addWidget(self.desc_lbl)
@@ -171,16 +172,16 @@ class TargetFormatCard(QWidget):
                 }}
             """)
         else:
-            self.setStyleSheet(f"""
-                QWidget {{
-                    background-color: #242426;
-                    border: 1px solid #38383B;
+            self.setStyleSheet("""
+                QWidget {
+                    background-color: #242628;
+                    border: 1px solid #334155;
                     border-radius: 8px;
-                }}
-                QWidget:hover {{
-                    background-color: #2C2C2E;
-                    border-color: {ACCENT}88;
-                }}
+                }
+                QWidget:hover {
+                    background-color: #2D3136;
+                    border-color: #10B981;
+                }
             """)
 
     def mousePressEvent(self, event):
@@ -192,7 +193,7 @@ class TargetFormatCard(QWidget):
 # ──────────────────────────────────────────────────────────────────────────────
 
 class AnyToPdfView(QWidget):
-    """Convierte Word, Excel, PPTX e imágenes a PDF de forma consolidada o individual."""
+    """Convierte Word, Excel, PPTX, PDF e imágenes a un PDF consolidado."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -205,47 +206,48 @@ class AnyToPdfView(QWidget):
         layout.setSpacing(12)
 
         filter_str = (
-            "Todos los formatos soportados (*.docx *.doc *.xlsx *.xls *.pptx *.ppt *.png *.jpg *.jpeg *.webp *.bmp *.tiff);;"
+            "Todos los formatos soportados (*.pdf *.docx *.doc *.xlsx *.xls *.pptx *.ppt *.png *.jpg *.jpeg *.webp *.bmp *.tiff);;"
             "Documentos Word (*.docx *.doc);;"
             "Hojas de cálculo Excel (*.xlsx *.xls);;"
             "Presentaciones PowerPoint (*.pptx *.ppt);;"
             "Imágenes (*.png *.jpg *.jpeg *.webp *.bmp *.tiff);;"
+            "Archivos PDF (*.pdf);;"
             "Todos los archivos (*.*)"
         )
         self.drop_zone = DropZone(
             self,
             single_file=False,
-            allowed_extensions=[".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff"],
+            allowed_extensions=[".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff"],
             dialog_filter=filter_str,
-            dialog_title="Seleccionar archivos para convertir a PDF",
+            dialog_title="Seleccionar archivos para convertir o consolidar en PDF",
             accent_color=ACCENT
         )
         self.drop_zone.main_label.setText("Arrastra aquí cualquier archivo para convertir a PDF")
-        self.drop_zone.sub_label.setText("Detección automática: Word, Excel, PowerPoint e Imágenes")
+        self.drop_zone.sub_label.setText("Detección automática: Word, Excel, PowerPoint, PDF e Imágenes")
         self.drop_zone.files_dropped.connect(self._add_files)
         layout.addWidget(self.drop_zone)
 
         # Lista de archivos a convertir
         list_header = QHBoxLayout()
         list_title = QLabel("Archivos en cola para conversión:")
-        list_title.setStyleSheet("color: #ABABAB; font-size: 9pt; font-weight: 600;")
+        list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
         list_header.addWidget(list_title)
         list_header.addStretch()
 
         self.btn_clear = QPushButton("Limpiar lista")
-        self.btn_clear.setIcon(qta.icon("fa5s.trash-alt", color="#ABABAB"))
+        self.btn_clear.setIcon(qta.icon("fa5s.trash-alt", color="#94A3B8"))
         self.btn_clear.setStyleSheet("font-size: 8.5pt; padding: 4px 10px; border-radius: 6px;")
         self.btn_clear.clicked.connect(self._clear_list)
         list_header.addWidget(self.btn_clear)
         layout.addLayout(list_header)
 
         self.file_list = QListWidget()
-        self.file_list.setMinimumHeight(130)
+        self.file_list.setMinimumHeight(120)
         self.file_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.file_list.setStyleSheet(f"""
             QListWidget {{
-                background-color: #242426;
-                border: 1px solid #38383B;
+                background-color: #242628;
+                border: 1px solid #334155;
                 border-radius: 8px;
                 padding: 6px;
             }}
@@ -257,11 +259,21 @@ class AnyToPdfView(QWidget):
                 margin-bottom: 3px;
             }}
             QListWidget::item:selected {{
-                background-color: {ACCENT}33;
+                background-color: #133A2E;
                 border: 1px solid {ACCENT};
             }}
         """)
         layout.addWidget(self.file_list)
+
+        # Nombramiento inteligente de archivo de salida
+        self.output_name_bar = SmartOutputNameWidget(
+            default_filename="Documento_Convertido.pdf",
+            default_ext=".pdf",
+            label_text="Nombre del PDF generado:",
+            parent=self
+        )
+        self.output_name_bar.enter_pressed.connect(self._start_convert)
+        layout.addWidget(self.output_name_bar)
 
         self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="convert")
         self.progress_panel.cancelled.connect(self._cancel_worker)
@@ -270,7 +282,7 @@ class AnyToPdfView(QWidget):
         # Footer con botón de acción
         footer = QHBoxLayout()
         self.count_lbl = QLabel("0 archivos seleccionados")
-        self.count_lbl.setStyleSheet("color: #8E8E93; font-size: 9pt;")
+        self.count_lbl.setStyleSheet("color: #94A3B8; font-size: 9pt;")
         footer.addWidget(self.count_lbl)
         footer.addStretch()
 
@@ -286,14 +298,17 @@ class AnyToPdfView(QWidget):
         layout.addLayout(footer)
 
     def _add_files(self, paths: list):
+        self.progress_panel.reset()
+        self.btn_convert.setEnabled(True)
+
         for p in paths:
             ext = Path(p).suffix.lower()
             icon_name = "fa5s.file"
-            icon_color = "#ABABAB"
+            icon_color = "#10B981"
 
             if ext in IMAGE_EXTENSIONS:
                 icon_name = "fa5s.file-image"
-                icon_color = "#8B5CF6"
+                icon_color = "#06B6D4"
             elif ext in OFFICE_FORMATS["word"]:
                 icon_name = "fa5s.file-word"
                 icon_color = "#3B82F6"
@@ -302,13 +317,22 @@ class AnyToPdfView(QWidget):
                 icon_color = "#10B981"
             elif ext in OFFICE_FORMATS["pptx"]:
                 icon_name = "fa5s.file-powerpoint"
-                icon_color = "#F97316"
+                icon_color = "#06B6D4"
+            elif ext == ".pdf":
+                icon_name = "fa5s.file-pdf"
+                icon_color = "#10B981"
 
             sz = format_file_size(os.path.getsize(p))
             item = QListWidgetItem(f"{Path(p).name}  —  {sz}")
             item.setIcon(qta.icon(icon_name, color=icon_color))
             item.setData(Qt.ItemDataRole.UserRole, p)
             self.file_list.addItem(item)
+
+        if self.file_list.count() == 1:
+            first_fp = self.file_list.item(0).data(Qt.ItemDataRole.UserRole)
+            self.output_name_bar.set_suggested_name(f"{Path(first_fp).stem}_Convertido.pdf", ".pdf")
+        elif self.file_list.count() > 1:
+            self.output_name_bar.set_suggested_name("Documento_Consolidado.pdf", ".pdf")
 
         self._update_count()
 
@@ -318,6 +342,8 @@ class AnyToPdfView(QWidget):
 
     def _clear_list(self):
         self.file_list.clear()
+        self.progress_panel.reset()
+        self.output_name_bar.set_suggested_name("Documento_Convertido.pdf", ".pdf", force=True)
         self._update_count()
 
     def _start_convert(self):
@@ -328,14 +354,7 @@ class AnyToPdfView(QWidget):
         files = [self.file_list.item(i).data(Qt.ItemDataRole.UserRole)
                  for i in range(self.file_list.count())]
 
-        default_dir = os.path.dirname(files[0])
-        default_out = os.path.join(default_dir, f"{Path(files[0]).stem}_convertido.pdf")
-
-        output_path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar PDF resultante", default_out, "Archivos PDF (*.pdf)"
-        )
-        if not output_path:
-            return
+        output_path = self.output_name_bar.resolve_output_path(files[0])
 
         self.progress_panel.start("Convirtiendo a PDF...", output_path=output_path, input_path=files[0], tool_id="convert")
         self.btn_convert.setEnabled(False)
@@ -363,7 +382,7 @@ class AnyToPdfView(QWidget):
 # ──────────────────────────────────────────────────────────────────────────────
 
 class PdfToAnyView(QWidget):
-    """Exporta un archivo PDF a Word, Excel, PowerPoint o Imágenes."""
+    """Exporta un archivo PDF a Word, Excel, PowerPoint o Imágenes con extensión inteligente."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -395,15 +414,15 @@ class PdfToAnyView(QWidget):
         layout.addWidget(self.file_info_lbl)
 
         target_title = QLabel("Selecciona el formato de exportación deseado:")
-        target_title.setStyleSheet("color: #ABABAB; font-size: 9.5pt; font-weight: 600;")
+        target_title.setStyleSheet("color: #94A3B8; font-size: 9.5pt; font-weight: 600;")
         layout.addWidget(target_title)
 
         targets = [
             ("docx", "fa5s.file-word", "Microsoft Word (.docx)", "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx", "#3B82F6"),
             ("xlsx", "fa5s.file-excel", "Microsoft Excel (.xlsx)", "Detecta y extrae tablas y datos estructurados hacia celdas de Excel", "#10B981"),
-            ("pptx", "fa5s.file-powerpoint", "Microsoft PowerPoint (.pptx)", "Transforma cada página en una diapositiva en alta resolución", "#F97316"),
-            ("images_png", "fa5s.file-image", "Imágenes PNG en Alta Resolución", "Exporta cada página como imagen nítida sin pérdida de calidad", "#8B5CF6"),
-            ("images_jpg", "fa5s.file-image", "Imágenes JPG Compactas", "Exporta imágenes comprimidas óptimas para compartir o enviar", "#EF4444"),
+            ("pptx", "fa5s.file-powerpoint", "Microsoft PowerPoint (.pptx)", "Transforma cada página en una diapositiva en alta resolución", "#06B6D4"),
+            ("images_png", "fa5s.file-image", "Imágenes PNG en Alta Resolución", "Exporta cada página como imagen nítida sin pérdida de calidad", "#10B981"),
+            ("images_jpg", "fa5s.file-image", "Imágenes JPG Compactas", "Exporta imágenes comprimidas óptimas para compartir o enviar", "#06B6D4"),
         ]
 
         self.btn_group = QButtonGroup(self)
@@ -417,8 +436,19 @@ class PdfToAnyView(QWidget):
             self._cards.append(card)
             cards_layout.addWidget(card)
 
-        self._cards[0].radio.setChecked(True)
         layout.addLayout(cards_layout)
+
+        # Nombramiento inteligente de archivo de salida (sincronizado con el formato seleccionado)
+        self.output_name_bar = SmartOutputNameWidget(
+            default_filename="Documento_Editable.docx",
+            default_ext=".docx",
+            label_text="Archivo de salida:",
+            parent=self
+        )
+        self.output_name_bar.enter_pressed.connect(self._start_export)
+        layout.addWidget(self.output_name_bar)
+
+        self._cards[0].radio.setChecked(True)
 
         self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="convert")
         self.progress_panel.cancelled.connect(self._cancel_worker)
@@ -438,9 +468,36 @@ class PdfToAnyView(QWidget):
 
         layout.addLayout(footer)
 
+    def select_format(self, fmt_key: str):
+        """Selecciona programáticamente una tarjeta de formato."""
+        for c in self._cards:
+            if c.key == fmt_key:
+                c.radio.setChecked(True)
+                break
+
     def _on_card_toggled(self, card: TargetFormatCard, checked: bool):
         for c in self._cards:
             c._apply_style(c.radio.isChecked())
+        if checked and hasattr(self, "output_name_bar"):
+            self._sync_output_suggestion(card.key)
+
+    def _sync_output_suggestion(self, fmt_key: str):
+        stem = Path(self._current_file).stem if self._current_file else None
+        if fmt_key == "docx":
+            sug = f"{stem}_Editable.docx" if stem else "Documento_Editable.docx"
+            self.output_name_bar.set_suggested_name(sug, ".docx")
+        elif fmt_key == "xlsx":
+            sug = f"{stem}_Tablas.xlsx" if stem else "Tablas_Exportadas.xlsx"
+            self.output_name_bar.set_suggested_name(sug, ".xlsx")
+        elif fmt_key == "pptx":
+            sug = f"{stem}_Presentacion.pptx" if stem else "Presentacion_Exportada.pptx"
+            self.output_name_bar.set_suggested_name(sug, ".pptx")
+        elif fmt_key == "images_png":
+            sug = f"{stem}_Imagenes_PNG" if stem else "Imagenes_PNG_Exportadas"
+            self.output_name_bar.set_suggested_name(sug, "")
+        elif fmt_key == "images_jpg":
+            sug = f"{stem}_Imagenes_JPG" if stem else "Imagenes_JPG_Exportadas"
+            self.output_name_bar.set_suggested_name(sug, "")
 
     def _load_file(self, paths: list):
         if not paths:
@@ -457,10 +514,16 @@ class PdfToAnyView(QWidget):
             )
             return
 
+        self.progress_panel.reset()
+        self.btn_export.setEnabled(True)
         self._current_file = fp
         sz = format_file_size(os.path.getsize(fp))
         self.file_info_lbl.setText(f"Archivo cargado: {Path(fp).name} ({sz})")
         self.drop_zone.set_status_text(Path(fp).name)
+
+        sel_idx = self.btn_group.checkedId()
+        if 0 <= sel_idx < len(self._cards):
+            self._sync_output_suggestion(self._cards[sel_idx].key)
 
     def _start_export(self):
         if not self._current_file:
@@ -471,22 +534,15 @@ class PdfToAnyView(QWidget):
         card = self._cards[sel_idx]
         fmt_key = card.key
 
-        default_dir = os.path.dirname(self._current_file)
-        stem = Path(self._current_file).stem
+        is_dir = fmt_key.startswith("images")
+        out_target = self.output_name_bar.resolve_output_path(self._current_file, is_dir=is_dir)
 
-        if fmt_key.startswith("images"):
-            out_target = QFileDialog.getExistingDirectory(self, "Carpeta de destino para las imágenes", default_dir)
-            if not out_target:
-                return
-        else:
-            ext_map = {"docx": "Word (*.docx)", "xlsx": "Excel (*.xlsx)", "pptx": "PowerPoint (*.pptx)"}
-            filter_text = ext_map.get(fmt_key, "Archivo (*.*)")
-            default_out = os.path.join(default_dir, f"{stem}.{fmt_key}")
-            out_target, _ = QFileDialog.getSaveFileName(self, "Guardar archivo exportado", default_out, filter_text)
-            if not out_target:
-                return
-
-        self.progress_panel.start("Exportando archivo...", output_path=out_target, input_path=self._current_file, tool_id="convert")
+        self.progress_panel.start(
+            f"Exportando a {card.name_lbl.text()}...",
+            output_path=out_target,
+            input_path=self._current_file,
+            tool_id="convert"
+        )
         self.btn_export.setEnabled(False)
 
         self._worker = PDFWorker(convert_pdf_to_format, self._current_file, out_target, fmt_key)
@@ -547,14 +603,14 @@ class ConvertPanel(QWidget):
             "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint e Imágenes."
         )
         subtitle.setWordWrap(True)
-        subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB;")
+        subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8;")
 
         outer.addLayout(header_row)
         outer.addWidget(subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         outer.addWidget(sep)
 
         # Selectores de Flujo superiores

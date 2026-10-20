@@ -1,21 +1,19 @@
 """
-Sidebar de navegación lateral estilo Windows 11 Fluent UI (v1.2.0-dev).
-Iconos vectoriales profesionales usando qtawesome con paleta cromática por herramienta.
+Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v0.5.0-dev).
+Iconos vectoriales profesionales usando qtawesome con acento Verde Ejecutivo (#10B981).
 """
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
     QLabel, QFrame
 )
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPixmap
-import os
 import qtawesome as qta
 from utils.theme import COLORS, TOOL_COLORS
-from core.config import APP_NAME, APP_VERSION, get_asset_path
+from core.config import APP_VERSION
 
 
 class SidebarButton(QPushButton):
-    """Botón de navegación lateral con icono vectorial qtawesome, etiqueta y acento propio."""
+    """Botón de navegación lateral con icono vectorial qtawesome, etiqueta y acento corporativo."""
 
     def __init__(self, icon_name: str, text: str, accent_color: str = "#10B981", parent=None):
         super().__init__(parent)
@@ -25,7 +23,7 @@ class SidebarButton(QPushButton):
         self._active = False
 
         self.setCheckable(False)
-        self.setFixedHeight(50)
+        self.setFixedHeight(46)
         self.setFixedWidth(200)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -39,7 +37,7 @@ class SidebarButton(QPushButton):
 
         # Indicador activo (barra lateral izquierda)
         self.active_indicator = QFrame()
-        self.active_indicator.setFixedSize(3, 26)
+        self.active_indicator.setFixedSize(3, 24)
         self.active_indicator.setStyleSheet("background: transparent; border-radius: 2px;")
 
         # Icono vectorial en QLabel
@@ -50,7 +48,10 @@ class SidebarButton(QPushButton):
 
         # Texto
         self.text_label = QLabel(self.label_text)
-        self.text_label.setStyleSheet("background: transparent; border: none; font-size: 10pt;")
+        self.text_label.setStyleSheet(
+            "background: transparent; border: none; "
+            "font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; font-size: 9.5pt;"
+        )
 
         layout.addWidget(self.active_indicator)
         layout.addWidget(self.icon_label)
@@ -64,7 +65,7 @@ class SidebarButton(QPushButton):
             )
             self.setStyleSheet(f"""
                 QPushButton {{
-                    background-color: #242628;
+                    background-color: #133A2E;
                     border: 1px solid {self.accent_color};
                     border-radius: 8px;
                     text-align: left;
@@ -72,29 +73,31 @@ class SidebarButton(QPushButton):
             """)
             self.text_label.setStyleSheet(
                 "background: transparent; border: none; "
-                "font-size: 10pt; color: #FFFFFF; font-weight: 600;"
+                "font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+                "font-size: 9.5pt; color: #FFFFFF; font-weight: 600;"
             )
             pix = qta.icon(self.icon_name, color=self.accent_color).pixmap(18, 18)
             self.icon_label.setPixmap(pix)
         else:
             self.active_indicator.setStyleSheet("background: transparent; border-radius: 2px;")
-            self.setStyleSheet(f"""
-                QPushButton {{
+            self.setStyleSheet("""
+                QPushButton {
                     background-color: transparent;
                     border: 1px solid transparent;
                     border-radius: 8px;
                     text-align: left;
-                }}
-                QPushButton:hover {{
-                    background-color: #262628;
-                    border: 1px solid {self.accent_color}88;
-                }}
+                }
+                QPushButton:hover {
+                    background-color: #1E293B;
+                    border: 1px solid #334155;
+                }
             """)
             self.text_label.setStyleSheet(
                 "background: transparent; border: none; "
-                "font-size: 10pt; color: #ABABAB;"
+                "font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+                "font-size: 9.5pt; color: #94A3B8;"
             )
-            pix = qta.icon(self.icon_name, color="#8E8E93").pixmap(18, 18)
+            pix = qta.icon(self.icon_name, color="#94A3B8").pixmap(18, 18)
             self.icon_label.setPixmap(pix)
 
     def set_active(self, active: bool):
@@ -106,7 +109,7 @@ class SidebarButton(QPushButton):
 
 
 class Sidebar(QWidget):
-    """Panel lateral de navegación con iconos vectoriales Fluent y colores por herramienta."""
+    """Panel lateral de navegación con iconos vectoriales Fluent y colores corporativos."""
 
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
 
@@ -131,8 +134,8 @@ class Sidebar(QWidget):
 
         self.setStyleSheet("""
             QWidget#sidebar {
-                background-color: #111113;
-                border-right: 1px solid #28282B;
+                background-color: #111315;
+                border-right: 1px solid #334155;
             }
         """)
 
@@ -140,55 +143,21 @@ class Sidebar(QWidget):
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(8, 0, 8, 16)
+        main_layout.setContentsMargins(8, 10, 8, 14)
         main_layout.setSpacing(0)
 
-        # === Logo / Header ===
-        header = QWidget()
-        header.setFixedHeight(68)
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(14, 0, 14, 0)
-        header_layout.setSpacing(10)
-
-        logo_icon = QLabel()
-        icon_path = get_asset_path("icon.png")
-        if os.path.exists(icon_path):
-            logo_icon.setPixmap(
-                QPixmap(icon_path).scaled(26, 26, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-            )
-        else:
-            logo_icon.setPixmap(qta.icon("fa5s.shield-alt", color=COLORS["accent_primary"]).pixmap(24, 24))
-        logo_icon.setStyleSheet("background: transparent; border: none;")
-
-        logo_text = QLabel(APP_NAME)
-        logo_text.setStyleSheet(
-            "background: transparent; border: none; "
-            "font-size: 12.5pt; font-weight: 700; color: #FFFFFF;"
-        )
-
-        header_layout.addWidget(logo_icon)
-        header_layout.addWidget(logo_text)
-        header_layout.addStretch()
-
-        # Separador
-        separator = QFrame()
-        separator.setFrameShape(QFrame.Shape.HLine)
-        separator.setStyleSheet("background-color: #28282B; max-height: 1px;")
-
         # === Herramientas ===
-        tools_label = QLabel("HERRAMIENTAS")
-        tools_label.setContentsMargins(16, 14, 0, 6)
+        tools_label = QLabel("MÓDULOS Y HERRAMIENTAS")
+        tools_label.setContentsMargins(14, 6, 0, 8)
         tools_label.setStyleSheet(
             "background: transparent; border: none; "
-            "color: #636366; font-size: 8pt; font-weight: 700; letter-spacing: 1px;"
+            "color: #64748B; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
         )
 
-        main_layout.addWidget(header)
-        main_layout.addWidget(separator)
         main_layout.addWidget(tools_label)
         main_layout.addSpacing(2)
 
-        # Botones de herramientas con iconos vectoriales y color semántico
+        # Botones de herramientas con iconos vectoriales y color corporativo
         for i, (icon_name, name, accent_color) in enumerate(self.TOOLS):
             btn = SidebarButton(icon_name, name, accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
@@ -201,7 +170,7 @@ class Sidebar(QWidget):
         # === Footer ===
         sep2 = QFrame()
         sep2.setFrameShape(QFrame.Shape.HLine)
-        sep2.setStyleSheet("background-color: #28282B; max-height: 1px;")
+        sep2.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         main_layout.addWidget(sep2)
         main_layout.addSpacing(10)
 
@@ -209,18 +178,19 @@ class Sidebar(QWidget):
         version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version_label.setStyleSheet(
             "background: transparent; border: none; "
-            "color: #555558; font-size: 8pt;"
+            "color: #64748B; font-size: 8pt; font-weight: 600;"
         )
         main_layout.addWidget(version_label)
 
         # Activar primer botón
         self._select_tool(0)
 
-    def _select_tool(self, index: int):
+    def _select_tool(self, index: int, emit_signal: bool = True):
         for i, btn in enumerate(self._buttons):
             btn.set_active(i == index)
         self._current_index = index
-        self.tool_changed.emit(index)
+        if emit_signal:
+            self.tool_changed.emit(index)
 
     def get_current_index(self) -> int:
         return self._current_index

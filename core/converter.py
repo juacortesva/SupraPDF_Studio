@@ -289,9 +289,9 @@ def _word_to_pdf_python(input_path, output_path, progress_callback, status_callb
             )
             y += fs * 1.5
             if bold:
-                # subrayado de encabezado
+                # subrayado de encabezado en Verde Ejecutivo (#10B981)
                 page.draw_line((MARGIN, y - 2), (PAGE_W - MARGIN, y - 2),
-                               color=(0.43, 0.42, 0.91), width=0.5)
+                               color=(0.06, 0.72, 0.50), width=0.5)
 
         y += LINE_H * 0.3
         _progress(progress_callback, int(30 + (i + 1) / total * 60))
@@ -349,7 +349,7 @@ def pdf_to_word(
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 5. EXCEL → PDF  (COM Office ➜ LibreOffice)
+# 5. EXCEL → PDF  (COM Office ➜ LibreOffice ➜ Fallback Python openpyxl + fitz)
 # ══════════════════════════════════════════════════════════════════════════════
 
 def excel_to_pdf(
@@ -358,19 +358,107 @@ def excel_to_pdf(
     progress_callback: Callable = None,
     status_callback: Callable = None,
 ) -> str:
-    """Convierte un archivo Excel a PDF."""
+    """Convierte un archivo Excel a PDF (COM -> LibreOffice -> Python fallback)."""
     _status(status_callback, "Iniciando conversión Excel → PDF…")
     _progress(progress_callback, 10)
 
     if _office_com_available():
-        return _excel_to_pdf_com(input_path, output_path, progress_callback, status_callback)
+        try:
+            return _excel_to_pdf_com(input_path, output_path, progress_callback, status_callback)
+        except Exception:
+            pass
     if _libreoffice_available():
-        return _office_to_pdf_libreoffice(input_path, output_path, progress_callback, status_callback)
+        try:
+            return _office_to_pdf_libreoffice(input_path, output_path, progress_callback, status_callback)
+        except Exception:
+            pass
 
-    raise RuntimeError(
-        "Excel → PDF requiere Microsoft Excel o LibreOffice instalado.\n"
-        "Instala alguno de los dos y vuelve a intentarlo."
-    )
+    return _excel_to_pdf_python(input_path, output_path, progress_callback, status_callback)
+
+
+def _excel_to_pdf_python(input_path, output_path, progress_callback, status_callback):
+    """Fallback puro Python para Excel (.xlsx) a PDF usando openpyxl y PyMuPDF."""
+    import openpyxl
+
+    _status(status_callback, "Convirtiendo Excel con motor nativo Python…")
+    _progress(progress_callback, 30)
+
+    wb = openpyxl.load_workbook(input_path, data_only=True)
+    doc = fitz.open()
+    PAGE_W, PAGE_H = 842, 595  # A4 Horizontal para tablas
+    MARGIN = 40
+    ROW_H = 20
+
+    sheets = wb.sheetnames
+    total_sheets = max(1, len(sheets))
+
+    for s_idx, sheet_name in enumerate(sheets):
+        ws = wb[sheet_name]
+        rows = list(ws.iter_rows(values_only=True))
+        # Filtrar filas completamente vacías al final
+        non_empty_rows = [r for r in rows if any(c is not None and str(c).strip() != "" for c in r)]
+
+        page = doc.new_page(width=PAGE_W, height=PAGE_H)
+        y = MARGIN
+        page.insert_text(
+            (MARGIN, y),
+            f"Hoja: {sheet_name}",
+            fontname="helv",
+            fontsize=13,
+            color=(0.06, 0.72, 0.50),
+        )
+        y += 22
+
+        if not non_empty_rows:
+            page.insert_text((MARGIN, y), "(Hoja sin datos)", fontname="helv", fontsize=10, color=(0.5, 0.5, 0.5))
+            continue
+
+        max_cols = max(1, min(12, max(len(r) for r in non_empty_rows)))
+        col_w = (PAGE_W - 2 * MARGIN) / max_cols
+
+        for r_i, row_vals in enumerate(non_empty_rows):
+            if y + ROW_H > PAGE_H - MARGIN:
+                page = doc.new_page(width=PAGE_W, height=PAGE_H)
+                y = MARGIN
+
+            is_header = (r_i == 0)
+            for c_i in range(max_cols):
+                val = row_vals[c_i] if c_i < len(row_vals) and row_vals[c_i] is not None else ""
+                text_val = str(val).strip()
+                cell_rect = fitz.Rect(
+                    MARGIN + c_i * col_w,
+                    y,
+                    MARGIN + (c_i + 1) * col_w,
+                    y + ROW_H,
+                )
+                if is_header:
+                    page.draw_rect(cell_rect, color=(0.2, 0.25, 0.33), fill=(0.06, 0.72, 0.50), width=0.5)
+                    txt_color = (1, 1, 1)
+                else:
+                    fill_col = (0.96, 0.97, 0.98) if r_i % 2 == 1 else (1, 1, 1)
+                    page.draw_rect(cell_rect, color=(0.8, 0.82, 0.85), fill=fill_col, width=0.4)
+                    txt_color = (0.1, 0.1, 0.12)
+
+                max_ch = max(4, int(col_w / 5.2))
+                if len(text_val) > max_ch:
+                    text_val = text_val[: max_ch - 1] + "…"
+                page.insert_text(
+                    (cell_rect.x0 + 4, cell_rect.y0 + 13),
+                    text_val,
+                    fontname="helv",
+                    fontsize=8.5,
+                    color=txt_color,
+                )
+            y += ROW_H
+
+        _progress(progress_callback, int(30 + (s_idx + 1) / total_sheets * 60))
+
+    wb.close()
+    doc.save(output_path, garbage=4, deflate=True)
+    doc.close()
+    _progress(progress_callback, 100)
+    _status(status_callback, f"✓ Excel convertido a PDF: {Path(output_path).name}")
+    return output_path
 
 
 def _excel_to_pdf_com(input_path, output_path, progress_callback, status_callback):
@@ -405,7 +493,7 @@ def _excel_to_pdf_com(input_path, output_path, progress_callback, status_callbac
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 6. PPTX → PDF  (COM Office ➜ LibreOffice)
+# 6. PPTX → PDF  (COM Office ➜ LibreOffice ➜ Fallback Python python-pptx + fitz)
 # ══════════════════════════════════════════════════════════════════════════════
 
 def pptx_to_pdf(
@@ -414,19 +502,123 @@ def pptx_to_pdf(
     progress_callback: Callable = None,
     status_callback: Callable = None,
 ) -> str:
-    """Convierte un archivo PowerPoint a PDF."""
+    """Convierte un archivo PowerPoint a PDF (COM -> LibreOffice -> Python fallback)."""
     _status(status_callback, "Iniciando conversión PPTX → PDF…")
     _progress(progress_callback, 10)
 
     if _office_com_available():
-        return _pptx_to_pdf_com(input_path, output_path, progress_callback, status_callback)
+        try:
+            return _pptx_to_pdf_com(input_path, output_path, progress_callback, status_callback)
+        except Exception:
+            pass
     if _libreoffice_available():
-        return _office_to_pdf_libreoffice(input_path, output_path, progress_callback, status_callback)
+        try:
+            return _office_to_pdf_libreoffice(input_path, output_path, progress_callback, status_callback)
+        except Exception:
+            pass
 
-    raise RuntimeError(
-        "PPTX → PDF requiere Microsoft PowerPoint o LibreOffice instalado.\n"
-        "Instala alguno de los dos y vuelve a intentarlo."
-    )
+    return _pptx_to_pdf_python(input_path, output_path, progress_callback, status_callback)
+
+
+def _pptx_to_pdf_python(input_path, output_path, progress_callback, status_callback):
+    """
+    Fallback puro Python para PowerPoint (.pptx) a PDF usando python-pptx y PyMuPDF.
+    Preserva dimensiones de diapositiva, imágenes embebidas y bloques de texto posicionados.
+    """
+    import pptx
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+    _status(status_callback, "Convirtiendo presentación PPTX con motor nativo Python…")
+    _progress(progress_callback, 25)
+
+    prs = pptx.Presentation(input_path)
+    doc = fitz.open()
+
+    # EMU a puntos PDF (1 inch = 914400 EMU = 72 pt -> 1 pt = 12700 EMU)
+    emu_to_pt = 1.0 / 12700.0
+    slide_w = max(400.0, float(prs.slide_width) * emu_to_pt) if prs.slide_width else 720.0
+    slide_h = max(300.0, float(prs.slide_height) * emu_to_pt) if prs.slide_height else 540.0
+
+    slides = list(prs.slides)
+    total = max(1, len(slides))
+
+    if not slides:
+        doc.new_page(width=slide_w, height=slide_h)
+
+    for idx, slide in enumerate(slides):
+        _status(status_callback, f"Renderizando diapositiva {idx + 1}/{total}…")
+        page = doc.new_page(width=slide_w, height=slide_h)
+
+        for shape in slide.shapes:
+            left = max(0.0, float(shape.left or 0) * emu_to_pt)
+            top = max(0.0, float(shape.top or 0) * emu_to_pt)
+            width = max(10.0, float(shape.width or 100) * emu_to_pt)
+            height = max(10.0, float(shape.height or 40) * emu_to_pt)
+            rect = fitz.Rect(left, top, min(slide_w, left + width), min(slide_h, top + height))
+
+            # Imágenes dentro de la diapositiva
+            if shape.shape_type == MSO_SHAPE_TYPE.PICTURE or hasattr(shape, "image"):
+                try:
+                    img_bytes = shape.image.blob
+                    page.insert_image(rect, stream=img_bytes)
+                    continue
+                except Exception:
+                    pass
+
+            # Cuadros de texto / títulos
+            if getattr(shape, "has_text_frame", False):
+                full_text = shape.text_frame.text.strip()
+                if full_text:
+                    fontsize = 14
+                    if shape == getattr(slide.shapes, "title", None):
+                        fontsize = 22
+                    try:
+                        page.insert_textbox(
+                            rect,
+                            full_text,
+                            fontname="helv",
+                            fontsize=fontsize,
+                            color=(0.1, 0.1, 0.12),
+                        )
+                    except Exception:
+                        page.insert_text(
+                            (rect.x0 + 4, rect.y0 + fontsize + 2),
+                            full_text[:120],
+                            fontname="helv",
+                            fontsize=fontsize,
+                            color=(0.1, 0.1, 0.12),
+                        )
+
+            # Tablas dentro de la diapositiva
+            if getattr(shape, "has_table", False):
+                try:
+                    tbl = shape.table
+                    rows_cnt = max(1, len(tbl.rows))
+                    cols_cnt = max(1, len(tbl.columns))
+                    rh = rect.height / rows_cnt
+                    cw = rect.width / cols_cnt
+                    for r_i, r_obj in enumerate(tbl.rows):
+                        for c_i, cell in enumerate(r_obj.cells):
+                            crect = fitz.Rect(
+                                rect.x0 + c_i * cw,
+                                rect.y0 + r_i * rh,
+                                rect.x0 + (c_i + 1) * cw,
+                                rect.y0 + (r_i + 1) * rh,
+                            )
+                            page.draw_rect(crect, color=(0.7, 0.75, 0.8), width=0.5)
+                            ctext = (cell.text or "").strip()
+                            if ctext:
+                                page.insert_textbox(crect, ctext, fontname="helv", fontsize=9)
+                except Exception:
+                    pass
+
+        _progress(progress_callback, int(25 + (idx + 1) / total * 70))
+
+    doc.save(output_path, garbage=4, deflate=True)
+    doc.close()
+    _progress(progress_callback, 100)
+    _status(status_callback, f"✓ PPTX convertido a PDF: {Path(output_path).name}")
+    return output_path
 
 
 def _pptx_to_pdf_com(input_path, output_path, progress_callback, status_callback):
@@ -586,7 +778,7 @@ def pdf_to_excel(
     default_sheet = wb.active
 
     header_font = Font(name="Segoe UI", size=10, bold=True, color="FFFFFF")
-    header_fill = PatternFill(start_color="4D48A5", end_color="4D48A5", fill_type="solid")
+    header_fill = PatternFill(start_color="10B981", end_color="10B981", fill_type="solid")
     cell_font = Font(name="Segoe UI", size=9)
 
     sheets_created = 0
@@ -730,10 +922,11 @@ def convert_any_to_pdf(
         elif ext in OFFICE_FORMATS["pptx"]:
             return pptx_to_pdf(fp, output_path, progress_callback, status_callback)
         elif ext == ".pdf":
-            # Si ya es PDF, copiarlo directamente
-            shutil.copy2(fp, output_path)
+            # Si ya es PDF, copiarlo directamente (evitando SameFileError)
+            if os.path.abspath(fp) != os.path.abspath(output_path):
+                shutil.copy2(fp, output_path)
             if progress_callback: progress_callback(100)
-            if status_callback: status_callback(f"PDF copiado: {Path(output_path).name}")
+            if status_callback: status_callback(f"PDF listo: {Path(output_path).name}")
             return output_path
         else:
             raise ValueError(f"Formato no compatible para conversión: {ext}")

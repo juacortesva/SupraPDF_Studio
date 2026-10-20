@@ -1,16 +1,15 @@
 """
-Panel de Asistente IA Local Offline para PrivatePDF Pro — v1.2.0-dev.
-Color de herramienta: Menta Neon (#34D399).
+Panel de Asistente IA Local Offline para PrivatePDF Pro — v0.5.0-dev.
+Color de herramienta: Verde Ejecutivo (#10B981).
 
 Características:
   - Motor NLU local 100% offline (sin llamadas a API externa ni consumo de GPU)
+  - Soporte multiformato de entrada (.png, .jpg, .pptx, .pdf, .docx, .xlsx) con consolidación automática a PDF
+  - Nombramiento inteligente de archivo de salida (SmartOutputNameWidget) sincronizado con la intención detectada
   - Soporte de intenciones completas del sistema: N-up, rotación, marca de agua,
-    compresión, conversión a Word/imágenes, cifrado AES-256, unión, división,
-    eliminación de páginas, extracción de imágenes y auditoría de plagio/copy-paste.
-  - Soporte para extracción de parámetros dinámicos (TARGET_PATH, PASSWORD, PAGE_RANGES).
-  - Tarjeta de reporte interactiva para inspección de integridad, fuentes y metadatos.
-  - Ejecución en segundo plano con PDFWorker sin congelar la interfaz.
-  - Acciones rápidas post-procesado (Abrir Archivo, Abrir Carpeta) y menú de continuidad con PipelineManager.
+    compresión, conversión a PowerPoint/Word/Excel/imágenes, cifrado AES-256, unión, división,
+    eliminación de páginas, extracción de imágenes y auditoría de plagio/copy-paste
+  - Flujo continuo de N operaciones seguidas sin reiniciar
 """
 
 import os
@@ -30,15 +29,18 @@ from PySide6.QtGui import QDesktopServices
 import qtawesome as qta
 import pymupdf as fitz
 
-from ui.drop_zone import DropZone
-from core.nlu_engine import LocalNLUEngine, NLUResult, execute_nlu_action
+from ui.output_name_widget import SmartOutputNameWidget
+from core.nlu_engine import (
+    LocalNLUEngine, NLUResult, execute_nlu_action, get_intent_output_suggestion
+)
+from core.nlu_agent import SUPPORTED_MULTIFORMAT_EXTS
 from core.worker import PDFWorker
 from core.history_repository import HistoryRepository
 from core.pipeline_manager import pipeline_manager
 from utils.helpers import validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS.get("ai_assistant", "#34D399")  # Menta Neon
+ACCENT = TOOL_COLORS.get("ai_assistant", "#10B981")  # Verde Ejecutivo
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -48,12 +50,12 @@ ACCENT = TOOL_COLORS.get("ai_assistant", "#34D399")  # Menta Neon
 class UserMessageBubble(QFrame):
     """Burbuja de mensaje enviada por el usuario (alineada a la derecha)."""
 
-    def __init__(self, text: str, attached_file: Optional[str] = None, parent=None):
+    def __init__(self, text: str, attached_file: Optional[str] = None, file_count: int = 1, parent=None):
         super().__init__(parent)
         self.setStyleSheet("""
             UserMessageBubble {
-                background-color: #1A312B;
-                border: 1px solid #34D39955;
+                background-color: #132A23;
+                border: 1px solid #10B981;
                 border-radius: 14px;
             }
         """)
@@ -65,7 +67,7 @@ class UserMessageBubble(QFrame):
         header = QHBoxLayout()
         header.addStretch()
         lbl_user = QLabel("Tú")
-        lbl_user.setStyleSheet("color: #34D399; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
+        lbl_user.setStyleSheet("color: #10B981; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
         icon_user = QLabel()
         icon_user.setPixmap(get_icon("fa5s.user", color=ACCENT).pixmap(14, 14))
         icon_user.setStyleSheet("background: transparent; border: none;")
@@ -82,17 +84,18 @@ class UserMessageBubble(QFrame):
         if attached_file:
             file_pill = QFrame()
             file_pill.setStyleSheet("""
-                background-color: #12221E;
-                border: 1px solid #34D39944;
+                background-color: #0F1F1A;
+                border: 1px solid #334155;
                 border-radius: 6px;
             """)
             pill_layout = QHBoxLayout(file_pill)
             pill_layout.setContentsMargins(8, 4, 8, 4)
             pill_layout.setSpacing(6)
             pill_icon = QLabel()
-            pill_icon.setPixmap(get_icon("fa5s.file-pdf", color=ACCENT).pixmap(14, 14))
+            pill_icon.setPixmap(get_icon("fa5s.layer-group" if file_count > 1 else "fa5s.file-alt", color=ACCENT).pixmap(14, 14))
             pill_icon.setStyleSheet("background: transparent; border: none;")
-            pill_text = QLabel(Path(attached_file).name)
+            label_str = f"{Path(attached_file).name} (+{file_count - 1} más)" if file_count > 1 else Path(attached_file).name
+            pill_text = QLabel(label_str)
             pill_text.setStyleSheet("color: #D1D5DB; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
             pill_layout.addWidget(pill_icon)
             pill_layout.addWidget(pill_text)
@@ -105,12 +108,12 @@ class AIMessageBubble(QFrame):
 
     def __init__(self, text: str, intent_badge: Optional[str] = None, parent=None):
         super().__init__(parent)
-        self.setStyleSheet(f"""
-            AIMessageBubble {{
+        self.setStyleSheet("""
+            AIMessageBubble {
                 background-color: #16201D;
-                border: 1px solid {ACCENT}77;
+                border: 1px solid #334155;
                 border-radius: 14px;
-            }}
+            }
         """)
 
         self.main_layout = QVBoxLayout(self)
@@ -131,8 +134,8 @@ class AIMessageBubble(QFrame):
         if intent_badge:
             badge = QLabel(f"  {intent_badge}  ")
             badge.setStyleSheet(f"""
-                background-color: {ACCENT}22;
-                border: 1px solid {ACCENT}55;
+                background-color: #122B24;
+                border: 1px solid {ACCENT};
                 border-radius: 8px;
                 color: #FFFFFF;
                 font-size: 7.5pt;
@@ -197,19 +200,18 @@ class AIMessageBubble(QFrame):
         """Construye y renderiza una tarjeta ejecutiva de reporte de integridad y copy-paste."""
         self.prog_bar.hide()
 
-        # Limpiar contenedor de reporte si ya tenía contenido
         while self.report_layout.count() > 0:
             it = self.report_layout.takeAt(0)
             if it.widget():
                 it.widget().deleteLater()
 
         card = QFrame()
-        card.setStyleSheet(f"""
-            QFrame {{
+        card.setStyleSheet("""
+            QFrame {
                 background-color: #111A16;
-                border: 1px solid {ACCENT}66;
+                border: 1px solid #334155;
                 border-radius: 10px;
-            }}
+            }
         """)
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(14, 12, 14, 12)
@@ -226,14 +228,13 @@ class AIMessageBubble(QFrame):
         header_row.addWidget(card_title)
         header_row.addStretch()
 
-        # Badge de Nivel de Riesgo
         risk_lvl = report.get("risk_level", "Bajo")
         if risk_lvl == "Bajo":
             risk_color = "#10B981"
             risk_icon = "fa5s.check-circle"
             risk_text = "Riesgo Bajo • Documento Íntegro"
         elif risk_lvl == "Medio":
-            risk_color = "#EAB308"
+            risk_color = "#0EA5E9"
             risk_icon = "fa5s.exclamation-triangle"
             risk_text = "Riesgo Medio • Edición Mixta"
         else:
@@ -243,7 +244,7 @@ class AIMessageBubble(QFrame):
 
         badge_risk = QFrame()
         badge_risk.setStyleSheet(f"""
-            background-color: {risk_color}22;
+            background-color: #162226;
             border: 1.5px solid {risk_color};
             border-radius: 8px;
         """)
@@ -262,16 +263,14 @@ class AIMessageBubble(QFrame):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #2D3E37; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         card_layout.addWidget(sep)
 
-        # 2. Resumen ejecutivo
         lbl_summary = QLabel(report.get("risk_desc", ""))
         lbl_summary.setWordWrap(True)
         lbl_summary.setStyleSheet("color: #D1D5DB; font-size: 9pt; font-style: italic; background: transparent; border: none;")
         card_layout.addWidget(lbl_summary)
 
-        # 3. Metadatos del Documento
         meta = report.get("metadata", {})
         meta_grid = QGridLayout()
         meta_grid.setContentsMargins(0, 4, 0, 4)
@@ -296,7 +295,6 @@ class AIMessageBubble(QFrame):
         _meta_row(1, 1, "fa5s.calendar-alt", "Modificación", meta.get("mod_date", "N/A"))
         card_layout.addLayout(meta_grid)
 
-        # 4. Sección de Fuentes y Tipografías
         fonts_info = report.get("fonts", {})
         total_f = fonts_info.get("total_fonts", 0)
         font_samples = ", ".join(fonts_info.get("font_list", [])[:4]) or "Ninguna detectada"
@@ -311,7 +309,6 @@ class AIMessageBubble(QFrame):
         row_fonts.addWidget(lbl_fonts, 1)
         card_layout.addLayout(row_fonts)
 
-        # 5. Sección de Anomalías: Texto Oculto y Duplicados
         row_anom = QHBoxLayout()
         has_hidden = report.get("hidden_text_detected", False)
         dup_count = report.get("duplicate_count", 0)
@@ -324,11 +321,11 @@ class AIMessageBubble(QFrame):
         lbl_hidden.setStyleSheet(f"color: {'#EF4444' if has_hidden else '#10B981'}; font-size: 8.5pt; background: transparent; border: none;")
 
         ic_clone = QLabel()
-        ic_clone.setPixmap(get_icon("fa5s.clone", color="#EAB308" if dup_count > 0 else "#10B981").pixmap(14, 14))
+        ic_clone.setPixmap(get_icon("fa5s.clone", color="#0EA5E9" if dup_count > 0 else "#10B981").pixmap(14, 14))
         ic_clone.setStyleSheet("background: transparent; border: none;")
         txt_dup = f"{dup_count} párrafos idénticos repetidos" if dup_count > 0 else "Sin duplicados anómalos"
         lbl_dup = QLabel(f"<b>Duplicados:</b> {txt_dup}")
-        lbl_dup.setStyleSheet(f"color: {'#EAB308' if dup_count > 0 else '#10B981'}; font-size: 8.5pt; background: transparent; border: none;")
+        lbl_dup.setStyleSheet(f"color: {'#0EA5E9' if dup_count > 0 else '#10B981'}; font-size: 8.5pt; background: transparent; border: none;")
 
         row_anom.addWidget(ic_eye)
         row_anom.addWidget(lbl_hidden)
@@ -346,7 +343,6 @@ class AIMessageBubble(QFrame):
         self.prog_bar.hide()
         self.actions_widget.show()
 
-        # Limpiar acciones anteriores si las hubiese
         while self.actions_row.count() > 0:
             it = self.actions_row.takeAt(0)
             if it.widget():
@@ -354,14 +350,13 @@ class AIMessageBubble(QFrame):
 
         is_folder = os.path.isdir(output_path)
 
-        # Botón Abrir Archivo / Carpeta
         btn_open = QPushButton("Abrir Carpeta" if is_folder else "Abrir Archivo")
-        btn_open.setIcon(get_icon("fa5s.folder-open" if is_folder else "fa5s.file-pdf", color="#FFFFFF"))
+        btn_open.setIcon(get_icon("fa5s.folder-open" if is_folder else "fa5s.file-alt", color="#FFFFFF"))
         btn_open.setFixedHeight(30)
         btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_open.setStyleSheet(f"""
             QPushButton {{
-                background-color: #203830;
+                background-color: #133A2E;
                 border: 1px solid {ACCENT};
                 border-radius: 6px;
                 color: #FFFFFF;
@@ -369,34 +364,33 @@ class AIMessageBubble(QFrame):
                 padding: 4px 10px;
             }}
             QPushButton:hover {{
-                background-color: #2B4E43;
+                background-color: #1B4D3E;
             }}
         """)
         btn_open.clicked.connect(lambda: self._open_file_or_dir(output_path))
         self.actions_row.addWidget(btn_open)
 
-        # Botón Revelar en Explorador
         btn_folder = QPushButton("Mostrar en Explorador")
         btn_folder.setIcon(get_icon("fa5s.search-location", color=ACCENT))
         btn_folder.setFixedHeight(30)
         btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_folder.setStyleSheet("""
-            QPushButton {{
+            QPushButton {
                 background-color: #242628;
-                border: 1px solid #3D3D3F;
+                border: 1px solid #334155;
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-size: 8.5pt;
                 padding: 4px 10px;
-            }}
-            QPushButton:hover {{
+            }
+            QPushButton:hover {
                 background-color: #33363A;
-            }}
+                border-color: #10B981;
+            }
         """)
         btn_folder.clicked.connect(lambda: self._open_folder(output_path))
         self.actions_row.addWidget(btn_folder)
 
-        # Menú Continuar en...
         btn_cont = QPushButton("Continuar en...")
         btn_cont.setIcon(get_icon("fa5s.share-square", color=ACCENT))
         btn_cont.setFixedHeight(30)
@@ -404,7 +398,7 @@ class AIMessageBubble(QFrame):
         btn_cont.setStyleSheet(f"""
             QPushButton {{
                 background-color: #242628;
-                border: 1px solid #3D3D3F;
+                border: 1px solid #334155;
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-size: 8.5pt;
@@ -418,9 +412,9 @@ class AIMessageBubble(QFrame):
         tools = [
             ("editor",   "fa5s.edit",                "Editor Visual", TOOL_COLORS.get("editor", "#06B6D4")),
             ("compress", "fa5s.compress-arrows-alt", "Comprimir PDF", TOOL_COLORS.get("compress", "#EF4444")),
-            ("security", "fa5s.lock",                "Seguridad",     TOOL_COLORS.get("security", "#EAB308")),
+            ("security", "fa5s.lock",                "Seguridad",     TOOL_COLORS.get("security", "#14B8A6")),
             ("convert",  "fa5s.exchange-alt",        "Conversiones",  TOOL_COLORS.get("convert", "#10B981")),
-            ("organize", "fa5s.th-large",            "Organizar",     TOOL_COLORS.get("organize", "#8B5CF6")),
+            ("organize", "fa5s.th-large",            "Organizar",     TOOL_COLORS.get("organize", "#2563EB")),
         ]
         for tid, ticon, tlabel, tcolor in tools:
             act = menu.addAction(get_icon(ticon, color=tcolor), tlabel)
@@ -444,19 +438,21 @@ class AIMessageBubble(QFrame):
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# PANEL PRINCIPAL DEL ASISTENTE IA
+# PANEL PRINCIPAL DEL ASISTENTE IA MULTIFORMATO
 # ──────────────────────────────────────────────────────────────────────────────
 
 class AIChatPanel(QWidget):
-    """Panel de Asistente IA 100% Offline con procesamiento NLU omnipresente."""
+    """Panel de Asistente IA 100% Offline con soporte multiformato y nombramiento inteligente."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._current_file: Optional[str] = None
+        self._current_files: list[str] = []
         self._nlu = LocalNLUEngine()
         self._worker: Optional[PDFWorker] = None
         self._active_ai_bubble: Optional[AIMessageBubble] = None
 
+        self.setAcceptDrops(True)
         self._setup_ui()
 
     def _setup_ui(self):
@@ -473,7 +469,7 @@ class AIChatPanel(QWidget):
         title_line.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.robot", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Asistente IA")
+        title = QLabel("Asistente IA Multiformato")
         title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
@@ -482,7 +478,7 @@ class AIChatPanel(QWidget):
         title_line.addStretch()
 
         subtitle = QLabel(
-            "Automatización omnipresente mediante comandos en lenguaje natural en español. Rápido, privado y 100% offline."
+            "Automatización mediante lenguaje natural y consolidación multiformato (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX). 100% offline."
         )
         subtitle.setWordWrap(True)
         subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
@@ -491,9 +487,10 @@ class AIChatPanel(QWidget):
         header_row.addLayout(title_box, 1)
 
         # Botones de cabecera
-        self.btn_load_file = QPushButton("Cargar PDF")
+        self.btn_load_file = QPushButton("Cargar Archivos")
         self.btn_load_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
         self.btn_load_file.setFixedHeight(38)
+        self.btn_load_file.setToolTip("Cargar uno o varios archivos (.pdf, .png, .jpg, .pptx, .docx, .xlsx)")
         self.btn_load_file.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_load_file.clicked.connect(self._choose_file)
 
@@ -509,17 +506,17 @@ class AIChatPanel(QWidget):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}44; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         main_layout.addWidget(sep)
 
-        # ── Barra de Archivo Activo ──
+        # ── Barra de Archivos Activos ──
         self.file_banner = QFrame()
-        self.file_banner.setStyleSheet(f"""
-            QFrame {{
-                background-color: #172420;
-                border: 1px solid {ACCENT}55;
+        self.file_banner.setStyleSheet("""
+            QFrame {
+                background-color: #16221E;
+                border: 1px solid #334155;
                 border-radius: 8px;
-            }}
+            }
         """)
         fb_layout = QHBoxLayout(self.file_banner)
         fb_layout.setContentsMargins(12, 6, 12, 6)
@@ -528,14 +525,36 @@ class AIChatPanel(QWidget):
         self.fb_icon = QLabel()
         self.fb_icon.setPixmap(get_icon("fa5s.file-pdf", color=ACCENT).pixmap(18, 18))
         self.fb_icon.setStyleSheet("background: transparent; border: none;")
-        self.lbl_file_name = QLabel("Ningún archivo PDF cargado actualmente.")
+        self.lbl_file_name = QLabel("Ningún archivo cargado actualmente.")
         self.lbl_file_name.setStyleSheet("color: #FFFFFF; font-size: 9pt; font-weight: 600; background: transparent; border: none;")
-        self.lbl_file_details = QLabel("(Selecciona uno para empezar o escribe un comando)")
+        self.lbl_file_details = QLabel("(Arrastra o selecciona PDFs, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
         self.lbl_file_details.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
+
+        self.btn_add_more_files = QPushButton("+ Añadir")
+        self.btn_add_more_files.setFixedHeight(24)
+        self.btn_add_more_files.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_add_more_files.setToolTip("Añadir más archivos a la cola multiformato del agente")
+        self.btn_add_more_files.setStyleSheet("""
+            QPushButton {
+                background-color: #1C2E28;
+                border: 1px solid #10B981;
+                border-radius: 5px;
+                color: #10B981;
+                font-size: 8pt;
+                font-weight: 600;
+                padding: 2px 8px;
+            }
+            QPushButton:hover {
+                background-color: #10B981;
+                color: #0B0F19;
+            }
+        """)
+        self.btn_add_more_files.clicked.connect(self._add_more_files)
+        self.btn_add_more_files.hide()
 
         self.btn_remove_file = QToolButton()
         self.btn_remove_file.setIcon(get_icon("fa5s.times", color="#EF4444"))
-        self.btn_remove_file.setToolTip("Quitar archivo adjunto")
+        self.btn_remove_file.setToolTip("Quitar archivos adjuntos")
         self.btn_remove_file.setFixedSize(24, 24)
         self.btn_remove_file.setStyleSheet("background: transparent; border: none;")
         self.btn_remove_file.clicked.connect(self._remove_file)
@@ -545,6 +564,7 @@ class AIChatPanel(QWidget):
         fb_layout.addWidget(self.lbl_file_name)
         fb_layout.addWidget(self.lbl_file_details)
         fb_layout.addStretch()
+        fb_layout.addWidget(self.btn_add_more_files)
         fb_layout.addWidget(self.btn_remove_file)
         main_layout.addWidget(self.file_banner)
 
@@ -563,7 +583,7 @@ class AIChatPanel(QWidget):
         self.chat_scroll.setWidget(self.chat_container)
         main_layout.addWidget(self.chat_scroll, 1)
 
-        # ── Chips de Sugerencias Rápidas Expandidos ──
+        # ── Chips de Sugerencias Rápidas ──
         chips_box = QVBoxLayout()
         chips_box.setSpacing(5)
         lbl_chips = QLabel("Acciones sugeridas:")
@@ -574,9 +594,9 @@ class AIChatPanel(QWidget):
         chips_row_1 = QHBoxLayout()
         chips_row_1.setSpacing(6)
         suggestions_1 = [
+            ("Consolidar en 1 PDF",          "fa5s.object-group",        "consolidar archivos en un solo pdf"),
             ("Resaltar montos y fechas",     "fa5s.highlighter",         "resalta los montos en verde y enmarca las fechas en azul"),
             ("Subrayar emails en rojo",      "fa5s.envelope",            "subraya los emails en rojo"),
-            ("Censurar cifras en negro",     "fa5s.user-secret",         "censura los montos"),
             ("Auditar Copy-Paste",           "fa5s.search",              "analizar copy paste y metadatos"),
             ("2 páginas en 1 hoja",          "fa5s.columns",             "convertir 2 paginas por hoja"),
         ]
@@ -590,11 +610,11 @@ class AIChatPanel(QWidget):
         chips_row_2 = QHBoxLayout()
         chips_row_2.setSpacing(6)
         suggestions_2 = [
-            ("Encriptar con Clave",          "fa5s.lock",                "proteger con contraseña 'Secret2026'"),
-            ("Eliminar Páginas",             "fa5s.trash-alt",           "eliminar pagina 2"),
+            ("Exportar a PowerPoint",        "fa5s.file-powerpoint",     "exportar a powerpoint"),
+            ("Convertir a Word",             "fa5s.file-word",           "convertir a word"),
+            ("Exportar Tablas Excel",        "fa5s.file-excel",          "exportar tablas a excel"),
             ("Marca 'CONFIDENCIAL'",         "fa5s.tint",                "marca de agua 'CONFIDENCIAL'"),
             ("Comprimir PDF",                "fa5s.compress-arrows-alt", "comprimir pdf al maximo"),
-            ("Convertir a Word",             "fa5s.file-word",           "convertir a word"),
         ]
         for label, icon_name, prompt in suggestions_2:
             btn_chip = self._make_chip(label, icon_name, prompt)
@@ -604,17 +624,27 @@ class AIChatPanel(QWidget):
 
         main_layout.addLayout(chips_box)
 
+        # ── Barra de Nombre de Archivo de Salida Inteligente ──
+        self.output_name_bar = SmartOutputNameWidget(
+            default_stem="Documento_Procesado",
+            extension=".pdf",
+            accent_color=ACCENT,
+            parent=self,
+        )
+        self.output_name_bar.enter_pressed.connect(self._on_send_clicked)
+        main_layout.addWidget(self.output_name_bar)
+
         # ── Campo de Entrada y Botón de Envío ──
         input_row = QHBoxLayout()
         input_row.setSpacing(8)
 
         self.txt_input = QLineEdit()
-        self.txt_input.setPlaceholderText("Escribe una instrucción (ej: 'analizar copy paste', 'eliminar páginas 2, 4' o 'guardar en C:\\Temp')...")
+        self.txt_input.setPlaceholderText("Escribe una instrucción (ej: 'consolidar en un solo pdf', 'exportar a powerpoint', 'resaltar montos en verde')...")
         self.txt_input.setFixedHeight(42)
         self.txt_input.setStyleSheet(f"""
             QLineEdit {{
                 background-color: #242628;
-                border: 1px solid #3D3D3F;
+                border: 1px solid #334155;
                 border-radius: 8px;
                 color: #FFFFFF;
                 font-size: 9.5pt;
@@ -624,10 +654,11 @@ class AIChatPanel(QWidget):
                 border: 1.5px solid {ACCENT};
             }}
         """)
+        self.txt_input.textChanged.connect(self._on_chat_text_changed)
         self.txt_input.returnPressed.connect(self._on_send_clicked)
 
         self.btn_send = QPushButton("Enviar")
-        self.btn_send.setIcon(get_icon("fa5s.paper-plane", color="#000000"))
+        self.btn_send.setIcon(get_icon("fa5s.paper-plane", color="#FFFFFF"))
         self.btn_send.setFixedHeight(42)
         self.btn_send.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_send.setStyleSheet(f"""
@@ -635,13 +666,13 @@ class AIChatPanel(QWidget):
                 background-color: {ACCENT};
                 border: none;
                 border-radius: 8px;
-                color: #000000;
+                color: #FFFFFF;
                 font-size: 9.5pt;
                 font-weight: 700;
                 padding: 6px 18px;
             }}
             QPushButton:hover {{
-                background-color: #4ADE80;
+                background-color: #059669;
             }}
             QPushButton:disabled {{
                 background-color: #2A2A2C;
@@ -656,19 +687,17 @@ class AIChatPanel(QWidget):
 
         # Mensaje de bienvenida inicial de la IA
         self._add_ai_message(
-            "¡Hola! Soy tu Agente Conversacional Omnipresente 100% local y offline.\n"
-            "Puedo ejecutar cualquier herramienta de PrivatePDF Pro y procesar anotaciones semánticas abiertas mediante comandos en español.\n\n"
+            "¡Hola! Soy tu Agente Conversacional Multiformato 100% local y offline.\n"
+            "Puedes cargar uno o varios archivos de formatos mixtos (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
+            "para consolidarlos automáticamente en un PDF unificado o aplicar cualquier herramienta de la suite.\n\n"
             "Ejemplos que puedes probar:\n"
+            " • \"Consolidar archivos en un solo PDF\"\n"
             " • \"Resalta los montos en verde y enmarca las fechas en azul\"\n"
-            " • \"Subraya los correos en rojo y censura los montos\"\n"
+            " • \"Exportar a PowerPoint (.pptx)\"\n"
+            " • \"Convertir a Word (.docx) o exportar tablas a Excel (.xlsx)\"\n"
             " • \"Auditar si tiene copy paste y revisar fuentes\"\n"
-            " • \"Extraer todas las imágenes a carpeta\"\n"
-            " • \"Proteger con contraseña 'MiClave2026'\"\n"
-            " • \"Eliminar páginas 2, 4 y guardar en C:\\Temp\"\n"
-            " • \"Pon 2 páginas por hoja (imposición 2-up)\"\n"
-            " • \"Rotar 90 grados a la derecha\"\n"
-            " • \"Convertir a Word\"",
-            intent_badge="Listo para procesar"
+            " • \"Pon 2 páginas por hoja (imposición 2-up)\"",
+            intent_badge="Multiformato Activo"
         )
 
         if pipeline_manager.active_file_path and os.path.exists(pipeline_manager.active_file_path):
@@ -681,60 +710,151 @@ class AIChatPanel(QWidget):
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         btn.setStyleSheet(f"""
             QPushButton {{
-                background-color: #202E29;
-                border: 1px solid {ACCENT}55;
+                background-color: #192622;
+                border: 1px solid #334155;
                 border-radius: 13px;
                 color: #FFFFFF;
                 font-size: 8pt;
                 padding: 2px 10px;
             }}
             QPushButton:hover {{
-                background-color: #2A423B;
+                background-color: #20362F;
                 border-color: {ACCENT};
             }}
         """)
         btn.clicked.connect(lambda _, p=prompt: self._on_chip_clicked(p))
         return btn
 
+    def _on_chat_text_changed(self, text: str):
+        """Sincroniza en tiempo real la extensión y nombre sugerido según la instrucción."""
+        query = text.strip()
+        if not query:
+            if len(self._current_files) > 1:
+                self.output_name_bar.set_suggested_name("Documento_Unido", ".pdf")
+            return
+        parsed = self._nlu.parse(query)
+        if parsed.intent != "UNKNOWN":
+            stem = Path(self._current_file).stem if self._current_file else "Documento"
+            sug_stem, sug_ext = get_intent_output_suggestion(parsed.intent, stem)
+            self.output_name_bar.set_suggested_name(sug_stem, sug_ext)
+
     # ──────────────────────────────────────────────────────────────────────────
-    # GESTIÓN DE ARCHIVOS
+    # SOPORTE DRAG & DROP MULTIFORMATO
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            for url in event.mimeData().urls():
+                if Path(url.toLocalFile()).suffix.lower() in SUPPORTED_MULTIFORMAT_EXTS:
+                    event.acceptProposedAction()
+                    return
+        event.ignore()
+
+    def dropEvent(self, event):
+        files = []
+        for url in event.mimeData().urls():
+            fp = url.toLocalFile()
+            if os.path.isfile(fp) and Path(fp).suffix.lower() in SUPPORTED_MULTIFORMAT_EXTS:
+                files.append(fp)
+        if files:
+            self._load_file(files)
+            event.acceptProposedAction()
+
+    # ──────────────────────────────────────────────────────────────────────────
+    # GESTIÓN DE ARCHIVOS MULTIFORMATO
     # ──────────────────────────────────────────────────────────────────────────
 
     def _choose_file(self):
-        filepath, _ = QFileDialog.getOpenFileName(
-            self, "Seleccionar documento PDF", "", "Archivos PDF (*.pdf)"
+        filepaths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Seleccionar archivos (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+            "",
+            "Todos los formatos compatibles (*.pdf *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls);;"
+            "Archivos PDF (*.pdf);;"
+            "Imágenes (*.png *.jpg *.jpeg *.webp *.bmp);;"
+            "Documentos Office (*.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
         )
-        if filepath:
-            self._load_file([filepath])
+        if filepaths:
+            self._load_file(filepaths)
+
+    def _add_more_files(self):
+        filepaths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Añadir más archivos a la cola",
+            "",
+            "Todos los formatos compatibles (*.pdf *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
+        )
+        if filepaths:
+            combined = list(self._current_files)
+            for f in filepaths:
+                if f not in combined:
+                    combined.append(f)
+            self._load_file(combined)
 
     def _load_file(self, filepaths: list):
         if not filepaths:
             return
-        fp = filepaths[0]
-        valid, error = validate_pdf_file(fp)
-        if not valid:
-            QMessageBox.warning(self, "Archivo no válido", error)
+
+        valid_files = []
+        for fp in filepaths:
+            if not fp or not os.path.exists(fp):
+                continue
+            ext = Path(fp).suffix.lower()
+            if ext == ".pdf":
+                valid, error = validate_pdf_file(fp)
+                if not valid:
+                    QMessageBox.warning(self, "Archivo PDF no válido", f"{Path(fp).name}: {error}")
+                    continue
+            elif ext not in SUPPORTED_MULTIFORMAT_EXTS:
+                continue
+            valid_files.append(fp)
+
+        if not valid_files:
             return
 
-        self._current_file = fp
-        try:
-            doc = fitz.open(fp)
-            cnt = doc.page_count
-            doc.close()
+        self._current_files = valid_files
+        self._current_file = valid_files[0]
+        self._refresh_file_banner()
+
+    def _refresh_file_banner(self):
+        if not self._current_files:
+            self._remove_file()
+            return
+
+        self.btn_remove_file.show()
+        self.btn_add_more_files.show()
+
+        if len(self._current_files) == 1:
+            fp = self._current_files[0]
+            ext = Path(fp).suffix.lower()
             size_mb = os.path.getsize(fp) / (1024 * 1024)
             self.lbl_file_name.setText(Path(fp).name)
-            self.lbl_file_details.setText(f"• {cnt} páginas • {size_mb:.2f} MB")
-            self.btn_remove_file.show()
-        except Exception:
-            self.lbl_file_name.setText(Path(fp).name)
-            self.lbl_file_details.setText("")
-            self.btn_remove_file.show()
+            if ext == ".pdf":
+                try:
+                    doc = fitz.open(fp)
+                    cnt = doc.page_count
+                    doc.close()
+                    self.lbl_file_details.setText(f"• {cnt} páginas • {size_mb:.2f} MB")
+                except Exception:
+                    self.lbl_file_details.setText(f"• {size_mb:.2f} MB")
+                self.output_name_bar.set_suggested_name(f"{Path(fp).stem}_Procesado", ".pdf")
+            else:
+                self.lbl_file_details.setText(f"• Formato {ext.upper()} • {size_mb:.2f} MB (Se convertirá/consolidará a PDF)")
+                self.output_name_bar.set_suggested_name(f"{Path(fp).stem}_Consolidado", ".pdf")
+        else:
+            exts = sorted({Path(f).suffix.lower() for f in self._current_files})
+            total_mb = sum(os.path.getsize(f) for f in self._current_files if os.path.exists(f)) / (1024 * 1024)
+            self.lbl_file_name.setText(f"{len(self._current_files)} archivos cargados ({', '.join(exts)})")
+            self.lbl_file_details.setText(f"• {total_mb:.2f} MB total • Listos para consolidar en PDF")
+            self.output_name_bar.set_suggested_name("Documento_Unido", ".pdf")
 
     def _remove_file(self):
         self._current_file = None
-        self.lbl_file_name.setText("Ningún archivo PDF cargado actualmente.")
-        self.lbl_file_details.setText("(Selecciona uno para empezar o escribe un comando)")
+        self._current_files.clear()
+        self.lbl_file_name.setText("Ningún archivo cargado actualmente.")
+        self.lbl_file_details.setText("(Arrastra o selecciona PDFs, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
         self.btn_remove_file.hide()
+        self.btn_add_more_files.hide()
 
     # ──────────────────────────────────────────────────────────────────────────
     # INTERACCIÓN DEL CHAT
@@ -742,7 +862,7 @@ class AIChatPanel(QWidget):
 
     def _on_chip_clicked(self, prompt: str):
         self.txt_input.setText(prompt)
-        if self._current_file:
+        if self._current_files:
             self._on_send_clicked()
         else:
             self.txt_input.setFocus()
@@ -759,10 +879,10 @@ class AIChatPanel(QWidget):
             intent_badge="Listo"
         )
 
-    def _add_user_message(self, text: str, attached_file: Optional[str] = None):
+    def _add_user_message(self, text: str, attached_file: Optional[str] = None, file_count: int = 1):
         row = QHBoxLayout()
         row.addStretch()
-        bubble = UserMessageBubble(text, attached_file=attached_file)
+        bubble = UserMessageBubble(text, attached_file=attached_file, file_count=file_count)
         bubble.setMaximumWidth(680)
         row.addWidget(bubble)
         self.chat_layout.addLayout(row)
@@ -784,26 +904,43 @@ class AIChatPanel(QWidget):
         ))
 
     # ──────────────────────────────────────────────────────────────────────────
-    # PROCESAMIENTO Y EJECUCIÓN NLU
+    # PROCESAMIENTO Y EJECUCIÓN NLU MULTIFORMATO
     # ──────────────────────────────────────────────────────────────────────────
 
     def _on_send_clicked(self):
         query = self.txt_input.text().strip()
+        if not query and len(self._current_files) > 1:
+            query = "consolidar archivos en un solo pdf"
         if not query:
             return
 
         self.txt_input.clear()
-        self._add_user_message(query, attached_file=self._current_file)
+        self._add_user_message(
+            query,
+            attached_file=self._current_file,
+            file_count=len(self._current_files),
+        )
 
         # Analizar intención con el motor NLU
         result = self._nlu.parse(query)
 
+        # Si hay múltiples archivos o un archivo no-PDF y la intención es UNKNOWN, consolidar a PDF
+        if result.intent == "UNKNOWN" and self._current_files:
+            if len(self._current_files) > 1 or Path(self._current_files[0]).suffix.lower() != ".pdf":
+                result = NLUResult(
+                    intent="CONSOLIDATE_TO_PDF",
+                    confidence=0.90,
+                    parameters={},
+                    explanation="Consolidación multiformato: Unificar los archivos seleccionados en un único documento PDF.",
+                    action_label="Consolidar en PDF",
+                )
+
         # Si no hay archivo cargado
-        if not self._current_file:
+        if not self._current_files:
             self._add_ai_message(
                 f"{result.explanation}\n\n"
-                "⚠️ Para poder ejecutar esta acción, por favor carga un documento PDF primero "
-                "usando el botón 'Cargar PDF' o arrastrando el archivo a la ventana.",
+                "⚠️ Para ejecutar esta acción, primero carga uno o más archivos (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
+                "usando el botón 'Cargar Archivos' o arrastrándolos a esta ventana.",
                 intent_badge=result.intent if result.intent != "UNKNOWN" else "Atención"
             )
             return
@@ -813,9 +950,25 @@ class AIChatPanel(QWidget):
             self._add_ai_message(result.explanation, intent_badge="Consulta no reconocida")
             return
 
-        # Confirmar y comenzar procesamiento
+        # Sincronizar extensión exacta y resolver ruta de salida personalizada
+        stem = Path(self._current_file).stem if self._current_file else "Documento"
+        sug_stem, sug_ext = get_intent_output_suggestion(result.intent, stem)
+        self.output_name_bar.set_suggested_name(sug_stem, sug_ext)
+
+        resolved_out: Optional[str] = None
+        if not result.parameters.get("target_path") and result.intent not in ("COPYPASTE_INSPECTOR", "EXTRACT_IMAGES", "SPLIT_RANGES"):
+            resolved_out = self.output_name_bar.resolve_output_path(
+                reference_file=self._current_file,
+                fallback_stem=sug_stem,
+            )
+
+        target_desc = (
+            f"{len(self._current_files)} archivos multiformato"
+            if len(self._current_files) > 1
+            else f"'{Path(self._current_file).name}'"
+        )
         ai_bubble = self._add_ai_message(
-            f"Entendido: {result.explanation}\nProcesando el documento '{Path(self._current_file).name}'...",
+            f"Entendido: {result.explanation}\nProcesando {target_desc}...",
             intent_badge=f"Ejecutando: {result.intent}"
         )
         ai_bubble.show_progress(10)
@@ -823,11 +976,14 @@ class AIChatPanel(QWidget):
 
         self.btn_send.setEnabled(False)
 
+        input_payload = list(self._current_files) if len(self._current_files) > 1 else self._current_file
+
         # Lanzar tarea en segundo plano con PDFWorker
         self._worker = PDFWorker(
             execute_nlu_action,
             result,
-            self._current_file
+            input_payload,
+            resolved_out,
         )
         self._worker.progress.connect(self._on_worker_progress)
         self._worker.status_message.connect(self._on_worker_status)
@@ -859,8 +1015,8 @@ class AIChatPanel(QWidget):
                 report_dict = json.loads(output_or_err)
                 HistoryRepository().add_record(
                     tool_id="ai_assistant",
-                    input_path=self._current_file,
-                    output_path=self._current_file,
+                    input_path=self._current_file or "",
+                    output_path=self._current_file or "",
                     status="SUCCESS"
                 )
                 if self._active_ai_bubble:
@@ -879,12 +1035,17 @@ class AIChatPanel(QWidget):
                 natural_msg = data.get("message", "Operación de marcado completada.")
                 HistoryRepository().add_record(
                     tool_id="ai_assistant",
-                    input_path=self._current_file,
+                    input_path=self._current_file or "",
                     output_path=out_p,
                     status="SUCCESS"
                 )
                 if os.path.isfile(out_p):
                     pipeline_manager.set_active_file(out_p)
+                    if out_p.lower().endswith(".pdf"):
+                        self._current_file = out_p
+                        self._current_files = [out_p]
+                        self._refresh_file_banner()
+                        self.output_name_bar.name_edit.clear()
 
                 if self._active_ai_bubble:
                     self._active_ai_bubble.set_status_text(
@@ -903,16 +1064,21 @@ class AIChatPanel(QWidget):
         # Registrar en HistoryRepository
         HistoryRepository().add_record(
             tool_id="ai_assistant",
-            input_path=self._current_file,
+            input_path=self._current_file or "",
             output_path=out_p,
             status="SUCCESS"
         )
 
-        # Actualizar PipelineManager si es un archivo individual
+        # Actualizar PipelineManager y archivo activo del chat para encadenar N operaciones seguidas
         if os.path.isfile(out_p):
             pipeline_manager.set_active_file(out_p)
+            if out_p.lower().endswith(".pdf"):
+                self._current_file = out_p
+                self._current_files = [out_p]
+                self._refresh_file_banner()
+                self.output_name_bar.name_edit.clear()
 
-        # Caso especial 2: Extracción de imágenes
+        # Caso especial 3: Extracción de imágenes
         if result.intent == "EXTRACT_IMAGES":
             if self._active_ai_bubble:
                 self._active_ai_bubble.set_status_text(

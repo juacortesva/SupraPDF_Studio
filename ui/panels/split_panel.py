@@ -1,25 +1,27 @@
 """
-Panel de División de PDFs (Split) — v1.2.0-dev.
-Color de herramienta: Naranja (#F97316). Contenedor QScrollArea responsivo y acciones post-procesado.
+Panel de División de PDFs (Split) — v0.5.0-dev.
+Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
+from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QRadioButton, QButtonGroup, QLineEdit,
-    QSpinBox, QFileDialog, QMessageBox, QFrame, QGroupBox,
+    QSpinBox, QMessageBox, QFrame, QGroupBox,
     QScrollArea, QSizePolicy
 )
 from PySide6.QtCore import Qt
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
+from ui.output_name_widget import SmartOutputNameWidget
 from core.splitter import split_by_ranges, split_every_page, extract_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 import pymupdf as fitz
 
-ACCENT = TOOL_COLORS["split"]  # #F97316 Naranja
+ACCENT = TOOL_COLORS["split"]  # #10B981 Verde Ejecutivo
 
 
 class SplitPanel(QWidget):
@@ -62,14 +64,14 @@ class SplitPanel(QWidget):
         subtitle = QLabel("Divide un PDF por rangos de páginas, extrae páginas individuales o por intervalos.")
         subtitle.setWordWrap(True)
         subtitle.setStyleSheet(
-            "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
+            "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet(f"background-color: {ACCENT}55; max-height: 1px;")
+        sep.setStyleSheet("background-color: #334155; max-height: 1px; border: none;")
         layout.addWidget(sep)
 
         # === Zona de Drop ===
@@ -88,8 +90,8 @@ class SplitPanel(QWidget):
         mode_group = QGroupBox("Modo de división")
         mode_group.setStyleSheet(f"""
             QGroupBox {{
-                background-color: #2C2C2E;
-                border: 1px solid {ACCENT}66;
+                background-color: #242628;
+                border: 1px solid #334155;
                 border-radius: 12px;
                 margin-top: 12px;
                 padding-top: 10px;
@@ -145,6 +147,8 @@ class SplitPanel(QWidget):
         self.radio_all = QRadioButton("Extraer cada página como archivo individual")
         self.btn_group.addButton(self.radio_all, 2)
 
+        self.btn_group.idToggled.connect(self._on_mode_changed)
+
         mode_layout.addWidget(self.radio_pages)
         mode_layout.addLayout(row_pages)
         mode_layout.addWidget(self.radio_equal)
@@ -152,6 +156,16 @@ class SplitPanel(QWidget):
         mode_layout.addWidget(self.radio_all)
 
         layout.addWidget(mode_group)
+
+        # === Nombramiento inteligente de archivo de salida ===
+        self.output_name_bar = SmartOutputNameWidget(
+            default_filename="Paginas_Extraidas.pdf",
+            default_ext=".pdf",
+            label_text="Nombre de salida:",
+            parent=self
+        )
+        self.output_name_bar.enter_pressed.connect(self._start_split)
+        layout.addWidget(self.output_name_bar)
 
         # === Panel de progreso ===
         self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="split")
@@ -177,6 +191,15 @@ class SplitPanel(QWidget):
         scroll.setWidget(container)
         outer_layout.addWidget(scroll)
 
+    def _on_mode_changed(self, mode_id: int, checked: bool):
+        if not checked:
+            return
+        stem = Path(self._current_file).stem if self._current_file else "Documento"
+        if mode_id == 0:
+            self.output_name_bar.set_suggested_name(f"{stem}_Extraido.pdf", ".pdf")
+        else:
+            self.output_name_bar.set_suggested_name(f"{stem}_Dividido", "")
+
     def _load_file(self, filepaths: list):
         if not filepaths:
             return
@@ -194,6 +217,8 @@ class SplitPanel(QWidget):
             )
             return
 
+        self.progress_panel.reset()
+        self.btn_split.setEnabled(True)
         self._current_file = fp
         try:
             doc = fitz.open(fp)
@@ -207,6 +232,7 @@ class SplitPanel(QWidget):
             f"{os.path.basename(fp)}  •  {self._page_count} páginas  •  {format_file_size(size)}"
         )
         self.drop_zone.set_status_text(os.path.basename(fp))
+        self._on_mode_changed(self.btn_group.checkedId(), True)
 
     def _start_split(self):
         if not self._current_file:
@@ -214,31 +240,16 @@ class SplitPanel(QWidget):
             return
 
         mode = self.btn_group.checkedId()
-        default_dir = os.path.dirname(self._current_file)
-
         if mode in (1, 2):
-            output_dir = QFileDialog.getExistingDirectory(
-                self, "Seleccionar carpeta de salida", default_dir
-            )
-            if not output_dir:
-                return
-            target_out = output_dir
+            target_out = self.output_name_bar.resolve_output_path(self._current_file, is_dir=True)
         else:
-            default_out = os.path.join(default_dir, f"extraidas_{os.path.basename(self._current_file)}")
-            output_path, _ = QFileDialog.getSaveFileName(
-                self, "Guardar páginas extraídas",
-                default_out,
-                "Archivos PDF (*.pdf)"
-            )
-            if not output_path:
-                return
-            target_out = output_path
+            target_out = self.output_name_bar.resolve_output_path(self._current_file, is_dir=False)
 
         self.progress_panel.start("Dividiendo PDF...", output_path=target_out, input_path=self._current_file, tool_id="split")
         self.btn_split.setEnabled(False)
 
         if mode == 0:
-            page_text = self.pages_input.text()
+            page_text = self.pages_input.text().strip() or "1"
             indices = parse_page_ranges(page_text, self._page_count)
             if not indices:
                 QMessageBox.warning(self, "Rango inválido",
@@ -272,5 +283,5 @@ class SplitPanel(QWidget):
         if self._worker and self._worker.isRunning():
             self._worker.cancel()
             self._worker.wait(2000)
-            self.progress_panel.reset()
-            self.btn_split.setEnabled(True)
+        self.progress_panel.reset()
+        self.btn_split.setEnabled(True)

@@ -35,11 +35,18 @@ COLORS = {
     "warning":         "#FF9F0A",
     "error":           "#FF453A",
 
-    # Sidebar
     "sidebar_bg":      "#111113",
     "sidebar_active":  "#6E6AE8",
     "sidebar_hover":   "#2C2C2E",
 }
+
+
+def get_icon(name: str, color: str = None, **kwargs):
+    """Retorna un QIcon profesional usando qtawesome con colores del tema."""
+    import qtawesome as qta
+    if color is None:
+        color = COLORS["text_secondary"]
+    return qta.icon(name, color=color, **kwargs)
 
 STYLESHEET = """
 /* ===== GLOBAL ===== */

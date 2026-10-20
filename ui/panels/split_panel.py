@@ -15,6 +15,7 @@ from ui.progress_panel import ProgressPanel
 from core.splitter import split_by_ranges, split_every_page, extract_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges
+from utils.theme import get_icon
 import pymupdf as fitz
 
 
@@ -34,15 +35,22 @@ class SplitPanel(QWidget):
         layout.setSpacing(16)
 
         # === Encabezado ===
-        title = QLabel("✂️  Dividir PDF")
+        header_row = QHBoxLayout()
+        icon_title = QLabel()
+        icon_title.setPixmap(get_icon("fa5s.cut", color="#6E6AE8").pixmap(24, 24))
+        title = QLabel("Dividir PDF")
         title.setStyleSheet(
             "font-size: 20pt; font-weight: 700; color: #FFFFFF; background: transparent; border: none;"
         )
+        header_row.addWidget(icon_title)
+        header_row.addWidget(title)
+        header_row.addStretch()
+
         subtitle = QLabel("Divide un PDF por rangos de páginas, extrae páginas individuales o por intervalos.")
         subtitle.setStyleSheet(
             "font-size: 10pt; color: #ABABAB; background: transparent; border: none;"
         )
-        layout.addWidget(title)
+        layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
         sep = QFrame()
@@ -121,7 +129,8 @@ class SplitPanel(QWidget):
         action_row = QHBoxLayout()
         action_row.addStretch()
 
-        self.btn_split = QPushButton("✂️  Dividir PDF")
+        self.btn_split = QPushButton("Dividir PDF")
+        self.btn_split.setIcon(get_icon("fa5s.cut", color="#FFFFFF"))
         self.btn_split.setObjectName("btn_primary")
         self.btn_split.setFixedWidth(180)
         self.btn_split.setMinimumHeight(44)
@@ -144,7 +153,7 @@ class SplitPanel(QWidget):
             QMessageBox.warning(
                 self, "Documento Protegido",
                 f"El archivo '{os.path.basename(fp)}' está protegido con contraseña.\n\n"
-                "Para poder dividirlo, descífralo primero en la pestaña '🔐 Seguridad'."
+                "Para poder dividirlo, descífralo primero en la pestaña 'Seguridad'."
             )
             return
 
@@ -159,7 +168,7 @@ class SplitPanel(QWidget):
         size = os.path.getsize(fp)
         from utils.helpers import format_file_size
         self.file_info_label.setText(
-            f"📄  {os.path.basename(fp)}  •  {self._page_count} páginas  •  {format_file_size(size)}"
+            f"{os.path.basename(fp)}  •  {self._page_count} páginas  •  {format_file_size(size)}"
         )
         self.drop_zone.set_status_text(os.path.basename(fp))
 

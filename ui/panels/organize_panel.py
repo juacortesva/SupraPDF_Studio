@@ -15,17 +15,19 @@ from ui.progress_panel import ProgressPanel
 from core.organizer import rotate_pages, delete_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
+from utils.theme import get_icon
 import pymupdf as fitz
 
 
 class RotationButton(QPushButton):
-    """Botón de rotación con ícono de flecha."""
+    """Botón de rotación con ícono vectorial."""
 
-    def __init__(self, icon: str, label: str, degrees: int, parent=None):
+    def __init__(self, icon_name: str, label: str, degrees: int, parent=None):
         super().__init__(parent)
         self.degrees = degrees
-        self.setText(f"{icon}\n{label}")
-        self.setFixedSize(90, 72)
+        self.setIcon(get_icon(icon_name, color="#FFFFFF"))
+        self.setText(label)
+        self.setFixedSize(120, 60)
         self.setCheckable(True)
         self.setStyleSheet("""
             QPushButton {
@@ -34,7 +36,7 @@ class RotationButton(QPushButton):
                 border-radius: 10px;
                 color: #ABABAB;
                 font-size: 9pt;
-                padding: 4px;
+                padding: 6px;
             }
             QPushButton:hover {
                 border-color: #6E6AE8;
@@ -64,15 +66,22 @@ class OrganizePanel(QWidget):
         layout.setSpacing(16)
 
         # === Encabezado ===
-        title = QLabel("🔧  Organizar PDF")
+        header_row = QHBoxLayout()
+        icon_title = QLabel()
+        icon_title.setPixmap(get_icon("fa5s.th-large", color="#6E6AE8").pixmap(24, 24))
+        title = QLabel("Organizar PDF")
         title.setStyleSheet(
             "font-size: 20pt; font-weight: 700; color: #FFFFFF; background: transparent; border: none;"
         )
+        header_row.addWidget(icon_title)
+        header_row.addWidget(title)
+        header_row.addStretch()
+
         subtitle = QLabel("Rota páginas en cualquier dirección o elimina páginas no deseadas.")
         subtitle.setStyleSheet(
             "font-size: 10pt; color: #ABABAB; background: transparent; border: none;"
         )
-        layout.addWidget(title)
+        layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
         sep = QFrame()
@@ -112,13 +121,13 @@ class OrganizePanel(QWidget):
 
         self.rot_btn_group = QButtonGroup(self)
         rotations = [
-            ("↺", "90° Izquierda", -90),
-            ("↻", "90° Derecha", 90),
-            ("↕", "180°", 180),
+            ("fa5s.undo", "90° Izquierda", -90),
+            ("fa5s.redo", "90° Derecha", 90),
+            ("fa5s.sync-alt", "180°", 180),
         ]
 
-        for i, (icon, label, deg) in enumerate(rotations):
-            btn = RotationButton(icon, label, deg)
+        for i, (icon_name, label, deg) in enumerate(rotations):
+            btn = RotationButton(icon_name, label, deg)
             self.rot_btn_group.addButton(btn, i)
             rot_buttons_row.addWidget(btn)
 
@@ -135,7 +144,8 @@ class OrganizePanel(QWidget):
         self.rot_pages_input.setPlaceholderText("Ej: 1, 3-5, 7  —  o vacío para rotar todas")
         self.rot_pages_input.setFixedWidth(380)
 
-        self.btn_rotate = QPushButton("↻  Rotar Páginas")
+        self.btn_rotate = QPushButton("Rotar Páginas")
+        self.btn_rotate.setIcon(get_icon("fa5s.redo", color="#FFFFFF"))
         self.btn_rotate.setObjectName("btn_primary")
         self.btn_rotate.setMinimumHeight(44)
         self.btn_rotate.clicked.connect(self._start_rotate)
@@ -154,7 +164,7 @@ class OrganizePanel(QWidget):
         delete_layout.setSpacing(14)
 
         delete_info = QLabel(
-            "⚠️  Las páginas eliminadas no se pueden recuperar del archivo original. "
+            "Las páginas eliminadas no se pueden recuperar del archivo original. "
             "Se guardará una nueva copia del documento."
         )
         delete_info.setWordWrap(True)
@@ -172,12 +182,13 @@ class OrganizePanel(QWidget):
         self.del_pages_input.setPlaceholderText("Ej: 2, 4-6, 8  (números de página del documento)")
         self.del_pages_input.setFixedWidth(380)
 
-        self.page_count_label = QLabel("📄  Selecciona un archivo para ver el número de páginas.")
+        self.page_count_label = QLabel("Selecciona un archivo para ver el número de páginas.")
         self.page_count_label.setStyleSheet(
             "background: transparent; border: none; color: #555558; font-size: 9pt;"
         )
 
-        self.btn_delete = QPushButton("🗑️  Eliminar Páginas")
+        self.btn_delete = QPushButton("Eliminar Páginas")
+        self.btn_delete.setIcon(get_icon("fa5s.trash-alt", color="#FFFFFF"))
         self.btn_delete.setObjectName("btn_danger")
         self.btn_delete.setMinimumHeight(44)
         self.btn_delete.clicked.connect(self._start_delete)
@@ -190,8 +201,8 @@ class OrganizePanel(QWidget):
         delete_layout.addStretch()
         delete_layout.addWidget(self.btn_delete)
 
-        self.tabs.addTab(rotate_widget, "↻  Rotar")
-        self.tabs.addTab(delete_widget, "🗑️  Eliminar Páginas")
+        self.tabs.addTab(rotate_widget, get_icon("fa5s.redo", color="#ABABAB"), "Rotar")
+        self.tabs.addTab(delete_widget, get_icon("fa5s.trash-alt", color="#ABABAB"), "Eliminar Páginas")
         layout.addWidget(self.tabs)
 
         # === Panel de progreso ===
@@ -212,7 +223,7 @@ class OrganizePanel(QWidget):
             QMessageBox.warning(
                 self, "Documento Protegido",
                 f"El archivo '{os.path.basename(fp)}' está protegido con contraseña.\n\n"
-                "Para poder rotar o eliminar páginas, descífralo primero en la pestaña '🔐 Seguridad'."
+                "Para poder rotar o eliminar páginas, descífralo primero en la pestaña 'Seguridad'."
             )
             return
 
@@ -226,10 +237,10 @@ class OrganizePanel(QWidget):
 
         size = os.path.getsize(fp)
         self.file_info_label.setText(
-            f"📄  {os.path.basename(fp)}  •  {self._page_count} páginas  •  {format_file_size(size)}"
+            f"{os.path.basename(fp)}  •  {self._page_count} páginas  •  {format_file_size(size)}"
         )
         self.page_count_label.setText(
-            f"📄  El documento tiene {self._page_count} página(s)."
+            f"El documento tiene {self._page_count} página(s)."
         )
         self.drop_zone.set_status_text(os.path.basename(fp))
 

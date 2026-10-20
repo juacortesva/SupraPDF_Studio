@@ -16,6 +16,7 @@ from ui.progress_panel import ProgressPanel
 from core.merger import merge_pdfs
 from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
+from utils.theme import get_icon
 
 
 class MergePanel(QWidget):
@@ -32,15 +33,22 @@ class MergePanel(QWidget):
         layout.setSpacing(16)
 
         # === Encabezado ===
-        title = QLabel("🔗  Unir PDFs")
+        header_row = QHBoxLayout()
+        icon_title = QLabel()
+        icon_title.setPixmap(get_icon("fa5s.link", color="#6E6AE8").pixmap(24, 24))
+        title = QLabel("Unir PDFs")
         title.setStyleSheet(
             "font-size: 20pt; font-weight: 700; color: #FFFFFF; background: transparent; border: none;"
         )
+        header_row.addWidget(icon_title)
+        header_row.addWidget(title)
+        header_row.addStretch()
+
         subtitle = QLabel("Combina múltiples archivos PDF en uno solo. Reordena la lista antes de unir.")
         subtitle.setStyleSheet(
             "font-size: 10pt; color: #ABABAB; background: transparent; border: none;"
         )
-        layout.addWidget(title)
+        layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
         # Separador
@@ -76,26 +84,30 @@ class MergePanel(QWidget):
         btn_col = QVBoxLayout()
         btn_col.setSpacing(6)
 
-        self.btn_up = QPushButton("▲")
+        self.btn_up = QPushButton()
+        self.btn_up.setIcon(get_icon("fa5s.arrow-up", color="#FFFFFF"))
         self.btn_up.setFixedSize(40, 40)
         self.btn_up.setToolTip("Mover arriba")
         self.btn_up.clicked.connect(self._move_up)
         self.btn_up.setEnabled(False)
 
-        self.btn_down = QPushButton("▼")
+        self.btn_down = QPushButton()
+        self.btn_down.setIcon(get_icon("fa5s.arrow-down", color="#FFFFFF"))
         self.btn_down.setFixedSize(40, 40)
         self.btn_down.setToolTip("Mover abajo")
         self.btn_down.clicked.connect(self._move_down)
         self.btn_down.setEnabled(False)
 
-        self.btn_remove = QPushButton("🗑️")
+        self.btn_remove = QPushButton()
+        self.btn_remove.setIcon(get_icon("fa5s.trash-alt", color="#FF453A"))
         self.btn_remove.setFixedSize(40, 40)
         self.btn_remove.setObjectName("btn_danger")
         self.btn_remove.setToolTip("Eliminar de la lista")
         self.btn_remove.clicked.connect(self._remove_file)
         self.btn_remove.setEnabled(False)
 
-        self.btn_clear = QPushButton("✕")
+        self.btn_clear = QPushButton()
+        self.btn_clear.setIcon(get_icon("fa5s.times", color="#ABABAB"))
         self.btn_clear.setFixedSize(40, 40)
         self.btn_clear.setToolTip("Limpiar lista")
         self.btn_clear.clicked.connect(self._clear_list)
@@ -124,7 +136,8 @@ class MergePanel(QWidget):
             "color: #ABABAB; font-size: 9pt; background: transparent; border: none;"
         )
 
-        self.btn_merge = QPushButton("🔗  Unir PDFs")
+        self.btn_merge = QPushButton("Unir PDFs")
+        self.btn_merge.setIcon(get_icon("fa5s.link", color="#FFFFFF"))
         self.btn_merge.setObjectName("btn_primary")
         self.btn_merge.setFixedWidth(180)
         self.btn_merge.setMinimumHeight(44)
@@ -149,7 +162,7 @@ class MergePanel(QWidget):
                 QMessageBox.warning(
                     self, "Archivo Protegido",
                     f"'{os.path.basename(fp)}' está protegido con contraseña.\n\n"
-                    "Por favor descífralo en la pestaña '🔐 Seguridad' antes de unirlo."
+                    "Por favor descífralo en la pestaña 'Seguridad' antes de unirlo."
                 )
                 continue
 
@@ -158,7 +171,8 @@ class MergePanel(QWidget):
                         for i in range(self.file_list.count())]
             if fp not in existing:
                 size = os.path.getsize(fp)
-                item = QListWidgetItem(f"  📄  {os.path.basename(fp)}  —  {format_file_size(size)}")
+                item = QListWidgetItem(f"{os.path.basename(fp)}  —  {format_file_size(size)}")
+                item.setIcon(get_icon("fa5s.file-pdf", color="#6E6AE8"))
                 item.setData(Qt.ItemDataRole.UserRole, fp)
                 self.file_list.addItem(item)
                 added += 1

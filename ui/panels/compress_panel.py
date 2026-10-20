@@ -16,6 +16,7 @@ from ui.progress_panel import ProgressPanel
 from core.compressor import compress_pdf, COMPRESSION_PROFILES
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
+from utils.theme import get_icon
 
 
 class ProfileCard(QWidget):
@@ -40,10 +41,15 @@ class ProfileCard(QWidget):
         self.radio = QRadioButton()
         self.radio.setStyleSheet("QRadioButton::indicator { width: 18px; height: 18px; }")
 
-        # Icono
-        icons = {"max": "🗜️", "balanced": "⚖️", "quality": "✨"}
-        icon_label = QLabel(icons.get(self.key, "📄"))
-        icon_label.setFont(QFont("Segoe UI Emoji", 22))
+        # Icono vectorial
+        icons = {
+            "max": ("fa5s.compress", "#FF9F0A"),
+            "balanced": ("fa5s.balance-scale", "#6E6AE8"),
+            "quality": ("fa5s.gem", "#30D158")
+        }
+        icon_name, icon_color = icons.get(self.key, ("fa5s.file-pdf", "#6E6AE8"))
+        icon_label = QLabel()
+        icon_label.setPixmap(get_icon(icon_name, color=icon_color).pixmap(24, 24))
         icon_label.setFixedWidth(36)
         icon_label.setStyleSheet("background: transparent; border: none;")
 
@@ -118,15 +124,22 @@ class CompressPanel(QWidget):
         layout.setSpacing(16)
 
         # === Encabezado ===
-        title = QLabel("🗜️  Comprimir PDF")
+        header_row = QHBoxLayout()
+        icon_title = QLabel()
+        icon_title.setPixmap(get_icon("fa5s.compress-arrows-alt", color="#6E6AE8").pixmap(24, 24))
+        title = QLabel("Comprimir PDF")
         title.setStyleSheet(
             "font-size: 20pt; font-weight: 700; color: #FFFFFF; background: transparent; border: none;"
         )
+        header_row.addWidget(icon_title)
+        header_row.addWidget(title)
+        header_row.addStretch()
+
         subtitle = QLabel("Reduce el tamaño de tus PDFs manteniendo la máxima calidad posible.")
         subtitle.setStyleSheet(
             "font-size: 10pt; color: #ABABAB; background: transparent; border: none;"
         )
-        layout.addWidget(title)
+        layout.addLayout(header_row)
         layout.addWidget(subtitle)
 
         sep = QFrame()
@@ -175,7 +188,8 @@ class CompressPanel(QWidget):
         action_row = QHBoxLayout()
         action_row.addStretch()
 
-        self.btn_compress = QPushButton("🗜️  Comprimir PDF")
+        self.btn_compress = QPushButton("Comprimir PDF")
+        self.btn_compress.setIcon(get_icon("fa5s.compress-arrows-alt", color="#FFFFFF"))
         self.btn_compress.setObjectName("btn_primary")
         self.btn_compress.setFixedWidth(200)
         self.btn_compress.setMinimumHeight(44)
@@ -202,14 +216,14 @@ class CompressPanel(QWidget):
             QMessageBox.warning(
                 self, "Documento Protegido",
                 f"El archivo '{os.path.basename(fp)}' está protegido con contraseña.\n\n"
-                "Para poder comprimirlo, primero retira la contraseña en la pestaña '🔐 Seguridad'."
+                "Para poder comprimirlo, primero retira la contraseña en la pestaña 'Seguridad'."
             )
             return
 
         self._current_file = fp
         size = os.path.getsize(fp)
         self.file_info_label.setText(
-            f"📄  {os.path.basename(fp)}  •  {format_file_size(size)}"
+            f"{os.path.basename(fp)}  •  {format_file_size(size)}"
         )
         self.drop_zone.set_status_text(os.path.basename(fp))
 

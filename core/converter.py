@@ -555,6 +555,263 @@ def detect_office_backend() -> dict:
         "pptx_to_pdf":   has_com or has_lo,
         # Siempre disponibles (Python puro):
         "pdf_to_word":   True,
+        "pdf_to_excel":  True,
+        "pdf_to_pptx":   True,
         "images_to_pdf": True,
         "pdf_to_images": True,
     }
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 7. PDF → EXCEL (.XLSX) Y PDF → POWERPOINT (.PPTX)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def pdf_to_excel(
+    input_path: str,
+    output_path: str,
+    progress_callback: Callable = None,
+    status_callback: Callable = None,
+) -> str:
+    """Extrae tablas y texto estructurado de un PDF hacia un libro Excel (.xlsx)."""
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+
+    _status(status_callback, "Analizando tablas y contenido del PDF...")
+    _progress(progress_callback, 10)
+
+    doc = fitz.open(input_path)
+    total_pages = doc.page_count
+    wb = openpyxl.Workbook()
+    # Eliminar hoja por defecto
+    default_sheet = wb.active
+
+    header_font = Font(name="Segoe UI", size=10, bold=True, color="FFFFFF")
+    header_fill = PatternFill(start_color="4D48A5", end_color="4D48A5", fill_type="solid")
+    cell_font = Font(name="Segoe UI", size=9)
+
+    sheets_created = 0
+
+    for i in range(total_pages):
+        page = doc[i]
+        _status(status_callback, f"Procesando página {i+1} de {total_pages}...")
+        _progress(progress_callback, int(10 + (i + 1) / total_pages * 75))
+
+        tables = page.find_tables()
+        sheet_title = f"Pág {i+1}"
+        ws = wb.create_sheet(title=sheet_title)
+        sheets_created += 1
+
+        row_cursor = 1
+
+        if tables.tables:
+            for tab_idx, tab in enumerate(tables):
+                data = tab.extract()
+                if not data:
+                    continue
+
+                for r_idx, row_data in enumerate(data):
+                    for c_idx, cell_value in enumerate(row_data):
+                        val = cell_value.strip() if cell_value else ""
+                        cell = ws.cell(row=row_cursor + r_idx, column=c_idx + 1, value=val)
+                        if r_idx == 0:
+                            cell.font = header_font
+                            cell.fill = header_fill
+                            cell.alignment = Alignment(horizontal="center", vertical="center")
+                        else:
+                            cell.font = cell_font
+                            cell.alignment = Alignment(vertical="center")
+
+                row_cursor += len(data) + 2
+        else:
+            # Fallback: extraer bloques de texto tabular
+            blocks = page.get_text("blocks")
+            for b in blocks:
+                text_lines = b[4].splitlines()
+                for line in text_lines:
+                    cols = [c.strip() for c in line.split("  ") if c.strip()]
+                    if cols:
+                        for c_idx, val in enumerate(cols):
+                            cell = ws.cell(row=row_cursor, column=c_idx + 1, value=val)
+                            cell.font = cell_font
+                        row_cursor += 1
+
+    doc.close()
+
+    # Si se crearon hojas, eliminar la inicial vacía
+    if sheets_created > 0 and default_sheet in wb.worksheets:
+        wb.remove(default_sheet)
+
+    _status(status_callback, "Guardando archivo Excel (.xlsx)...")
+    wb.save(output_path)
+    _progress(progress_callback, 100)
+    _status(status_callback, f"Convertido a Excel: {Path(output_path).name}")
+    return output_path
+
+
+def pdf_to_pptx(
+    input_path: str,
+    output_path: str,
+    progress_callback: Callable = None,
+    status_callback: Callable = None,
+) -> str:
+    """Convierte cada página del PDF en una diapositiva HD de PowerPoint (.pptx)."""
+    import io
+    import pptx
+    from pptx.util import Inches, Pt
+
+    _status(status_callback, "Iniciando exportación a PowerPoint...")
+    _progress(progress_callback, 10)
+
+    doc = fitz.open(input_path)
+    total_pages = doc.page_count
+    prs = pptx.Presentation()
+
+    # Configurar tamaño de presentación basado en la primera página
+    first_page = doc[0]
+    prs.slide_width = Pt(first_page.rect.width)
+    prs.slide_height = Pt(first_page.rect.height)
+    blank_layout = prs.slide_layouts[6]
+
+    zoom = 150 / 72.0
+    mat = fitz.Matrix(zoom, zoom)
+
+    for i in range(total_pages):
+        page = doc[i]
+        _status(status_callback, f"Renderizando diapositiva {i+1} de {total_pages}...")
+        _progress(progress_callback, int(10 + (i + 1) / total_pages * 80))
+
+        pix = page.get_pixmap(matrix=mat, alpha=False)
+        img_bytes = pix.tobytes("png")
+        img_stream = io.BytesIO(img_bytes)
+
+        slide = prs.slides.add_slide(blank_layout)
+        slide.shapes.add_picture(img_stream, 0, 0, prs.slide_width, prs.slide_height)
+
+    doc.close()
+    _status(status_callback, "Guardando presentación PowerPoint (.pptx)...")
+    prs.save(output_path)
+    _progress(progress_callback, 100)
+    _status(status_callback, f"Convertido a PowerPoint: {Path(output_path).name}")
+    return output_path
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 8. CONVERSORES CENTRALES (FLUJOS 1 Y 2)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def convert_any_to_pdf(
+    input_files: list[str] | str,
+    output_path: str,
+    progress_callback: Callable = None,
+    status_callback: Callable = None,
+) -> str:
+    """
+    FLUJO 1: Auto-detección de tipo de archivo para conversión universal a PDF.
+    Soporta Word, Excel, PowerPoint e Imágenes.
+    Si se envían múltiples archivos, los consolida todos en un único PDF.
+    """
+    if isinstance(input_files, str):
+        input_files = [input_files]
+
+    if not input_files:
+        raise ValueError("No se proporcionaron archivos para convertir.")
+
+    # Si es un solo archivo, procesar directo según su tipo
+    if len(input_files) == 1:
+        fp = input_files[0]
+        ext = Path(fp).suffix.lower()
+
+        if ext in IMAGE_EXTENSIONS:
+            return images_to_pdf([fp], output_path, progress_callback, status_callback)
+        elif ext in OFFICE_FORMATS["word"]:
+            return word_to_pdf(fp, output_path, progress_callback, status_callback)
+        elif ext in OFFICE_FORMATS["excel"]:
+            return excel_to_pdf(fp, output_path, progress_callback, status_callback)
+        elif ext in OFFICE_FORMATS["pptx"]:
+            return pptx_to_pdf(fp, output_path, progress_callback, status_callback)
+        elif ext == ".pdf":
+            # Si ya es PDF, copiarlo directamente
+            shutil.copy2(fp, output_path)
+            if progress_callback: progress_callback(100)
+            if status_callback: status_callback(f"PDF copiado: {Path(output_path).name}")
+            return output_path
+        else:
+            raise ValueError(f"Formato no compatible para conversión: {ext}")
+
+    # Si son múltiples archivos: convertir los que sean imágenes directamente,
+    # o convertir cada uno a PDF temporal y unirlos
+    all_images = all(Path(f).suffix.lower() in IMAGE_EXTENSIONS for f in input_files)
+    if all_images:
+        return images_to_pdf(input_files, output_path, progress_callback, status_callback)
+
+    # Conversión mixta consolidada
+    from core.merger import merge_pdfs
+    tmp_dir = tempfile.mkdtemp(prefix="ppdf_convert_multi_")
+    temp_pdfs = []
+    total = len(input_files)
+
+    try:
+        for i, fp in enumerate(input_files):
+            _status(status_callback, f"Procesando elemento {i+1}/{total}: {Path(fp).name}")
+            ext = Path(fp).suffix.lower()
+            temp_out = os.path.join(tmp_dir, f"part_{i:04d}.pdf")
+
+            if ext in IMAGE_EXTENSIONS:
+                images_to_pdf([fp], temp_out)
+            elif ext in OFFICE_FORMATS["word"]:
+                word_to_pdf(fp, temp_out)
+            elif ext in OFFICE_FORMATS["excel"]:
+                excel_to_pdf(fp, temp_out)
+            elif ext in OFFICE_FORMATS["pptx"]:
+                pptx_to_pdf(fp, temp_out)
+            elif ext == ".pdf":
+                temp_out = fp
+            else:
+                continue
+
+            temp_pdfs.append(temp_out)
+            _progress(progress_callback, int((i + 1) / total * 80))
+
+        if not temp_pdfs:
+            raise ValueError("No se pudo convertir ninguno de los archivos seleccionados.")
+
+        _status(status_callback, "Consolidando todos los documentos en el PDF final...")
+        merge_pdfs(temp_pdfs, output_path)
+        _progress(progress_callback, 100)
+        _status(status_callback, f"PDF consolidado generado con éxito: {Path(output_path).name}")
+        return output_path
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def convert_pdf_to_format(
+    input_path: str,
+    output_path_or_dir: str,
+    target_format: str,
+    progress_callback: Callable = None,
+    status_callback: Callable = None,
+    **kwargs
+) -> str:
+    """
+    FLUJO 2: Exportación bi-direccional desde PDF hacia cualquier formato soportado.
+    Formatos válidos:
+      - 'word' o 'docx'
+      - 'excel' o 'xlsx'
+      - 'pptx' o 'powerpoint'
+      - 'png' o 'images_png'
+      - 'jpg' o 'images_jpg'
+    """
+    fmt = target_format.lower().strip()
+
+    if fmt in ("word", "docx"):
+        return pdf_to_word(input_path, output_path_or_dir, progress_callback=progress_callback, status_callback=status_callback)
+    elif fmt in ("excel", "xlsx"):
+        return pdf_to_excel(input_path, output_path_or_dir, progress_callback=progress_callback, status_callback=status_callback)
+    elif fmt in ("pptx", "powerpoint"):
+        return pdf_to_pptx(input_path, output_path_or_dir, progress_callback=progress_callback, status_callback=status_callback)
+    elif "png" in fmt:
+        return pdf_to_images(input_path, output_path_or_dir, fmt="png", progress_callback=progress_callback, status_callback=status_callback)
+    elif "jpg" in fmt or "jpeg" in fmt:
+        return pdf_to_images(input_path, output_path_or_dir, fmt="jpg", progress_callback=progress_callback, status_callback=status_callback)
+    else:
+        raise ValueError(f"Formato de exportación no soportado: {target_format}")

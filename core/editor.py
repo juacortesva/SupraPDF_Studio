@@ -451,7 +451,87 @@ def add_page_numbers(
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 6. GUARDAR DOCUMENTO REORDENADO / CON PÁGINAS ELIMINADAS O ROTADAS
+# 6. ANOTACIONES INTERACTIVAS (Trazos, Formas, Textos)
+# ──────────────────────────────────────────────────────────────────────────────
+
+def apply_annotations_to_page(page: fitz.Page, annotations: list[dict]):
+    """
+    Aplica una lista de anotaciones a una página de PyMuPDF.
+    Las coordenadas están normalizadas (0.0 a 1.0) respecto al ancho y alto de la página.
+    """
+    if not annotations:
+        return
+
+    pw = page.rect.width
+    ph = page.rect.height
+
+    for ann in annotations:
+        ann_type = ann.get("type")
+        if ann_type == "pen":
+            # Dibujo libre (polyline)
+            points = ann.get("points", [])
+            color = ann.get("color", (0.43, 0.41, 0.91))
+            width = float(ann.get("width", 2.0))
+            if len(points) >= 2:
+                fitz_pts = [fitz.Point(x * pw, y * ph) for x, y in points]
+                page.draw_polyline(fitz_pts, color=color, width=width)
+            elif len(points) == 1:
+                pt = points[0]
+                radius = max(1.0, width / 2.0)
+                page.draw_circle(fitz.Point(pt[0] * pw, pt[1] * ph), radius, color=color, fill=color)
+
+        elif ann_type == "line":
+            # Línea recta
+            x0, y0 = ann.get("start", (0, 0))
+            x1, y1 = ann.get("end", (0, 0))
+            color = ann.get("stroke_color", (0.43, 0.41, 0.91))
+            width = float(ann.get("stroke_width", 2.0))
+            page.draw_line(fitz.Point(x0 * pw, y0 * ph), fitz.Point(x1 * pw, y1 * ph), color=color, width=width)
+
+        elif ann_type == "rect":
+            # Rectángulo
+            x0, y0 = ann.get("start", (0, 0))
+            x1, y1 = ann.get("end", (0, 0))
+            rx0, rx1 = min(x0, x1) * pw, max(x0, x1) * pw
+            ry0, ry1 = min(y0, y1) * ph, max(y0, y1) * ph
+            rect = fitz.Rect(rx0, ry0, rx1, ry1)
+            stroke_color = ann.get("stroke_color", (0.43, 0.41, 0.91))
+            fill_color = ann.get("fill_color", None)
+            width = float(ann.get("stroke_width", 2.0))
+            page.draw_rect(rect, color=stroke_color, fill=fill_color, width=width)
+
+        elif ann_type == "circle":
+            # Círculo
+            x0, y0 = ann.get("start", (0, 0))
+            x1, y1 = ann.get("end", (0, 0))
+            cx = (x0 + x1) / 2.0 * pw
+            cy = (y0 + y1) / 2.0 * ph
+            dx = abs(x1 - x0) * pw / 2.0
+            dy = abs(y1 - y0) * ph / 2.0
+            radius = max(dx, dy)
+            stroke_color = ann.get("stroke_color", (0.43, 0.41, 0.91))
+            fill_color = ann.get("fill_color", None)
+            width = float(ann.get("stroke_width", 2.0))
+            page.draw_circle(fitz.Point(cx, cy), radius, color=stroke_color, fill=fill_color, width=width)
+
+        elif ann_type == "text":
+            # Cuadro de texto
+            x, y = ann.get("pos", (0.1, 0.1))
+            text = ann.get("text", "")
+            fontsize = float(ann.get("fontsize", 14.0))
+            color = ann.get("color", (0.1, 0.1, 0.1))
+
+            w = ann.get("width_norm", 0.4) * pw
+            h = ann.get("height_norm", 0.12) * ph
+            if w <= 0: w = 220
+            if h <= 0: h = fontsize * 3.5
+
+            rect = fitz.Rect(x * pw, y * ph, x * pw + w, y * ph + h)
+            page.insert_textbox(rect, text, fontsize=fontsize, color=color, fontname="helv", align=fitz.TEXT_ALIGN_LEFT)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 7. GUARDAR DOCUMENTO REORDENADO / CON PÁGINAS ELIMINADAS, ROTADAS Y ANOTACIONES
 # ──────────────────────────────────────────────────────────────────────────────
 
 def save_reordered_document(
@@ -459,13 +539,16 @@ def save_reordered_document(
     output_path: str,
     page_order: list[int],
     rotations: Optional[dict[int, int]] = None,
+    annotations_by_page: Optional[dict[int, list[dict]]] = None,
     progress_callback: Optional[Callable] = None,
     status_callback: Optional[Callable] = None
 ) -> str:
     """
-    Crea un nuevo PDF con las páginas en el orden especificado y con rotaciones aplicadas.
+    Crea un nuevo PDF con las páginas en el orden especificado, con rotaciones
+    y anotaciones consolidadas permanentemente en el archivo.
     `page_order`: lista de índices originales en el nuevo orden.
     `rotations`: dict con {nuevo_indice: angulo_rotacion_acumulado}
+    `annotations_by_page`: dict con {nuevo_indice: [lista_de_anotaciones]}
     """
     if not page_order:
         raise ValueError("El documento debe contener al menos una página.")
@@ -479,12 +562,16 @@ def save_reordered_document(
     total = len(page_order)
     for new_idx, orig_idx in enumerate(page_order):
         out_doc.insert_pdf(src_doc, from_page=orig_idx, to_page=orig_idx)
+        page = out_doc[new_idx]
 
         # Aplicar rotación adicional si existe
         if rotations and new_idx in rotations:
             rot = rotations[new_idx]
-            page = out_doc[new_idx]
             page.set_rotation((page.rotation + rot) % 360)
+
+        # Aplicar anotaciones interactivas si existen
+        if annotations_by_page and new_idx in annotations_by_page:
+            apply_annotations_to_page(page, annotations_by_page[new_idx])
 
         if progress_callback:
             progress_callback(int((new_idx + 1) / total * 85))
@@ -499,12 +586,12 @@ def save_reordered_document(
     if progress_callback:
         progress_callback(100)
     if status_callback:
-        status_callback(f"✓ Guardado con éxito: {os.path.basename(output_path)}")
+        status_callback(f"Documento guardado con éxito: {os.path.basename(output_path)}")
     return output_path
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 7. GENERACIÓN DE VISTA PREVIA TEMPORAL EN MEMORIA (Para la UI en tiempo real)
+# 8. GENERACIÓN DE VISTA PREVIA TEMPORAL EN MEMORIA (Para la UI en tiempo real)
 # ──────────────────────────────────────────────────────────────────────────────
 
 def generate_live_preview(
@@ -519,7 +606,8 @@ def generate_live_preview(
     stamp_position: Optional[str] = None,
     numbering_format: Optional[str] = None,
     numbering_position: Optional[str] = None,
-    rotation_offset: int = 0
+    rotation_offset: int = 0,
+    annotations: Optional[list[dict]] = None
 ) -> bytes:
     """
     Genera en memoria un renderizado HD de la página con los efectos aplicados
@@ -536,7 +624,11 @@ def generate_live_preview(
 
     pw, ph = int(page.rect.width), int(page.rect.height)
 
-    # 1. Marca de agua
+    # 1. Anotaciones interactivas
+    if annotations:
+        apply_annotations_to_page(page, annotations)
+
+    # 2. Marca de agua
     if watermark_text and watermark_text.strip():
         wm_png = _make_text_watermark_png(
             watermark_text.strip(),
@@ -548,7 +640,7 @@ def generate_live_preview(
         )
         page.insert_image(page.rect, stream=wm_png, overlay=True)
 
-    # 2. Firma
+    # 3. Firma
     if stamp_img_path and os.path.exists(stamp_img_path) and stamp_position:
         w_pt, h_pt = 160.0, 70.0
         margin_x, margin_y = 40.0, 40.0
@@ -569,7 +661,7 @@ def generate_live_preview(
             x0 = (pw - w_pt) / 2; y0 = (ph - h_pt) / 2
         page.insert_image(fitz.Rect(x0, y0, x0 + w_pt, y0 + h_pt), filename=stamp_img_path, overlay=True)
 
-    # 3. Numeración
+    # 4. Numeración
     if numbering_format and numbering_position:
         label = numbering_format.format(page=page_index + 1, total=doc.page_count)
         align_map = {"left": fitz.TEXT_ALIGN_LEFT, "center": fitz.TEXT_ALIGN_CENTER, "right": fitz.TEXT_ALIGN_RIGHT}
@@ -587,3 +679,4 @@ def generate_live_preview(
     png_bytes = pix.tobytes("png")
     doc.close()
     return png_bytes
+

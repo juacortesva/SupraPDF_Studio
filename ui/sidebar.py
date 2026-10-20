@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
 from utils.theme import COLORS, TOOL_COLORS
+from core.config import APP_NAME, APP_VERSION
 
 
 class SidebarButton(QPushButton):
@@ -151,7 +152,7 @@ class Sidebar(QWidget):
         logo_icon.setPixmap(qta.icon("fa5s.shield-alt", color=COLORS["accent_primary"]).pixmap(24, 24))
         logo_icon.setStyleSheet("background: transparent; border: none;")
 
-        logo_text = QLabel("PrivatePDF Pro")
+        logo_text = QLabel(APP_NAME)
         logo_text.setStyleSheet(
             "background: transparent; border: none; "
             "font-size: 12.5pt; font-weight: 700; color: #FFFFFF;"
@@ -196,7 +197,7 @@ class Sidebar(QWidget):
         main_layout.addWidget(sep2)
         main_layout.addSpacing(10)
 
-        version_label = QLabel("v1.2.0 • 100% Offline")
+        version_label = QLabel(f"v{APP_VERSION} • 100% Offline")
         version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version_label.setStyleSheet(
             "background: transparent; border: none; "

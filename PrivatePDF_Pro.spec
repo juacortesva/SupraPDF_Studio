@@ -60,6 +60,7 @@ hiddenimports = [
     'sqlite3',
 
     # Módulos internos
+    'core.config',
     'core.nlu_engine',
     'core.history_repository',
     'core.pipeline_manager',

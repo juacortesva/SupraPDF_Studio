@@ -20,6 +20,7 @@ from ui.panels.editor_panel import EditorPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
 from core.pipeline_manager import pipeline_manager
+from core.config import APP_NAME, APP_VERSION
 
 
 class MainWindow(QMainWindow):
@@ -40,7 +41,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PrivatePDF Pro v1.2.0  —  100% Offline")
+        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}  —  100% Offline")
         self.setMinimumSize(800, 600)
         self.resize(1200, 780)
 

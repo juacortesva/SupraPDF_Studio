@@ -13,6 +13,7 @@ from PySide6.QtGui import QIcon, QFont
 
 from ui.main_window import MainWindow
 from utils.theme import apply_dark_theme
+from core.config import APP_NAME, APP_VERSION
 
 
 def main():
@@ -20,8 +21,8 @@ def main():
     QCoreApplication.setAttribute(Qt.AA_EnableHighDpiScaling if hasattr(Qt, 'AA_EnableHighDpiScaling') else Qt.ApplicationAttribute.AA_UseHighDpiPixmaps)
 
     app = QApplication(sys.argv)
-    app.setApplicationName("PrivatePDF Pro")
-    app.setApplicationVersion("1.2.0")
+    app.setApplicationName(APP_NAME)
+    app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("PrivatePDF")
 
     # Fuente moderna

@@ -32,6 +32,7 @@ class SmartOutputNameWidget(QWidget):
         default_stem: Optional[str] = None,
         extension: Optional[str] = None,
         accent_color: str = "#10B981",
+        category: Optional[str] = None,
     ):
         super().__init__(parent)
         ext_val = extension if extension is not None else default_ext
@@ -42,6 +43,7 @@ class SmartOutputNameWidget(QWidget):
         else:
             self._default_filename = default_filename
         self._accent_color = accent_color or "#10B981"
+        self._category: Optional[str] = category
         self._custom_dir: Optional[str] = None
         self._user_edited = False
         self._programmatic_change = False
@@ -130,8 +132,19 @@ class SmartOutputNameWidget(QWidget):
         if not self._programmatic_change:
             self._user_edited = bool(text.strip())
 
+    def set_category(self, category: Optional[str]):
+        """Actualiza la categoría de salida (ej. 'pdf', 'conversion', 'image')."""
+        self._category = category
+
+    def get_category(self) -> Optional[str]:
+        return self._category
+
     def _choose_custom_dir(self):
-        start_dir = self._custom_dir or settings_manager.output_directory or get_default_output_dir()
+        start_dir = (
+            self._custom_dir
+            or settings_manager.get_output_dir_for_category(self._category or "pdf")
+            or get_default_output_dir()
+        )
         chosen = QFileDialog.getExistingDirectory(
             self, "Seleccionar carpeta de destino", start_dir
         )
@@ -195,14 +208,19 @@ class SmartOutputNameWidget(QWidget):
         *,
         reference_file: Optional[str] = None,
         fallback_stem: Optional[str] = None,
+        category: Optional[str] = None,
     ) -> str:
         """
-        Resuelve la ruta absoluta de salida combinando la carpeta destino (personalizada o del archivo origen)
-        con el nombre inteligente configurado en el QLineEdit.
+        Resuelve la ruta absoluta de salida combinando la carpeta destino (personalizada,
+        por categoría según SettingsManager, o general) con el nombre inteligente configurado en el QLineEdit.
         """
+        cat = category or self._category or "pdf"
         ref = source_file or reference_file
+
         if self._custom_dir and os.path.isdir(self._custom_dir):
             base_dir = self._custom_dir
+        elif cat:
+            base_dir = settings_manager.get_output_dir_for_category(cat)
         elif settings_manager.output_directory:
             base_dir = settings_manager.output_directory
         elif ref and os.path.exists(ref):

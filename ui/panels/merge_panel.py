@@ -158,7 +158,8 @@ class MergePanel(QWidget):
             default_filename="Documento_Unido.pdf",
             default_ext=".pdf",
             label_text="Nombre del PDF unido:",
-            parent=self
+            parent=self,
+            category="pdf"
         )
         self.output_name_bar.enter_pressed.connect(self._start_merge)
         layout.addWidget(self.output_name_bar)

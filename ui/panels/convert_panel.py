@@ -271,7 +271,8 @@ class AnyToPdfView(QWidget):
             default_filename="Documento_Convertido.pdf",
             default_ext=".pdf",
             label_text="Nombre del PDF generado:",
-            parent=self
+            parent=self,
+            category="pdf"
         )
         self.output_name_bar.enter_pressed.connect(self._start_convert)
         layout.addWidget(self.output_name_bar)
@@ -452,7 +453,8 @@ class PdfToAnyView(QWidget):
             default_filename="Documento_Editable.docx",
             default_ext=".docx",
             label_text="Archivo de salida:",
-            parent=self
+            parent=self,
+            category="conversion"
         )
         self.output_name_bar.enter_pressed.connect(self._start_export)
         layout.addWidget(self.output_name_bar)
@@ -492,6 +494,11 @@ class PdfToAnyView(QWidget):
 
     def _sync_output_suggestion(self, fmt_key: str):
         stem = Path(self._current_file).stem if self._current_file else None
+        if fmt_key.startswith("images"):
+            self.output_name_bar.set_category("image")
+        else:
+            self.output_name_bar.set_category("conversion")
+
         if fmt_key == "docx":
             sug = f"{stem}_Editable.docx" if stem else "Documento_Editable.docx"
             self.output_name_bar.set_suggested_name(sug, ".docx")

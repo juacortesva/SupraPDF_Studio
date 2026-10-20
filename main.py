@@ -1,5 +1,5 @@
 """
-PrivatePDF Pro - Punto de entrada principal (v0.6.0-dev)
+PrivatePDF Pro - Punto de entrada principal (v0.7.0-dev)
 """
 import sys
 import os
@@ -57,8 +57,8 @@ def _force_windows_taskbar_icon(window: MainWindow, ico_path: str):
 
 
 def main():
-    # PASO 2: Registrar AppUserModelID en Windows antes de instanciar QApplication
-    myappid = 'juacortesva.privatepdfpro.suite.0.6'
+    # Registrar AppUserModelID en Windows antes de instanciar QApplication
+    myappid = 'juacortesva.privatepdfpro.suite.0.7'
     if sys.platform == "win32":
         try:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)

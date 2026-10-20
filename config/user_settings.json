@@ -1,5 +1,9 @@
 {
-    "output_directory": "C:\\Projects\\PrivatePDF_Pro\\Outputs",
+    "output_directory": "",
+    "output_mode": "single",
+    "category_pdf_dir": "",
+    "category_conversion_dir": "",
+    "category_image_dir": "",
     "auto_open_output": true,
     "image_to_pdf_margin": "none",
     "default_page_size": "A4",

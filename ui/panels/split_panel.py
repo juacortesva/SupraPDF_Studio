@@ -162,7 +162,8 @@ class SplitPanel(QWidget):
             default_filename="Paginas_Extraidas.pdf",
             default_ext=".pdf",
             label_text="Nombre de salida:",
-            parent=self
+            parent=self,
+            category="pdf"
         )
         self.output_name_bar.enter_pressed.connect(self._start_split)
         layout.addWidget(self.output_name_bar)

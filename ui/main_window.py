@@ -1,8 +1,10 @@
 """
-Ventana principal de PrivatePDF Pro (v0.5.0-dev).
+Ventana principal de PrivatePDF Pro (v0.7.0-dev).
 Incluye Barra de Título Dual Frameless estilo Antigravity, buscador rápido (Ctrl+K),
 historial de navegación (Atrás/Adelante), toggle de Sidebar y pipeline continuo.
+Soporte nativo de Windows (WM_NCHITTEST) para Aero Snap, dragging suave y redimensionamiento en 8px.
 """
+import sys
 import os
 import subprocess
 from pathlib import Path
@@ -12,12 +14,39 @@ from PySide6.QtWidgets import (
     QLineEdit, QMenu, QFileDialog, QMessageBox,
     QCompleter, QSizeGrip, QFrame
 )
-from PySide6.QtCore import Qt, QPoint, QSize, QUrl, QStringListModel
+from PySide6.QtCore import Qt, QPoint, QSize, QUrl, QStringListModel, QEvent
 from PySide6.QtGui import (
     QIcon, QPixmap, QAction, QDesktopServices,
     QShortcut, QKeySequence, QMouseEvent
 )
 import qtawesome as qta
+
+# ── Constantes nativas de Windows para hit-testing (WM_NCHITTEST) ──
+if sys.platform == "win32":
+    import ctypes
+    from ctypes import wintypes
+
+    WM_NCHITTEST = 0x0084
+
+    HTERROR = -2
+    HTTRANSPARENT = -1
+    HTNOWHERE = 0
+    HTCLIENT = 1
+    HTCAPTION = 2
+    HTLEFT = 10
+    HTRIGHT = 11
+    HTTOP = 12
+    HTTOPLEFT = 13
+    HTTOPRIGHT = 14
+    HTBOTTOM = 15
+    HTBOTTOMLEFT = 16
+    HTBOTTOMRIGHT = 17
+
+    def _get_x_lparam(lp: int) -> int:
+        return ctypes.c_short(lp & 0xFFFF).value
+
+    def _get_y_lparam(lp: int) -> int:
+        return ctypes.c_short((lp >> 16) & 0xFFFF).value
 
 from ui.sidebar import Sidebar
 from ui.panels.merge_panel import MergePanel
@@ -879,6 +908,87 @@ class MainWindow(QMainWindow):
                 panel._load_file([file_path])
             elif hasattr(panel, "_add_files"):
                 panel._add_files([file_path])
+
+    def changeEvent(self, event):
+        """Sincroniza el radio de esquinas Fluent y el icono de maximizar ante cambios de estado del OS (Snap, Win+Up, etc.)."""
+        if event.type() == QEvent.Type.WindowStateChange:
+            is_max = self.isMaximized()
+            self._apply_rounded_frame_style(maximized=is_max)
+            if hasattr(self, "header") and hasattr(self.header, "btn_max"):
+                if is_max:
+                    self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#10B981"))
+                else:
+                    self.header.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
+        super().changeEvent(event)
+
+    def nativeEvent(self, eventType, message):
+        """
+        Controlador nativo de Windows para gestionar WM_NCHITTEST:
+          - Zona perimetral de 8px en bordes y esquinas para habilitar el redimensionamiento nativo.
+          - Área del encabezado como HTCAPTION para dragging fluido, doble clic y Aero Snap.
+          - Preserva botones (minimizar, maximizar, cerrar), menús y buscador como HTCLIENT.
+        """
+        if sys.platform == "win32" and eventType in ("windows_generic_MSG", "windows_dispatcher_MSG"):
+            try:
+                msg = wintypes.MSG.from_address(int(message))
+                if msg.message == WM_NCHITTEST:
+                    gx = _get_x_lparam(msg.lParam)
+                    gy = _get_y_lparam(msg.lParam)
+                    local_pt = self.mapFromGlobal(QPoint(gx, gy))
+                    lx = local_pt.x()
+                    ly = local_pt.y()
+                    w = self.width()
+                    h = self.height()
+                    border = 8
+
+                    # 1. Zona de redimensionamiento nativo en bordes y esquinas (solo en estado normal)
+                    if not self.isMaximized():
+                        # 4 Esquinas
+                        if lx < border and ly < border:
+                            return (True, HTTOPLEFT)
+                        if lx > w - border and ly < border:
+                            return (True, HTTOPRIGHT)
+                        if lx < border and ly > h - border:
+                            return (True, HTBOTTOMLEFT)
+                        if lx > w - border and ly > h - border:
+                            return (True, HTBOTTOMRIGHT)
+                        # 4 Bordes
+                        if lx < border:
+                            return (True, HTLEFT)
+                        if lx > w - border:
+                            return (True, HTRIGHT)
+                        if ly < border:
+                            return (True, HTTOP)
+                        if ly > h - border:
+                            return (True, HTBOTTOM)
+
+                    # 2. Área del encabezado dual (HTCAPTION vs HTCLIENT para controles)
+                    if hasattr(self, "header") and self.header.isVisible():
+                        header_geo = self.header.geometry()
+                        if header_geo.contains(local_pt):
+                            header_pt = self.header.mapFromGlobal(QPoint(gx, gy))
+                            child = self.header.childAt(header_pt)
+
+                            # Recorrer la jerarquía para verificar si es un control interactivo
+                            curr = child
+                            is_interactive = False
+                            while curr and curr is not self.header:
+                                if isinstance(curr, (QPushButton, QToolButton, QLineEdit, QMenu)):
+                                    is_interactive = True
+                                    break
+                                curr = curr.parentWidget()
+
+                            if is_interactive:
+                                return (True, HTCLIENT)
+
+                            # Fondo / espacio libre del encabezado -> arrastre nativo y Aero Snap
+                            return (True, HTCAPTION)
+
+                    return (True, HTCLIENT)
+            except Exception:
+                pass
+
+        return super().nativeEvent(eventType, message)
 
     def closeEvent(self, event):
         """Limpieza al cerrar la ventana."""

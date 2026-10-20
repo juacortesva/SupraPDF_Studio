@@ -204,7 +204,8 @@ class CompressPanel(QWidget):
             default_filename="PDF_Comprimido.pdf",
             default_ext=".pdf",
             label_text="Nombre del PDF comprimido:",
-            parent=self
+            parent=self,
+            category="pdf"
         )
         self.output_name_bar.enter_pressed.connect(self._start_compress)
         layout.addWidget(self.output_name_bar)

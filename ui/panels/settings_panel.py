@@ -14,14 +14,14 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QLineEdit, QComboBox, QCheckBox, QFrame, QFileDialog,
-    QScrollArea, QSizePolicy
+    QScrollArea, QSizePolicy, QRadioButton, QButtonGroup
 )
 from PySide6.QtCore import Qt, Signal, QTimer, QRectF
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush
 import qtawesome as qta
 
 from core.settings_manager import settings_manager
-from core.config import get_default_output_dir
+from core.config import get_default_output_dir, get_default_category_dirs
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
 ACCENT = TOOL_COLORS.get("settings", "#10B981")
@@ -182,51 +182,111 @@ class SettingsPanel(QWidget):
         )
         sec_paths_layout = sec_paths.layout()
 
-        lbl_dir = QLabel("Carpeta predeterminada de salida (output_directory):")
-        lbl_dir.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
-        sec_paths_layout.addWidget(lbl_dir)
+        # Selector de Modo de Guardado: Única vs Por Categoría
+        lbl_mode = QLabel("Modo de organización de carpetas:")
+        lbl_mode.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        sec_paths_layout.addWidget(lbl_mode)
 
-        dir_row = QHBoxLayout()
-        dir_row.setSpacing(8)
-        self.input_output_dir = QLineEdit()
-        self.input_output_dir.setPlaceholderText("Ruta de carpeta de salidas...")
-        self.input_output_dir.setMinimumHeight(36)
-        self.input_output_dir.setStyleSheet("""
-            QLineEdit {
-                background-color: #161920;
-                border: 1px solid #334155;
-                border-radius: 7px;
-                color: #FFFFFF;
-                font-size: 9.5pt;
-                padding: 4px 12px;
-            }
-            QLineEdit:focus {
-                border: 1.5px solid #10B981;
-            }
-        """)
-        self.btn_browse_dir = QPushButton("Examinar...")
-        self.btn_browse_dir.setIcon(get_icon("fa5s.folder-open", color="#10B981"))
-        self.btn_browse_dir.setFixedHeight(36)
-        self.btn_browse_dir.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_browse_dir.setStyleSheet("""
-            QPushButton {
-                background-color: #133A2E;
-                border: 1px solid #10B981;
-                border-radius: 7px;
-                color: #FFFFFF;
+        mode_row = QHBoxLayout()
+        mode_row.setSpacing(20)
+
+        radio_style = """
+            QRadioButton {
+                color: #CBD5E1;
                 font-size: 9pt;
                 font-weight: 600;
-                padding: 4px 14px;
+                spacing: 8px;
+                background: transparent;
             }
-            QPushButton:hover {
+            QRadioButton:hover {
+                color: #FFFFFF;
+            }
+            QRadioButton::indicator {
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                border: 1.5px solid #475569;
+                background-color: #161920;
+            }
+            QRadioButton::indicator:hover {
+                border-color: #10B981;
+            }
+            QRadioButton::indicator:checked {
+                border-color: #10B981;
                 background-color: #10B981;
-                color: #0F172A;
             }
-        """)
-        self.btn_browse_dir.clicked.connect(self._browse_output_directory)
-        dir_row.addWidget(self.input_output_dir, 1)
-        dir_row.addWidget(self.btn_browse_dir)
-        sec_paths_layout.addLayout(dir_row)
+        """
+
+        self.radio_mode_single = QRadioButton("Carpeta Única General")
+        self.radio_mode_single.setStyleSheet(radio_style)
+        self.radio_mode_single.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        self.radio_mode_category = QRadioButton("Carpetas Personalizadas por Categoría")
+        self.radio_mode_category.setStyleSheet(radio_style)
+        self.radio_mode_category.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        self.mode_group = QButtonGroup(self)
+        self.mode_group.addButton(self.radio_mode_single, 0)
+        self.mode_group.addButton(self.radio_mode_category, 1)
+        self.radio_mode_single.toggled.connect(self._on_output_mode_changed)
+
+        mode_row.addWidget(self.radio_mode_single)
+        mode_row.addWidget(self.radio_mode_category)
+        mode_row.addStretch()
+        sec_paths_layout.addLayout(mode_row)
+
+        # ── Contenedor: Carpeta Única General ──
+        self.single_dir_container = QWidget()
+        self.single_dir_container.setStyleSheet("background: transparent; border: none;")
+        single_dir_layout = QVBoxLayout(self.single_dir_container)
+        single_dir_layout.setContentsMargins(0, 4, 0, 0)
+        single_dir_layout.setSpacing(6)
+
+        lbl_dir = QLabel("Carpeta general de salida (output_directory):")
+        lbl_dir.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        single_dir_layout.addWidget(lbl_dir)
+
+        dir_row, self.input_output_dir = self._create_dir_picker_row(
+            "Ruta de carpeta general...", self._browse_output_directory
+        )
+        single_dir_layout.addLayout(dir_row)
+        sec_paths_layout.addWidget(self.single_dir_container)
+
+        # ── Contenedor: Carpetas por Categoría ──
+        self.category_dirs_container = QWidget()
+        self.category_dirs_container.setStyleSheet("background: transparent; border: none;")
+        cat_dirs_layout = QVBoxLayout(self.category_dirs_container)
+        cat_dirs_layout.setContentsMargins(0, 4, 0, 0)
+        cat_dirs_layout.setSpacing(8)
+
+        # Categoría 1: PDFs
+        lbl_cat_pdf = QLabel("Documentos PDF (Unir, Dividir, Comprimir, Seguridad, Organizar):")
+        lbl_cat_pdf.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        cat_dirs_layout.addWidget(lbl_cat_pdf)
+        row_pdf, self.input_cat_pdf = self._create_dir_picker_row(
+            "Ruta para PDFs...", self._browse_cat_pdf
+        )
+        cat_dirs_layout.addLayout(row_pdf)
+
+        # Categoría 2: Conversiones
+        lbl_cat_conv = QLabel("Conversiones a Office (Word .docx, Excel .xlsx, PowerPoint .pptx):")
+        lbl_cat_conv.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        cat_dirs_layout.addWidget(lbl_cat_conv)
+        row_conv, self.input_cat_conv = self._create_dir_picker_row(
+            "Ruta para Conversiones...", self._browse_cat_conv
+        )
+        cat_dirs_layout.addLayout(row_conv)
+
+        # Categoría 3: Imágenes
+        lbl_cat_img = QLabel("Imágenes Extraídas y Convertidas (PNG, JPG):")
+        lbl_cat_img.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        cat_dirs_layout.addWidget(lbl_cat_img)
+        row_img, self.input_cat_img = self._create_dir_picker_row(
+            "Ruta para Imágenes...", self._browse_cat_img
+        )
+        cat_dirs_layout.addLayout(row_img)
+
+        sec_paths_layout.addWidget(self.category_dirs_container)
 
         # Switch estilo iOS/Fluent: auto_open_output
         auto_open_row = QHBoxLayout()
@@ -410,6 +470,55 @@ class SettingsPanel(QWidget):
 
         return card
 
+    def _create_dir_picker_row(self, placeholder: str, browse_slot):
+        """Crea una fila estilizada de QLineEdit y botón 'Examinar...'."""
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        line_edit = QLineEdit()
+        line_edit.setPlaceholderText(placeholder)
+        line_edit.setMinimumHeight(36)
+        line_edit.setStyleSheet("""
+            QLineEdit {
+                background-color: #161920;
+                border: 1px solid #334155;
+                border-radius: 7px;
+                color: #FFFFFF;
+                font-size: 9.5pt;
+                padding: 4px 12px;
+            }
+            QLineEdit:focus {
+                border: 1.5px solid #10B981;
+            }
+        """)
+        btn_browse = QPushButton("Examinar...")
+        btn_browse.setIcon(get_icon("fa5s.folder-open", color="#10B981"))
+        btn_browse.setFixedHeight(36)
+        btn_browse.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_browse.setStyleSheet("""
+            QPushButton {
+                background-color: #133A2E;
+                border: 1px solid #10B981;
+                border-radius: 7px;
+                color: #FFFFFF;
+                font-size: 9pt;
+                font-weight: 600;
+                padding: 4px 14px;
+            }
+            QPushButton:hover {
+                background-color: #10B981;
+                color: #0F172A;
+            }
+        """)
+        btn_browse.clicked.connect(browse_slot)
+        row.addWidget(line_edit, 1)
+        row.addWidget(btn_browse)
+        return row, line_edit
+
+    def _on_output_mode_changed(self):
+        is_single = self.radio_mode_single.isChecked()
+        self.single_dir_container.setVisible(is_single)
+        self.category_dirs_container.setVisible(not is_single)
+
     def _browse_output_directory(self):
         current_dir = self.input_output_dir.text().strip() or settings_manager.output_directory
         chosen = QFileDialog.getExistingDirectory(
@@ -418,10 +527,50 @@ class SettingsPanel(QWidget):
         if chosen:
             self.input_output_dir.setText(os.path.normpath(chosen))
 
+    def _browse_cat_pdf(self):
+        current_dir = self.input_cat_pdf.text().strip() or settings_manager.category_pdf_dir
+        chosen = QFileDialog.getExistingDirectory(
+            self, "Seleccionar carpeta para Documentos PDF", current_dir
+        )
+        if chosen:
+            self.input_cat_pdf.setText(os.path.normpath(chosen))
+
+    def _browse_cat_conv(self):
+        current_dir = self.input_cat_conv.text().strip() or settings_manager.category_conversion_dir
+        chosen = QFileDialog.getExistingDirectory(
+            self, "Seleccionar carpeta para Conversiones Office", current_dir
+        )
+        if chosen:
+            self.input_cat_conv.setText(os.path.normpath(chosen))
+
+    def _browse_cat_img(self):
+        current_dir = self.input_cat_img.text().strip() or settings_manager.category_image_dir
+        chosen = QFileDialog.getExistingDirectory(
+            self, "Seleccionar carpeta para Imágenes", current_dir
+        )
+        if chosen:
+            self.input_cat_img.setText(os.path.normpath(chosen))
+
     def load_from_manager(self):
         """Sincroniza los controles visuales con los valores actuales de SettingsManager."""
         data = settings_manager.load()
+        cat_defaults = get_default_category_dirs()
+
+        mode = data.get("output_mode", "single")
+        if mode == "by_category":
+            self.radio_mode_category.setChecked(True)
+            self.single_dir_container.setVisible(False)
+            self.category_dirs_container.setVisible(True)
+        else:
+            self.radio_mode_single.setChecked(True)
+            self.single_dir_container.setVisible(True)
+            self.category_dirs_container.setVisible(False)
+
         self.input_output_dir.setText(data.get("output_directory", get_default_output_dir()))
+        self.input_cat_pdf.setText(data.get("category_pdf_dir", cat_defaults["pdf"]))
+        self.input_cat_conv.setText(data.get("category_conversion_dir", cat_defaults["conversion"]))
+        self.input_cat_img.setText(data.get("category_image_dir", cat_defaults["image"]))
+
         self.switch_auto_open.setChecked(bool(data.get("auto_open_output", True)))
 
         idx_m = self.combo_margin.findData(data.get("image_to_pdf_margin", "none"))
@@ -440,15 +589,26 @@ class SettingsPanel(QWidget):
 
     def save_preferences(self):
         """Guarda las preferencias en config/user_settings.json y muestra notificación verde #10B981."""
+        cat_defaults = get_default_category_dirs()
+        out_mode = "by_category" if self.radio_mode_category.isChecked() else "single"
+
         out_dir = self.input_output_dir.text().strip() or get_default_output_dir()
-        try:
-            os.makedirs(out_dir, exist_ok=True)
-        except Exception:
-            out_dir = get_default_output_dir()
-            self.input_output_dir.setText(out_dir)
+        cat_pdf = self.input_cat_pdf.text().strip() or cat_defaults["pdf"]
+        cat_conv = self.input_cat_conv.text().strip() or cat_defaults["conversion"]
+        cat_img = self.input_cat_img.text().strip() or cat_defaults["image"]
+
+        for d in (out_dir, cat_pdf, cat_conv, cat_img):
+            try:
+                os.makedirs(d, exist_ok=True)
+            except Exception:
+                pass
 
         updated = {
+            "output_mode": out_mode,
             "output_directory": out_dir,
+            "category_pdf_dir": cat_pdf,
+            "category_conversion_dir": cat_conv,
+            "category_image_dir": cat_img,
             "auto_open_output": bool(self.switch_auto_open.isChecked()),
             "image_to_pdf_margin": self.combo_margin.currentData() or "none",
             "default_page_size": self.combo_page_size.currentData() or "A4",

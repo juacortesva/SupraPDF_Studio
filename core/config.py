@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "PrivatePDF Pro"
-APP_VERSION = "0.6.0-dev"
+APP_VERSION = "0.7.0-dev"
 APP_AUTHOR = "Juan David"
 GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
 
@@ -31,22 +31,23 @@ def get_asset_path(filename: str) -> str:
 
 
 def get_default_output_dir() -> str:
-    """Retorna el directorio predeterminado de salidas del usuario (Outputs)."""
-    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    if not getattr(sys, 'frozen', False):
-        local_outputs = Path(project_root) / "Outputs"
-        try:
-            local_outputs.mkdir(parents=True, exist_ok=True)
-            return str(local_outputs)
-        except Exception:
-            pass
-
-    docs = Path.home() / "Documents" / "PrivatePDF_Outputs"
+    """Retorna la carpeta predeterminada de descargas del usuario (Downloads)."""
+    downloads = Path.home() / "Downloads"
     try:
-        docs.mkdir(parents=True, exist_ok=True)
-        return str(docs)
+        downloads.mkdir(parents=True, exist_ok=True)
+        return str(downloads)
     except Exception:
         return str(Path.home())
+
+
+def get_default_category_dirs() -> dict[str, str]:
+    """Retorna las rutas predeterminadas por categoría bajo la carpeta Downloads."""
+    dl = Path(get_default_output_dir())
+    return {
+        "pdf": str(dl / "PDFs"),
+        "conversion": str(dl / "Conversiones"),
+        "image": str(dl / "Imagenes"),
+    }
 
 
 def get_config_file_path() -> str:

@@ -355,10 +355,10 @@ def apply_nlu_annotations(
     if status_callback:
         status_callback("Guardando PDF con marcas vectoriales...")
 
-    # Determinar ruta de salida (respetando SettingsManager.output_directory si no se especifica)
+    # Determinar ruta de salida (respetando SettingsManager.output_directory o category_pdf_dir si no se especifica)
     if not output_path:
         in_p = Path(input_path)
-        out_dir = settings_manager.output_directory or str(in_p.parent)
+        out_dir = settings_manager.get_output_dir_for_category("pdf") or str(in_p.parent)
         output_path = os.path.join(out_dir, f"{in_p.stem}_anotado.pdf")
 
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)

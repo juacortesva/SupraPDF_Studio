@@ -1,7 +1,11 @@
 """
-Gestor de Configuración Persistente (Singleton) para PrivatePDF Pro (v0.6.0-dev).
+Gestor de Configuración Persistente (Singleton) para PrivatePDF Pro (v0.7.0-dev).
 Carga y almacena las preferencias del usuario en 'config/user_settings.json':
-  - output_directory: Ruta personalizada de salida (por defecto carpeta Outputs)
+  - output_directory: Ruta general de salida (por defecto Downloads)
+  - output_mode: Modo de guardado ('single' o 'by_category')
+  - category_pdf_dir: Ruta específica para PDFs (por defecto Downloads/PDFs)
+  - category_conversion_dir: Ruta para conversiones a Office (por defecto Downloads/Conversiones)
+  - category_image_dir: Ruta para imágenes extraídas/convertidas (por defecto Downloads/Imagenes)
   - auto_open_output: Booleano (por defecto True)
   - image_to_pdf_margin: Opción de márgenes ('none' / 0mm, 'small' / 10mm, 'large' / 20mm)
   - default_page_size: Tamaño de página ('Letter', 'A4', 'Fit_Image')
@@ -14,7 +18,11 @@ from pathlib import Path
 from typing import Any, Optional
 import pymupdf as fitz
 
-from core.config import get_default_output_dir, get_config_file_path
+from core.config import (
+    get_default_output_dir,
+    get_default_category_dirs,
+    get_config_file_path,
+)
 
 
 class SettingsManager:
@@ -25,6 +33,7 @@ class SettingsManager:
     VALID_MARGINS = ("none", "small", "large")
     VALID_PAGE_SIZES = ("Letter", "A4", "Fit_Image")
     VALID_COMPRESSION = ("medium", "high", "lossless")
+    VALID_OUTPUT_MODES = ("single", "by_category")
 
     def __new__(cls, *args, **kwargs):
         if cls._instance is None:
@@ -42,8 +51,14 @@ class SettingsManager:
 
     @staticmethod
     def _default_schema() -> dict[str, Any]:
+        default_dl = get_default_output_dir()
+        cat_defaults = get_default_category_dirs()
         return {
-            "output_directory": get_default_output_dir(),
+            "output_directory": default_dl,
+            "output_mode": "single",                      # 'single' o 'by_category'
+            "category_pdf_dir": cat_defaults["pdf"],       # Downloads/PDFs
+            "category_conversion_dir": cat_defaults["conversion"],  # Downloads/Conversiones
+            "category_image_dir": cat_defaults["image"],   # Downloads/Imagenes
             "auto_open_output": True,
             "image_to_pdf_margin": "none",          # 'none' (0mm), 'small' (10mm), 'large' (20mm)
             "default_page_size": "A4",              # 'Letter', 'A4', 'Fit_Image'
@@ -58,6 +73,7 @@ class SettingsManager:
     def load(self) -> dict[str, Any]:
         """Carga las preferencias desde 'config/user_settings.json' o inicializa el archivo con valores por defecto."""
         defaults = self._default_schema()
+        cat_defaults = get_default_category_dirs()
         if os.path.exists(self._config_path):
             try:
                 with open(self._config_path, "r", encoding="utf-8") as f:
@@ -70,6 +86,15 @@ class SettingsManager:
         # Validar valores e integridad
         if not defaults.get("output_directory"):
             defaults["output_directory"] = get_default_output_dir()
+        if defaults.get("output_mode") not in self.VALID_OUTPUT_MODES:
+            defaults["output_mode"] = "single"
+        if not defaults.get("category_pdf_dir"):
+            defaults["category_pdf_dir"] = cat_defaults["pdf"]
+        if not defaults.get("category_conversion_dir"):
+            defaults["category_conversion_dir"] = cat_defaults["conversion"]
+        if not defaults.get("category_image_dir"):
+            defaults["category_image_dir"] = cat_defaults["image"]
+
         if defaults.get("image_to_pdf_margin") not in self.VALID_MARGINS:
             defaults["image_to_pdf_margin"] = "none"
         if defaults.get("default_page_size") not in self.VALID_PAGE_SIZES:
@@ -125,6 +150,65 @@ class SettingsManager:
             return out_dir
         except Exception:
             return get_default_output_dir()
+
+    @property
+    def output_mode(self) -> str:
+        mode = self._settings.get("output_mode", "single")
+        return mode if mode in self.VALID_OUTPUT_MODES else "single"
+
+    @property
+    def category_pdf_dir(self) -> str:
+        d = self._settings.get("category_pdf_dir") or get_default_category_dirs()["pdf"]
+        try:
+            os.makedirs(d, exist_ok=True)
+            return d
+        except Exception:
+            return self.output_directory
+
+    @property
+    def category_conversion_dir(self) -> str:
+        d = self._settings.get("category_conversion_dir") or get_default_category_dirs()["conversion"]
+        try:
+            os.makedirs(d, exist_ok=True)
+            return d
+        except Exception:
+            return self.output_directory
+
+    @property
+    def category_image_dir(self) -> str:
+        d = self._settings.get("category_image_dir") or get_default_category_dirs()["image"]
+        try:
+            os.makedirs(d, exist_ok=True)
+            return d
+        except Exception:
+            return self.output_directory
+
+    def get_output_dir_for_category(self, category: str = "pdf") -> str:
+        """
+        Retorna la carpeta de salida configurada.
+        Si 'output_mode' == 'by_category', retorna la ruta correspondiente según:
+          - 'pdf': category_pdf_dir
+          - 'conversion' / 'office' / 'word' / 'excel' / 'pptx': category_conversion_dir
+          - 'image' / 'images': category_image_dir
+        Si el modo es 'single' o la categoría no se especifica, retorna 'output_directory'.
+        Crea la carpeta si no existe.
+        """
+        if self.output_mode == "by_category":
+            cat_norm = (category or "pdf").lower().strip()
+            if cat_norm in ("conversion", "office", "word", "excel", "pptx", "convert"):
+                target = self.category_conversion_dir
+            elif cat_norm in ("image", "images", "img"):
+                target = self.category_image_dir
+            else:
+                target = self.category_pdf_dir
+        else:
+            target = self.output_directory
+
+        try:
+            os.makedirs(target, exist_ok=True)
+            return target
+        except Exception:
+            return self.output_directory
 
     @property
     def auto_open_output(self) -> bool:

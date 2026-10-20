@@ -846,11 +846,12 @@ def _resolve_output_path(
     input_path: str,
     target_path: Optional[str],
     default_filename: str,
-    is_dir: bool = False
+    is_dir: bool = False,
+    category: str = "pdf"
 ) -> str:
-    """Resuelve la ruta final considerando TARGET_PATH o SettingsManager.output_directory."""
+    """Resuelve la ruta final considerando TARGET_PATH o SettingsManager.get_output_dir_for_category."""
     in_p = Path(input_path)
-    parent_dir = settings_manager.output_directory or str(in_p.parent)
+    parent_dir = settings_manager.get_output_dir_for_category(category) or str(in_p.parent)
 
     if not target_path:
         if is_dir:
@@ -1001,7 +1002,7 @@ def execute_nlu_action(
 
         # 2. Extracción de imágenes incrustadas
         elif intent == "EXTRACT_IMAGES":
-            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_imagenes", is_dir=True)
+            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_imagenes", is_dir=True, category="image")
             extract_pdf_images(
                 pdf_path=working_pdf,
                 output_dir=out_dir,
@@ -1135,7 +1136,7 @@ def execute_nlu_action(
 
         # 11. Conversión a PowerPoint (.pptx)
         elif intent == "CONVERT_PPTX":
-            out_p = _resolve_output_path(primary_file, user_target, "Presentacion_Exportada.pptx")
+            out_p = _resolve_output_path(primary_file, user_target, "Presentacion_Exportada.pptx", category="conversion")
             out_p = _ensure_extension(out_p, ".pptx")
             return pdf_to_pptx(
                 input_path=working_pdf,
@@ -1146,7 +1147,7 @@ def execute_nlu_action(
 
         # 12. Conversión a Excel (.xlsx)
         elif intent == "CONVERT_EXCEL":
-            out_p = _resolve_output_path(primary_file, user_target, "Tablas_Exportadas.xlsx")
+            out_p = _resolve_output_path(primary_file, user_target, "Tablas_Exportadas.xlsx", category="conversion")
             out_p = _ensure_extension(out_p, ".xlsx")
             return pdf_to_excel(
                 input_path=working_pdf,
@@ -1157,7 +1158,7 @@ def execute_nlu_action(
 
         # 13. Conversión a Word (.docx)
         elif intent == "CONVERT_WORD":
-            out_p = _resolve_output_path(primary_file, user_target, "Documento_Editable.docx")
+            out_p = _resolve_output_path(primary_file, user_target, "Documento_Editable.docx", category="conversion")
             out_p = _ensure_extension(out_p, ".docx")
             return pdf_to_word(
                 input_path=working_pdf,
@@ -1168,7 +1169,7 @@ def execute_nlu_action(
 
         # 14. Conversión a Imágenes
         elif intent == "CONVERT_IMAGES":
-            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_imagenes", is_dir=True)
+            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_imagenes", is_dir=True, category="image")
             pdf_to_images(
                 input_path=working_pdf,
                 output_dir=out_dir,

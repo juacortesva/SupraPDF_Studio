@@ -734,6 +734,13 @@ class AIChatPanel(QWidget):
             return
         parsed = self._nlu.parse(query)
         if parsed.intent != "UNKNOWN":
+            if parsed.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL"):
+                self.output_name_bar.set_category("conversion")
+            elif parsed.intent in ("EXTRACT_IMAGES", "CONVERT_IMAGES"):
+                self.output_name_bar.set_category("image")
+            else:
+                self.output_name_bar.set_category("pdf")
+
             stem = Path(self._current_file).stem if self._current_file else "Documento"
             sug_stem, sug_ext = get_intent_output_suggestion(parsed.intent, stem)
             self.output_name_bar.set_suggested_name(sug_stem, sug_ext)
@@ -951,6 +958,13 @@ class AIChatPanel(QWidget):
             return
 
         # Sincronizar extensión exacta y resolver ruta de salida personalizada
+        if result.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL"):
+            self.output_name_bar.set_category("conversion")
+        elif result.intent in ("EXTRACT_IMAGES", "CONVERT_IMAGES"):
+            self.output_name_bar.set_category("image")
+        else:
+            self.output_name_bar.set_category("pdf")
+
         stem = Path(self._current_file).stem if self._current_file else "Documento"
         sug_stem, sug_ext = get_intent_output_suggestion(result.intent, stem)
         self.output_name_bar.set_suggested_name(sug_stem, sug_ext)

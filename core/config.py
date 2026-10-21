@@ -16,11 +16,16 @@ APP_AUTHOR = "Juan Cortés"
 GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
 
 
-def get_windows_display_name() -> str:
+def get_windows_display_name(first_names_only: bool = True) -> str:
     """
-    Obtiene el nombre de pantalla completo configurado en la cuenta de Windows / Microsoft
-    (ej. 'Juan David Cortés Vaca' en lugar de 'juand') usando Secur32.dll (NameDisplay = 3).
+    Obtiene el nombre de pantalla configurado en la cuenta de Windows / Microsoft.
+    Si first_names_only es True, filtra y devuelve únicamente los nombres de pila:
+      - 4 palabras (ej. 'Juan David Cortés Vaca') -> 'Juan David' (dos primeros)
+      - 3 palabras (ej. 'Juan Cortés Vaca') -> 'Juan' (primero)
+      - 2 palabras (ej. 'Juan Cortés') -> 'Juan' (primero)
+      - 1 palabra  (ej. 'Juan') -> 'Juan'
     """
+    full_name = None
     if sys.platform == "win32":
         try:
             # NameDisplay = 3 (Secur32.dll)
@@ -32,11 +37,26 @@ def get_windows_display_name() -> str:
                 if GetUserNameExW(3, buf, ctypes.byref(size)):
                     name = buf.value.strip()
                     if name:
-                        return name
+                        full_name = name
         except Exception:
             pass
-    # Fallback a variable de entorno o valor predeterminado
-    return os.environ.get("USERNAME", "Usuario")
+
+    if not full_name:
+        # Fallback a variable de entorno o valor predeterminado
+        full_name = os.environ.get("USERNAME", "Usuario").strip()
+
+    if not first_names_only:
+        return full_name
+
+    parts = full_name.split()
+    if len(parts) >= 4:
+        return " ".join(parts[:2])
+    elif len(parts) in (2, 3):
+        return parts[0]
+    elif len(parts) == 1:
+        return parts[0]
+
+    return full_name
 
 
 def get_root_dir() -> str:

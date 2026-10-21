@@ -79,7 +79,7 @@ class AboutDialog(QDialog):
         title_lbl = QLabel(f"{APP_NAME}")
         title_lbl.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {txt_col};")
 
-        ver_lbl = QLabel(f"Versión {APP_VERSION} \"{RELEASE_CODENAME}\"  •  100% Offline & Private")
+        ver_lbl = QLabel(f"Versión {APP_VERSION} {RELEASE_CODENAME}  •  100% Offline & Private")
         ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E;")
 
         author_lbl = QLabel(f"Autor: {APP_AUTHOR}  •  Licencia MIT")
@@ -210,7 +210,7 @@ class AboutDialog(QDialog):
         foot_txt = "#71717A" if is_dark else "#4B5563"
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
-            <h3 style="color: #22C55E; margin-top: 0;">SupraPDF Studio v{APP_VERSION} "{RELEASE_CODENAME}"</h3>
+            <h3 style="color: #22C55E; margin-top: 0;">SupraPDF Studio v{APP_VERSION} {RELEASE_CODENAME}</h3>
             <p style="color: {body_txt}; line-height: 1.5;">
                 <b>SupraPDF Studio</b> es una suite profesional de ingeniería documental y gestión de archivos PDF, 
                 diseñada para profesionales, empresas y organizaciones que exigen <b>máxima privacidad, rendimiento ultrarrápido y cero telemetría</b>.
@@ -260,16 +260,16 @@ class AboutDialog(QDialog):
         body_txt = "#E2E8F0" if is_dark else "#1F2937"
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
-            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.1 "Verdant Mainline"</h3>
+            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.1 Verdant Mainline</h3>
             <ul style="color: {body_txt}; line-height: 1.5;">
-                <li><b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con el nombre completo de la cuenta de Windows / Microsoft.</li>
+                <li><b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con los nombres de pila de la cuenta de Windows / Microsoft.</li>
                 <li><b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.</li>
                 <li><b>Foliado y Numeración de Páginas:</b> Numeración tipográfica flexible con selección de cuadrantes y formatos dinámicos.</li>
                 <li><b>Motor de Marcas de Agua:</b> Estampado de marcas de agua con rotación y transparencia en interfaz y asistente.</li>
                 <li><b>NLU Resiliente y Diálogos Clarificadores:</b> Manejo interactivo de parámetros faltantes (ej: solicitud conversacional de contraseñas y textos).</li>
                 <li><b>Barra Lateral Desacoplada:</b> Botón de configuración anclado al fondo con separador visual refinado.</li>
             </ul>
-            <h4 style="color: #22C55E; margin-top: 14px;">Versión 1.0.0 "Verdant"</h4>
+            <h4 style="color: #22C55E; margin-top: 14px;">Versión 1.0.0 Verdant</h4>
             <ul style="color: {body_txt}; line-height: 1.5;">
                 <li>Nuevo Dashboard de Inicio, soporte i18n para 6 idiomas y suite legal completa.</li>
             </ul>

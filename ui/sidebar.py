@@ -200,26 +200,7 @@ class Sidebar(QWidget):
         self.btn_settings.clicked.connect(lambda checked, idx=settings_idx: self._select_tool(idx))
         self._buttons.append(self.btn_settings)
         main_layout.addWidget(self.btn_settings)
-        main_layout.addSpacing(8)
-
-        # === Footer ===
-        self.sep2 = QFrame()
-        self.sep2.setFrameShape(QFrame.Shape.HLine)
-        self.sep2.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        main_layout.addWidget(self.sep2)
-        main_layout.addSpacing(10)
-
-        self.version_label = QLabel(
-            tr("app.version_format", f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\" • 100% Offline",
-               name=APP_NAME, version=APP_VERSION, codename=RELEASE_CODENAME)
-        )
-        self.version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.version_label.setWordWrap(True)
-        self.version_label.setStyleSheet(
-            "background: transparent; border: none; "
-            "color: #71717A; font-size: 8pt; font-weight: 600;"
-        )
-        main_layout.addWidget(self.version_label)
+        main_layout.addSpacing(6)
 
         # Activar primer botón
         self._select_tool(0)
@@ -230,10 +211,6 @@ class Sidebar(QWidget):
         for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
             if i < len(self._buttons):
                 self._buttons[i].set_text(tr(key, default_name))
-        self.version_label.setText(
-            tr("app.version_format", f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\" • 100% Offline",
-               name=APP_NAME, version=APP_VERSION, codename=RELEASE_CODENAME)
-        )
 
     def _select_tool(self, index: int, emit_signal: bool = True):
         for i, btn in enumerate(self._buttons):
@@ -259,15 +236,8 @@ class Sidebar(QWidget):
                     "background: transparent; border: none; "
                     "color: #475569; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
                 )
-            if hasattr(self, "version_label"):
-                self.version_label.setStyleSheet(
-                    "background: transparent; border: none; "
-                    "color: #475569; font-size: 8pt; font-weight: 600;"
-                )
             if hasattr(self, "sep_settings"):
                 self.sep_settings.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
-            if hasattr(self, "sep2"):
-                self.sep2.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
         else:
             self.setStyleSheet("""
                 QWidget#sidebar {
@@ -280,14 +250,7 @@ class Sidebar(QWidget):
                     "background: transparent; border: none; "
                     "color: #71717A; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
                 )
-            if hasattr(self, "version_label"):
-                self.version_label.setStyleSheet(
-                    "background: transparent; border: none; "
-                    "color: #71717A; font-size: 8pt; font-weight: 600;"
-                )
             if hasattr(self, "sep_settings"):
                 self.sep_settings.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-            if hasattr(self, "sep2"):
-                self.sep2.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         for btn in self._buttons:
             btn._apply_style(btn.is_active())

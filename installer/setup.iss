@@ -11,7 +11,8 @@
 [Setup]
 ; Identificador de aplicación único para upgrades y desinstalaciones limpias
 AppId={{C6B5E86E-A2E8-49A4-BD8C-8D4C868C697F}
-AppName={#MyAppName}
+AppName=SupraPDF Studio
+AppVerName=SupraPDF Studio
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
@@ -19,8 +20,8 @@ AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
 
 ; Rutas de instalación por defecto
-DefaultDirName={autopf}\{#MyAppName}
-DefaultGroupName={#MyAppName}
+DefaultDirName={autopf}\SupraPDF Studio
+DefaultGroupName=SupraPDF Studio
 DisableProgramGroupPage=yes
 
 ; Activos e Iconos oficiales
@@ -64,7 +65,9 @@ Source: "..\assets\installer_setup.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\icons\*"; DestDir: "{app}\assets\icons"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-; Acceso directo en el Menú Inicio
+; Acceso directo en el Menú Inicio (Programas)
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"
+; Acceso directo en la carpeta del grupo
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"
 ; Acceso directo para desinstalar
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; IconFilename: "{app}\installer_setup.ico"

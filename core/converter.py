@@ -1,5 +1,5 @@
 """
-Motor de conversiones para SupraPDF Studio (v1.0.0 "Verdant").
+Motor de conversiones para SupraPDF Studio (v1.0.1 Verdant).
 Soporta:
   - Imagen   → PDF       (img2pdf + Pillow)
   - PDF      → Imágenes  PNG/JPG (PyMuPDF)

@@ -1,5 +1,5 @@
 """
-Agente NLU Dinámico y Procesador de Anotaciones Semánticas para SupraPDF Studio (v1.0.0 "Verdant").
+Agente NLU Dinámico y Procesador de Anotaciones Semánticas para SupraPDF Studio (v1.0.1 Verdant).
 100% Offline, basado en Regex avanzado y motor de renderizado vectorial PyMuPDF.
 
 Permite interpretar y ejecutar solicitudes de anotación abiertas:

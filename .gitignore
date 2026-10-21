@@ -1,5 +1,5 @@
 # ==============================================================================
-# SupraPDF Studio - Git Ignore Configuration
+# SupraPDF Studio - Git Ignore Configuration (v1.0.1 Verdant)
 # ==============================================================================
 
 # Entornos virtuales de Python
@@ -10,17 +10,22 @@ ENV/
 env.bak/
 venv.bak/
 
-# Compilacion y empaquetado de ejecutables
+# Compilación y empaquetado de ejecutables binarios
 dist/
 build/
 installer/Output/
+Output/
+Outputs/
+output/
+downloads/
+Downloads/
 *.egg-info/
 *.egg
 *.zip
 *.spec
 !SupraPDF_Studio.spec
 
-# Cache de interprete Python y pruebas
+# Caché de intérprete Python y suites de pruebas
 __pycache__/
 *.pyc
 *.pyo
@@ -29,11 +34,25 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Configuraciones de usuario y temporales
+# Configuraciones de usuario, datos locales y bases de datos personales
 config/user_settings.json
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+*.db
+*.sqlite
+*.sqlite3
 *.tmp
 *.temp
 scratch/
+tmp/
+temp/
+
+# Modelos locales, cachés de traducción e IA
+.cache/
+models_cache/
+*.onnx
+*.bin
 
 # Seguridad, secretos y variables de entorno
 .env
@@ -53,8 +72,9 @@ secrets*
 *.swp
 *.swo
 
-# Archivos del sistema operativo
+# Archivos del sistema operativo y registros de eventos
 *.log
+logs/
 .DS_Store
 Thumbs.db
 desktop.ini

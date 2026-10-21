@@ -13,7 +13,7 @@ Cualquier cambio o contribución al código fuente debe respetar estrictamente e
 1. **Aislamiento 100% Offline (Zero-Exfiltration Guarantee):**
    - **Bajo ninguna circunstancia** se permiten llamadas a APIs externas en la nube, SDKs de analítica, telemetría saliente ni apertura de sockets de red.
    - Todo el procesamiento de documentos, transformaciones, búsquedas y compresión de lenguaje natural (NLU) debe ocurrir en la memoria RAM y CPU del equipo local.
-2. **Estética y Paleta Oficial "Verdant":**
+2. **Estética y Paleta Oficial Verdant:**
    - Paleta corporativa unificada: Fondo raíz `#121215`, Paneles `#18181B`, Bordes `#27272A`, y acento oficial **Verde Verdant (`#22C55E`)**.
    - No introducir colores discordantes (morados, amarillos, verdes lima o cafés).
 3. **Iconografía Vectorial Exclusiva (`qtawesome`):**
@@ -34,7 +34,7 @@ Si encuentras un fallo o comportamiento inesperado:
    - **Descripción clara del problema**.
    - **Pasos exactos para reproducirlo**.
    - **Comportamiento esperado vs. obtenido**.
-   - **Versión de Windows** (ej: Windows 11 Pro 23H2 x64) y versión de SupraPDF Studio (ej: `v1.0.0 "Verdant"`).
+   - **Versión de Windows** (ej: Windows 11 Pro 23H2 x64) y versión de SupraPDF Studio (ej: `v1.0.1 Verdant`).
    - *Nota de privacidad:* Nunca adjuntes documentos PDF confidenciales o con datos personales en un reporte público.
 
 ### Sugerencias de Nuevas Funciones

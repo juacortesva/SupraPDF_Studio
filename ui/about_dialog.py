@@ -1,5 +1,5 @@
 """
-Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.1 "Verdant").
+Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.1 Verdant).
 Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
 y accesos directos para consultar la Licencia MIT, Términos y Privacidad, y Novedades.
 """
@@ -82,7 +82,7 @@ class AboutDialog(QDialog):
         ver_lbl = QLabel(f"Versión {APP_VERSION} {RELEASE_CODENAME}  •  100% Offline & Private")
         ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E;")
 
-        author_lbl = QLabel(f"Autor: {APP_AUTHOR}  •  Licencia MIT")
+        author_lbl = QLabel(f"Autor: {APP_AUTHOR}  •  Licencia Propietaria / EULA")
         author_lbl.setStyleSheet(f"font-size: 8.5pt; color: {txt_sub};")
 
         v_info.addWidget(title_lbl)
@@ -223,7 +223,7 @@ class AboutDialog(QDialog):
                 <li><b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual y Asistente IA offline.</li>
             </ul>
             <p style="color: {foot_txt}; font-size: 8.5pt; margin-top: 14px;">
-                Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Licencia MIT.
+                Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Licencia Propietaria / EULA.
             </p>
         </div>
         """

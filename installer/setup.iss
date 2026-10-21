@@ -1,4 +1,4 @@
-; Script de Inno Setup para SupraPDF Studio (v1.0.1 "Verdant")
+; Script de Inno Setup para SupraPDF Studio (v1.0.1 Verdant)
 ; Generador oficial de instalador profesional para Windows (100% Offline)
 ; Autor: Juan Cortés
 

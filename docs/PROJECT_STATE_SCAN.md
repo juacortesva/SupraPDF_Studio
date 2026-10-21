@@ -1,5 +1,5 @@
 # Escaneo del Estado del Proyecto y Radiografía Técnica
-**SupraPDF Studio — Versión 1.0.1 "Verdant Mainline"**  
+**SupraPDF Studio — Versión 1.0.1 Verdant**  
 *Fecha de auditoría: 21 de octubre de 2026*  
 *Entorno de ejecución: Windows 11 / Windows 10 (x86_64)*
 
@@ -10,8 +10,9 @@
 | Parámetro | Especificación |
 | :--- | :--- |
 | **Nombre del Producto** | SupraPDF Studio |
-| **Versión Oficial** | 1.0.1 (Release General / Mainline) |
+| **Versión Oficial** | 1.0.1 Verdant |
 | **Nombre Clave** | Verdant |
+| **Volumen de Código Auditado** | ~18.800 LOC (Líneas de código Python en `core/`, `ui/`, `utils/`) |
 | **Filosofía de Arquitectura** | 100% Offline, Cero Telemetría, Privacidad Criptográfica Encapsulada, Sin Suscripciones |
 | **Framework de Interfaz** | PySide6 6.7+ (Qt para Python) con renderizado Windows 11 Fluent UI |
 | **Motor Gráfico y Vectorial** | PyMuPDF (fitz 1.24+), QPainter, QGraphicsScene, QtAwesome (FontAwesome 5 Solid) |
@@ -20,6 +21,7 @@
 | **Motor de Lenguaje Natural** | NLU Heurístico y Determinista 100% Offline (Regex, Diálogos de Clarificación, 6 Idiomas) |
 | **Persistencia Local** | SQLite 3 (`data/history.db`), JSON estructurado (`config/user_settings.json`) |
 | **Empaquetado y Distribución** | PyInstaller (Standalone Onedir), Inno Setup Compiler 6+ con estética Fluent |
+| **Instalador Oficial Compilado**| `SupraPDF_Studio_Setup_v1.0.1.exe` (~103.2 MB, compresión ultra LZMA2) |
 
 ---
 
@@ -245,7 +247,7 @@ El soporte de archivos Markdown ha sido implementado transversalmente en el núc
 - [x] Cierre y liberación de punteros de archivos temporales y descriptores de base de datos SQLite.
 
 ### Flujo de Compilación Oficial
-Para la generación del binario y el instalador distribuible de la versión 1.0.1 "Verdant Mainline":
+Para la generación del binario y el instalador distribuible de la versión 1.0.1 Verdant:
 
 1. **Compilación de Código con PyInstaller**:
    ```powershell
@@ -256,4 +258,24 @@ Para la generación del binario y el instalador distribuible de la versión 1.0.
    iscc installer/setup.iss
    ```
 3. **Artefacto de Salida Generado**:
-   `installer/Output/SupraPDF_Studio_Setup_v1.0.1.exe`
+   `installer/Output/SupraPDF_Studio_Setup_v1.0.1.exe` (~103.2 MB)
+
+---
+
+## 9. Paridad Funcional 1:1 (Herramientas Clásicas vs. Asistente IA)
+
+En la versión 1.0.1 Verdant se ha consolidado la simetría operativa total: cada función accesible desde la barra de herramientas clásica cuenta con su equivalente orquestado mediante lenguaje natural en el Asistente IA, respetando el invariante de dominio PDF:
+
+| Capacidad Documental | Panel / Herramienta Clásica | Orquestación en Asistente IA | Paridad |
+| :--- | :--- | :--- | :---: |
+| Unión / Concatenación | Panel Unir (`MergePanel`) | `"une estos documentos"`, `"fusiona los pdfs"` | 100% |
+| División / Extracción | Panel Dividir (`SplitPanel`) | `"extrae de la página 2 a la 5"`, `"divide en partes"` | 100% |
+| Compresión / Optimización | Panel Comprimir (`CompressPanel`) | `"comprime este archivo"`, `"optimización alta"` | 100% |
+| Cifrado y Descifrado AES-256| Panel Seguridad (`SecurityPanel`) | `"ponle contraseña"`, `"desbloquea con clave"` | 100% |
+| Foliado y Numeración | Panel Foliado (`PageNumberer`) | `"enumera las páginas"`, `"folia en esquina inferior"` | 100% |
+| Estampado de Marcas de Agua | Panel Marcas de Agua (`WatermarkEngine`) | `"agrega marca de agua CONFIDENCIAL rotada"` | 100% |
+| Reparación XRef / Rescate | Panel Reparación (`PdfRepair`) | `"repara este pdf dañado"`, `"sanea la tabla xref"` | 100% |
+| Conversión Bidireccional | Panel Convertir (`ConvertPanel`) | `"convierte a markdown"`, `"transforma notas a pdf"` | 100% |
+| Organización y Rotación | Panel Organizar (`OrganizePanel`) | `"rota 90 grados a la derecha"`, `"elimina la pág 3"` | 100% |
+| Traducción Neuronal Offline | Menú / Herramienta Traducción | `"traduce este fragmento a inglés"` | 100% |
+

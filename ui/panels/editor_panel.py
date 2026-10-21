@@ -1,5 +1,5 @@
 """
-Panel de Editor y Visor interactivo de PDFs para SupraPDF Studio (v1.0.0 "Verdant").
+Panel de Editor y Visor interactivo de PDFs para SupraPDF Studio (v1.0.1 Verdant).
 Color de herramienta: Turquesa (#06B6D4).
 Arquitectura basada en QGraphicsView + QGraphicsScene:
   - Navegación: Miniaturas laterales asíncronas + botones Anterior / Siguiente / Zoom In / Zoom Out / Reset

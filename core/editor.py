@@ -1,5 +1,5 @@
 """
-Motor de edición y visor interactivo de PDFs para SupraPDF Studio (v1.0.0 "Verdant").
+Motor de edición y visor interactivo de PDFs para SupraPDF Studio (v1.0.1 Verdant).
 Funcionalidades:
   - Renderizado de páginas a QImage / QPixmap en alta resolución (DPI 150-200) con PyMuPDF
   - Consolidación y exportación vectorial de elementos del canvas (export_edited_pdf):

@@ -1,5 +1,5 @@
 """
-Script de generación de activos gráficos para SupraPDF Studio (v1.0.0 "Verdant").
+Script de generación de activos gráficos para SupraPDF Studio (v1.0.1 Verdant).
 Procesa:
   - assets/app_logo_raw.png -> assets/icon.png y assets/icon.ico (Icono multicapa de la aplicación)
   - assets/installer_icon.png -> assets/installer_setup.ico (Icono multicapa para el instalador Inno Setup)

@@ -1,5 +1,5 @@
 """
-Diálogo de Feedback & Sugerencias para SupraPDF Studio (v1.0.0 "Verdant").
+Diálogo de Feedback & Sugerencias para SupraPDF Studio (v1.0.1 Verdant).
 Permite a los usuarios calificar la app, enviar sugerencias o reportar incidencias.
 100% Offline: los datos se persisten en local (%APPDATA%/SupraPDF_Studio/feedback.json).
 """

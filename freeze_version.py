@@ -1,5 +1,5 @@
 """
-Script de congelación y release de SupraPDF Studio v1.0.0 "Verdant".
+Script de congelación y release de SupraPDF Studio v1.0.1 Verdant.
 Acciones:
   1. Generar .gitignore
   2. Empaquetar código fuente en SupraPDF_Studio_v1.0.0_Source.zip

@@ -1,5 +1,5 @@
 """
-Panel de Configuración Centralizado para SupraPDF Studio (v1.0.0 "Verdant").
+Panel de Configuración Centralizado para SupraPDF Studio (v1.0.1 Verdant).
 Permite personalizar y persistir preferencias del usuario en 'config/user_settings.json':
   - Sección Idioma e Internacionalización (i18n): Selector dinámico de 6 idiomas (es, en, fr, pt, zh, ru).
   - Sección Rutas y Archivos: Directorio predeterminado de salida ('Examinar...') y switch estilo iOS/Fluent

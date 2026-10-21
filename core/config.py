@@ -1,5 +1,5 @@
 """
-Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.0.1 "Verdant").
+Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.0.1 Verdant).
 Centraliza información de versión, nombre del proyecto, repositorio, AppUserModelID y activos del sistema.
 """
 import os
@@ -13,6 +13,8 @@ APP_VERSION = "1.0.1"
 RELEASE_CODENAME = "Verdant"
 APP_USER_MODEL_ID = "SupraPDFStudio.App.1.0"
 APP_AUTHOR = "Juan Cortés"
+APP_EMAIL = "contact@suprapdf.studio"
+APP_SUPPORT_EMAIL = "support@suprapdf.studio"
 GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
 
 

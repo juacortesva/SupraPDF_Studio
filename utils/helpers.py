@@ -1,5 +1,5 @@
 """
-Utilidades generales para SupraPDF Studio (v1.0.0 "Verdant").
+Utilidades generales para SupraPDF Studio (v1.0.1 Verdant).
 """
 import os
 import re

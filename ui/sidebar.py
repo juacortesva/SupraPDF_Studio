@@ -1,5 +1,5 @@
 """
-Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v1.0.0 "Verdant").
+Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v1.0.1 Verdant).
 Iconos vectoriales profesionales usando qtawesome con acento Verde Verdant (#22C55E).
 Soporte completo multi-idioma (i18n) en tiempo real.
 """

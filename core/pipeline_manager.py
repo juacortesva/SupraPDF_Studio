@@ -1,5 +1,5 @@
 """
-Pipeline Manager de continuidad entre herramientas para SupraPDF Studio (v1.0.0 "Verdant").
+Pipeline Manager de continuidad entre herramientas para SupraPDF Studio (v1.0.1 Verdant).
 Permite transferir el archivo resultado de una herramienta hacia otra sin necesidad de guardarlo y buscarlo de nuevo.
 Soporta conversión al vuelo de archivos multiformato (incluyendo Markdown .md) cuando el módulo destino requiere PDF.
 """

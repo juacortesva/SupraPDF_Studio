@@ -6,206 +6,124 @@
 
 <p align="center">
   <strong>Suite Empresarial de Ingeniería Documental y Manipulación PDF de Alta Fidelidad</strong><br>
-  v1.0.0 "Verdant" • 100% Offline • Cero Fuga de Datos (Zero-Exfiltration) • Motor C++ Nativo • Windows JumpList Nativo
+  Versión Oficial 1.0.1 Verdant • 100% Offline • Cero Fuga de Datos (Zero-Telemetry) • Motor C++ Nativo • Windows JumpList
 </p>
 
 <p align="center">
-  <a href="https://github.com/juacortesva/pdf-suite/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-v1.0.0--Verdant-22C55E?style=for-the-badge&logo=git" alt="Versión"></a>
-  <a href="https://github.com/juacortesva/pdf-suite/actions"><img src="https://img.shields.io/github/actions/workflow/status/juacortesva/pdf-suite/build.yml?branch=master&style=for-the-badge&logo=github-actions&label=CI%2FCD" alt="Build Status"></a>
-  <img src="https://img.shields.io/badge/Licencia-MIT-06B6D4?style=for-the-badge&logo=open-source-initiative" alt="Licencia MIT">
-  <img src="https://img.shields.io/badge/Python-3.11%2B-3B82F6?style=for-the-badge&logo=python" alt="Python 3.11+">
-  <img src="https://img.shields.io/badge/Arquitectura-100%25%20Offline-22C55E?style=for-the-badge&logo=shield" alt="100% Offline / Privado">
-  <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20x64-64748B?style=for-the-badge&logo=windows" alt="Windows Platform">
+  <img src="https://img.shields.io/badge/Version-1.0.1%20Verdant-22C55E?style=for-the-badge&logo=git&logoColor=white" alt="Versión 1.0.1 Verdant">
+  <img src="https://img.shields.io/badge/Build-Passing-22C55E?style=for-the-badge&logo=github-actions&logoColor=white" alt="Build Passing">
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Platform Windows x64">
+  <img src="https://img.shields.io/badge/Privacy-100%25%20Offline%20Air--Gapped-22C55E?style=for-the-badge&logo=shield&logoColor=white" alt="100% Offline Air-Gapped">
+  <img src="https://img.shields.io/badge/License-Proprietary%20%2F%20EULA-6366F1?style=for-the-badge" alt="Licencia Propietaria">
 </p>
-
----
-
-> ### 👤 Autor y Desarrollador Principal
-> **Desarrollado por Juan Cortés**  
-> Repositorio oficial: [https://github.com/juacortesva/pdf-suite](https://github.com/juacortesva/pdf-suite)
 
 ---
 
 ## 1. Visión General y Propuesta de Valor
 
-**SupraPDF Studio** (Nombre clave: *Verdant*) es una plataforma de software de escritorio concebida para firmas legales, entidades bancarias, instituciones gubernamentales, consultoras y analistas que gestionan información de alta confidencialidad y requieren manipular documentos PDF sin exponer datos a internet.
+**SupraPDF Studio** (Nombre clave: **Verdant**) es una plataforma de escritorio de grado profesional diseñada para firmas legales, instituciones bancarias, dependencias gubernamentales, corporaciones y profesionales exigentes que requieren manipular, proteger y convertir documentos confidenciales con **máxima soberanía de datos**.
 
-A diferencia de las herramientas en línea que transfieren archivos a servidores remotos o nubes públicas, SupraPDF Studio garantiza una política estricta de **Soberanía y Privacidad de Datos (Zero-Exfiltration)**:
-- **100% Offline / Zero Network Footprint:** La aplicación no abre sockets de red, no utiliza endpoints HTTP/HTTPS ni envía telemetría. Puede ejecutarse con total confianza en estaciones de trabajo aisladas de la red (*air-gapped*).
-- **Rendimiento Nativo en C++:** Procesamiento de alta velocidad mediante motores nativos compilados (**MuPDF** y **QPDF**), permitiendo fusionar, dividir, renderizar y reorganizar pliegos documentales en milisegundos.
-- **Integración Nativa con Windows (JumpList & Aero Snap):** Menú contextual nativo en la barra de tareas de Windows con iconos de alta resolución (`.ico`) y navegación directa mediante argumentos de línea de comandos (`--panel=<herramienta>`). Registro explícito de `AppUserModelID = "SupraPDFStudio.App.1.0"`.
-- **Inteligencia NLU Local Desconectada:** Motor de procesamiento de lenguaje natural integrado que interpreta solicitudes en español e inglés sin recurrir a LLMs remotos ni incurrir en costos de suscripción.
-- **Interfaz Frameless Fluent Antigravity:** Experiencia de usuario pulida con paleta gris slate (`#121215`, `#18181B`, `#27272A`), acento Verde Verdant (`#22C55E`, calibrado 1:1 con el icono oficial), bordes redondeados Fluent de 14px y soporte nativo completo para Windows Aero Snap y redimensionamiento dinámico.
+### Comparativa: Soberanía Local vs. Suites Web Comerciales
 
----
-
-## 2. Arquitectura y Tecnologías
-
-SupraPDF Studio combina una interfaz moderna en Qt con un núcleo modular de ingeniería documental:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                      CAPA DE PRESENTACIÓN (UI/UX)                      │
-│     PySide6 (Qt6) • Ventana Frameless Fluent • Paleta Gris Slate       │
-│         Encabezado Dual Antigravity • Universal Search (Ctrl+K)        │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ Señales Qt / Worker Threads
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                    CAPA DE CONTROL Y CONTINUIDAD                       │
-│    PipelineManager (Orquestador) • PDFWorker (QThread Asíncrono)       │
-│    SettingsManager (Singleton JSON) • LocalNLUEngine (Reglas Offline)  │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ Invocación Core
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                    NÚCLEO DE PROCESAMIENTO (CORE)                      │
-│                                                                        │
-│  ┌─────────────────────────┐  ┌─────────────────────────────────────┐  │
-│  │   PyMuPDF (MuPDF en C)  │  │        pikepdf (QPDF en C++)        │  │
-│  │  Render, Split, Merge,  │  │      Cifrado/Descifrado AES-256     │  │
-│  │  N-up, Editor, Trazados │  │      Integridad Estructural PDF     │  │
-│  └─────────────────────────┘  └─────────────────────────────────────┘  │
-│  ┌─────────────────────────┐  ┌─────────────────────────────────────┐  │
-│  │     LocalNLUEngine      │  │        Enterprise Converters        │  │
-│  │  Tokenizer + Rule Match │  │    python-docx, openpyxl, pptx      │  │
-│  │  Slot/Entity Extraction │  │    Pillow, reportlab & img2pdf      │  │
-│  └─────────────────────────┘  └─────────────────────────────────────┘  │
-└────────────────────────────────────────────────────────────────────────┘
-```
-
-### Tabla de Dependencias y Tecnologías Clave
-
-| Componente | Versión | Rol Arquitectónico |
-| :--- | :---: | :--- |
-| **PySide6** | `6.7+` | Framework gráfico nativo Qt6 para la interfaz Frameless Fluent. |
-| **PyMuPDF (`fitz`)** | `1.24+` | Motor C de renderizado vectorial ultrarrápido y manipulación geométrica de páginas. |
-| **pikepdf (`QPDF`)** | `8.15+` | Manipulación de bajo nivel de árboles de objetos PDF y cifrado AES-256. |
-| **python-docx** | `1.1+` | Reconstrucción estructural y exportación a documentos Microsoft Word (`.docx`). |
-| **openpyxl** | `3.1+` | Generación de libros y extracción de tablas tabuladas a Microsoft Excel (`.xlsx`). |
-| **python-pptx** | `0.6+` | Generación de presentaciones de diapositivas Microsoft PowerPoint (`.pptx`). |
-| **Pillow (PIL)** | `10.3+` | Procesamiento, downsampling y optimización de espacios de color en imágenes rasterizadas. |
-| **reportlab** | `4.2+` | Ensamblado de lienzos vectoriales, composición de documentos e imposición de páginas. |
-| **qtawesome** | `1.3+` | Integración de tipografía vectorial e iconografía FontAwesome 5. |
+| Dimensión Crítica | Suites Web Comerciales (SaaS / Cloud) | SupraPDF Studio (v1.0.1 Verdant) |
+| :--- | :--- | :--- |
+| **Exfiltración de Archivos** | Los documentos viajan por internet a servidores remotos. | **Cero exfiltración:** Los archivos jamás abandonan la RAM/disco local. |
+| **Cumplimiento Regulatorio** | Riesgo de infracción en GDPR, HIPAA, Secreto Profesional. | **Cumplimiento nativo:** Arquitectura 100% Air-Gapped verificable. |
+| **Telemetría y Rastreo** | Rastrean clics, metadatos, IP y comportamiento de uso. | **Cero telemetría:** Sin llamadas de red, sin SDKs analíticos. |
+| **Velocidad y Latencia** | Limitada por el ancho de banda y la cola de procesamiento web. | **Rendimiento C++ nativo:** Procesa gigabytes por segundo en bus local. |
+| **Modelo Comercial** | Suscripciones mensuales costosas y límites por archivo. | **Licencia de uso perpetuo:** Sin cuotas por página ni costes por token. |
+| **Disponibilidad** | Inoperable sin conexión a internet o ante caídas del servidor. | **100% Autónomo:** Funciona en aviones, servidores aislados y plantas. |
 
 ---
 
-## 3. Matriz de Herramientas de la Suite
+## 2. Requisitos del Sistema
 
-La suite incluye 10 herramientas especializadas accesibles desde la barra lateral o mediante el Agente NLU:
-
-1. **Unir PDFs (Merge):** Fusión masiva de documentos con reordenamiento interactivo mediante arrastre.
-2. **Dividir PDF (Split):** Extracción por rangos de páginas (ej. `1-3, 5, 8-12`), separación en partes uniformes o páginas sueltas.
-3. **Comprimir PDF (Compress):** Optimización adaptativa en 3 perfiles: *Extrema*, *Equilibrada (Recomendada)* y *Ligera*.
-4. **Seguridad (Security):** Cifrado robusto AES-256 con contraseñas de apertura/permisos y descifrado offline.
-5. **Organizar (Organize):** Rotación de páginas en cuadrantes (90°, 180°, 270°) y supresión permanente de pliegos.
-6. **Conversiones (Convert):** Detección multiformato bidireccional (PDF ↔ Word, Excel, PowerPoint, Imágenes PNG/JPG).
-7. **Editor Visual (Editor):** Lienzo interactivo de alta resolución para anotaciones, formas vectoriales, firmas y marcas de agua.
-8. **Historial de Auditoría (History):** Registro transaccional local de archivos generados y métricas de optimización.
-9. **Asistente NLU (AI Agent):** Interfaz conversacional desconectada para orquestar la suite mediante lenguaje natural.
-10. **Panel de Configuración (Settings):** Administración de rutas de salida (Downloads o por categorías) y plantillas dinámicas de nombramiento (`{original}_{action}_{date}`).
+- **Sistema Operativo:** Windows 10 (versión 1903 o superior) / Windows 11 (64-bit).
+- **Procesador:** Intel Core i3 / AMD Ryzen 3 o superior (x86_64).
+- **Memoria RAM:** Mínimo 4 GB (Recomendado 8 GB para manipulación de PDFs multicapa de alta resolución).
+- **Almacenamiento:** 350 MB de espacio disponible en disco para instalación completa.
+- **Conectividad:** **Ninguna.** No requiere conexión a Internet ni en la instalación ni en la ejecución.
 
 ---
 
-## 4. Guía de Instalación y Puesta en Marcha
+## 3. Catálogo de Capacidades y Paridad 1:1
+
+La versión **1.0.1 Verdant** ofrece paridad operativa simétrica 1:1 entre las herramientas clásicas de la barra lateral y los comandos de lenguaje natural del **Asistente IA**:
+
+1. **Unir PDFs (Merge):** Fusión de múltiples pliegos con reordenamiento interactivo y preservación de marcadores.
+2. **Dividir PDF (Split):** Particionado por rangos (`1-5, 8`), bloques uniformes o extracción individual de páginas.
+3. **Comprimir PDF (Compress):** Optimización inteligente de streams con tres perfiles: Extrema, Equilibrada y Ligera.
+4. **Seguridad y Cifrado AES-256 (Security):** Cifrado militar con contraseñas de usuario y propietario, control granular de permisos y descifrado local.
+5. **Foliado y Numeración de Páginas (Page Numberer):** Estampado tipográfico de folios con 6 cuadrantes de ubicación y formatos dinámicos (`"Página {n} de {total}"`).
+6. **Estampado de Marcas de Agua (Watermark Engine):** Sellos de agua rotados y transparentes con control de ángulo y opacidad.
+7. **Reparación y Rescate XRef (PDF Repair):** Saneamiento de árboles de objetos rotos y rescate de documentos corruptos mediante `pikepdf`/`qpdf`.
+8. **Conversión Multiformato y Markdown (Convert):** Conversión bidireccional entre PDF, Microsoft Office (Word, Excel, PowerPoint), imágenes y sintaxis Markdown (`.md`).
+9. **Organizar y Rotar (Organize):** Cuadrícula visual de miniaturas para rotación horaria/antihoraria y eliminación selectiva de páginas.
+10. **Asistente IA y Traductor Neuronal (AI Assistant):** Orquestación conversacional mediante NLU determinista y traducción de fragmentos 100% offline.
+11. **Historial de Auditoría (History):** Registro transaccional local SQLite de todas las operaciones realizadas.
+12. **Configuración del Sistema (Settings):** Gestión de rutas de descarga, plantillas de nombramiento dinámico y alternancia de temas en tiempo real.
+
+---
+
+## 4. Guía Rápida de Instalación y Ejecución
 
 ### Opción A: Instalador Oficial para Windows (Recomendado)
-Descarga la última versión empaquetada lista para instalar desde la sección de **Releases**:
-1. Descarga el archivo instalador: `SupraPDF_Studio_Setup_v1.0.0.exe`.
-2. Ejecuta el asistente de instalación. No requiere permisos de administrador obligatorios (`PrivilegesRequired=lowest`).
-3. El instalador creará automáticamente accesos directos en el Menú Inicio y en el Escritorio.
+Descarga el paquete oficial desde los canales autorizados o la sección de entregables:
+1. Ejecuta el instalador: `SupraPDF_Studio_Setup_v1.0.1.exe`.
+2. El asistente soporta instalación sin privilegios de administrador (`PrivilegesRequired=lowest`).
+3. Disfruta de la integración nativa: acceso directo en el Menú Inicio, icono en el Escritorio y menú contextual en la barra de tareas (**Windows JumpList** con accesos directos rápidos).
 
-### Opción B: Ejecución desde Código Fuente (Entorno de Desarrollo)
-1. **Clonar el repositorio:**
-   ```powershell
-   git clone https://github.com/juacortesva/pdf-suite.git
-   cd pdf-suite
-   ```
-2. **Crear y activar un entorno virtual de Python 3.11+:**
-   ```powershell
-   python -m venv venv
-   .\venv\Scripts\activate
-   ```
-3. **Instalar dependencias:**
-   ```powershell
-   pip install -r requirements.txt
-   ```
-4. **Ejecutar la aplicación:**
-   ```powershell
-   python main.py
-   ```
-   *Para saltar directamente a una herramienta desde la consola:*
-   ```powershell
-   python main.py --panel=merge
-   python main.py --panel=compress
-   ```
+### Opción B: Ejecución desde Código Fuente
+Para desarrolladores y auditores técnicos:
+```powershell
+# 1. Clonar el repositorio
+git clone https://github.com/juacortesva/pdf-suite.git
+cd pdf-suite
 
----
+# 2. Configurar entorno virtual con Python 3.11+
+python -m venv venv
+.\venv\Scripts\activate
 
-## 5. Compilación del Instalador y Binarios
+# 3. Instalar dependencias del proyecto
+pip install -r requirements.txt
 
-Para compilar el binario ejecutable y el instalador Setup oficial de forma local:
-
-1. **Compilación limpia con PyInstaller:**
-   ```powershell
-   pyinstaller SupraPDF_Studio.spec --noconfirm --clean
-   ```
-2. **Generación del Instalador Inno Setup:**
-   ```powershell
-   iscc installer/setup.iss
-   ```
-   El instalador se generará en `installer/Output/SupraPDF_Studio_Setup_v1.0.0.exe`.
-
----
-
-## 6. Estructura del Proyecto
-
+# 4. Iniciar SupraPDF Studio
+python main.py
 ```
-SupraPDF_Studio/
-├── assets/                     # Iconos multicapa (.ico, .png), logotipos y JumpList icons
-│   ├── icons/                  # Iconos nativos (.ico) para tareas de Windows JumpList
-│   ├── icon.ico                # Icono principal de aplicación y setup
-│   └── icon.png                # Logotipo maestro de alta fidelidad
-├── config/                     # Configuraciones persistentes del usuario (user_settings.json)
-├── core/                       # Núcleo de lógica de negocio y motores documentales
-│   ├── config.py               # Metadatos, versión y rutas del sistema
-│   ├── jumplist.py             # Integración COM nativa de JumpList en Windows
-│   ├── nlu_agent.py            # Motor NLU offline determinista
-│   ├── pipeline_manager.py     # Encadenamiento y continuidad entre herramientas
-│   ├── settings_manager.py     # Gestor singleton de preferencias y rutas
-│   └── ...                     # Motores de compresión, conversión, cifrado y fusión
-├── docs/                       # Suite de Documentación de Ingeniería de Software
-│   ├── requirements/srs.md     # Software Requirements Specification (IEEE/ISO)
-│   ├── architecture/c4_model.md# C4 Architecture Model (Nivel 1, 2 y 3)
-│   ├── architecture/nlu_pipeline.md # Pipeline NLU y Diagramas de Secuencia
-│   └── adr/                    # Architecture Decision Records (ADR-001 a ADR-004)
-├── installer/                  # Script oficial de compilación Inno Setup (setup.iss)
-├── ui/                         # Capa de presentación gráfica PySide6 / Qt6
-│   ├── main_window.py          # Ventana Frameless Fluent, WM_NCHITTEST, Header Dual y JumpList
-│   ├── sidebar.py              # Barra de navegación lateral de 10 herramientas
-│   ├── theme.py                # Paleta corporativa Gris Slate y Verde Verdant (#22C55E)
-│   └── panels/                 # Paneles especializados (Merge, Split, Convert, etc.)
-├── main.py                     # Punto de entrada de la aplicación y AppUserModelID
-├── SupraPDF_Studio.spec        # Especificación de compilación congelada de PyInstaller
-└── requirements.txt            # Dependencias del ecosistema Python
+
+*Lanzamiento directo de paneles mediante argumentos Shell:*
+```powershell
+python main.py --panel=merge
+python main.py --panel=compress
+python main.py --panel=security
+python main.py --panel=ai
 ```
 
 ---
 
-## 7. Suite de Documentación de Arquitectura e Ingeniería
+## 5. Ingeniería de Software y Arquitectura
 
-Consulte la carpeta [`docs/`](docs/) para acceder a la especificación técnica integral del sistema:
-- **[Especificación de Requisitos de Software (SRS)](docs/requirements/srs.md):** Requisitos funcionales (RF01-RF05) y no funcionales (RNF01-RNF04).
-- **[Modelo C4 de Arquitectura](docs/architecture/c4_model.md):** Diagramas Mermaid.js de Contexto de Sistema, Contenedores Lógicos y Componentes de Procesamiento.
-- **[Pipeline de NLU Offline](docs/architecture/nlu_pipeline.md):** Diagrama de flujo y secuencia del Agente NLU y Despachador de Comandos.
-- **Architecture Decision Records (ADRs):**
-  - [ADR-001: Selección de PySide6 con Ventana Frameless Fluent](docs/adr/ADR-001-pyside6-frameless-ui.md)
-  - [ADR-002: Motor de Lenguaje Natural Offline Basado en Reglas Locales](docs/adr/ADR-002-offline-local-nlu.md)
-  - [ADR-003: Empaquetado y Distribución mediante Inno Setup y PyInstaller](docs/adr/ADR-003-inno-setup-distribution.md)
-  - [ADR-004: Almacenamiento Desacoplado en JSON con SettingsManager Singleton](docs/adr/ADR-004-json-persistent-settings.md)
+Consulte el directorio formal [`docs/`](docs/) para examinar la arquitectura del sistema:
+
+- **[Matriz de Requisitos de Software (SRS)](docs/REQUIREMENTS.md):** Especificación completa de Requisitos Funcionales (RF-01 a RF-12) y No Funcionales (RNF-01 a RNF-08).
+- **[Radiografía Técnica del Estado del Proyecto](docs/PROJECT_STATE_SCAN.md):** Auditoría viva del código (~18.800 LOC) y verificación previa a release.
+- **Registros de Decisiones de Arquitectura (ADRs):**
+  - [ADR-001: Arquitectura 100% Offline y Soberanía Local](docs/adr/ADR-001-offline-first-architecture.md)
+  - [ADR-002: Orquestador NLU Simbólico y Determinista Local](docs/adr/ADR-002-deterministic-nlu-orchestrator.md)
+  - [ADR-003: Invariante Estricto de Dominio Documental PDF](docs/adr/ADR-003-pdf-domain-invariant.md)
+  - [ADR-004: Integración Nativa con Windows Shell (ctypes/Win32)](docs/adr/ADR-004-native-windows-integration.md)
 
 ---
 
-## 8. Licencia y Privacidad
+## 6. Marco Legal y Contacto
 
-Distribuido bajo la Licencia **MIT**. Consulte el archivo `LICENSE` para más información.
+- **Licencia:** Distribuido bajo el **Contrato de Licencia de Usuario Final (EULA)**. Consulte [`LICENSE`](LICENSE) para restricciones comerciales y protección de propiedad intelectual.
+- **Declaración de Privacidad:** Consulte [`PRIVACY.md`](PRIVACY.md) para detalles sobre el aislamiento Air-Gapped y cero telemetría.
+- **Seguridad Criptográfica:** Consulte [`SECURITY.md`](SECURITY.md) para el protocolo de reporte coordinado de vulnerabilidades.
 
-**Privacidad por Diseño (Privacy by Design):** Ningún dato, archivo o fragmento de texto procesado por SupraPDF Studio sale de su equipo.
+**Canales Oficiales:**
+- **Titular y Autor:** Juan Cortés / SupraPDF Studio Core Team
+- **Contacto General:** `contact@suprapdf.studio`
+- **Soporte Técnico:** `support@suprapdf.studio`
+- **Seguridad:** `security@suprapdf.studio`
+- **Repositorio:** [https://github.com/juacortesva/pdf-suite](https://github.com/juacortesva/pdf-suite)

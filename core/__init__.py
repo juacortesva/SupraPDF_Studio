@@ -1,5 +1,5 @@
 """
-SupraPDF Studio - Core Modules (v1.0.1 "Verdant").
+SupraPDF Studio - Core Modules (v1.0.1 Verdant).
 """
 from core.i18n import tr, i18n
 from core.settings_manager import settings_manager

@@ -1,5 +1,5 @@
 """
-Repositorio thread-safe de historial y auditoría local para SupraPDF Studio (v1.0.0 "Verdant").
+Repositorio thread-safe de historial y auditoría local para SupraPDF Studio (v1.0.1 Verdant).
 Gestiona la persistencia de operaciones en una base de datos SQLite en %APPDATA%/SupraPDF_Studio/history.db.
 """
 
@@ -19,7 +19,7 @@ def get_db_path() -> str:
     target_db = os.path.join(base_dir, "history.db")
 
     # Migración transparente de base de datos previa si existe
-    legacy_db = os.path.join(appdata, "PrivatePDF_Pro", "history.db")
+    legacy_db = os.path.join(appdata, "SupraPDF Studio", "history.db")
     if not os.path.exists(target_db) and os.path.exists(legacy_db):
         try:
             shutil.copy2(legacy_db, target_db)

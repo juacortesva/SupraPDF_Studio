@@ -1,5 +1,5 @@
 """
-Motor de Estampado de Marcas de Agua para SupraPDF Studio — v1.0.1 "Verdant".
+Motor de Estampado de Marcas de Agua para SupraPDF Studio — v1.0.1 Verdant.
 Utiliza PyMuPDF (fitz) para sobreimprimir texto rotado con transparencia (ExtGState ca/CA)
 centrado de forma óptima en cada página de un documento PDF.
 """

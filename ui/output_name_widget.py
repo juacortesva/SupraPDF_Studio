@@ -209,6 +209,21 @@ class SmartOutputNameWidget(QWidget):
     def get_category(self) -> Optional[str]:
         return self._category
 
+    def set_as_prefix_mode(self, is_prefix: bool = True, hint: str = "Nombre base / Prefijo:"):
+        """
+        Configura la barra para indicar explícitamente que el nombre ingresado funcionará
+        como prefijo o nombre base para operaciones que generen múltiples archivos.
+        """
+        self._is_prefix_mode = is_prefix
+        if is_prefix:
+            self.lbl_label.setText(hint)
+            self.name_input.setPlaceholderText(f"Prefijo para archivos múltiples (ej. {Path(self._default_filename).stem})")
+            self.setToolTip("El texto funcionará como nombre base o prefijo para los archivos generados: {prefijo}_{indice}.pdf")
+        else:
+            self.lbl_label.setText(tr("output_widget.label", "Archivo de salida:"))
+            self.name_input.setPlaceholderText(f"Por defecto: {self._default_filename}")
+            self.setToolTip("")
+
     def _choose_custom_dir(self):
         start_dir = (
             self._custom_dir

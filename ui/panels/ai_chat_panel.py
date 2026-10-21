@@ -190,6 +190,14 @@ class AIMessageBubble(QFrame):
         self.prog_bar.hide()
         self.main_layout.addWidget(self.prog_bar)
 
+        # Contenedor para múltiples archivos generados (2 a 10 archivos)
+        self.multi_files_container = QWidget()
+        self.multi_files_layout = QVBoxLayout(self.multi_files_container)
+        self.multi_files_layout.setContentsMargins(0, 4, 0, 4)
+        self.multi_files_layout.setSpacing(6)
+        self.multi_files_container.hide()
+        self.main_layout.addWidget(self.multi_files_container)
+
         # Fila de acciones (oculta hasta que termine)
         self.actions_row = QHBoxLayout()
         self.actions_row.setSpacing(8)
@@ -197,6 +205,8 @@ class AIMessageBubble(QFrame):
         self.actions_widget.setLayout(self.actions_row)
         self.actions_widget.hide()
         self.main_layout.addWidget(self.actions_widget)
+
+        self._current_output = None
 
         self.update_theme(get_resolved_theme())
 
@@ -259,6 +269,9 @@ class AIMessageBubble(QFrame):
                     font-size: 7.5pt;
                     font-weight: 600;
                 """)
+
+        if hasattr(self, "_current_output") and self._current_output:
+            self.attach_result_actions(self._current_output)
 
     def show_progress(self, value: int):
         self.prog_bar.show()
@@ -418,18 +431,39 @@ class AIMessageBubble(QFrame):
         self.report_layout.addWidget(card)
         self.report_container.show()
 
-    def attach_result_actions(self, output_path: str):
-        """Muestra los botones de Abrir Archivo, Abrir Carpeta y Continuar en..."""
+    def attach_result_actions(self, output_path):
+        """Muestra las acciones del resultado: tarjeta de archivo único o lista multi-archivo (2 a 10)."""
         self.prog_bar.hide()
-        self.actions_widget.show()
+        self._current_output = output_path
 
         while self.actions_row.count() > 0:
             it = self.actions_row.takeAt(0)
             if it.widget():
                 it.widget().deleteLater()
 
-        is_folder = os.path.isdir(output_path)
+        while self.multi_files_layout.count() > 0:
+            it = self.multi_files_layout.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+            elif it.layout():
+                while it.layout().count() > 0:
+                    child = it.layout().takeAt(0)
+                    if child.widget():
+                        child.widget().deleteLater()
+
         is_dark = get_resolved_theme() == "dark"
+
+        if isinstance(output_path, (list, tuple)) and len(output_path) >= 2:
+            self._render_multi_files_card(output_path, is_dark)
+        else:
+            single_path = output_path[0] if isinstance(output_path, (list, tuple)) else str(output_path)
+            self._render_single_file_actions(single_path, is_dark)
+
+    def _render_single_file_actions(self, output_path: str, is_dark: bool):
+        self.multi_files_container.hide()
+        self.actions_widget.show()
+
+        is_folder = os.path.isdir(output_path)
         btn_open_bg = "#133A2E" if is_dark else "#DCFCE7"
         btn_open_txt = "#FFFFFF" if is_dark else "#15803D"
         btn_open_hov = "#1B4D3E" if is_dark else "#BBF7D0"
@@ -527,6 +561,189 @@ class AIMessageBubble(QFrame):
         self.actions_row.addWidget(btn_cont)
 
         self.actions_row.addStretch()
+
+    def _render_multi_files_card(self, files: list, is_dark: bool):
+        self.actions_widget.hide()
+        self.multi_files_container.show()
+
+        card_bg = "#121E19" if is_dark else "#F8FAFC"
+        card_bdr = "#27272A" if is_dark else "#CBD5E1"
+        fname_col = "#FFFFFF" if is_dark else "#0F172A"
+        fsize_col = "#9CA3AF" if is_dark else "#64748B"
+        btn_bg = "#202623" if is_dark else "#FFFFFF"
+        btn_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_hov = "#2A3630" if is_dark else "#E2E8F0"
+
+        btn_folder_bg = "#242628" if is_dark else "#F1F5F9"
+        btn_folder_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_folder_txt = "#FFFFFF" if is_dark else "#111827"
+        btn_folder_hov = "#33363A" if is_dark else "#E2E8F0"
+        btn_cont_bg = "#242628" if is_dark else "#F1F5F9"
+        btn_cont_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_cont_txt = "#FFFFFF" if is_dark else "#111827"
+        btn_cont_hov = "#33363A" if is_dark else "#E2E8F0"
+
+        file_list = [str(f) for f in files[:10]]
+
+        # Lista vertical de tarjetas de archivo generadas
+        for fp in file_list:
+            item_frame = QFrame()
+            item_frame.setStyleSheet(f"""
+                QFrame {{
+                    background-color: {card_bg};
+                    border: 1px solid {card_bdr};
+                    border-radius: 6px;
+                }}
+            """)
+            item_layout = QHBoxLayout(item_frame)
+            item_layout.setContentsMargins(10, 6, 10, 6)
+            item_layout.setSpacing(8)
+
+            ic_pdf = QLabel()
+            ic_pdf.setPixmap(get_icon("fa5s.file-pdf", color=ACCENT).pixmap(18, 18))
+            ic_pdf.setStyleSheet("background: transparent; border: none;")
+            item_layout.addWidget(ic_pdf)
+
+            info_box = QVBoxLayout()
+            info_box.setSpacing(1)
+            lbl_name = QLabel(Path(fp).name)
+            lbl_name.setStyleSheet(f"color: {fname_col}; font-size: 9pt; font-weight: 600; background: transparent; border: none;")
+            info_box.addWidget(lbl_name)
+
+            size_str = ""
+            if os.path.exists(fp):
+                try:
+                    sb = os.path.getsize(fp)
+                    if sb >= 1024 * 1024:
+                        size_str = f"{sb / (1024 * 1024):.2f} MB"
+                    else:
+                        size_str = f"{sb / 1024:.1f} KB"
+                    try:
+                        doc = fitz.open(fp)
+                        cnt = doc.page_count
+                        doc.close()
+                        size_str = f"{cnt} pág{'s' if cnt != 1 else ''} • {size_str}"
+                    except Exception:
+                        pass
+                except Exception:
+                    pass
+
+            lbl_size = QLabel(size_str)
+            lbl_size.setStyleSheet(f"color: {fsize_col}; font-size: 8pt; background: transparent; border: none;")
+            info_box.addWidget(lbl_size)
+            item_layout.addLayout(info_box, 1)
+
+            btn_open = QPushButton()
+            btn_open.setFixedSize(32, 32)
+            btn_open.setIcon(get_icon("fa5s.external-link-alt", color=ACCENT))
+            btn_open.setIconSize(QSize(16, 16))
+            btn_open.setToolTip(f"Abrir {Path(fp).name}")
+            btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn_open.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {btn_bg};
+                    border: 1px solid {btn_bdr};
+                    border-radius: 6px;
+                    padding: 0px;
+                }}
+                QPushButton:hover {{
+                    background-color: {btn_hov};
+                    border-color: #22C55E;
+                }}
+            """)
+            btn_open.clicked.connect(lambda _, f=fp: self._open_file_or_dir(f))
+            item_layout.addWidget(btn_open)
+
+            btn_folder = QPushButton()
+            btn_folder.setFixedSize(32, 32)
+            btn_folder.setIcon(get_icon("fa5s.search-location", color=ACCENT))
+            btn_folder.setIconSize(QSize(16, 16))
+            btn_folder.setToolTip("Mostrar en explorador")
+            btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn_folder.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {btn_bg};
+                    border: 1px solid {btn_bdr};
+                    border-radius: 6px;
+                    padding: 0px;
+                }}
+                QPushButton:hover {{
+                    background-color: {btn_hov};
+                    border-color: #22C55E;
+                }}
+            """)
+            btn_folder.clicked.connect(lambda _, f=fp: self._open_folder(f))
+            item_layout.addWidget(btn_folder)
+
+            self.multi_files_layout.addWidget(item_frame)
+
+        # Fila de resumen de acciones inferiores
+        summary_row = QHBoxLayout()
+        summary_row.setSpacing(8)
+
+        btn_folder_all = QPushButton("Mostrar Carpeta de Salidas")
+        btn_folder_all.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
+        btn_folder_all.setMinimumHeight(32)
+        btn_folder_all.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_folder_all.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {btn_folder_bg};
+                border: 1px solid {btn_folder_bdr};
+                border-radius: 6px;
+                color: {btn_folder_txt};
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 5px 12px;
+                min-height: 32px;
+            }}
+            QPushButton:hover {{
+                background-color: {btn_folder_hov};
+                border-color: #22C55E;
+            }}
+        """)
+        out_dir = os.path.dirname(file_list[0]) if file_list else ""
+        btn_folder_all.clicked.connect(lambda _, d=out_dir: self._open_folder(d))
+        summary_row.addWidget(btn_folder_all)
+
+        btn_cont = QPushButton("Continuar en...")
+        btn_cont.setIcon(get_icon("fa5s.share-square", color=ACCENT))
+        btn_cont.setMinimumHeight(32)
+        btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_cont.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {btn_cont_bg};
+                border: 1px solid {btn_cont_bdr};
+                border-radius: 6px;
+                color: {btn_cont_txt};
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 5px 12px;
+                min-height: 32px;
+            }}
+            QPushButton:hover {{
+                background-color: {btn_cont_hov};
+                border-color: #22C55E;
+            }}
+        """)
+        menu = QMenu(self)
+        configure_floating_menu(menu)
+        tools = [
+            ("editor",   "fa5s.edit",                "Editor Visual", TOOL_COLORS.get("editor", "#06B6D4")),
+            ("compress", "fa5s.compress-arrows-alt", "Comprimir PDF", TOOL_COLORS.get("compress", "#22C55E")),
+            ("security", "fa5s.lock",                "Seguridad",     TOOL_COLORS.get("security", "#22C55E")),
+            ("convert",  "fa5s.exchange-alt",        "Conversiones",  TOOL_COLORS.get("convert", "#22C55E")),
+            ("organize", "fa5s.th-large",            "Organizar",     TOOL_COLORS.get("organize", "#22C55E")),
+        ]
+        for tid, ticon, tlabel, tcolor in tools:
+            act = menu.addAction(get_icon(ticon, color=tcolor), tlabel)
+            act.triggered.connect(lambda _, t=tid: pipeline_manager.transfer_to_tool(t, file_list[0]))
+        btn_cont.setMenu(menu)
+        summary_row.addWidget(btn_cont)
+        summary_row.addStretch()
+
+        self.multi_files_layout.addLayout(summary_row)
 
     def _open_file_or_dir(self, path: str):
         if os.path.exists(path):
@@ -657,19 +874,25 @@ class AIChatPanel(QWidget):
                         color: #94A3B8;
                     }}
                 """)
+            if hasattr(self, "lbl_chips"):
+                self.lbl_chips.setStyleSheet("color: #64748B; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
             for btn in getattr(self, "_chip_buttons", []):
                 btn.setStyleSheet(f"""
                     QPushButton {{
                         background-color: #FFFFFF;
                         border: 1px solid #CBD5E1;
-                        border-radius: 13px;
-                        color: #0F172A;
-                        font-size: 8pt;
-                        padding: 2px 10px;
+                        border-radius: 8px;
+                        color: #374151;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 8.5pt;
+                        font-weight: 500;
+                        padding: 5px 12px;
+                        min-height: 28px;
                     }}
                     QPushButton:hover {{
-                        background-color: #F1F5F9;
+                        background-color: #F8FAFC;
                         border-color: {ACCENT};
+                        color: #111827;
                     }}
                 """)
         else:
@@ -748,19 +971,25 @@ class AIChatPanel(QWidget):
                         color: #555558;
                     }}
                 """)
+            if hasattr(self, "lbl_chips"):
+                self.lbl_chips.setStyleSheet("color: #9CA3AF; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
             for btn in getattr(self, "_chip_buttons", []):
                 btn.setStyleSheet(f"""
                     QPushButton {{
-                        background-color: #192622;
+                        background-color: #1A221E;
                         border: 1px solid #27272A;
-                        border-radius: 13px;
-                        color: #FFFFFF;
-                        font-size: 8pt;
-                        padding: 2px 10px;
+                        border-radius: 8px;
+                        color: #E4E4E7;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 8.5pt;
+                        font-weight: 500;
+                        padding: 5px 12px;
+                        min-height: 28px;
                     }}
                     QPushButton:hover {{
-                        background-color: #20362F;
+                        background-color: #203328;
                         border-color: {ACCENT};
+                        color: #FFFFFF;
                     }}
                 """)
         if hasattr(self, "chat_layout"):
@@ -909,41 +1138,35 @@ class AIChatPanel(QWidget):
         self.chat_scroll.setWidget(self.chat_container)
         main_layout.addWidget(self.chat_scroll, 1)
 
-        # ── Chips de Sugerencias Rápidas ──
+        # ── Iniciadores de Instrucción (Prompt Starters) ──
         chips_box = QVBoxLayout()
-        chips_box.setSpacing(5)
-        lbl_chips = QLabel("Acciones sugeridas:")
-        lbl_chips.setStyleSheet("color: #9CA3AF; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
-        chips_box.addWidget(lbl_chips)
+        chips_box.setSpacing(6)
+        self.lbl_chips = QLabel("Iniciadores de instrucción rápidos:")
+        self.lbl_chips.setStyleSheet("color: #9CA3AF; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
+        chips_box.addWidget(self.lbl_chips)
 
-        # Fila 1 de sugerencias
+        # Fila 1 de disparadores
         chips_row_1 = QHBoxLayout()
-        chips_row_1.setSpacing(6)
-        suggestions_1 = [
-            ("Traducir a Inglés (Hoja Carta)", "fa5s.language",          "traducir a inglés y colocar en una sola hoja carta pdf"),
-            ("Consolidar en 1 PDF",          "fa5s.object-group",        "consolidar archivos en un solo pdf"),
-            ("Resaltar montos y fechas",     "fa5s.highlighter",         "resalta los montos en verde y enmarca las fechas en azul"),
-            ("Auditar Copy-Paste",           "fa5s.search",              "analizar copy paste y metadatos"),
-            ("2 páginas en 1 hoja",          "fa5s.columns",             "convertir 2 paginas por hoja"),
+        chips_row_1.setSpacing(8)
+        starters_1 = [
+            ("Quiero que tomes estas imágenes y...", "fa5s.images", "Quiero que tomes estas imágenes y..."),
+            ("Quiero que tomes este documento y...", "fa5s.file-alt", "Quiero que tomes este documento y..."),
+            ("Traduce este archivo al inglés y...", "fa5s.language", "Traduce este archivo al inglés y..."),
         ]
-        for label, icon_name, prompt in suggestions_1:
+        for label, icon_name, prompt in starters_1:
             btn_chip = self._make_chip(label, icon_name, prompt)
             chips_row_1.addWidget(btn_chip)
         chips_row_1.addStretch()
         chips_box.addLayout(chips_row_1)
 
-        # Fila 2 de sugerencias
+        # Fila 2 de disparadores
         chips_row_2 = QHBoxLayout()
-        chips_row_2.setSpacing(6)
-        suggestions_2 = [
-            ("Exportar a PowerPoint",        "fa5s.file-powerpoint",     "exportar a powerpoint"),
-            ("Convertir a Word",             "fa5s.file-word",           "convertir a word"),
-            ("Exportar a Markdown",          "fa5b.markdown",            "exportar a markdown"),
-            ("Exportar Tablas Excel",        "fa5s.file-excel",          "exportar tablas a excel"),
-            ("Marca 'CONFIDENCIAL'",         "fa5s.tint",                "marca de agua 'CONFIDENCIAL'"),
-            ("Comprimir PDF",                "fa5s.compress-arrows-alt", "comprimir pdf al maximo"),
+        chips_row_2.setSpacing(8)
+        starters_2 = [
+            ("Combina estos documentos en un PDF y...", "fa5s.object-group", "Combina estos documentos en un PDF y..."),
+            ("Extrae las páginas de este archivo y...", "fa5s.cut", "Extrae las páginas de este archivo y..."),
         ]
-        for label, icon_name, prompt in suggestions_2:
+        for label, icon_name, prompt in starters_2:
             btn_chip = self._make_chip(label, icon_name, prompt)
             chips_row_2.addWidget(btn_chip)
         chips_row_2.addStretch()
@@ -1038,7 +1261,7 @@ class AIChatPanel(QWidget):
     def _make_chip(self, label: str, icon_name: str, prompt: str) -> QPushButton:
         btn = QPushButton(label)
         btn.setIcon(get_icon(icon_name, color=ACCENT))
-        btn.setFixedHeight(26)
+        btn.setIconSize(QSize(14, 14))
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         mode = get_resolved_theme()
         if mode == "light":
@@ -1046,29 +1269,37 @@ class AIChatPanel(QWidget):
                 QPushButton {{
                     background-color: #FFFFFF;
                     border: 1px solid #CBD5E1;
-                    border-radius: 13px;
-                    color: #0F172A;
-                    font-size: 8pt;
-                    padding: 2px 10px;
+                    border-radius: 8px;
+                    color: #374151;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 8.5pt;
+                    font-weight: 500;
+                    padding: 5px 12px;
+                    min-height: 28px;
                 }}
                 QPushButton:hover {{
-                    background-color: #F1F5F9;
+                    background-color: #F8FAFC;
                     border-color: {ACCENT};
+                    color: #111827;
                 }}
             """)
         else:
             btn.setStyleSheet(f"""
                 QPushButton {{
-                    background-color: #192622;
+                    background-color: #1A221E;
                     border: 1px solid #27272A;
-                    border-radius: 13px;
-                    color: #FFFFFF;
-                    font-size: 8pt;
-                    padding: 2px 10px;
+                    border-radius: 8px;
+                    color: #E4E4E7;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 8.5pt;
+                    font-weight: 500;
+                    padding: 5px 12px;
+                    min-height: 28px;
                 }}
                 QPushButton:hover {{
-                    background-color: #20362F;
+                    background-color: #203328;
                     border-color: {ACCENT};
+                    color: #FFFFFF;
                 }}
             """)
         btn.clicked.connect(lambda _, p=prompt: self._on_chip_clicked(p))
@@ -1079,10 +1310,19 @@ class AIChatPanel(QWidget):
         """Sincroniza en tiempo real la extensión y nombre sugerido según la instrucción."""
         query = text.strip()
         if not query:
+            self.output_name_bar.set_as_prefix_mode(False)
             if len(self._current_files) > 1:
                 self.output_name_bar.set_suggested_name("Documento_Unido", ".pdf")
             return
+
         parsed = self._nlu.parse(query)
+        is_multi_output = (
+            parsed.intent in ("SPLIT_RANGES", "BATCH_CONVERT_PDF")
+            or any(p.search(query) for p in self._nlu.PATTERNS_SPLIT)
+            or any(p.search(query) for p in getattr(self._nlu, "PATTERNS_BATCH_CONVERT", []))
+        )
+        self.output_name_bar.set_as_prefix_mode(is_multi_output)
+
         if parsed.intent != "UNKNOWN":
             if parsed.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL", "CONVERT_MD"):
                 self.output_name_bar.set_category("conversion")
@@ -1221,11 +1461,10 @@ class AIChatPanel(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def _on_chip_clicked(self, prompt: str):
-        self.txt_input.setText(prompt)
-        if self._current_files:
-            self._on_send_clicked()
-        else:
-            self.txt_input.setFocus()
+        text_to_set = prompt if prompt.endswith(" ") else (prompt + " ")
+        self.txt_input.setText(text_to_set)
+        self.txt_input.setCursorPosition(len(text_to_set))
+        self.txt_input.setFocus()
 
     def _start_new_chat(self):
         """
@@ -1364,7 +1603,7 @@ class AIChatPanel(QWidget):
         self.output_name_bar.set_suggested_name(sug_stem, sug_ext)
 
         resolved_out: Optional[str] = None
-        if not result.parameters.get("target_path") and result.intent not in ("COPYPASTE_INSPECTOR", "EXTRACT_IMAGES", "SPLIT_RANGES"):
+        if not result.parameters.get("target_path") and result.intent not in ("COPYPASTE_INSPECTOR", "EXTRACT_IMAGES"):
             resolved_out = self.output_name_bar.resolve_output_path(
                 reference_file=self._current_file,
                 fallback_stem=sug_stem,
@@ -1406,7 +1645,7 @@ class AIChatPanel(QWidget):
         if self._active_ai_bubble:
             self._active_ai_bubble.set_status_text(msg)
 
-    def _on_worker_finished(self, success: bool, output_or_err: str, result: NLUResult):
+    def _on_worker_finished(self, success: bool, output_or_err, result: NLUResult):
         self.btn_send.setEnabled(True)
 
         if not success:
@@ -1416,6 +1655,48 @@ class AIChatPanel(QWidget):
                     "Por favor verifica que el archivo no esté protegido o bloqueado por otra aplicación."
                 )
             return
+
+        # Caso especial: Salida Multi-archivo (2 a 10 archivos generados)
+        if isinstance(output_or_err, (list, tuple)) and len(output_or_err) >= 2:
+            out_files = [str(p) for p in output_or_err[:10]]
+            first_file = out_files[0]
+
+            # Registrar en HistoryRepository
+            HistoryRepository().add_record(
+                tool_id="ai_assistant",
+                input_path=self._current_file or "",
+                output_path=first_file,
+                status="SUCCESS"
+            )
+
+            # Actualizar pipeline_manager con los múltiples archivos
+            pipeline_manager.set_active_files(out_files)
+
+            # Actualizar contexto de sesión activa
+            self.active_session_context["history_steps"].append({
+                "turn": len(self.active_session_context["history_steps"]) + 1,
+                "intent": result.intent,
+                "inputs": list(self._current_files),
+                "output": out_files,
+            })
+            self.active_session_context["last_output_pdf"] = first_file
+            self.active_session_context["attached_files"] = list(out_files)
+            self._current_file = first_file
+            self._current_files = list(out_files)
+            self._refresh_file_banner()
+            self.output_name_bar.name_edit.clear()
+
+            if self._active_ai_bubble:
+                self._active_ai_bubble.set_status_text(
+                    f"¡Operación completada con éxito!\n"
+                    f"Se han generado {len(out_files)} documentos PDF independientes:"
+                )
+                self._active_ai_bubble.attach_result_actions(out_files)
+                self._scroll_to_bottom()
+            return
+
+        if isinstance(output_or_err, (list, tuple)):
+            output_or_err = str(output_or_err[0]) if output_or_err else ""
 
         # Caso especial 1: Auditoría e Inspección de Copy-Paste
         if result.intent == "COPYPASTE_INSPECTOR":

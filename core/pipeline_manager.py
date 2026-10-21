@@ -30,15 +30,30 @@ class PipelineManager(QObject):
             return
         super().__init__()
         self._active_file_path: Optional[str] = None
+        self._active_files: list[str] = []
         self._initialized = True
 
     @property
     def active_file_path(self) -> Optional[str]:
         return self._active_file_path
 
+    @property
+    def active_files(self) -> list[str]:
+        """Retorna la lista de archivos activos generados en el pipeline."""
+        if hasattr(self, "_active_files") and self._active_files:
+            return list(self._active_files)
+        return [self._active_file_path] if self._active_file_path else []
+
     def set_active_file(self, path: Optional[str]):
         """Establece el archivo actualmente activo/generado."""
         self._active_file_path = path
+        self._active_files = [path] if path else []
+
+    def set_active_files(self, paths: list[str]):
+        """Establece múltiples archivos activos generados en el pipeline (hasta 10)."""
+        valid_paths = [str(p) for p in paths if p and os.path.exists(str(p))]
+        self._active_files = valid_paths[:10]
+        self._active_file_path = valid_paths[0] if valid_paths else None
 
     def ensure_pdf_for_pipeline(self, file_path: str) -> str:
         """

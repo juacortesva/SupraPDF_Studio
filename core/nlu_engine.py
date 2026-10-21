@@ -948,7 +948,11 @@ class LocalNLUEngine:
     ]
 
     PATTERNS_SPLIT = [
-        re.compile(r"\b(?:dividir|separar|extraer\s*p[aá]ginas?|partir)\b", re.IGNORECASE),
+        re.compile(r"\b(?:dividir|separar|extraer\s*p[aá]ginas?|extrae\s*(?:las\s*)?p[aá]ginas|partir|desglosar|p[aá]ginas?\s*sueltas?|p[aá]ginas?\s*individuales)\b", re.IGNORECASE),
+    ]
+
+    PATTERNS_BATCH_CONVERT = [
+        re.compile(r"\b(?:cada\s*(?:archivo|documento|imagen|foto|diapositiva)\s*(?:a|en)\s*pdf|pdfs?\s*(?:individuales|separados|por\s*separado|sueltos)|diapositivas?\s*a\s*pdfs?)\b", re.IGNORECASE),
     ]
 
     PATTERNS_MERGE = [
@@ -1203,6 +1207,17 @@ class LocalNLUEngine:
                 action_label="Encriptar PDF"
             )
 
+        # 4.5 Conversión por lotes / PDFs independientes (hasta 10 archivos)
+        if any(p.search(lower) for p in self.PATTERNS_BATCH_CONVERT):
+            params = dict(common_params)
+            return NLUResult(
+                intent="BATCH_CONVERT_PDF",
+                confidence=0.96,
+                parameters=params,
+                explanation="Conversión por lotes: Generar un documento PDF individual independiente por cada elemento o diapositiva (hasta 10 archivos).",
+                action_label="Generar PDFs Individuales"
+            )
+
         # 5. Dividir / Extraer rangos de páginas
         if any(p.search(lower) for p in self.PATTERNS_SPLIT) and not any(p.search(lower) for p in self.PATTERNS_NUP):
             params = dict(common_params)
@@ -1210,10 +1225,10 @@ class LocalNLUEngine:
                 params["page_ranges_str"] = page_ranges_str
             return NLUResult(
                 intent="SPLIT_RANGES",
-                confidence=0.91,
+                confidence=0.93,
                 parameters=params,
-                explanation=f"Dividir PDF: Extraer o separar por rangos ({page_ranges_str or 'por páginas individuales'}).",
-                action_label="Dividir PDF"
+                explanation=f"Dividir PDF: Extraer o separar páginas en documentos independientes ({page_ranges_str or 'páginas sueltas'}).",
+                action_label="Dividir en Páginas"
             )
 
         # 5.5 Conversiones a formatos Office / Imágenes (evaluadas ANTES de MERGE para evitar falsos positivos)
@@ -1470,6 +1485,8 @@ def get_intent_output_suggestion(intent: str, stem: str = "Documento") -> tuple[
         "WATERMARK":          (f"{base}_MarcaAgua" if base else "Documento_MarcaAgua", ".pdf"),
         "IMPOSITION_NUP":     (f"{base}_2en1" if base else "Documento_2en1", ".pdf"),
         "DYNAMIC_ANNOTATION": (f"{base}_Anotado" if base else "Documento_Anotado", ".pdf"),
+        "SPLIT_RANGES":       (f"{base}_Dividido" if base else "Documento_Dividido", ".pdf"),
+        "BATCH_CONVERT_PDF":  (f"{base}_Lote" if base else "Lote_Convertido", ".pdf"),
         "DELETE_PAGES":       (f"{base}_SinPaginas" if base else "Documento_SinPaginas", ".pdf"),
     }
     return mapping.get(intent, (f"{base}_Procesado" if base else "Documento_Procesado", ".pdf"))
@@ -1647,12 +1664,11 @@ def execute_nlu_action(
                 status_callback=status_callback
             )
 
-        # 5. Dividir / Extraer rangos
+        # 5. Dividir / Extraer rangos en archivos PDF independientes (hasta 10)
         elif intent == "SPLIT_RANGES":
             out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_dividido", is_dir=True)
             doc = fitz.open(working_pdf)
             total_p = doc.page_count
-            doc.close()
 
             page_str = params.get("page_ranges_str")
             if page_str:
@@ -1674,14 +1690,89 @@ def execute_nlu_action(
             else:
                 ranges = [(i, i) for i in range(total_p)]
 
-            split_by_ranges(
-                input_path=working_pdf,
-                ranges=ranges,
-                output_dir=out_dir,
-                progress_callback=progress_callback,
-                status_callback=status_callback
-            )
+            # Limitar a un máximo de 10 archivos generados por orden
+            target_ranges = ranges[:10]
+            base_prefix = Path(user_target).stem if (user_target and not os.path.isdir(user_target)) else stem
+            if base_prefix.endswith((".pdf", ".PDF")):
+                base_prefix = Path(base_prefix).stem
+
+            is_slides = primary_file.lower().endswith((".pptx", ".ppt"))
+            generated_files: list[str] = []
+
+            for i, (r_start, r_end) in enumerate(target_ranges):
+                part_doc = fitz.open()
+                part_doc.insert_pdf(doc, from_page=r_start, to_page=r_end)
+                if is_slides:
+                    out_name = f"{base_prefix}_diapositiva_{r_start + 1:02d}.pdf"
+                elif r_start == r_end:
+                    out_name = f"{base_prefix}_pag_{r_start + 1:02d}.pdf"
+                else:
+                    out_name = f"{base_prefix}_parte_{i + 1:02d}.pdf"
+                out_path = os.path.join(out_dir, out_name)
+                part_doc.save(out_path, garbage=4, deflate=True)
+                part_doc.close()
+                generated_files.append(out_path)
+                if progress_callback:
+                    progress_callback(int((i + 1) / len(target_ranges) * 95))
+
+            doc.close()
+            if progress_callback:
+                progress_callback(100)
+            if status_callback:
+                status_callback(f"{len(generated_files)} archivo(s) PDF generado(s) en {out_dir}")
+
+            if len(generated_files) > 1:
+                return generated_files
+            elif len(generated_files) == 1:
+                return generated_files[0]
             return out_dir
+
+        # 5.1 Conversión por lotes a PDFs individuales (hasta 10)
+        elif intent == "BATCH_CONVERT_PDF":
+            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_lote_pdf", is_dir=True)
+            base_prefix = Path(user_target).stem if (user_target and not os.path.isdir(user_target)) else stem
+            if base_prefix.endswith((".pdf", ".PDF")):
+                base_prefix = Path(base_prefix).stem
+
+            # Si es un solo archivo PPTX, extraer sus diapositivas como PDFs sueltos
+            if len(file_list) == 1 and primary_file.lower().endswith((".pptx", ".ppt")):
+                doc = fitz.open(working_pdf)
+                total_slides = min(doc.page_count, 10)
+                generated_files = []
+                for s_idx in range(total_slides):
+                    part_doc = fitz.open()
+                    part_doc.insert_pdf(doc, from_page=s_idx, to_page=s_idx)
+                    out_name = f"{base_prefix}_diapositiva_{s_idx + 1:02d}.pdf"
+                    out_path = os.path.join(out_dir, out_name)
+                    part_doc.save(out_path, garbage=4, deflate=True)
+                    part_doc.close()
+                    generated_files.append(out_path)
+                    if progress_callback:
+                        progress_callback(int((s_idx + 1) / total_slides * 95))
+                doc.close()
+                if progress_callback:
+                    progress_callback(100)
+                if status_callback:
+                    status_callback(f"{len(generated_files)} diapositivas exportadas a PDF.")
+                return generated_files if len(generated_files) > 1 else (generated_files[0] if generated_files else out_dir)
+
+            # Si son múltiples archivos, convertir cada uno a su respectivo PDF
+            files_to_convert = file_list[:10]
+            generated_files = []
+            for i, fpath in enumerate(files_to_convert):
+                f_stem = Path(fpath).stem
+                out_name = f"{base_prefix}_{f_stem}.pdf"
+                out_path = os.path.join(out_dir, out_name)
+                convert_any_to_pdf(fpath, out_path)
+                generated_files.append(out_path)
+                if progress_callback:
+                    progress_callback(int((i + 1) / len(files_to_convert) * 95))
+
+            if progress_callback:
+                progress_callback(100)
+            if status_callback:
+                status_callback(f"{len(generated_files)} archivos convertidos a PDF.")
+            return generated_files if len(generated_files) > 1 else (generated_files[0] if generated_files else out_dir)
 
         # 7. Imposición N-up
         elif intent == "IMPOSITION_NUP":

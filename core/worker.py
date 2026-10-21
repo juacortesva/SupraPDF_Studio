@@ -11,7 +11,7 @@ class PDFWorker(QThread):
     # Señales
     progress = Signal(int)          # 0-100
     status_message = Signal(str)    # Mensaje de estado
-    finished = Signal(bool, str)    # (éxito, mensaje)
+    finished = Signal(bool, object) # (éxito, resultado_u_objeto)
 
     def __init__(self, operation_fn, *args, **kwargs):
         super().__init__()

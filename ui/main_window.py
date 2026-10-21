@@ -140,13 +140,14 @@ class AntigravityDualHeader(QWidget):
         self.btn_logo_home = QPushButton()
         self.btn_logo_home.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_logo_home.setToolTip("Ir al Inicio (Dashboard)")
-        self.btn_logo_home.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.btn_logo_home.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_logo_home.setMinimumWidth(160)
         self.btn_logo_home.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
                 border: 1px solid transparent;
                 border-radius: 6px;
-                padding: 2px 6px;
+                padding: 2px 4px;
                 min-height: 0px;
                 min-width: 0px;
             }
@@ -156,34 +157,37 @@ class AntigravityDualHeader(QWidget):
             }
         """)
         btn_logo_layout = QHBoxLayout(self.btn_logo_home)
-        btn_logo_layout.setContentsMargins(6, 2, 6, 2)
+        btn_logo_layout.setContentsMargins(0, 0, 0, 0)
         btn_logo_layout.setSpacing(0)
 
         self.brand_container = QWidget()
         self.brand_container.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.brand_container.setStyleSheet("background: transparent; border: none;")
-        self.brand_container.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.brand_container.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.brand_container.setMinimumWidth(160)
         brand_layout = QHBoxLayout(self.brand_container)
-        brand_layout.setContentsMargins(0, 0, 0, 0)
+        brand_layout.setContentsMargins(8, 0, 8, 0)
         brand_layout.setSpacing(4)
 
         self.lbl_supra = QLabel("Supra")
         self.lbl_supra.setWordWrap(False)
-        self.lbl_supra.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.lbl_supra.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.lbl_supra.setStyleSheet(
             "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
             "font-size: 10.5pt; font-weight: 800; background: transparent; border: none; padding: 0px; margin: 0px;"
         )
         self.lbl_pdfstudio = QLabel("PDF Studio")
         self.lbl_pdfstudio.setWordWrap(False)
-        self.lbl_pdfstudio.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.lbl_pdfstudio.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.lbl_pdfstudio.setStyleSheet(
             "color: #22C55E; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
             "font-size: 10.5pt; font-weight: 800; background: transparent; border: none; padding: 0px; margin: 0px;"
         )
         brand_layout.addWidget(self.lbl_supra, 0, Qt.AlignmentFlag.AlignVCenter)
         brand_layout.addWidget(self.lbl_pdfstudio, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.brand_container.adjustSize()
         btn_logo_layout.addWidget(self.brand_container, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.btn_logo_home.adjustSize()
         self.btn_logo_home.clicked.connect(lambda: self.win.navigate_to_tool(0))
         top_layout.addWidget(self.btn_logo_home, 0, Qt.AlignmentFlag.AlignVCenter)
         top_layout.addSpacing(8)
@@ -365,7 +369,40 @@ class AntigravityDualHeader(QWidget):
         bot_layout.setSpacing(8)
         bot_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        # Izquierda: Icono/isotipo oficial cuadrado (32x32) perfectamente alineado con Toggle Sidebar + Flechas (←, →)
+        # Izquierda: Isotipo oficial sin bordes (32x32 px) perfectamente alineado con Toggle Sidebar + Flechas (←, →)
+        self.floating_logo_style_dark = """
+            QToolButton {
+                background-color: transparent;
+                border: none;
+                border-radius: 6px;
+                padding: 0px;
+                margin: 0px;
+                min-width: 32px;
+                max-width: 32px;
+                min-height: 32px;
+                max-height: 32px;
+            }
+            QToolButton:hover {
+                background-color: rgba(34, 197, 94, 0.12);
+            }
+        """
+        self.floating_logo_style_light = """
+            QToolButton {
+                background-color: transparent;
+                border: none;
+                border-radius: 6px;
+                padding: 0px;
+                margin: 0px;
+                min-width: 32px;
+                max-width: 32px;
+                min-height: 32px;
+                max-height: 32px;
+            }
+            QToolButton:hover {
+                background-color: rgba(34, 197, 94, 0.15);
+            }
+        """
+
         nav_btn_style = """
             QToolButton, QPushButton {
                 background-color: #202023;
@@ -392,14 +429,14 @@ class AntigravityDualHeader(QWidget):
         self.btn_floating_icon.setFixedSize(32, 32)
         self.btn_floating_icon.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_floating_icon.setToolTip("Ir al Inicio (Dashboard)")
-        self.btn_floating_icon.setStyleSheet(nav_btn_style)
+        self.btn_floating_icon.setStyleSheet(self.floating_logo_style_dark)
         icon_path = get_asset_path("icon.png")
         if os.path.exists(icon_path):
             self.btn_floating_icon.setIcon(QIcon(icon_path))
-            self.btn_floating_icon.setIconSize(QSize(20, 20))
+            self.btn_floating_icon.setIconSize(QSize(26, 26))
         else:
             self.btn_floating_icon.setIcon(qta.icon("fa5s.shield-alt", color="#22C55E"))
-            self.btn_floating_icon.setIconSize(QSize(18, 18))
+            self.btn_floating_icon.setIconSize(QSize(24, 24))
         self.btn_floating_icon.clicked.connect(lambda: self.win.navigate_to_tool(0))
         bot_layout.addWidget(self.btn_floating_icon, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -655,7 +692,7 @@ class AntigravityDualHeader(QWidget):
                     border-color: #E2E8F0;
                 }
             """
-            self.btn_floating_icon.setStyleSheet(nav_light)
+            self.btn_floating_icon.setStyleSheet(getattr(self, "floating_logo_style_light", nav_light))
             self.btn_toggle_sidebar.setStyleSheet(nav_light)
             self.btn_nav_back.setStyleSheet(nav_light)
             self.btn_nav_forward.setStyleSheet(nav_light)
@@ -833,7 +870,7 @@ class AntigravityDualHeader(QWidget):
                     border-color: #27272A;
                 }
             """
-            self.btn_floating_icon.setStyleSheet(nav_dark)
+            self.btn_floating_icon.setStyleSheet(getattr(self, "floating_logo_style_dark", nav_dark))
             self.btn_toggle_sidebar.setStyleSheet(nav_dark)
             self.btn_nav_back.setStyleSheet(nav_dark)
             self.btn_nav_forward.setStyleSheet(nav_dark)

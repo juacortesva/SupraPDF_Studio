@@ -761,54 +761,22 @@ def compose_multitask_letter_pdf(
             )
 
         if single_letter_sheet:
-            # Maquetar todos los elementos en UNA SOLA HOJA CARTA (612 x 792 pt)
+            # Maquetar todos los elementos en UNA SOLA HOJA CARTA (612 x 792 pt) limpia y profesional
             page = out_doc.new_page(width=LETTER_W, height=LETTER_H)
             margin_x = 28.0
-            margin_top = 26.0
-            margin_bottom = 24.0
+            margin_top = 28.0
+            margin_bottom = 28.0
 
-            # Cabecera ejecutiva de la Hoja Carta
-            header_rect = fitz.Rect(margin_x, margin_top, LETTER_W - margin_x, margin_top + 38.0)
-            page.draw_rect(header_rect, color=verdant_rgb, fill=(0.067, 0.141, 0.118), width=1.0)
-            tgt_display = LANGUAGE_DISPLAY_NAMES.get(norm_target_lang or "en", "Multilingüe")
-            header_title = f"SupraPDF Studio • Síntesis Multitarea y Traducción Offline ({tgt_display})"
-            page.insert_text(
-                fitz.Point(margin_x + 12.0, margin_top + 16.0),
-                header_title,
-                fontsize=10.5,
-                fontname="helv",
-                color=(1.0, 1.0, 1.0),
-            )
-            sub_str = f"Formato: Hoja Carta US Letter (612 x 792 pt) • {len(items_data)} fuente(s) integrada(s) • 100% Offline"
-            page.insert_text(
-                fitz.Point(margin_x + 12.0, margin_top + 29.0),
-                sub_str,
-                fontsize=7.8,
-                fontname="helv",
-                color=(0.65, 0.95, 0.78),
-            )
-
-            body_top = header_rect.y1 + 12.0
-            body_bottom = LETTER_H - margin_bottom - 14.0
-            avail_h = body_bottom - body_top
+            avail_h = LETTER_H - margin_top - margin_bottom
             n_items = len(items_data)
-            gap = 10.0 if n_items > 1 else 0.0
+            gap = 12.0 if n_items > 1 else 0.0
             slot_h = (avail_h - gap * (n_items - 1)) / max(1, n_items)
 
             for i, item in enumerate(items_data):
-                y0 = body_top + i * (slot_h + gap)
+                y0 = margin_top + i * (slot_h + gap)
                 y1 = y0 + slot_h
                 slot_rect = fitz.Rect(margin_x, y0, LETTER_W - margin_x, y1)
                 _render_item_card(page, slot_rect, item, i + 1)
-
-            # Pie de página
-            page.insert_text(
-                fitz.Point(margin_x, LETTER_H - 12.0),
-                "Generado por SupraPDF Studio v1.0.0 'Verdant' — Motor de Traducción y Orquestación PDF 100% Offline",
-                fontsize=7.0,
-                fontname="helv",
-                color=muted_slate,
-            )
         else:
             # Maquetar a razón de hasta 2 elementos por Hoja Carta (612 x 792 pt)
             margin_x = 28.0
@@ -855,6 +823,59 @@ def compose_multitask_letter_pdf(
     finally:
         if os.path.exists(tmp_dir):
             shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def clean_document_header(
+    input_pdf: str,
+    output_pdf: str,
+    header_height_pt: float = 75.0,
+    progress_callback: Optional[Callable] = None,
+    status_callback: Optional[Callable] = None
+) -> str:
+    """
+    Aplica una redacción / parche blanco opaco (1, 1, 1) sobre la región superior de encabezado
+    y pie de página de cada hoja de un PDF, eliminando títulos de software, marcas o banners.
+    """
+    if status_callback:
+        status_callback("Abriendo documento y localizando regiones de encabezado…")
+    if progress_callback:
+        progress_callback(15)
+
+    doc = fitz.open(input_pdf)
+    total_pages = doc.page_count
+
+    for i, page in enumerate(doc):
+        p_rect = page.rect
+        # Región de encabezado superior (primeros 75 pt o 15% superior)
+        h_h = min(header_height_pt, p_rect.height * 0.16)
+        head_rect = fitz.Rect(0, 0, p_rect.width, h_h)
+
+        # 1. Aplicar redacción formal de PyMuPDF con relleno blanco
+        page.add_redact_annot(head_rect, fill=(1.0, 1.0, 1.0))
+        page.apply_redactions()
+
+        # 2. Dibujar rectángulo blanco puro complementario
+        page.draw_rect(head_rect, color=(1.0, 1.0, 1.0), fill=(1.0, 1.0, 1.0), width=0)
+
+        # Limpiar pie de página inferior (últimos 32 pt)
+        foot_rect = fitz.Rect(0, p_rect.height - 32.0, p_rect.width, p_rect.height)
+        page.add_redact_annot(foot_rect, fill=(1.0, 1.0, 1.0))
+        page.apply_redactions()
+        page.draw_rect(foot_rect, color=(1.0, 1.0, 1.0), fill=(1.0, 1.0, 1.0), width=0)
+
+        if progress_callback:
+            progress_callback(15 + int((i + 1) / max(1, total_pages) * 80))
+
+    os.makedirs(os.path.dirname(output_pdf) or ".", exist_ok=True)
+    doc.save(output_pdf, garbage=4, deflate=True)
+    doc.close()
+
+    if status_callback:
+        status_callback("Encabezado y marcas del documento eliminados con éxito.")
+    if progress_callback:
+        progress_callback(100)
+
+    return output_pdf
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -947,12 +968,19 @@ class LocalNLUEngine:
         re.compile(r"\b(?:eliminar|quitar|borrar|remover|suprimir)\s*(?:las?\s*)?p[aá]ginas?\b", re.IGNORECASE),
     ]
 
+    PATTERNS_CLEAN_HEADER = [
+        re.compile(r"\b(?:qu[ií]ta(?:le)?|borra(?:r)?|elimina(?:r)?|tapa(?:r)?|oculta(?:r)?|redacta(?:r)?|limpia(?:r)?)\b.*?\b(?:t[ií]tulo|encabezado|marca|header|banner|cabecera|supra\s*pdf|pie(?:\s*de\s*p[aá]gina)?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:sin\s*(?:t[ií]tulo|encabezado|cabecera|banner|marca)|quitar\s*(?:el\s*)?encabezado|limpiar\s*(?:el\s*)?encabezado|tapa(?:r)?\s*(?:el\s*)?t[ií]tulo)\b", re.IGNORECASE),
+    ]
+
     PATTERNS_SPLIT = [
-        re.compile(r"\b(?:dividir|separar|extraer\s*p[aá]ginas?|extrae\s*(?:las\s*)?p[aá]ginas|partir|desglosar|p[aá]ginas?\s*sueltas?|p[aá]ginas?\s*individuales)\b", re.IGNORECASE),
+        re.compile(r"\b(?:s[a|e]para(?:r|me|lo|la|los|las|te)?|s[a|e]p[aá]ra(?:r)?|divid(?:ir|e|a|as|an)|partir|desglosar|ext[a|r]a(?:er|e|igas?|igan?)|extraer|extaer)\b", re.IGNORECASE),
+        re.compile(r"\b(?:p[aá]ginas?\s*(?:sueltas?|individuales|separadas?)|por\s*p[aá]ginas?|p[aá]gina\s*por\s*p[aá]gina)\b", re.IGNORECASE),
+        re.compile(r"\b(?:en\s*(?:varios|m[uú]ltiples|distintos|diferentes)\s*pdfs?|en\s*pdfs?\s*separados?|damelas\s*en\s*pdfs?)\b", re.IGNORECASE),
     ]
 
     PATTERNS_BATCH_CONVERT = [
-        re.compile(r"\b(?:cada\s*(?:archivo|documento|imagen|foto|diapositiva)\s*(?:a|en)\s*pdf|pdfs?\s*(?:individuales|separados|por\s*separado|sueltos)|diapositivas?\s*a\s*pdfs?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:cada\s*(?:archivo|documento|imagen|foto|diapositiva)\s*(?:a|en)\s*pdf|diapositivas?\s*a\s*pdfs?)\b", re.IGNORECASE),
     ]
 
     PATTERNS_MERGE = [
@@ -1145,6 +1173,17 @@ class LocalNLUEngine:
                 action_label=act_lbl,
             )
 
+        # 0. Limpiar / Ocultar Encabezados o Marcas del Documento
+        if any(p.search(lower) for p in self.PATTERNS_CLEAN_HEADER):
+            params = dict(common_params)
+            return NLUResult(
+                intent="CLEAN_HEADER",
+                confidence=0.96,
+                parameters=params,
+                explanation="Limpieza de Encabezado: Remover y enmascarar títulos y marcas del encabezado superior del documento.",
+                action_label="Limpiar Encabezado"
+            )
+
         # 0. Anotaciones Dinámicas Semánticas (Resaltar, Enmarcar, Encerrar, Subrayar, Censurar, Tachar)
         if DynamicNLUParser.is_annotation_query(raw):
             tasks = DynamicNLUParser.parse(raw)
@@ -1207,7 +1246,21 @@ class LocalNLUEngine:
                 action_label="Encriptar PDF"
             )
 
-        # 4.5 Conversión por lotes / PDFs independientes (hasta 10 archivos)
+        # 4.4 Dividir / Extraer páginas individuales (SPLIT_PAGES / SPLIT_BURST)
+        # Evaluado estrictamente ANTES de BATCH_CONVERT_PDF para evitar desvíos ante typos
+        if any(p.search(lower) for p in self.PATTERNS_SPLIT) and not any(p.search(lower) for p in self.PATTERNS_NUP):
+            params = dict(common_params)
+            if page_ranges_str:
+                params["page_ranges_str"] = page_ranges_str
+            return NLUResult(
+                intent="SPLIT_PAGES",
+                confidence=0.96,
+                parameters=params,
+                explanation=f"Dividir PDF: Extraer o separar páginas en documentos PDF independientes ({page_ranges_str or 'página por página'}).",
+                action_label="Dividir en Páginas"
+            )
+
+        # 4.5 Conversión por lotes a PDFs independientes (hasta 10 archivos)
         if any(p.search(lower) for p in self.PATTERNS_BATCH_CONVERT):
             params = dict(common_params)
             return NLUResult(
@@ -1216,19 +1269,6 @@ class LocalNLUEngine:
                 parameters=params,
                 explanation="Conversión por lotes: Generar un documento PDF individual independiente por cada elemento o diapositiva (hasta 10 archivos).",
                 action_label="Generar PDFs Individuales"
-            )
-
-        # 5. Dividir / Extraer rangos de páginas
-        if any(p.search(lower) for p in self.PATTERNS_SPLIT) and not any(p.search(lower) for p in self.PATTERNS_NUP):
-            params = dict(common_params)
-            if page_ranges_str:
-                params["page_ranges_str"] = page_ranges_str
-            return NLUResult(
-                intent="SPLIT_RANGES",
-                confidence=0.93,
-                parameters=params,
-                explanation=f"Dividir PDF: Extraer o separar páginas en documentos independientes ({page_ranges_str or 'páginas sueltas'}).",
-                action_label="Dividir en Páginas"
             )
 
         # 5.5 Conversiones a formatos Office / Imágenes (evaluadas ANTES de MERGE para evitar falsos positivos)
@@ -1464,12 +1504,28 @@ def _resolve_output_path(
     return tp
 
 
+def _clean_base_stem(stem: str) -> str:
+    """Elimina sufijos redundantes acumulados en cadenas de operaciones."""
+    if not stem:
+        return ""
+    clean = stem
+    for suffix in (
+        "_Procesado", "_SPDF", "_Traducido_Carta", "_Traducido", "_Comprimido",
+        "_Protegido", "_Anotado", "_Dividido", "_Lote", "_Consolidado",
+        "_Unido", "_SinPaginas", "_Limpio", "_pag", "_pags"
+    ):
+        if clean.endswith(suffix):
+            clean = clean[:-len(suffix)]
+    return clean
+
+
 def get_intent_output_suggestion(intent: str, stem: str = "Documento") -> tuple[str, str]:
     """
     Retorna (nombre_sugerido_sin_ext, extension_exacta) según la intención detectada.
-    Garantiza que una conversión a PowerPoint use .pptx y jamás sea nombrada como PDF unido.
+    Nomenclatura limpia sin repeticiones ni sufijos redundantes.
     """
-    base = stem if stem and stem != "Documento" else ""
+    clean_stem = _clean_base_stem(stem)
+    base = clean_stem if clean_stem and clean_stem != "Documento" else ""
     mapping = {
         "CONVERT_PPTX":       (f"{base}_Presentacion" if base else "Presentacion_Exportada", ".pptx"),
         "CONVERT_WORD":       (f"{base}_Editable" if base else "Documento_Editable", ".docx"),
@@ -1477,7 +1533,7 @@ def get_intent_output_suggestion(intent: str, stem: str = "Documento") -> tuple[
         "CONVERT_MD":         (f"{base}_Markdown" if base else "Documento_Markdown", ".md"),
         "MERGE_ALL":          ("Documento_Unido", ".pdf"),
         "CONSOLIDATE_TO_PDF": ("Documento_Unido", ".pdf"),
-        "MULTITASK_PIPELINE": (f"{base}_Traducido_Carta" if base else "Sintesis_Multitarea_Carta", ".pdf"),
+        "MULTITASK_PIPELINE": (f"{base}_Traducido" if base else "Documento_Traducido", ".pdf"),
         "TRANSLATE_PDF":      (f"{base}_Traducido" if base else "Documento_Traducido", ".pdf"),
         "COMPRESS":           (f"{base}_Comprimido" if base else "PDF_Comprimido", ".pdf"),
         "PROTECT_ENCRYPT":    (f"{base}_Protegido" if base else "Documento_Protegido", ".pdf"),
@@ -1485,11 +1541,13 @@ def get_intent_output_suggestion(intent: str, stem: str = "Documento") -> tuple[
         "WATERMARK":          (f"{base}_MarcaAgua" if base else "Documento_MarcaAgua", ".pdf"),
         "IMPOSITION_NUP":     (f"{base}_2en1" if base else "Documento_2en1", ".pdf"),
         "DYNAMIC_ANNOTATION": (f"{base}_Anotado" if base else "Documento_Anotado", ".pdf"),
-        "SPLIT_RANGES":       (f"{base}_Dividido" if base else "Documento_Dividido", ".pdf"),
+        "SPLIT_RANGES":       (f"{base}_pag" if base else "Documento_pag", ".pdf"),
+        "SPLIT_PAGES":        (f"{base}_pag" if base else "Documento_pag", ".pdf"),
         "BATCH_CONVERT_PDF":  (f"{base}_Lote" if base else "Lote_Convertido", ".pdf"),
         "DELETE_PAGES":       (f"{base}_SinPaginas" if base else "Documento_SinPaginas", ".pdf"),
+        "CLEAN_HEADER":       (f"{base}_Limpio" if base else "Documento_Limpio", ".pdf"),
     }
-    return mapping.get(intent, (f"{base}_Procesado" if base else "Documento_Procesado", ".pdf"))
+    return mapping.get(intent, (f"{base}_SPDF" if base else "Documento_SPDF", ".pdf"))
 
 
 def _ensure_extension(path_str: str, required_ext: str) -> str:
@@ -1664,9 +1722,40 @@ def execute_nlu_action(
                 status_callback=status_callback
             )
 
+        # 4.5 Limpiar / Ocultar Encabezados o Marcas del Documento
+        elif intent == "CLEAN_HEADER":
+            clean_stem = _clean_base_stem(stem)
+            out_p = _resolve_output_path(primary_file, user_target, f"{clean_stem}_Limpio.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            clean_document_header(
+                input_pdf=working_pdf,
+                output_pdf=out_p,
+                header_height_pt=75.0,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+            return out_p
+
         # 5. Dividir / Extraer rangos en archivos PDF independientes (hasta 10)
-        elif intent == "SPLIT_RANGES":
-            out_dir = _resolve_output_path(primary_file, user_target, f"{stem}_dividido", is_dir=True)
+        elif intent in ("SPLIT_PAGES", "SPLIT_RANGES"):
+            # Resolver carpeta de destino limpia (sin crear subcarpetas anidadas redundantes)
+            if user_target and not os.path.isdir(user_target):
+                dest_dir = os.path.dirname(user_target)
+                raw_prefix = Path(user_target).stem
+            elif user_target and os.path.isdir(user_target):
+                dest_dir = user_target
+                raw_prefix = stem
+            else:
+                dest_dir = settings_manager.get_output_dir_for_category("pdf") or os.path.dirname(primary_file)
+                raw_prefix = stem
+
+            dest_dir = dest_dir or os.path.dirname(primary_file) or "."
+            os.makedirs(dest_dir, exist_ok=True)
+
+            base_prefix = _clean_base_stem(raw_prefix)
+            if base_prefix.endswith((".pdf", ".PDF")):
+                base_prefix = Path(base_prefix).stem
+
             doc = fitz.open(working_pdf)
             total_p = doc.page_count
 
@@ -1692,10 +1781,6 @@ def execute_nlu_action(
 
             # Limitar a un máximo de 10 archivos generados por orden
             target_ranges = ranges[:10]
-            base_prefix = Path(user_target).stem if (user_target and not os.path.isdir(user_target)) else stem
-            if base_prefix.endswith((".pdf", ".PDF")):
-                base_prefix = Path(base_prefix).stem
-
             is_slides = primary_file.lower().endswith((".pptx", ".ppt"))
             generated_files: list[str] = []
 
@@ -1707,8 +1792,9 @@ def execute_nlu_action(
                 elif r_start == r_end:
                     out_name = f"{base_prefix}_pag_{r_start + 1:02d}.pdf"
                 else:
-                    out_name = f"{base_prefix}_parte_{i + 1:02d}.pdf"
-                out_path = os.path.join(out_dir, out_name)
+                    out_name = f"{base_prefix}_pags_{r_start + 1:02d}_{r_end + 1:02d}.pdf"
+
+                out_path = os.path.join(dest_dir, out_name)
                 part_doc.save(out_path, garbage=4, deflate=True)
                 part_doc.close()
                 generated_files.append(out_path)
@@ -1719,13 +1805,13 @@ def execute_nlu_action(
             if progress_callback:
                 progress_callback(100)
             if status_callback:
-                status_callback(f"{len(generated_files)} archivo(s) PDF generado(s) en {out_dir}")
+                status_callback(f"{len(generated_files)} página(s) extraída(s) en {dest_dir}")
 
             if len(generated_files) > 1:
                 return generated_files
             elif len(generated_files) == 1:
                 return generated_files[0]
-            return out_dir
+            return dest_dir
 
         # 5.1 Conversión por lotes a PDFs individuales (hasta 10)
         elif intent == "BATCH_CONVERT_PDF":

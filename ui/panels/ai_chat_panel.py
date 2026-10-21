@@ -774,11 +774,13 @@ class AIChatPanel(QWidget):
         self._active_ai_bubble: Optional[AIMessageBubble] = None
         self._chip_buttons: list[QPushButton] = []
         self._session_counter: int = 1
+        self.last_generated_artifact: Optional[str] = None
         self.active_session_context: dict = {
             "session_id": self._session_counter,
             "attached_files": [],
             "history_steps": [],
             "last_output_pdf": None,
+            "last_output_file": None,
         }
 
         self.setAcceptDrops(True)
@@ -791,7 +793,8 @@ class AIChatPanel(QWidget):
         """Actualiza los textos del asistente IA al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.ai_assistant.title", "Asistente IA Offline"))
         self.lbl_subtitle.setText(tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato. 100% offline."))
-        self.btn_load_file.setText(tr("buttons.add_files", "Cargar Archivos"))
+        if hasattr(self, "btn_attach"):
+            self.btn_attach.setToolTip(tr("buttons.add_files", "Cargar Archivos"))
         if hasattr(self, "btn_new_chat"):
             self.btn_new_chat.setText(tr("buttons.new_chat", "Nuevo Chat"))
         self.btn_clear_chat.setText(tr("buttons.clear", "Limpiar Chat"))
@@ -825,6 +828,19 @@ class AIChatPanel(QWidget):
             if hasattr(self, "btn_new_chat"):
                 self.btn_new_chat.setStyleSheet(sec_btn_qss)
                 self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
+            if hasattr(self, "btn_attach"):
+                self.btn_attach.setStyleSheet("""
+                    QPushButton {
+                        background-color: #F1F5F9;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #E2E8F0;
+                    }
+                """)
+                self.btn_attach.setIcon(get_icon("fa5s.paperclip", color="#334155"))
             if hasattr(self, "file_banner"):
                 self.file_banner.setStyleSheet("""
                     QFrame {
@@ -922,6 +938,19 @@ class AIChatPanel(QWidget):
             if hasattr(self, "btn_new_chat"):
                 self.btn_new_chat.setStyleSheet(dark_sec_qss)
                 self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
+            if hasattr(self, "btn_attach"):
+                self.btn_attach.setStyleSheet("""
+                    QPushButton {
+                        background-color: #202023;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #27272A;
+                    }
+                """)
+                self.btn_attach.setIcon(get_icon("fa5s.paperclip", color="#ABABAB"))
             if hasattr(self, "file_banner"):
                 self.file_banner.setStyleSheet("""
                     QFrame {
@@ -1032,14 +1061,6 @@ class AIChatPanel(QWidget):
         header_row.addLayout(title_box, 1)
 
         # Botones de cabecera
-        self.btn_load_file = QPushButton(tr("buttons.add_files", "Cargar Archivos"))
-        self.btn_load_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
-        self.btn_load_file.setMinimumHeight(34)
-        self.btn_load_file.setToolTip("Cargar uno o varios archivos (.pdf, .md, .png, .jpg, .pptx, .docx, .xlsx)")
-        self.btn_load_file.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_load_file.setStyleSheet(get_accent_button_style(ACCENT))
-        self.btn_load_file.clicked.connect(self._choose_file)
-
         self.btn_new_chat = QPushButton(tr("buttons.new_chat", "Nuevo Chat"))
         self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
         self.btn_new_chat.setMinimumHeight(34)
@@ -1054,7 +1075,6 @@ class AIChatPanel(QWidget):
         self.btn_clear_chat.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear_chat.clicked.connect(self._clear_chat)
 
-        header_row.addWidget(self.btn_load_file)
         header_row.addWidget(self.btn_new_chat)
         header_row.addWidget(self.btn_clear_chat)
         main_layout.addLayout(header_row)
@@ -1188,6 +1208,15 @@ class AIChatPanel(QWidget):
         input_row = QHBoxLayout()
         input_row.setSpacing(8)
 
+        self.btn_attach = QPushButton()
+        self.btn_attach.setIcon(get_icon("fa5s.paperclip", color="#ABABAB"))
+        self.btn_attach.setIconSize(QSize(18, 18))
+        self.btn_attach.setFixedSize(36, 36)
+        self.btn_attach.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_attach.setToolTip("Adjuntar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)")
+        self.btn_attach.clicked.connect(self._choose_file)
+        self.btn_load_file = self.btn_attach  # Alias de compatibilidad
+
         self.txt_input = QLineEdit()
         self.txt_input.setPlaceholderText("Escribe una instrucción (ej: 'consolidar en un solo pdf', 'exportar a powerpoint', 'resaltar montos en verde')...")
         self.txt_input.setMinimumHeight(38)
@@ -1235,6 +1264,7 @@ class AIChatPanel(QWidget):
         """)
         self.btn_send.clicked.connect(self._on_send_clicked)
 
+        input_row.addWidget(self.btn_attach)
         input_row.addWidget(self.txt_input, 1)
         input_row.addWidget(self.btn_send)
         main_layout.addLayout(input_row)
@@ -1317,7 +1347,7 @@ class AIChatPanel(QWidget):
 
         parsed = self._nlu.parse(query)
         is_multi_output = (
-            parsed.intent in ("SPLIT_RANGES", "BATCH_CONVERT_PDF")
+            parsed.intent in ("SPLIT_PAGES", "SPLIT_RANGES", "BATCH_CONVERT_PDF")
             or any(p.search(query) for p in self._nlu.PATTERNS_SPLIT)
             or any(p.search(query) for p in getattr(self._nlu, "PATTERNS_BATCH_CONVERT", []))
         )
@@ -1473,11 +1503,13 @@ class AIChatPanel(QWidget):
         y limpia la vista de burbujas SIN borrar la base de datos de historial SQLite.
         """
         self._session_counter += 1
+        self.last_generated_artifact = None
         self.active_session_context = {
             "session_id": self._session_counter,
             "attached_files": [],
             "history_steps": [],
             "last_output_pdf": None,
+            "last_output_file": None,
         }
         self._remove_file()
         self.txt_input.clear()
@@ -1567,12 +1599,26 @@ class AIChatPanel(QWidget):
                     action_label="Consolidar en PDF",
                 )
 
-        # Si no hay archivo cargado
+        # Si no hay archivo cargado en el panel, buscar en memoria de sesión o pipeline activo
+        if not self._current_files:
+            candidate = (
+                self.last_generated_artifact
+                or self.active_session_context.get("last_output_file")
+                or self.active_session_context.get("last_output_pdf")
+                or pipeline_manager.active_file_path
+            )
+            if candidate and os.path.exists(candidate):
+                self._current_file = candidate
+                self._current_files = [candidate]
+                self.active_session_context["attached_files"] = [candidate]
+                self._refresh_file_banner()
+
+        # Si aún no hay archivo cargado
         if not self._current_files:
             self._add_ai_message(
                 f"{result.explanation}\n\n"
                 "Para ejecutar esta acción, primero carga uno o más archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
-                "usando el botón 'Cargar Archivos' o arrastrándolos a esta ventana.",
+                "usando el botón de adjuntar o arrastrándolos a esta ventana.",
                 intent_badge=result.intent if result.intent != "UNKNOWN" else "Atención"
             )
             return
@@ -1589,6 +1635,9 @@ class AIChatPanel(QWidget):
                 f"{inv_msg}\nSe procederá a consolidar los archivos de entrada en un documento .PDF estándar.",
                 intent_badge="Invariante PDF"
             )
+
+        if result.intent in ("SPLIT_PAGES", "SPLIT_RANGES", "BATCH_CONVERT_PDF"):
+            self.output_name_bar.set_as_prefix_mode(True)
 
         # Sincronizar extensión exacta y resolver ruta de salida personalizada
         if result.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL", "CONVERT_MD"):
@@ -1660,6 +1709,8 @@ class AIChatPanel(QWidget):
         if isinstance(output_or_err, (list, tuple)) and len(output_or_err) >= 2:
             out_files = [str(p) for p in output_or_err[:10]]
             first_file = out_files[0]
+            self.last_generated_artifact = first_file
+            self.active_session_context["last_output_file"] = first_file
 
             # Registrar en HistoryRepository
             HistoryRepository().add_record(
@@ -1730,6 +1781,8 @@ class AIChatPanel(QWidget):
                 )
                 if os.path.isfile(out_p):
                     pipeline_manager.set_active_file(out_p)
+                    self.last_generated_artifact = out_p
+                    self.active_session_context["last_output_file"] = out_p
                     if out_p.lower().endswith(".pdf"):
                         self._current_file = out_p
                         self._current_files = [out_p]
@@ -1765,6 +1818,9 @@ class AIChatPanel(QWidget):
             "inputs": list(self._current_files),
             "output": out_p,
         })
+        if os.path.exists(out_p):
+            self.last_generated_artifact = out_p
+            self.active_session_context["last_output_file"] = out_p
         if os.path.isfile(out_p):
             pipeline_manager.set_active_file(out_p)
             if out_p.lower().endswith(".pdf"):

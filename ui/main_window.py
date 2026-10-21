@@ -135,61 +135,23 @@ class AntigravityDualHeader(QWidget):
         top_layout.setContentsMargins(14, 0, 6, 0)
         top_layout.setSpacing(4)
 
-        # Título tipográfico Sans-Serif: "Supra" (#FFFFFF bold) + "PDF Studio" (#22C55E bold)
-        # Agrupado en brand_container con QHBoxLayout(spacing=4) sin separación artificial
-        self.btn_logo_home = QPushButton()
-        self.btn_logo_home.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_logo_home.setToolTip("Ir al Inicio (Dashboard)")
-        self.btn_logo_home.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        self.btn_logo_home.setMinimumWidth(160)
-        self.btn_logo_home.setStyleSheet("""
-            QPushButton {
-                background-color: transparent;
-                border: 1px solid transparent;
-                border-radius: 6px;
-                padding: 2px 4px;
-                min-height: 0px;
-                min-width: 0px;
-            }
-            QPushButton:hover {
-                background-color: #1A1A1E;
-                border-color: #27272A;
-            }
-        """)
-        btn_logo_layout = QHBoxLayout(self.btn_logo_home)
-        btn_logo_layout.setContentsMargins(0, 0, 0, 0)
-        btn_logo_layout.setSpacing(0)
+        # Título plano único sin anidaciones ni cajas delimitadoras
+        self.lbl_app_title = QLabel()
+        self.lbl_app_title.setStyleSheet("border: none; background: transparent; padding: 0 8px;")
+        self.lbl_app_title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.lbl_app_title.setText("<span style='font-weight:700; font-size:13px; color:#F4F4F5;'>Supra</span><span style='font-weight:700; font-size:13px; color:#22C55E;'>PDF Studio</span>")
+        self.lbl_app_title.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.lbl_app_title.setToolTip("Ir al Inicio (Dashboard)")
+        self.lbl_app_title.mousePressEvent = lambda e: self.win.navigate_to_tool(0)
+        self.lbl_app_title.adjustSize()
 
-        self.brand_container = QWidget()
-        self.brand_container.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self.brand_container.setStyleSheet("background: transparent; border: none;")
-        self.brand_container.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        self.brand_container.setMinimumWidth(160)
-        brand_layout = QHBoxLayout(self.brand_container)
-        brand_layout.setContentsMargins(8, 0, 8, 0)
-        brand_layout.setSpacing(4)
+        # Aliases para compatibilidad
+        self.lbl_supra = self.lbl_app_title
+        self.lbl_pdfstudio = self.lbl_app_title
+        self.brand_container = self.lbl_app_title
+        self.btn_logo_home = self.lbl_app_title
 
-        self.lbl_supra = QLabel("Supra")
-        self.lbl_supra.setWordWrap(False)
-        self.lbl_supra.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        self.lbl_supra.setStyleSheet(
-            "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
-            "font-size: 10.5pt; font-weight: 800; background: transparent; border: none; padding: 0px; margin: 0px;"
-        )
-        self.lbl_pdfstudio = QLabel("PDF Studio")
-        self.lbl_pdfstudio.setWordWrap(False)
-        self.lbl_pdfstudio.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        self.lbl_pdfstudio.setStyleSheet(
-            "color: #22C55E; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
-            "font-size: 10.5pt; font-weight: 800; background: transparent; border: none; padding: 0px; margin: 0px;"
-        )
-        brand_layout.addWidget(self.lbl_supra, 0, Qt.AlignmentFlag.AlignVCenter)
-        brand_layout.addWidget(self.lbl_pdfstudio, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.brand_container.adjustSize()
-        btn_logo_layout.addWidget(self.brand_container, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.btn_logo_home.adjustSize()
-        self.btn_logo_home.clicked.connect(lambda: self.win.navigate_to_tool(0))
-        top_layout.addWidget(self.btn_logo_home, 0, Qt.AlignmentFlag.AlignVCenter)
+        top_layout.addWidget(self.lbl_app_title, 0, Qt.AlignmentFlag.AlignVCenter)
         top_layout.addSpacing(8)
 
         # Menú clásico de texto (Archivo, Ver, Herramientas, Ayuda)
@@ -642,7 +604,9 @@ class AntigravityDualHeader(QWidget):
                     font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 }
             """)
-            if hasattr(self, "lbl_supra"):
+            if hasattr(self, "lbl_app_title"):
+                self.lbl_app_title.setText("<span style='font-weight:700; font-size:13px; color:#111827;'>Supra</span><span style='font-weight:700; font-size:13px; color:#15803D;'>PDF Studio</span>")
+            elif hasattr(self, "lbl_supra"):
                 self.lbl_supra.setStyleSheet(
                     "color: #0F172A; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
                     "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
@@ -820,7 +784,9 @@ class AntigravityDualHeader(QWidget):
                     font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 }
             """)
-            if hasattr(self, "lbl_supra"):
+            if hasattr(self, "lbl_app_title"):
+                self.lbl_app_title.setText("<span style='font-weight:700; font-size:13px; color:#F4F4F5;'>Supra</span><span style='font-weight:700; font-size:13px; color:#22C55E;'>PDF Studio</span>")
+            elif hasattr(self, "lbl_supra"):
                 self.lbl_supra.setStyleSheet(
                     "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
                     "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
@@ -1271,6 +1237,11 @@ class MainWindow(QMainWindow):
 
         # === Barra de Título Dual Frameless (Estilo Antigravity) ===
         self.header = AntigravityDualHeader(self)
+        self.lbl_app_title = self.header.lbl_app_title
+        self.lbl_supra = self.header.lbl_supra
+        self.lbl_pdfstudio = self.header.lbl_pdfstudio
+        self.btn_logo_home = self.header.btn_logo_home
+        self.brand_container = self.header.brand_container
         self.header.update_theme(get_resolved_theme())
         root_v.addWidget(self.header)
 
@@ -1363,6 +1334,8 @@ class MainWindow(QMainWindow):
             for p in self.panels:
                 if hasattr(p, "update_theme"):
                     p.update_theme(mode)
+
+    update_theme = _on_theme_changed
 
     def _on_settings_saved(self, new_settings: dict):
         """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""

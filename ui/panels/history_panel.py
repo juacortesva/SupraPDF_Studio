@@ -21,6 +21,7 @@ from utils.theme import get_icon, TOOL_COLORS, COLORS
 from utils.helpers import format_file_size
 from core.history_repository import history_repo
 from core.pipeline_manager import pipeline_manager
+from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS.get("history", "#64748B")  # Gris Slate
 
@@ -43,6 +44,13 @@ class HistoryPanel(QWidget):
         super().__init__(parent)
         self._setup_ui()
         self.load_history()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del historial al cambiar el idioma."""
+        self.lbl_title.setText(tr("panels.history.title", "Historial de Operaciones"))
+        self.lbl_subtitle.setText(tr("panels.history.subtitle", "Registro local y privado de todas las operaciones realizadas."))
+        self.btn_clear.setText(tr("buttons.clear", "Limpiar Historial"))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -64,12 +72,12 @@ class HistoryPanel(QWidget):
 
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.history", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Historial de Operaciones")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("panels.history.title", "Historial de Operaciones"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         header_row.addWidget(icon_title)
-        header_row.addWidget(title)
+        header_row.addWidget(self.lbl_title)
         header_row.addStretch()
 
         # Botones de cabecera
@@ -96,7 +104,7 @@ class HistoryPanel(QWidget):
         """)
         self.btn_refresh.clicked.connect(self.load_history)
 
-        self.btn_clear = QPushButton("Limpiar Historial")
+        self.btn_clear = QPushButton(tr("buttons.clear", "Limpiar Historial"))
         self.btn_clear.setIcon(get_icon("fa5s.trash-alt", color="#EF4444"))
         self.btn_clear.setMinimumHeight(34)
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -124,10 +132,10 @@ class HistoryPanel(QWidget):
         header_row.addWidget(self.btn_clear)
         layout.addLayout(header_row)
 
-        subtitle = QLabel("Registro local y auditoría privada de documentos procesados con acceso rápido a archivos generados.")
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
-        layout.addWidget(subtitle)
+        self.lbl_subtitle = QLabel(tr("panels.history.subtitle", "Registro local y auditoría privada de documentos procesados con acceso rápido a archivos generados."))
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
+        layout.addWidget(self.lbl_subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)

@@ -24,8 +24,8 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 
 ; Activos e Iconos oficiales
-SetupIconFile=..\assets\icon.ico
-UninstallDisplayIcon={app}\icon.ico
+SetupIconFile=..\assets\installer_setup.ico
+UninstallDisplayIcon={app}\installer_setup.ico
 
 ; Parámetros de salida y compresión ultra
 OutputDir=Output
@@ -38,12 +38,17 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesInstallIn64BitMode=x64compatible
 
-; Estilo visual moderno Fluent
+; Estilo visual moderno Fluent y selector de idioma
 WizardStyle=modern
+ShowLanguageDialog=yes
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"
+Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -51,8 +56,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; Archivos empaquetados de la distribución compilada por PyInstaller
 Source: "..\dist\SupraPDF_Studio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; Icono de la aplicación para el desinstalador y accesos directos
+; Iconos de la aplicación y del instalador/desinstalador
 Source: "..\assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\assets\installer_setup.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; Iconos individuales para tareas JumpList nativas
 Source: "..\assets\icons\*"; DestDir: "{app}\assets\icons"; Flags: ignoreversion recursesubdirs createallsubdirs
 
@@ -60,7 +66,7 @@ Source: "..\assets\icons\*"; DestDir: "{app}\assets\icons"; Flags: ignoreversion
 ; Acceso directo en el Menú Inicio
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"
 ; Acceso directo para desinstalar
-Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; IconFilename: "{app}\installer_setup.ico"
 ; Acceso directo opcional en el Escritorio
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
 

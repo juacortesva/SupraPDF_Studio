@@ -48,6 +48,7 @@ from core.editor import (
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from core.i18n import tr, i18n
 import pymupdf as fitz
 
 ACCENT = TOOL_COLORS["editor"]  # #06B6D4 Turquesa
@@ -616,6 +617,14 @@ class EditorPanel(QWidget):
         self._preview_timer.timeout.connect(self._render_current_page_preview)
 
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del editor visual al cambiar de idioma."""
+        self.lbl_title.setText(tr("panels.editor.title", "Editor Visual Interactivo"))
+        self.lbl_subtitle.setText(tr("panels.editor.subtitle", "Anota, dibuja, resalta y firma tus documentos PDF."))
+        self.btn_open_file.setText(tr("buttons.open_file", "Abrir PDF"))
+        self.btn_save_all.setText(tr("buttons.save", "Guardar / Exportar PDF"))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -640,34 +649,34 @@ class EditorPanel(QWidget):
         title_line.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.edit", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Editor y Visor PDF")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("panels.editor.title", "Editor y Visor PDF"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         title_line.addWidget(icon_title)
-        title_line.addWidget(title)
+        title_line.addWidget(self.lbl_title)
         title_line.addStretch()
 
-        subtitle = QLabel(
-            "Visualiza, reordena, dibuja en el lienzo interactivo y aplica marcas de agua, firmas o numeración."
+        self.lbl_subtitle = QLabel(
+            tr("panels.editor.subtitle", "Visualiza, reordena, dibuja en el lienzo interactivo y aplica marcas de agua, firmas o numeración.")
         )
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet(
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet(
             "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
         )
         title_box.addLayout(title_line)
-        title_box.addWidget(subtitle)
+        title_box.addWidget(self.lbl_subtitle)
         header_row.addLayout(title_box, 1)
 
         # Botones de cabecera
-        self.btn_open_file = QPushButton("Abrir PDF")
+        self.btn_open_file = QPushButton(tr("buttons.open_file", "Abrir PDF"))
         self.btn_open_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
         self.btn_open_file.setMinimumHeight(34)
         self.btn_open_file.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_file.setToolTip("Cargar un documento PDF para ver y editar sus páginas")
         self.btn_open_file.clicked.connect(self._choose_file)
 
-        self.btn_save_all = QPushButton("Guardar / Exportar PDF")
+        self.btn_save_all = QPushButton(tr("buttons.save", "Guardar / Exportar PDF"))
         self.btn_save_all.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
         self.btn_save_all.setMinimumHeight(34)
         self.btn_save_all.setCursor(Qt.CursorShape.PointingHandCursor)

@@ -19,6 +19,7 @@ from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS["merge"]  # #22C55E Verde Verdant
 
@@ -30,6 +31,17 @@ class MergePanel(QWidget):
         super().__init__(parent)
         self._worker = None
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del panel de unión al cambiar de idioma."""
+        self.lbl_title.setText(tr("panels.merge.title", "Unir PDFs"))
+        self.lbl_subtitle.setText(tr("panels.merge.subtitle", "Combina múltiples archivos PDF en un único documento con el orden deseado."))
+        self.btn_merge.setText(tr("buttons.merge_documents", "Unir Documentos"))
+        self.btn_up.setToolTip(tr("buttons.move_up", "Mover arriba"))
+        self.btn_down.setToolTip(tr("buttons.move_down", "Mover abajo"))
+        self.btn_remove.setToolTip(tr("buttons.delete", "Eliminar de la lista"))
+        self.btn_clear.setToolTip(tr("buttons.clear", "Limpiar lista"))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -50,21 +62,21 @@ class MergePanel(QWidget):
         header_row.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.link", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Unir PDFs")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("panels.merge.title", "Unir PDFs"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         header_row.addWidget(icon_title)
-        header_row.addWidget(title)
+        header_row.addWidget(self.lbl_title)
         header_row.addStretch()
 
-        subtitle = QLabel("Combina múltiples archivos PDF en uno solo. Reordena la lista antes de unir.")
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet(
+        self.lbl_subtitle = QLabel(tr("panels.merge.subtitle", "Combina múltiples archivos PDF en un único documento con el orden deseado."))
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet(
             "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
-        layout.addWidget(subtitle)
+        layout.addWidget(self.lbl_subtitle)
 
         # Separador neutro corporativo
         sep = QFrame()
@@ -177,7 +189,7 @@ class MergePanel(QWidget):
             "color: #94A3B8; font-size: 9pt; background: transparent; border: none;"
         )
 
-        self.btn_merge = QPushButton("Unir PDFs")
+        self.btn_merge = QPushButton(tr("buttons.merge_documents", "Unir Documentos"))
         self.btn_merge.setIcon(get_icon("fa5s.link", color="#FFFFFF"))
         self.btn_merge.setMinimumWidth(180)
         self.btn_merge.setMinimumHeight(44)

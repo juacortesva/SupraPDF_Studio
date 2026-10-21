@@ -1,6 +1,7 @@
 """
 Panel de Configuración Centralizado para SupraPDF Studio (v1.0.0 "Verdant").
 Permite personalizar y persistir preferencias del usuario en 'config/user_settings.json':
+  - Sección Idioma e Internacionalización (i18n): Selector dinámico de 6 idiomas (es, en, fr, pt, zh, ru).
   - Sección Rutas y Archivos: Directorio predeterminado de salida ('Examinar...') y switch estilo iOS/Fluent
     para abrir automáticamente la carpeta/archivo al terminar.
   - Sección Conversión e Imágenes: Menús desplegables (QComboBox) para márgenes de Imagen a PDF
@@ -22,6 +23,7 @@ import qtawesome as qta
 
 from core.settings_manager import settings_manager
 from core.config import get_default_output_dir, get_default_category_dirs
+from core.i18n import tr, i18n, SUPPORTED_LANGUAGES
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
 ACCENT = TOOL_COLORS.get("settings", "#22C55E")
@@ -68,7 +70,7 @@ class FluentToggleSwitch(QCheckBox):
 
 
 class SettingsPanel(QWidget):
-    """Panel de Configuración y Preferencias Persistentes de PrivatePDF Pro."""
+    """Panel de Configuración y Preferencias Persistentes de SupraPDF Studio."""
 
     settings_saved = Signal(dict)
 
@@ -80,6 +82,7 @@ class SettingsPanel(QWidget):
 
         self._setup_ui()
         self.load_from_manager()
+        i18n.language_changed.connect(self.retranslate_ui)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -101,15 +104,15 @@ class SettingsPanel(QWidget):
 
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.sliders-h", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Configuración y Preferencias")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("settings.title", "Configuración y Preferencias"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         header_row.addWidget(icon_title)
-        header_row.addWidget(title)
+        header_row.addWidget(self.lbl_title)
         header_row.addStretch()
 
-        self.btn_restore_defaults = QPushButton("Restaurar Valores por Defecto")
+        self.btn_restore_defaults = QPushButton(tr("buttons.restore_defaults", "Restaurar Valores por Defecto"))
         self.btn_restore_defaults.setIcon(get_icon("fa5s.undo", color="#94A3B8"))
         self.btn_restore_defaults.setMinimumHeight(34)
         self.btn_restore_defaults.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -136,13 +139,14 @@ class SettingsPanel(QWidget):
 
         layout.addLayout(header_row)
 
-        subtitle = QLabel(
-            "Personaliza el directorio de salida, márgenes de conversión, compresión predeterminada y políticas de privacidad. "
+        self.lbl_subtitle = QLabel(tr(
+            "settings.subtitle",
+            "Personaliza el idioma, directorio de salida, márgenes de conversión, compresión predeterminada y políticas de privacidad. "
             "Los cambios se almacenan localmente en config/user_settings.json."
-        )
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;")
-        layout.addWidget(subtitle)
+        ))
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;")
+        layout.addWidget(self.lbl_subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
@@ -166,7 +170,7 @@ class SettingsPanel(QWidget):
         toast_icon = QLabel()
         toast_icon.setPixmap(get_icon("fa5s.check-circle", color="#22C55E").pixmap(18, 18))
         toast_icon.setStyleSheet("background: transparent; border: none;")
-        self.lbl_toast = QLabel("Preferencias guardadas exitosamente en config/user_settings.json")
+        self.lbl_toast = QLabel(tr("settings.toast_saved", "Preferencias guardadas exitosamente en config/user_settings.json"))
         self.lbl_toast.setStyleSheet(
             "color: #22C55E; font-size: 9.5pt; font-weight: 700; background: transparent; border: none;"
         )
@@ -175,20 +179,74 @@ class SettingsPanel(QWidget):
         self.toast_banner.hide()
         layout.addWidget(self.toast_banner)
 
+        # Estilo común para comboboxes
+        self.combo_style = """
+            QComboBox {
+                background-color: #121215;
+                border: 1px solid #27272A;
+                border-radius: 7px;
+                color: #FFFFFF;
+                font-size: 9.5pt;
+                padding: 6px 12px;
+                min-height: 26px;
+            }
+            QComboBox:hover, QComboBox:focus {
+                border-color: #22C55E;
+            }
+            QComboBox QAbstractItemView {
+                background-color: #18181B;
+                border: 1px solid #22C55E;
+                color: #FFFFFF;
+                selection-background-color: #143D2A;
+                selection-color: #22C55E;
+                padding: 4px;
+            }
+        """
+
         # ══════════════════════════════════════════════════════════════════════
-        # SECCIÓN 1: RUTAS Y ARCHIVOS
+        # SECCIÓN 0: IDIOMA E INTERNACIONALIZACIÓN (i18n)
         # ══════════════════════════════════════════════════════════════════════
-        sec_paths = self._create_section_card(
+        sec_i18n, self.lbl_sec_i18n_title, self.lbl_sec_i18n_desc = self._create_section_card(
+            "fa5s.globe",
+            tr("settings.sec_i18n_title", "Idioma e Internacionalización (i18n)"),
+            tr("settings.sec_i18n_desc", "Selecciona el idioma oficial de la aplicación. La interfaz se adaptará de inmediato.")
+        )
+        sec_i18n_layout = sec_i18n.layout()
+
+        row_lang = QHBoxLayout()
+        self.lbl_language = QLabel(tr("settings.lbl_language", "Idioma de la interfaz:"))
+        self.lbl_language.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+
+        self.combo_language = QComboBox()
+        self.combo_language.setStyleSheet(self.combo_style)
+        self.combo_language.addItem("🇪🇸 Español (Predeterminado)", "es")
+        self.combo_language.addItem("🇺🇸 English", "en")
+        self.combo_language.addItem("🇫🇷 Français", "fr")
+        self.combo_language.addItem("🇵🇹 Português", "pt")
+        self.combo_language.addItem("🇨🇳 简体中文", "zh")
+        self.combo_language.addItem("🇷🇺 Русский", "ru")
+        self.combo_language.currentIndexChanged.connect(self._on_language_selection_changed)
+
+        row_lang.addWidget(self.lbl_language, 1)
+        row_lang.addWidget(self.combo_language, 1)
+        sec_i18n_layout.addLayout(row_lang)
+
+        layout.addWidget(sec_i18n)
+
+        # ══════════════════════════════════════════════════════════════════════
+        # SECCIÓN 1: RUTAS Y GESTIÓN DE ARCHIVOS
+        # ══════════════════════════════════════════════════════════════════════
+        sec_paths, self.lbl_sec_paths_title, self.lbl_sec_paths_desc = self._create_section_card(
             "fa5s.folder-open",
-            "Rutas y Gestión de Archivos",
-            "Define dónde se guardarán tus documentos procesados y el comportamiento posterior a la exportación."
+            tr("settings.sec_paths_title", "Rutas y Gestión de Archivos"),
+            tr("settings.sec_paths_desc", "Define dónde se guardarán tus documentos procesados y el comportamiento posterior a la exportación.")
         )
         sec_paths_layout = sec_paths.layout()
 
         # Selector de Modo de Guardado: Única vs Por Categoría
-        lbl_mode = QLabel("Modo de organización de carpetas:")
-        lbl_mode.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
-        sec_paths_layout.addWidget(lbl_mode)
+        self.lbl_mode = QLabel(tr("settings.lbl_org_mode", "Modo de organización de carpetas:"))
+        self.lbl_mode.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        sec_paths_layout.addWidget(self.lbl_mode)
 
         mode_row = QHBoxLayout()
         mode_row.setSpacing(20)
@@ -220,11 +278,11 @@ class SettingsPanel(QWidget):
             }
         """
 
-        self.radio_mode_single = QRadioButton("Carpeta Única General")
+        self.radio_mode_single = QRadioButton(tr("settings.radio_mode_single", "Carpeta Única General"))
         self.radio_mode_single.setStyleSheet(radio_style)
         self.radio_mode_single.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.radio_mode_category = QRadioButton("Carpetas Personalizadas por Categoría")
+        self.radio_mode_category = QRadioButton(tr("settings.radio_mode_category", "Carpetas Personalizadas por Categoría"))
         self.radio_mode_category.setStyleSheet(radio_style)
         self.radio_mode_category.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -245,11 +303,11 @@ class SettingsPanel(QWidget):
         single_dir_layout.setContentsMargins(0, 4, 0, 0)
         single_dir_layout.setSpacing(6)
 
-        lbl_dir = QLabel("Carpeta general de salida (output_directory):")
-        lbl_dir.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
-        single_dir_layout.addWidget(lbl_dir)
+        self.lbl_dir = QLabel(tr("settings.lbl_general_dir", "Carpeta general de salida (output_directory):"))
+        self.lbl_dir.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        single_dir_layout.addWidget(self.lbl_dir)
 
-        dir_row, self.input_output_dir = self._create_dir_picker_row(
+        dir_row, self.input_output_dir, self.btn_browse_general = self._create_dir_picker_row(
             "Ruta de carpeta general...", self._browse_output_directory
         )
         single_dir_layout.addLayout(dir_row)
@@ -263,28 +321,28 @@ class SettingsPanel(QWidget):
         cat_dirs_layout.setSpacing(8)
 
         # Categoría 1: PDFs
-        lbl_cat_pdf = QLabel("Documentos PDF (Unir, Dividir, Comprimir, Seguridad, Organizar):")
-        lbl_cat_pdf.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
-        cat_dirs_layout.addWidget(lbl_cat_pdf)
-        row_pdf, self.input_cat_pdf = self._create_dir_picker_row(
+        self.lbl_cat_pdf = QLabel(tr("settings.lbl_pdf_dir", "Documentos PDF (Unir, Dividir, Comprimir, Seguridad, Organizar):"))
+        self.lbl_cat_pdf.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        cat_dirs_layout.addWidget(self.lbl_cat_pdf)
+        row_pdf, self.input_cat_pdf, self.btn_browse_pdf = self._create_dir_picker_row(
             "Ruta para PDFs...", self._browse_cat_pdf
         )
         cat_dirs_layout.addLayout(row_pdf)
 
         # Categoría 2: Conversiones
-        lbl_cat_conv = QLabel("Conversiones a Office (Word .docx, Excel .xlsx, PowerPoint .pptx):")
-        lbl_cat_conv.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
-        cat_dirs_layout.addWidget(lbl_cat_conv)
-        row_conv, self.input_cat_conv = self._create_dir_picker_row(
+        self.lbl_cat_conv = QLabel(tr("settings.lbl_conv_dir", "Conversiones a Office (Word .docx, Excel .xlsx, PowerPoint .pptx):"))
+        self.lbl_cat_conv.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        cat_dirs_layout.addWidget(self.lbl_cat_conv)
+        row_conv, self.input_cat_conv, self.btn_browse_conv = self._create_dir_picker_row(
             "Ruta para Conversiones...", self._browse_cat_conv
         )
         cat_dirs_layout.addLayout(row_conv)
 
         # Categoría 3: Imágenes
-        lbl_cat_img = QLabel("Imágenes Extraídas y Convertidas (PNG, JPG):")
-        lbl_cat_img.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
-        cat_dirs_layout.addWidget(lbl_cat_img)
-        row_img, self.input_cat_img = self._create_dir_picker_row(
+        self.lbl_cat_img = QLabel(tr("settings.lbl_img_dir", "Imágenes Extraídas y Convertidas (PNG, JPG):"))
+        self.lbl_cat_img.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        cat_dirs_layout.addWidget(self.lbl_cat_img)
+        row_img, self.input_cat_img, self.btn_browse_img = self._create_dir_picker_row(
             "Ruta para Imágenes...", self._browse_cat_img
         )
         cat_dirs_layout.addLayout(row_img)
@@ -296,12 +354,12 @@ class SettingsPanel(QWidget):
         auto_open_row.setContentsMargins(0, 6, 0, 0)
         auto_open_text_box = QVBoxLayout()
         auto_open_text_box.setSpacing(2)
-        lbl_auto_open_title = QLabel("Abrir carpeta o archivo automáticamente al terminar")
-        lbl_auto_open_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
-        lbl_auto_open_desc = QLabel("Muestra o abre el documento generado inmediatamente después de completar cualquier operación.")
-        lbl_auto_open_desc.setStyleSheet("color: #94A3B8; font-size: 8.5pt; background: transparent; border: none;")
-        auto_open_text_box.addWidget(lbl_auto_open_title)
-        auto_open_text_box.addWidget(lbl_auto_open_desc)
+        self.lbl_auto_open_title = QLabel(tr("settings.lbl_auto_open_title", "Abrir carpeta o archivo automáticamente al terminar"))
+        self.lbl_auto_open_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        self.lbl_auto_open_desc = QLabel(tr("settings.lbl_auto_open_desc", "Muestra o abre el documento generado inmediatamente después de completar cualquier operación."))
+        self.lbl_auto_open_desc.setStyleSheet("color: #94A3B8; font-size: 8.5pt; background: transparent; border: none;")
+        auto_open_text_box.addWidget(self.lbl_auto_open_title)
+        auto_open_text_box.addWidget(self.lbl_auto_open_desc)
 
         self.switch_auto_open = FluentToggleSwitch(self, checked=True)
         auto_open_row.addLayout(auto_open_text_box, 1)
@@ -313,71 +371,43 @@ class SettingsPanel(QWidget):
         # ══════════════════════════════════════════════════════════════════════
         # SECCIÓN 2: CONVERSIÓN, IMÁGENES Y COMPRESIÓN
         # ══════════════════════════════════════════════════════════════════════
-        sec_conv = self._create_section_card(
+        sec_conv, self.lbl_sec_conv_title, self.lbl_sec_conv_desc = self._create_section_card(
             "fa5s.exchange-alt",
-            "Conversión, Imágenes y Compresión",
-            "Ajusta los márgenes al consolidar imágenes a PDF, el formato de hoja estándar y la compresión por defecto."
+            tr("settings.sec_conv_title", "Conversión, Imágenes y Compresión"),
+            tr("settings.sec_conv_desc", "Ajusta los márgenes al consolidar imágenes a PDF, el formato de hoja estándar y la compresión por defecto.")
         )
         sec_conv_layout = sec_conv.layout()
 
-        combo_style = """
-            QComboBox {
-                background-color: #121215;
-                border: 1px solid #27272A;
-                border-radius: 7px;
-                color: #FFFFFF;
-                font-size: 9.5pt;
-                padding: 6px 12px;
-                min-height: 24px;
-            }
-            QComboBox:hover, QComboBox:focus {
-                border-color: #22C55E;
-            }
-            QComboBox QAbstractItemView {
-                background-color: #18181B;
-                border: 1px solid #22C55E;
-                color: #FFFFFF;
-                selection-background-color: #143D2A;
-                selection-color: #22C55E;
-            }
-        """
-
         # 1. Márgenes de Imagen a PDF
         row_margin = QHBoxLayout()
-        lbl_margin = QLabel("Márgenes al convertir Imagen → PDF:")
-        lbl_margin.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        self.lbl_margin = QLabel(tr("settings.lbl_margin", "Márgenes al convertir Imagen → PDF:"))
+        self.lbl_margin.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
         self.combo_margin = QComboBox()
-        self.combo_margin.setStyleSheet(combo_style)
-        self.combo_margin.addItem("Sin Margen (0 mm — Sangrado completo)", "none")
-        self.combo_margin.addItem("Estándar (10 mm — Marco equilibrado)", "small")
-        self.combo_margin.addItem("Amplio (20 mm — Estilo editorial)", "large")
-        row_margin.addWidget(lbl_margin, 1)
+        self.combo_margin.setStyleSheet(self.combo_style)
+        self._populate_margin_combo()
+        row_margin.addWidget(self.lbl_margin, 1)
         row_margin.addWidget(self.combo_margin, 1)
         sec_conv_layout.addLayout(row_margin)
 
         # 2. Tamaño de hoja predeterminado
         row_psize = QHBoxLayout()
-        lbl_psize = QLabel("Tamaño de página predeterminado:")
-        lbl_psize.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        self.lbl_psize = QLabel(tr("settings.lbl_page_size", "Tamaño de página predeterminado:"))
+        self.lbl_psize.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
         self.combo_page_size = QComboBox()
-        self.combo_page_size.setStyleSheet(combo_style)
-        self.combo_page_size.addItem("A4 Estándar (210 × 297 mm)", "A4")
-        self.combo_page_size.addItem("Carta / Letter (216 × 279 mm)", "Letter")
-        self.combo_page_size.addItem("Ajustar a la Imagen (Fit_Image)", "Fit_Image")
-        row_psize.addWidget(lbl_psize, 1)
+        self.combo_page_size.setStyleSheet(self.combo_style)
+        self._populate_page_size_combo()
+        row_psize.addWidget(self.lbl_psize, 1)
         row_psize.addWidget(self.combo_page_size, 1)
         sec_conv_layout.addLayout(row_psize)
 
         # 3. Nivel de compresión predeterminado
         row_comp = QHBoxLayout()
-        lbl_comp = QLabel("Nivel de compresión predeterminado:")
-        lbl_comp.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        self.lbl_comp = QLabel(tr("settings.lbl_compression", "Nivel de compresión predeterminado:"))
+        self.lbl_comp.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
         self.combo_compression = QComboBox()
-        self.combo_compression.setStyleSheet(combo_style)
-        self.combo_compression.addItem("Media / Balanceada (Óptima relación calidad-peso)", "medium")
-        self.combo_compression.addItem("Alta Compresión (Tamaño mínimo para correo/web)", "high")
-        self.combo_compression.addItem("Sin Pérdida / Lossless (Máxima fidelidad visual)", "lossless")
-        row_comp.addWidget(lbl_comp, 1)
+        self.combo_compression.setStyleSheet(self.combo_style)
+        self._populate_compression_combo()
+        row_comp.addWidget(self.lbl_comp, 1)
         row_comp.addWidget(self.combo_compression, 1)
         sec_conv_layout.addLayout(row_comp)
 
@@ -386,25 +416,26 @@ class SettingsPanel(QWidget):
         # ══════════════════════════════════════════════════════════════════════
         # SECCIÓN 3: SEGURIDAD Y PRIVACIDAD
         # ══════════════════════════════════════════════════════════════════════
-        sec_priv = self._create_section_card(
+        sec_priv, self.lbl_sec_priv_title, self.lbl_sec_priv_desc = self._create_section_card(
             "fa5s.user-shield",
-            "Seguridad y Privacidad (Zero-Exfiltration)",
-            "Protege tu identidad eliminando rastros de autoría y metadatos ocultos en cada exportación."
+            tr("settings.sec_privacy_title", "Seguridad y Privacidad (Zero-Exfiltration)"),
+            tr("settings.sec_privacy_desc", "Protege tu identidad eliminando rastros de autoría y metadatos ocultos en cada exportación.")
         )
         sec_priv_layout = sec_priv.layout()
 
         scrub_row = QHBoxLayout()
         scrub_text_box = QVBoxLayout()
         scrub_text_box.setSpacing(2)
-        lbl_scrub_title = QLabel("Autodestrucción automática de metadatos al exportar (auto_scrub_metadata)")
-        lbl_scrub_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
-        lbl_scrub_desc = QLabel(
+        self.lbl_scrub_title = QLabel(tr("settings.lbl_scrub_title", "Autodestrucción automática de metadatos al exportar (auto_scrub_metadata)"))
+        self.lbl_scrub_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        self.lbl_scrub_desc = QLabel(tr(
+            "settings.lbl_scrub_desc",
             "Limpia automáticamente Autor, Creador, Productor, Fechas de modificación y árbol XMP en todos los PDFs generados."
-        )
-        lbl_scrub_desc.setWordWrap(True)
-        lbl_scrub_desc.setStyleSheet("color: #94A3B8; font-size: 8.5pt; background: transparent; border: none;")
-        scrub_text_box.addWidget(lbl_scrub_title)
-        scrub_text_box.addWidget(lbl_scrub_desc)
+        ))
+        self.lbl_scrub_desc.setWordWrap(True)
+        self.lbl_scrub_desc.setStyleSheet("color: #94A3B8; font-size: 8.5pt; background: transparent; border: none;")
+        scrub_text_box.addWidget(self.lbl_scrub_title)
+        scrub_text_box.addWidget(self.lbl_scrub_desc)
 
         self.chk_scrub_metadata = FluentToggleSwitch(self, checked=False)
         scrub_row.addLayout(scrub_text_box, 1)
@@ -417,11 +448,11 @@ class SettingsPanel(QWidget):
         # BOTÓN GUARDAR PREFERENCIAS
         # ══════════════════════════════════════════════════════════════════════
         btn_row = QHBoxLayout()
-        self.lbl_config_file = QLabel(f"Archivo de configuración: {settings_manager.config_path}")
+        self.lbl_config_file = QLabel(tr("settings.lbl_config_file", f"Archivo de configuración: {settings_manager.config_path}", path=settings_manager.config_path))
         self.lbl_config_file.setStyleSheet("color: #64748B; font-size: 8pt; background: transparent; border: none;")
         btn_row.addWidget(self.lbl_config_file, 1)
 
-        self.btn_save = QPushButton("Guardar Preferencias")
+        self.btn_save = QPushButton(tr("buttons.save_preferences", "Guardar Preferencias"))
         self.btn_save.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
         self.btn_save.setMinimumHeight(40)
         self.btn_save.setMinimumWidth(230)
@@ -436,7 +467,7 @@ class SettingsPanel(QWidget):
         scroll.setWidget(container)
         outer_layout.addWidget(scroll)
 
-    def _create_section_card(self, icon_name: str, title_text: str, desc_text: str) -> QFrame:
+    def _create_section_card(self, icon_name: str, title_text: str, desc_text: str) -> tuple[QFrame, QLabel, QLabel]:
         card = QFrame()
         card.setStyleSheet("""
             QFrame {
@@ -471,7 +502,7 @@ class SettingsPanel(QWidget):
         sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         card_layout.addWidget(sep)
 
-        return card
+        return card, t_lbl, d_lbl
 
     def _create_dir_picker_row(self, placeholder: str, browse_slot):
         """Crea una fila estilizada de QLineEdit y botón 'Examinar...'."""
@@ -497,7 +528,7 @@ class SettingsPanel(QWidget):
                 border: 1.5px solid #22C55E;
             }
         """)
-        btn_browse = QPushButton("Examinar...")
+        btn_browse = QPushButton(tr("buttons.browse", "Examinar..."))
         btn_browse.setIcon(get_icon("fa5s.folder-open", color="#22C55E"))
         btn_browse.setMinimumHeight(36)
         btn_browse.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
@@ -523,7 +554,107 @@ class SettingsPanel(QWidget):
         btn_browse.clicked.connect(browse_slot)
         row.addWidget(line_edit, 1)
         row.addWidget(btn_browse)
-        return row, line_edit
+        return row, line_edit, btn_browse
+
+    def _populate_margin_combo(self):
+        curr = self.combo_margin.currentData() if self.combo_margin.count() > 0 else "none"
+        self.combo_margin.blockSignals(True)
+        self.combo_margin.clear()
+        self.combo_margin.addItem(tr("settings.margin_none", "Sin Margen (0 mm — Sangrado completo)"), "none")
+        self.combo_margin.addItem(tr("settings.margin_small", "Estándar (10 mm — Marco equilibrado)"), "small")
+        self.combo_margin.addItem(tr("settings.margin_large", "Amplio (20 mm — Estilo editorial)"), "large")
+        idx = self.combo_margin.findData(curr)
+        if idx >= 0:
+            self.combo_margin.setCurrentIndex(idx)
+        self.combo_margin.blockSignals(False)
+
+    def _populate_page_size_combo(self):
+        curr = self.combo_page_size.currentData() if self.combo_page_size.count() > 0 else "A4"
+        self.combo_page_size.blockSignals(True)
+        self.combo_page_size.clear()
+        self.combo_page_size.addItem(tr("settings.page_size_a4", "A4 Estándar (210 × 297 mm)"), "A4")
+        self.combo_page_size.addItem(tr("settings.page_size_letter", "Carta / Letter (216 × 279 mm)"), "Letter")
+        self.combo_page_size.addItem(tr("settings.page_size_fit", "Ajustar a la Imagen (Fit_Image)"), "Fit_Image")
+        idx = self.combo_page_size.findData(curr)
+        if idx >= 0:
+            self.combo_page_size.setCurrentIndex(idx)
+        self.combo_page_size.blockSignals(False)
+
+    def _populate_compression_combo(self):
+        curr = self.combo_compression.currentData() if self.combo_compression.count() > 0 else "medium"
+        self.combo_compression.blockSignals(True)
+        self.combo_compression.clear()
+        self.combo_compression.addItem(tr("settings.comp_medium", "Media / Balanceada (Óptima relación calidad-peso)"), "medium")
+        self.combo_compression.addItem(tr("settings.comp_high", "Alta Compresión (Tamaño mínimo para correo/web)"), "high")
+        self.combo_compression.addItem(tr("settings.comp_lossless", "Sin Pérdida / Lossless (Máxima fidelidad visual)"), "lossless")
+        idx = self.combo_compression.findData(curr)
+        if idx >= 0:
+            self.combo_compression.setCurrentIndex(idx)
+        self.combo_compression.blockSignals(False)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza dinámicamente todos los textos cuando cambia el idioma."""
+        self.lbl_title.setText(tr("settings.title", "Configuración y Preferencias"))
+        self.lbl_subtitle.setText(tr(
+            "settings.subtitle",
+            "Personaliza el idioma, directorio de salida, márgenes de conversión, compresión predeterminada y políticas de privacidad. "
+            "Los cambios se almacenan localmente en config/user_settings.json."
+        ))
+        self.btn_restore_defaults.setText(tr("buttons.restore_defaults", "Restaurar Valores por Defecto"))
+
+        # Sección Idioma
+        self.lbl_sec_i18n_title.setText(tr("settings.sec_i18n_title", "Idioma e Internacionalización (i18n)"))
+        self.lbl_sec_i18n_desc.setText(tr("settings.sec_i18n_desc", "Selecciona el idioma oficial de la aplicación. La interfaz se adaptará de inmediato."))
+        self.lbl_language.setText(tr("settings.lbl_language", "Idioma de la interfaz:"))
+
+        # Sección Rutas
+        self.lbl_sec_paths_title.setText(tr("settings.sec_paths_title", "Rutas y Gestión de Archivos"))
+        self.lbl_sec_paths_desc.setText(tr("settings.sec_paths_desc", "Define dónde se guardarán tus documentos procesados y el comportamiento posterior a la exportación."))
+        self.lbl_mode.setText(tr("settings.lbl_org_mode", "Modo de organización de carpetas:"))
+        self.radio_mode_single.setText(tr("settings.radio_mode_single", "Carpeta Única General"))
+        self.radio_mode_category.setText(tr("settings.radio_mode_category", "Carpetas Personalizadas por Categoría"))
+        self.lbl_dir.setText(tr("settings.lbl_general_dir", "Carpeta general de salida (output_directory):"))
+        self.lbl_cat_pdf.setText(tr("settings.lbl_pdf_dir", "Documentos PDF (Unir, Dividir, Comprimir, Seguridad, Organizar):"))
+        self.lbl_cat_conv.setText(tr("settings.lbl_conv_dir", "Conversiones a Office (Word .docx, Excel .xlsx, PowerPoint .pptx):"))
+        self.lbl_cat_img.setText(tr("settings.lbl_img_dir", "Imágenes Extraídas y Convertidas (PNG, JPG):"))
+        self.lbl_auto_open_title.setText(tr("settings.lbl_auto_open_title", "Abrir carpeta o archivo automáticamente al terminar"))
+        self.lbl_auto_open_desc.setText(tr("settings.lbl_auto_open_desc", "Muestra o abre el documento generado inmediatamente después de completar cualquier operación."))
+        for btn in (self.btn_browse_general, self.btn_browse_pdf, self.btn_browse_conv, self.btn_browse_img):
+            btn.setText(tr("buttons.browse", "Examinar..."))
+
+        # Sección Conversión
+        self.lbl_sec_conv_title.setText(tr("settings.sec_conv_title", "Conversión, Imágenes y Compresión"))
+        self.lbl_sec_conv_desc.setText(tr("settings.sec_conv_desc", "Ajusta los márgenes al consolidar imágenes a PDF, el formato de hoja estándar y la compresión por defecto."))
+        self.lbl_margin.setText(tr("settings.lbl_margin", "Márgenes al convertir Imagen → PDF:"))
+        self._populate_margin_combo()
+        self.lbl_psize.setText(tr("settings.lbl_page_size", "Tamaño de página predeterminado:"))
+        self._populate_page_size_combo()
+        self.lbl_comp.setText(tr("settings.lbl_compression", "Nivel de compresión predeterminado:"))
+        self._populate_compression_combo()
+
+        # Sección Privacidad
+        self.lbl_sec_priv_title.setText(tr("settings.sec_privacy_title", "Seguridad y Privacidad (Zero-Exfiltration)"))
+        self.lbl_sec_priv_desc.setText(tr("settings.sec_privacy_desc", "Protege tu identidad eliminando rastros de autoría y metadatos ocultos en cada exportación."))
+        self.lbl_scrub_title.setText(tr("settings.lbl_scrub_title", "Autodestrucción automática de metadatos al exportar (auto_scrub_metadata)"))
+        self.lbl_scrub_desc.setText(tr("settings.lbl_scrub_desc", "Limpia automáticamente Autor, Creador, Productor, Fechas de modificación y árbol XMP en todos los PDFs generados."))
+
+        # Pie
+        self.lbl_config_file.setText(tr("settings.lbl_config_file", f"Archivo de configuración: {settings_manager.config_path}", path=settings_manager.config_path))
+        self.btn_save.setText(tr("buttons.save_preferences", "Guardar Preferencias"))
+
+    def _on_language_selection_changed(self, index: int):
+        """Manejador reactivo para cambio en el combo de idioma."""
+        selected_lang = self.combo_language.currentData()
+        if not selected_lang:
+            return
+        # Persistir en JSON inmediatamente
+        settings_manager.set("language", selected_lang, save_now=True)
+        # Activar el nuevo idioma en el gestor i18n
+        i18n.set_language(selected_lang)
+        # Emitir señal de configuración actualizada para MainWindow
+        self.settings_saved.emit(settings_manager.get_all())
+        # Notificación toast en tiempo real
+        self._show_toast(tr("settings.toast_lang_changed", "✓ Idioma actualizado correctamente"))
 
     def _on_output_mode_changed(self):
         is_single = self.radio_mode_single.isChecked()
@@ -533,7 +664,7 @@ class SettingsPanel(QWidget):
     def _browse_output_directory(self):
         current_dir = self.input_output_dir.text().strip() or settings_manager.output_directory
         chosen = QFileDialog.getExistingDirectory(
-            self, "Seleccionar carpeta predeterminada de salida", current_dir
+            self, tr("dialogs.select_output_folder", "Seleccionar carpeta predeterminada de salida"), current_dir
         )
         if chosen:
             self.input_output_dir.setText(os.path.normpath(chosen))
@@ -541,7 +672,7 @@ class SettingsPanel(QWidget):
     def _browse_cat_pdf(self):
         current_dir = self.input_cat_pdf.text().strip() or settings_manager.category_pdf_dir
         chosen = QFileDialog.getExistingDirectory(
-            self, "Seleccionar carpeta para Documentos PDF", current_dir
+            self, tr("dialogs.select_pdf_folder", "Seleccionar carpeta para Documentos PDF"), current_dir
         )
         if chosen:
             self.input_cat_pdf.setText(os.path.normpath(chosen))
@@ -549,7 +680,7 @@ class SettingsPanel(QWidget):
     def _browse_cat_conv(self):
         current_dir = self.input_cat_conv.text().strip() or settings_manager.category_conversion_dir
         chosen = QFileDialog.getExistingDirectory(
-            self, "Seleccionar carpeta para Conversiones Office", current_dir
+            self, tr("dialogs.select_conv_folder", "Seleccionar carpeta para Conversiones Office"), current_dir
         )
         if chosen:
             self.input_cat_conv.setText(os.path.normpath(chosen))
@@ -557,7 +688,7 @@ class SettingsPanel(QWidget):
     def _browse_cat_img(self):
         current_dir = self.input_cat_img.text().strip() or settings_manager.category_image_dir
         chosen = QFileDialog.getExistingDirectory(
-            self, "Seleccionar carpeta para Imágenes", current_dir
+            self, tr("dialogs.select_img_folder", "Seleccionar carpeta para Imágenes"), current_dir
         )
         if chosen:
             self.input_cat_img.setText(os.path.normpath(chosen))
@@ -566,6 +697,14 @@ class SettingsPanel(QWidget):
         """Sincroniza los controles visuales con los valores actuales de SettingsManager."""
         data = settings_manager.load()
         cat_defaults = get_default_category_dirs()
+
+        # Idioma
+        lang = data.get("language", i18n.current_language)
+        idx_lang = self.combo_language.findData(lang)
+        if idx_lang >= 0:
+            self.combo_language.blockSignals(True)
+            self.combo_language.setCurrentIndex(idx_lang)
+            self.combo_language.blockSignals(False)
 
         mode = data.get("output_mode", "single")
         if mode == "by_category":
@@ -614,7 +753,9 @@ class SettingsPanel(QWidget):
             except Exception:
                 pass
 
+        lang = self.combo_language.currentData() or "es"
         updated = {
+            "language": lang,
             "output_mode": out_mode,
             "output_directory": out_dir,
             "category_pdf_dir": cat_pdf,
@@ -627,14 +768,17 @@ class SettingsPanel(QWidget):
             "default_compression_ratio": self.combo_compression.currentData() or "medium",
         }
         settings_manager.update(updated, save_now=True)
+        i18n.set_language(lang)
         self.settings_saved.emit(updated)
-        self._show_toast("✓ Preferencias guardadas correctamente en config/user_settings.json")
+        self._show_toast(tr("settings.toast_saved", "✓ Preferencias guardadas correctamente en config/user_settings.json"))
 
     def _on_restore_defaults(self):
         settings_manager.reset_defaults()
+        i18n.set_language("es")
         self.load_from_manager()
+        self.retranslate_ui()
         self.settings_saved.emit(settings_manager.get_all())
-        self._show_toast("✓ Valores predeterminados restaurados y guardados en config/user_settings.json")
+        self._show_toast(tr("settings.toast_restored", "✓ Valores predeterminados restaurados y guardados en config/user_settings.json"))
 
     def _show_toast(self, message: str):
         self.lbl_toast.setText(message)

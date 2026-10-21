@@ -19,6 +19,7 @@ from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS["compress"]  # #22C55E Verde Verdant
 
@@ -128,6 +129,13 @@ class CompressPanel(QWidget):
         self._worker = None
         self._profile_cards: list[ProfileCard] = []
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del panel de compresión al cambiar el idioma."""
+        self.lbl_title.setText(tr("panels.compress.title", "Comprimir PDF"))
+        self.lbl_subtitle.setText(tr("panels.compress.subtitle", "Reduce el tamaño de tus PDFs manteniendo la máxima calidad posible."))
+        self.btn_compress.setText(tr("buttons.compress_document", "Comprimir Documento"))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -148,21 +156,21 @@ class CompressPanel(QWidget):
         header_row.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.compress-arrows-alt", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Comprimir PDF")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("panels.compress.title", "Comprimir PDF"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         header_row.addWidget(icon_title)
-        header_row.addWidget(title)
+        header_row.addWidget(self.lbl_title)
         header_row.addStretch()
 
-        subtitle = QLabel("Reduce el tamaño de tus PDFs manteniendo la máxima calidad posible.")
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet(
+        self.lbl_subtitle = QLabel(tr("panels.compress.subtitle", "Reduce el tamaño de tus PDFs manteniendo la máxima calidad posible."))
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet(
             "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
-        layout.addWidget(subtitle)
+        layout.addWidget(self.lbl_subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
@@ -219,7 +227,7 @@ class CompressPanel(QWidget):
         action_row = QHBoxLayout()
         action_row.addStretch()
 
-        self.btn_compress = QPushButton("Comprimir PDF")
+        self.btn_compress = QPushButton(tr("buttons.compress_document", "Comprimir Documento"))
         self.btn_compress.setIcon(get_icon("fa5s.compress-arrows-alt", color="#FFFFFF"))
         self.btn_compress.setMinimumWidth(200)
         self.btn_compress.setMinimumHeight(44)

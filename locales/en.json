@@ -1,0 +1,179 @@
+{
+    "app": {
+        "name": "SupraPDF Studio",
+        "tagline": "Comprehensive Professional PDF Management & Conversion Suite",
+        "offline_badge": "100% Offline",
+        "version_format": "{name} v{version} \"{codename}\" • 100% Offline"
+    },
+    "header": {
+        "menu_file": "File",
+        "menu_view": "View",
+        "menu_tools": "Tools",
+        "menu_help": "Help",
+        "action_load_doc": "Load document in active module...",
+        "action_open_outputs": "Open outputs folder",
+        "action_exit": "Exit {name}",
+        "action_toggle_sidebar": "Show / Hide Sidebar",
+        "action_toggle_maximize": "Toggle Maximize / Restore",
+        "action_view_history": "View Operation History",
+        "action_github_repo": "Official GitHub Repository",
+        "action_about": "About {name} v{version}",
+        "btn_outputs": "Outputs Folder",
+        "btn_github": "GitHub",
+        "tooltip_minimize": "Minimize",
+        "tooltip_maximize": "Maximize / Restore",
+        "tooltip_close": "Close",
+        "tooltip_toggle_sidebar": "Hide / Show Sidebar (Ctrl+B)",
+        "tooltip_back": "Navigate back (Alt+Left)",
+        "tooltip_forward": "Navigate forward (Alt+Right)",
+        "search_placeholder": "Search tool or document... (Ctrl+K)"
+    },
+    "sidebar": {
+        "section_tools": "MODULES & TOOLS",
+        "merge": "Merge PDFs",
+        "split": "Split PDF",
+        "compress": "Compress PDF",
+        "security": "Security",
+        "organize": "Organize",
+        "convert": "Conversions",
+        "editor": "Visual Editor",
+        "history": "History",
+        "ai_assistant": "AI Assistant",
+        "settings": "Settings"
+    },
+    "buttons": {
+        "browse": "Browse...",
+        "save": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "apply": "Apply",
+        "delete": "Delete",
+        "clear": "Clear",
+        "restore_defaults": "Restore Defaults",
+        "save_preferences": "Save Preferences",
+        "merge_documents": "Merge Documents",
+        "split_document": "Split Document",
+        "compress_document": "Compress Document",
+        "start_conversion": "Start Conversion",
+        "open_file": "Open File",
+        "open_folder": "Open Folder",
+        "continue_flow": "Continue processing in...",
+        "add_files": "Add Files"
+    },
+    "drop_zone": {
+        "drag_files": "Drag and drop your files here",
+        "drag_single": "Drag and drop a file here",
+        "support_hint": "Supports {exts}  •  or click to browse",
+        "dialog_title_file": "Select file",
+        "dialog_title_files": "Select PDF files",
+        "filter_pdf": "PDF Files (*.pdf);;All Files (*.*)"
+    },
+    "output_widget": {
+        "label": "Output file:",
+        "btn_change_dir": "Change folder...",
+        "placeholder": "Custom name or press Enter to use default",
+        "tooltip_enter": "Press Enter to start processing immediately",
+        "default_filename": "Generated_Document.pdf"
+    },
+    "progress": {
+        "processing": "Processing...",
+        "completed": "Completed successfully",
+        "failed": "Operation failed",
+        "cancelled": "Operation cancelled",
+        "elapsed_time": "Elapsed time: {time}",
+        "saved_to": "Saved to: {path}",
+        "btn_cancel": "Cancel"
+    },
+    "dialogs": {
+        "confirm": "Confirm",
+        "warning": "Warning",
+        "error": "Error",
+        "success": "Success",
+        "info": "Information",
+        "about_title": "About {name}",
+        "about_body": "{name} v{version} \"{codename}\"\n\nProfessional suite for PDF management, editing, compression, security, and advanced conversion.\n100% Offline and private: your files never leave your local machine.\n\nAuthor: {author}\nRepository: {url}",
+        "select_output_folder": "Select default output folder",
+        "select_pdf_folder": "Select folder for PDF Documents",
+        "select_conv_folder": "Select folder for Office Conversions",
+        "select_img_folder": "Select folder for Images"
+    },
+    "settings": {
+        "title": "Settings & Preferences",
+        "subtitle": "Customize language, output directory, conversion margins, default compression, and privacy policies. Changes are stored locally in config/user_settings.json.",
+        "sec_i18n_title": "Language & Internationalization (i18n)",
+        "sec_i18n_desc": "Select the application interface language. The UI adapts immediately.",
+        "lbl_language": "Interface language:",
+        "sec_paths_title": "Paths & File Management",
+        "sec_paths_desc": "Define where processed documents are saved and the post-export behavior.",
+        "lbl_org_mode": "Folder organization mode:",
+        "radio_mode_single": "Single General Folder",
+        "radio_mode_category": "Custom Folders by Category",
+        "lbl_general_dir": "General output folder (output_directory):",
+        "lbl_pdf_dir": "PDF Documents (Merge, Split, Compress, Security, Organize):",
+        "lbl_conv_dir": "Office Conversions (Word .docx, Excel .xlsx, PowerPoint .pptx):",
+        "lbl_img_dir": "Extracted & Converted Images (PNG, JPG):",
+        "lbl_auto_open_title": "Automatically open folder or file upon completion",
+        "lbl_auto_open_desc": "Shows or opens the generated document immediately after completing any operation.",
+        "sec_conv_title": "Conversion, Images & Compression",
+        "sec_conv_desc": "Adjust margins when consolidating images to PDF, default sheet size, and compression preset.",
+        "lbl_margin": "Margins when converting Image → PDF:",
+        "margin_none": "No Margin (0 mm — Full Bleed)",
+        "margin_small": "Standard (10 mm — Balanced frame)",
+        "margin_large": "Large (20 mm — Editorial style)",
+        "lbl_page_size": "Default page size:",
+        "page_size_a4": "A4 Standard (210 × 297 mm)",
+        "page_size_letter": "Letter (216 × 279 mm)",
+        "page_size_fit": "Fit to Image (Fit_Image)",
+        "lbl_compression": "Default compression preset:",
+        "comp_medium": "Medium / Balanced (Optimal quality-size ratio)",
+        "comp_high": "High Compression (Smallest size for email/web)",
+        "comp_lossless": "Lossless (Maximum visual fidelity)",
+        "sec_privacy_title": "Security & Privacy (Zero-Exfiltration)",
+        "sec_privacy_desc": "Protect your identity by removing authorship traces and hidden metadata upon export.",
+        "lbl_scrub_title": "Automatic metadata scrubbing on export (auto_scrub_metadata)",
+        "lbl_scrub_desc": "Automatically strips Author, Creator, Producer, modification dates, and XMP tree in all generated PDFs.",
+        "lbl_config_file": "Configuration file: {path}",
+        "btn_save_preferences": "Save Preferences",
+        "toast_saved": "✓ Preferences saved successfully in config/user_settings.json",
+        "toast_restored": "✓ Default settings restored and saved in config/user_settings.json",
+        "toast_lang_changed": "✓ Language updated to English"
+    },
+    "panels": {
+        "merge": {
+            "title": "Merge PDFs",
+            "subtitle": "Combine multiple PDF files into a single document in your desired order."
+        },
+        "split": {
+            "title": "Split PDF",
+            "subtitle": "Extract individual pages or specific page ranges from a PDF."
+        },
+        "compress": {
+            "title": "Compress PDF",
+            "subtitle": "Reduce the file size of your PDFs while maintaining visual quality."
+        },
+        "security": {
+            "title": "AES-256 Security",
+            "subtitle": "Password protect or remove security restrictions from PDFs."
+        },
+        "organize": {
+            "title": "Organize Pages",
+            "subtitle": "Reorder, rotate, or delete pages visually."
+        },
+        "convert": {
+            "title": "Bidirectional Conversions",
+            "subtitle": "Convert between PDF, Office (Word, Excel, PowerPoint), and Images."
+        },
+        "editor": {
+            "title": "Interactive Visual Editor",
+            "subtitle": "Annotate, draw, highlight, and sign your PDF documents."
+        },
+        "history": {
+            "title": "History & Local Audit",
+            "subtitle": "Private local log of all performed operations."
+        },
+        "ai_assistant": {
+            "title": "Offline AI Assistant",
+            "subtitle": "Private local natural language processing for your documents."
+        }
+    }
+}

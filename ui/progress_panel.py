@@ -16,6 +16,7 @@ from utils.theme import COLORS, TOOL_COLORS
 from core.history_repository import history_repo
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
+from core.i18n import tr, i18n
 
 
 class ProgressPanel(QWidget):
@@ -32,6 +33,14 @@ class ProgressPanel(QWidget):
         self.setVisible(False)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del panel de progreso al cambiar el idioma."""
+        self.cancel_btn.setText(tr("buttons.cancel", "Cancelar"))
+        self.btn_open_file.setText(tr("buttons.open_file", "Abrir Archivo"))
+        self.btn_open_folder.setText(tr("buttons.open_folder", "Abrir Carpeta"))
+        self.btn_continue.setText(tr("buttons.continue_flow", "Continuar procesando en..."))
 
     def _setup_ui(self):
         self.setStyleSheet("""
@@ -56,13 +65,13 @@ class ProgressPanel(QWidget):
         self.status_icon.setStyleSheet("background: transparent; border: none;")
         self._set_icon("fa5s.spinner", self.accent_color)
 
-        self.title_label = QLabel("Procesando...")
+        self.title_label = QLabel(tr("progress.processing", "Procesando..."))
         self.title_label.setStyleSheet(
             "background: transparent; border: none; "
             "font-size: 10.5pt; font-weight: 600; color: #FFFFFF;"
         )
 
-        self.cancel_btn = QPushButton("Cancelar")
+        self.cancel_btn = QPushButton(tr("buttons.cancel", "Cancelar"))
         self.cancel_btn.setIcon(qta.icon("fa5s.times", color="#EF4444"))
         self.cancel_btn.setFixedWidth(105)
         self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -122,7 +131,7 @@ class ProgressPanel(QWidget):
         actions_layout.setSpacing(8)
 
         # Botón Abrir Archivo
-        self.btn_open_file = QPushButton("Abrir Archivo")
+        self.btn_open_file = QPushButton(tr("buttons.open_file", "Abrir Archivo"))
         self.btn_open_file.setIcon(qta.icon("fa5s.external-link-alt", color="#FFFFFF"))
         self.btn_open_file.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_file.setMinimumHeight(34)
@@ -147,7 +156,7 @@ class ProgressPanel(QWidget):
         self.btn_open_file.clicked.connect(self._open_output_file)
 
         # Botón Abrir Carpeta
-        self.btn_open_folder = QPushButton("Abrir Carpeta")
+        self.btn_open_folder = QPushButton(tr("buttons.open_folder", "Abrir Carpeta"))
         self.btn_open_folder.setIcon(qta.icon("fa5s.folder-open", color="#FFFFFF"))
         self.btn_open_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_folder.setMinimumHeight(34)
@@ -169,7 +178,7 @@ class ProgressPanel(QWidget):
         self.btn_open_folder.clicked.connect(self._open_output_folder)
 
         # Botón de Continuidad: "Continuar procesando en..."
-        self.btn_continue = QPushButton("Continuar procesando en...")
+        self.btn_continue = QPushButton(tr("buttons.continue_flow", "Continuar procesando en..."))
         self.btn_continue.setIcon(qta.icon("fa5s.arrow-right", color="#22C55E"))
         self.btn_continue.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_continue.setMinimumHeight(34)

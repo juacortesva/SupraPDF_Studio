@@ -18,6 +18,7 @@ datas = [
     ('core', 'core'),
     ('docs', 'docs'),
     ('assets', 'assets'),
+    ('locales', 'locales'),
 ]
 
 # Agregar datos y fuentes de qtawesome, pikepdf y pdf2docx
@@ -63,6 +64,8 @@ hiddenimports = [
 
     # Módulos internos
     'core.config',
+    'core.i18n',
+    'core.settings_manager',
     'core.jumplist',
     'core.nlu_engine',
     'core.nlu_agent',

@@ -1,8 +1,8 @@
 """
-Script de generación de activos gráficos para PrivatePDF Pro (Sprint v0.4.0).
-Procesa assets/app_logo_raw.png para generar:
-  - assets/icon.png (512x512 con autocrop y 5% de padding suave)
-  - assets/icon.ico (Icono multicapa para Windows con resoluciones 256, 128, 64, 48, 32, 16)
+Script de generación de activos gráficos para SupraPDF Studio (v1.0.0 "Verdant").
+Procesa:
+  - assets/app_logo_raw.png -> assets/icon.png y assets/icon.ico (Icono multicapa de la aplicación)
+  - assets/installer_icon.png -> assets/installer_setup.ico (Icono multicapa para el instalador Inno Setup)
 """
 
 import os
@@ -18,7 +18,8 @@ def build_app_icons():
     icon_ico_path = assets_dir / "icon.ico"
 
     if not raw_logo_path.exists():
-        raise FileNotFoundError(f"No se encontró el logo base en: {raw_logo_path}")
+        print(f"Aviso: No se encontró el logo base en: {raw_logo_path}")
+        return
 
     print(f"Cargando logo original desde: {raw_logo_path}")
     img = Image.open(raw_logo_path).convert("RGBA")
@@ -59,5 +60,23 @@ def build_app_icons():
     print(f"[OK] Guardado icono Windows ICO multicapa: {icon_ico_path} con capas: {ico_sizes}")
 
 
+def build_installer_icon():
+    root_dir = Path(__file__).resolve().parent.parent
+    assets_dir = root_dir / "assets"
+    installer_png_path = assets_dir / "installer_icon.png"
+    installer_ico_path = assets_dir / "installer_setup.ico"
+
+    if not installer_png_path.exists():
+        raise FileNotFoundError(f"No se encontró la imagen del instalador en: {installer_png_path}")
+
+    print(f"Cargando icono de instalador desde: {installer_png_path}")
+    img = Image.open(installer_png_path).convert("RGBA")
+
+    # Guardar assets/installer_setup.ico multi-resolución (16x16, 32x32, 48x48, 64x64, 128x128, 256x256)
+    ico_sizes = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+    img.save(installer_ico_path, format="ICO", sizes=ico_sizes)
+    print(f"[OK] Guardado icono de instalador ICO multi-resolución: {installer_ico_path} con capas: {ico_sizes}")
+
+
 if __name__ == "__main__":
-    build_app_icons()
+    build_installer_icon()

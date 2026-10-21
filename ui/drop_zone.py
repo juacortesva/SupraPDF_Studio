@@ -13,6 +13,7 @@ from PySide6.QtGui import (
 )
 import qtawesome as qta
 from utils.theme import COLORS
+from core.i18n import tr, i18n
 
 
 class DropZone(QWidget):
@@ -45,6 +46,7 @@ class DropZone(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
@@ -90,6 +92,19 @@ class DropZone(QWidget):
         layout.addWidget(self.main_label)
         layout.addWidget(self.sub_label)
         layout.addStretch(1)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos de la zona de arrastrar y soltar."""
+        self.main_label.setText(
+            tr("drop_zone.drag_single", "Arrastra aquí un archivo") if self.single_file
+            else tr("drop_zone.drag_files", "Arrastra aquí tus archivos")
+        )
+        ext_hint = ", ".join(self.allowed_extensions[:6]).upper()
+        if len(self.allowed_extensions) > 6:
+            ext_hint += "..."
+        self.sub_label.setText(
+            tr("drop_zone.support_hint", f"Soporta {ext_hint}  •  o haz clic para explorar", exts=ext_hint)
+        )
 
     def _update_icon(self, icon_name: str, color: str = None, size: int = 38):
         try:

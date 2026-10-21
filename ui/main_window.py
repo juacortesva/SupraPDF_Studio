@@ -76,8 +76,9 @@ from ui.panels.ai_chat_panel import AIChatPanel
 from ui.panels.settings_panel import SettingsPanel
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
+from core.i18n import tr, i18n
 from core.config import (
-    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL,
+    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL, APP_AUTHOR,
     get_asset_path, get_default_output_dir
 )
 
@@ -200,79 +201,81 @@ class AntigravityDualHeader(QWidget):
         """
 
         # 1. Menú Archivo
-        btn_archivo = QPushButton("Archivo")
-        btn_archivo.setStyleSheet(menu_btn_style)
-        menu_archivo = QMenu(self)
-        menu_archivo.setStyleSheet(dropdown_menu_style)
-        act_open = QAction(qta.icon("fa5s.folder-open", color="#22C55E"), "Cargar documento en módulo activo...", self)
-        act_open.triggered.connect(self.win._quick_open_document)
-        act_out_dir = QAction(qta.icon("fa5s.external-link-alt", color="#22C55E"), "Abrir carpeta de salidas", self)
-        act_out_dir.triggered.connect(self.win._open_outputs_folder)
-        act_exit = QAction(qta.icon("fa5s.power-off", color="#EF4444"), f"Salir de {APP_NAME}", self)
-        act_exit.triggered.connect(self.win.close)
-        menu_archivo.addAction(act_open)
-        menu_archivo.addAction(act_out_dir)
-        menu_archivo.addSeparator()
-        menu_archivo.addAction(act_exit)
-        btn_archivo.setMenu(menu_archivo)
-        top_layout.addWidget(btn_archivo)
+        self.btn_archivo = QPushButton(tr("header.menu_file", "Archivo"))
+        self.btn_archivo.setStyleSheet(menu_btn_style)
+        self.menu_archivo = QMenu(self)
+        self.menu_archivo.setStyleSheet(dropdown_menu_style)
+        self.act_open = QAction(qta.icon("fa5s.folder-open", color="#22C55E"), tr("header.action_load_doc", "Cargar documento en módulo activo..."), self)
+        self.act_open.triggered.connect(self.win._quick_open_document)
+        self.act_out_dir = QAction(qta.icon("fa5s.external-link-alt", color="#22C55E"), tr("header.action_open_outputs", "Abrir carpeta de salidas"), self)
+        self.act_out_dir.triggered.connect(self.win._open_outputs_folder)
+        self.act_exit = QAction(qta.icon("fa5s.power-off", color="#EF4444"), tr("header.action_exit", f"Salir de {APP_NAME}", name=APP_NAME), self)
+        self.act_exit.triggered.connect(self.win.close)
+        self.menu_archivo.addAction(self.act_open)
+        self.menu_archivo.addAction(self.act_out_dir)
+        self.menu_archivo.addSeparator()
+        self.menu_archivo.addAction(self.act_exit)
+        self.btn_archivo.setMenu(self.menu_archivo)
+        top_layout.addWidget(self.btn_archivo)
 
         # 2. Menú Ver
-        btn_ver = QPushButton("Ver")
-        btn_ver.setStyleSheet(menu_btn_style)
-        menu_ver = QMenu(self)
-        menu_ver.setStyleSheet(dropdown_menu_style)
-        act_toggle_sb = QAction(qta.icon("fa5s.columns", color="#22C55E"), "Mostrar / Ocultar Barra Lateral", self)
-        act_toggle_sb.triggered.connect(self.win.toggle_sidebar)
-        act_max = QAction(qta.icon("fa5s.expand", color="#22C55E"), "Alternar Maximizar / Restaurar", self)
-        act_max.triggered.connect(self.win.toggle_maximize)
-        act_hist = QAction(qta.icon("fa5s.history", color="#22C55E"), "Ver Historial de Operaciones", self)
-        act_hist.triggered.connect(lambda: self.win.navigate_to_tool(7))
-        menu_ver.addAction(act_toggle_sb)
-        menu_ver.addAction(act_max)
-        menu_ver.addSeparator()
-        menu_ver.addAction(act_hist)
-        btn_ver.setMenu(menu_ver)
-        top_layout.addWidget(btn_ver)
+        self.btn_ver = QPushButton(tr("header.menu_view", "Ver"))
+        self.btn_ver.setStyleSheet(menu_btn_style)
+        self.menu_ver = QMenu(self)
+        self.menu_ver.setStyleSheet(dropdown_menu_style)
+        self.act_toggle_sb = QAction(qta.icon("fa5s.columns", color="#22C55E"), tr("header.action_toggle_sidebar", "Mostrar / Ocultar Barra Lateral"), self)
+        self.act_toggle_sb.triggered.connect(self.win.toggle_sidebar)
+        self.act_max = QAction(qta.icon("fa5s.expand", color="#22C55E"), tr("header.action_toggle_maximize", "Alternar Maximizar / Restaurar"), self)
+        self.act_max.triggered.connect(self.win.toggle_maximize)
+        self.act_hist = QAction(qta.icon("fa5s.history", color="#22C55E"), tr("header.action_view_history", "Ver Historial de Operaciones"), self)
+        self.act_hist.triggered.connect(lambda: self.win.navigate_to_tool(7))
+        self.menu_ver.addAction(self.act_toggle_sb)
+        self.menu_ver.addAction(self.act_max)
+        self.menu_ver.addSeparator()
+        self.menu_ver.addAction(self.act_hist)
+        self.btn_ver.setMenu(self.menu_ver)
+        top_layout.addWidget(self.btn_ver)
 
         # 3. Menú Herramientas
-        btn_tools = QPushButton("Herramientas")
-        btn_tools.setStyleSheet(menu_btn_style)
-        menu_tools = QMenu(self)
-        menu_tools.setStyleSheet(dropdown_menu_style)
-        tool_entries = [
-            (0, "Unir PDFs", "fa5s.link"),
-            (1, "Dividir PDF", "fa5s.cut"),
-            (2, "Comprimir PDF", "fa5s.compress-arrows-alt"),
-            (3, "Seguridad AES-256", "fa5s.lock"),
-            (4, "Organizar Páginas", "fa5s.th-large"),
-            (5, "Conversiones Bidireccionales", "fa5s.exchange-alt"),
-            (6, "Editor Visual Interactivo", "fa5s.edit"),
-            (7, "Historial y Auditoría", "fa5s.history"),
-            (8, "Asistente IA (Motor NLU)", "fa5s.robot"),
-            (9, "Configuración y Preferencias", "fa5s.sliders-h"),
+        self.btn_tools = QPushButton(tr("header.menu_tools", "Herramientas"))
+        self.btn_tools.setStyleSheet(menu_btn_style)
+        self.menu_tools = QMenu(self)
+        self.menu_tools.setStyleSheet(dropdown_menu_style)
+        self.tool_entries_meta = [
+            (0, "sidebar.merge", "Unir PDFs", "fa5s.link"),
+            (1, "sidebar.split", "Dividir PDF", "fa5s.cut"),
+            (2, "sidebar.compress", "Comprimir PDF", "fa5s.compress-arrows-alt"),
+            (3, "sidebar.security", "Seguridad AES-256", "fa5s.lock"),
+            (4, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
+            (5, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
+            (6, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
+            (7, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
+            (8, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
+            (9, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
         ]
-        for idx, tname, ticon in tool_entries:
-            act = QAction(qta.icon(ticon, color="#22C55E"), tname, self)
+        self.tool_actions = []
+        for idx, key, tname, ticon in self.tool_entries_meta:
+            act = QAction(qta.icon(ticon, color="#22C55E"), tr(key, tname), self)
             act.triggered.connect(lambda _, i=idx: self.win.navigate_to_tool(i))
-            menu_tools.addAction(act)
-        btn_tools.setMenu(menu_tools)
-        top_layout.addWidget(btn_tools)
+            self.menu_tools.addAction(act)
+            self.tool_actions.append((act, key, tname))
+        self.btn_tools.setMenu(self.menu_tools)
+        top_layout.addWidget(self.btn_tools)
 
         # 4. Menú Ayuda
-        btn_ayuda = QPushButton("Ayuda")
-        btn_ayuda.setStyleSheet(menu_btn_style)
-        menu_ayuda = QMenu(self)
-        menu_ayuda.setStyleSheet(dropdown_menu_style)
-        act_repo = QAction(qta.icon("fa5b.github", color="#22C55E"), "Repositorio Oficial en GitHub", self)
-        act_repo.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
-        act_about = QAction(qta.icon("fa5s.info-circle", color="#22C55E"), f"Acerca de {APP_NAME} v{APP_VERSION}", self)
-        act_about.triggered.connect(self.win._show_about_dialog)
-        menu_ayuda.addAction(act_repo)
-        menu_ayuda.addSeparator()
-        menu_ayuda.addAction(act_about)
-        btn_ayuda.setMenu(menu_ayuda)
-        top_layout.addWidget(btn_ayuda)
+        self.btn_ayuda = QPushButton(tr("header.menu_help", "Ayuda"))
+        self.btn_ayuda.setStyleSheet(menu_btn_style)
+        self.menu_ayuda = QMenu(self)
+        self.menu_ayuda.setStyleSheet(dropdown_menu_style)
+        self.act_repo = QAction(qta.icon("fa5b.github", color="#22C55E"), tr("header.action_github_repo", "Repositorio Oficial en GitHub"), self)
+        self.act_repo.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
+        self.act_about = QAction(qta.icon("fa5s.info-circle", color="#22C55E"), tr("header.action_about", f"Acerca de {APP_NAME} v{APP_VERSION}", name=APP_NAME, version=APP_VERSION), self)
+        self.act_about.triggered.connect(self.win._show_about_dialog)
+        self.menu_ayuda.addAction(self.act_repo)
+        self.menu_ayuda.addSeparator()
+        self.menu_ayuda.addAction(self.act_about)
+        self.btn_ayuda.setMenu(self.menu_ayuda)
+        top_layout.addWidget(self.btn_ayuda)
 
         top_layout.addStretch(1)
 
@@ -585,6 +588,38 @@ class AntigravityDualHeader(QWidget):
             qta.icon("fa5s.arrow-right", color="#22C55E" if can_forward else "#475569")
         )
 
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del encabezado dual al cambiar el idioma."""
+        self.btn_archivo.setText(tr("header.menu_file", "Archivo"))
+        self.act_open.setText(tr("header.action_load_doc", "Cargar documento en módulo activo..."))
+        self.act_out_dir.setText(tr("header.action_open_outputs", "Abrir carpeta de salidas"))
+        self.act_exit.setText(tr("header.action_exit", f"Salir de {APP_NAME}", name=APP_NAME))
+
+        self.btn_ver.setText(tr("header.menu_view", "Ver"))
+        self.act_toggle_sb.setText(tr("header.action_toggle_sidebar", "Mostrar / Ocultar Barra Lateral"))
+        self.act_max.setText(tr("header.action_toggle_maximize", "Alternar Maximizar / Restaurar"))
+        self.act_hist.setText(tr("header.action_view_history", "Ver Historial de Operaciones"))
+
+        self.btn_tools.setText(tr("header.menu_tools", "Herramientas"))
+        for act, key, def_name in self.tool_actions:
+            act.setText(tr(key, def_name))
+
+        self.btn_ayuda.setText(tr("header.menu_help", "Ayuda"))
+        self.act_repo.setText(tr("header.action_github_repo", "Repositorio Oficial en GitHub"))
+        self.act_about.setText(tr("header.action_about", f"Acerca de {APP_NAME} v{APP_VERSION}", name=APP_NAME, version=APP_VERSION))
+
+        self.btn_min.setToolTip(tr("header.tooltip_minimize", "Minimizar"))
+        self.btn_max.setToolTip(tr("header.tooltip_maximize", "Maximizar / Restaurar"))
+        self.btn_close.setToolTip(tr("header.tooltip_close", "Cerrar"))
+
+        self.btn_toggle_sidebar.setToolTip(tr("header.tooltip_toggle_sidebar", "Ocultar / Mostrar Barra Lateral (Ctrl+B)"))
+        self.btn_nav_back.setToolTip(tr("header.tooltip_back", "Navegar atrás (Alt+Izquierda)"))
+        self.btn_nav_forward.setToolTip(tr("header.tooltip_forward", "Navegar adelante (Alt+Derecha)"))
+
+        self.search_input.setPlaceholderText(tr("header.search_placeholder", "Buscar herramienta o documento... (Ctrl+K)"))
+        self.btn_open_outputs.setText(tr("header.btn_outputs", "Carpeta Salidas"))
+        self.btn_github.setText(tr("header.btn_github", "GitHub"))
+
     # ── Eventos de ratón para arrastre fluido de la ventana frameless ──
     def mousePressEvent(self, event: QMouseEvent):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -782,6 +817,7 @@ class MainWindow(QMainWindow):
 
         self.settings_panel = SettingsPanel()
         self.settings_panel.settings_saved.connect(self._on_settings_saved)
+        i18n.language_changed.connect(self.retranslate_ui)
 
         self.panels = [
             MergePanel(),          # 0 — Unir PDFs
@@ -841,6 +877,21 @@ class MainWindow(QMainWindow):
         comp_panel = self.panels[2]
         if hasattr(comp_panel, "apply_user_settings"):
             comp_panel.apply_user_settings()
+        self.retranslate_ui()
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos de toda la interfaz en tiempo real al cambiar el idioma."""
+        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\"")
+        if hasattr(self, "header") and hasattr(self.header, "retranslate_ui"):
+            self.header.retranslate_ui()
+        if hasattr(self, "sidebar") and hasattr(self.sidebar, "retranslate_ui"):
+            self.sidebar.retranslate_ui()
+        if hasattr(self, "settings_panel") and hasattr(self.settings_panel, "retranslate_ui"):
+            self.settings_panel.retranslate_ui()
+        if hasattr(self, "panels"):
+            for p in self.panels:
+                if hasattr(p, "retranslate_ui"):
+                    p.retranslate_ui()
 
     def _setup_shortcuts(self):
         """Atajos de teclado globales (Ctrl+K, Ctrl+B, Alt+Left, Alt+Right)."""
@@ -961,14 +1012,14 @@ class MainWindow(QMainWindow):
     def _show_about_dialog(self):
         QMessageBox.information(
             self,
-            f"Acerca de {APP_NAME}",
-            f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\"\n\n"
-            "Suite Empresarial de Ingeniería Documental y Manipulación PDF.\n"
-            "• Desarrollado por: Juan Cortés\n"
-            "• Arquitectura 100% Offline (Zero-Exfiltration)\n"
-            "• Motor C++ Nativo (PyMuPDF & pikepdf)\n"
-            "• JumpList e Integración Nativa con Windows\n"
-            "• Agente NLU Local Multiformato"
+            tr("dialogs.about_title", f"Acerca de {APP_NAME}", name=APP_NAME),
+            tr("dialogs.about_body",
+               f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\"\n\n"
+               "Suite profesional para gestión, edición, compresión, seguridad y conversión avanzada de PDFs.\n"
+               "100% Offline y privada: tus documentos nunca abandonan tu equipo local.\n\n"
+               f"Autor: {APP_AUTHOR}\nRepositorio: {GITHUB_REPO_URL}",
+               name=APP_NAME, version=APP_VERSION, codename=RELEASE_CODENAME,
+               author=APP_AUTHOR, url=GITHUB_REPO_URL)
         )
 
     def _handle_pipeline_transfer(self, target_tool_id: str, file_path: str):

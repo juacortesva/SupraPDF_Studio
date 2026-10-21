@@ -1,0 +1,179 @@
+{
+    "app": {
+        "name": "SupraPDF Studio",
+        "tagline": "Suite Complète et Professionnelle de Gestion et Conversion PDF",
+        "offline_badge": "100% Hors ligne",
+        "version_format": "{name} v{version} \"{codename}\" • 100% Hors ligne"
+    },
+    "header": {
+        "menu_file": "Fichier",
+        "menu_view": "Affichage",
+        "menu_tools": "Outils",
+        "menu_help": "Aide",
+        "action_load_doc": "Charger un document dans le module actif...",
+        "action_open_outputs": "Ouvrir le dossier des résultats",
+        "action_exit": "Quitter {name}",
+        "action_toggle_sidebar": "Afficher / Masquer la barre latérale",
+        "action_toggle_maximize": "Basculer Agrandir / Restaurer",
+        "action_view_history": "Voir l'historique des opérations",
+        "action_github_repo": "Dépôt officiel GitHub",
+        "action_about": "À propos de {name} v{version}",
+        "btn_outputs": "Dossier Sorties",
+        "btn_github": "GitHub",
+        "tooltip_minimize": "Réduire",
+        "tooltip_maximize": "Agrandir / Restaurer",
+        "tooltip_close": "Fermer",
+        "tooltip_toggle_sidebar": "Masquer / Afficher la barre latérale (Ctrl+B)",
+        "tooltip_back": "Précédent (Alt+Gauche)",
+        "tooltip_forward": "Suivant (Alt+Droite)",
+        "search_placeholder": "Rechercher un outil ou document... (Ctrl+K)"
+    },
+    "sidebar": {
+        "section_tools": "MODULES ET OUTILS",
+        "merge": "Fusionner PDF",
+        "split": "Diviser PDF",
+        "compress": "Compresser PDF",
+        "security": "Sécurité",
+        "organize": "Organiser",
+        "convert": "Conversions",
+        "editor": "Éditeur Visuel",
+        "history": "Historique",
+        "ai_assistant": "Assistant IA",
+        "settings": "Paramètres"
+    },
+    "buttons": {
+        "browse": "Parcourir...",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "close": "Fermer",
+        "apply": "Appliquer",
+        "delete": "Supprimer",
+        "clear": "Effacer",
+        "restore_defaults": "Rétablir les valeurs par défaut",
+        "save_preferences": "Enregistrer les préférences",
+        "merge_documents": "Fusionner les documents",
+        "split_document": "Diviser le document",
+        "compress_document": "Compresser le document",
+        "start_conversion": "Lancer la conversion",
+        "open_file": "Ouvrir le fichier",
+        "open_folder": "Ouvrir le dossier",
+        "continue_flow": "Continuer le traitement dans...",
+        "add_files": "Ajouter des fichiers"
+    },
+    "drop_zone": {
+        "drag_files": "Glissez vos fichiers ici",
+        "drag_single": "Glissez un fichier ici",
+        "support_hint": "Prend en charge {exts}  •  ou cliquez pour parcourir",
+        "dialog_title_file": "Sélectionner un fichier",
+        "dialog_title_files": "Sélectionner des fichiers PDF",
+        "filter_pdf": "Fichiers PDF (*.pdf);;Tous les fichiers (*.*)"
+    },
+    "output_widget": {
+        "label": "Fichier de sortie :",
+        "btn_change_dir": "Changer de dossier...",
+        "placeholder": "Nom personnalisé ou appuyez sur Entrée pour le nom par défaut",
+        "tooltip_enter": "Appuyez sur Entrée pour lancer le traitement immédiatement",
+        "default_filename": "Document_Genere.pdf"
+    },
+    "progress": {
+        "processing": "Traitement en cours...",
+        "completed": "Opération terminée avec succès",
+        "failed": "Échec de l'opération",
+        "cancelled": "Opération annulée",
+        "elapsed_time": "Temps écoulé : {time}",
+        "saved_to": "Enregistré sous : {path}",
+        "btn_cancel": "Annuler"
+    },
+    "dialogs": {
+        "confirm": "Confirmer",
+        "warning": "Avertissement",
+        "error": "Erreur",
+        "success": "Succès",
+        "info": "Information",
+        "about_title": "À propos de {name}",
+        "about_body": "{name} v{version} \"{codename}\"\n\nSuite professionnelle pour la gestion, l'édition, la compression, la sécurité et la conversion avancée de PDF.\n100% Hors ligne et privée : vos fichiers ne quittent jamais votre ordinateur.\n\nAuteur : {author}\nDépôt : {url}",
+        "select_output_folder": "Sélectionner le dossier de sortie par défaut",
+        "select_pdf_folder": "Sélectionner le dossier pour les documents PDF",
+        "select_conv_folder": "Sélectionner le dossier pour les conversions Office",
+        "select_img_folder": "Sélectionner le dossier pour les images"
+    },
+    "settings": {
+        "title": "Paramètres et Préférences",
+        "subtitle": "Personnalisez la langue, le dossier de sortie, les marges de conversion, la compression par défaut et la confidentialité. Enregistré localement dans config/user_settings.json.",
+        "sec_i18n_title": "Langue et Internationalisation (i18n)",
+        "sec_i18n_desc": "Sélectionnez la langue officielle de l'application. L'interface s'actualise immédiatement.",
+        "lbl_language": "Langue de l'interface :",
+        "sec_paths_title": "Emplacements et Gestion des Fichiers",
+        "sec_paths_desc": "Définissez où enregistrer vos documents traités et le comportement après exportation.",
+        "lbl_org_mode": "Mode d'organisation des dossiers :",
+        "radio_mode_single": "Dossier unique général",
+        "radio_mode_category": "Dossiers personnalisés par catégorie",
+        "lbl_general_dir": "Dossier général de sortie (output_directory) :",
+        "lbl_pdf_dir": "Documents PDF (Fusionner, Diviser, Compresser, Sécurité, Organiser) :",
+        "lbl_conv_dir": "Conversions Office (Word .docx, Excel .xlsx, PowerPoint .pptx) :",
+        "lbl_img_dir": "Images extraites et converties (PNG, JPG) :",
+        "lbl_auto_open_title": "Ouvrir automatiquement le dossier ou fichier à la fin",
+        "lbl_auto_open_desc": "Affiche ou ouvre le document généré immédiatement après chaque opération.",
+        "sec_conv_title": "Conversion, Images et Compression",
+        "sec_conv_desc": "Ajustez les marges Image vers PDF, le format de page standard et le niveau de compression par défaut.",
+        "lbl_margin": "Marges lors de la conversion Image → PDF :",
+        "margin_none": "Sans marge (0 mm — Plein bord)",
+        "margin_small": "Standard (10 mm — Bordure équilibrée)",
+        "margin_large": "Large (20 mm — Style éditorial)",
+        "lbl_page_size": "Format de page par défaut :",
+        "page_size_a4": "A4 Standard (210 × 297 mm)",
+        "page_size_letter": "Lettre / Letter (216 × 279 mm)",
+        "page_size_fit": "Ajuster à l'image (Fit_Image)",
+        "lbl_compression": "Niveau de compression par défaut :",
+        "comp_medium": "Moyenne / Équilibrée (Rapport qualité-taille optimal)",
+        "comp_high": "Forte compression (Taille minimale pour email/web)",
+        "comp_lossless": "Sans perte / Lossless (Fidélité visuelle maximale)",
+        "sec_privacy_title": "Sécurité et Confidentialité (Zero-Exfiltration)",
+        "sec_privacy_desc": "Protégez votre identité en supprimant les traces d'auteur et métadonnées cachées lors de l'exportation.",
+        "lbl_scrub_title": "Suppression automatique des métadonnées à l'export (auto_scrub_metadata)",
+        "lbl_scrub_desc": "Nettoie automatiquement l'auteur, créateur, producteur, dates et l'arborescence XMP dans tous les PDF créés.",
+        "lbl_config_file": "Fichier de configuration : {path}",
+        "btn_save_preferences": "Enregistrer les Préférences",
+        "toast_saved": "✓ Préférences enregistrées avec succès dans config/user_settings.json",
+        "toast_restored": "✓ Valeurs par défaut restaurées et enregistrées dans config/user_settings.json",
+        "toast_lang_changed": "✓ Langue mise à jour en Français"
+    },
+    "panels": {
+        "merge": {
+            "title": "Fusionner des PDF",
+            "subtitle": "Combinez plusieurs fichiers PDF en un document unique dans l'ordre souhaité."
+        },
+        "split": {
+            "title": "Diviser le PDF",
+            "subtitle": "Extrayez des pages individuelles ou des plages spécifiques d'un PDF."
+        },
+        "compress": {
+            "title": "Compresser le PDF",
+            "subtitle": "Réduisez la taille de vos fichiers PDF tout en préservant la netteté visuelle."
+        },
+        "security": {
+            "title": "Sécurité AES-256",
+            "subtitle": "Protégez par mot de passe ou retirez les restrictions d'accès de vos PDF."
+        },
+        "organize": {
+            "title": "Organiser les Pages",
+            "subtitle": "Réorganisez, faites pivoter ou supprimez des pages visuellement."
+        },
+        "convert": {
+            "title": "Conversions Bidirectionnelles",
+            "subtitle": "Convertissez entre PDF, Office (Word, Excel, PowerPoint) et Images."
+        },
+        "editor": {
+            "title": "Éditeur Visuel Interactif",
+            "subtitle": "Annotez, dessinez, surlignez et signez vos documents PDF."
+        },
+        "history": {
+            "title": "Historique et Audit Local",
+            "subtitle": "Journal privé et local de toutes les opérations effectuées."
+        },
+        "ai_assistant": {
+            "title": "Assistant IA Hors Ligne",
+            "subtitle": "Traitement de langage naturel local et confidentiel pour vos documents."
+        }
+    }
+}

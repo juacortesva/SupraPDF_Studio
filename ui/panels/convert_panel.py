@@ -23,6 +23,7 @@ from core.converter import (
 )
 from core.settings_manager import settings_manager
 from core.worker import PDFWorker
+from core.i18n import tr, i18n
 from utils.helpers import format_file_size, validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
@@ -607,6 +608,12 @@ class ConvertPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del panel de conversión al cambiar de idioma."""
+        self.lbl_title.setText(tr("panels.convert.title", "Conversiones Bidireccionales"))
+        self.lbl_subtitle.setText(tr("panels.convert.subtitle", "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint e Imágenes."))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -627,20 +634,20 @@ class ConvertPanel(QWidget):
         header_row.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.exchange-alt", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Conversiones de Documentos")
-        title.setStyleSheet(f"font-size: 19pt; font-weight: 700; color: {ACCENT};")
+        self.lbl_title = QLabel(tr("panels.convert.title", "Conversiones de Documentos"))
+        self.lbl_title.setStyleSheet(f"font-size: 19pt; font-weight: 700; color: {ACCENT};")
         header_row.addWidget(icon_title)
-        header_row.addWidget(title)
+        header_row.addWidget(self.lbl_title)
         header_row.addStretch()
 
-        subtitle = QLabel(
-            "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint e Imágenes."
+        self.lbl_subtitle = QLabel(
+            tr("panels.convert.subtitle", "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint e Imágenes.")
         )
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8;")
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8;")
 
         outer.addLayout(header_row)
-        outer.addWidget(subtitle)
+        outer.addWidget(self.lbl_subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)

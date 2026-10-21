@@ -39,6 +39,7 @@ from core.history_repository import HistoryRepository
 from core.pipeline_manager import pipeline_manager
 from utils.helpers import validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS.get("ai_assistant", "#22C55E")  # Verde Verdant
 
@@ -463,6 +464,14 @@ class AIChatPanel(QWidget):
 
         self.setAcceptDrops(True)
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del asistente IA al cambiar de idioma."""
+        self.lbl_title.setText(tr("panels.ai_assistant.title", "Asistente IA Offline"))
+        self.lbl_subtitle.setText(tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato. 100% offline."))
+        self.btn_load_file.setText(tr("buttons.add_files", "Cargar Archivos"))
+        self.btn_clear_chat.setText(tr("buttons.clear", "Limpiar Chat"))
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -478,25 +487,25 @@ class AIChatPanel(QWidget):
         title_line.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.robot", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Asistente IA Multiformato")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("panels.ai_assistant.title", "Asistente IA Multiformato"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         title_line.addWidget(icon_title)
-        title_line.addWidget(title)
+        title_line.addWidget(self.lbl_title)
         title_line.addStretch()
 
-        subtitle = QLabel(
-            "Automatización mediante lenguaje natural y consolidación multiformato (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX). 100% offline."
+        self.lbl_subtitle = QLabel(
+            tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX). 100% offline.")
         )
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
         title_box.addLayout(title_line)
-        title_box.addWidget(subtitle)
+        title_box.addWidget(self.lbl_subtitle)
         header_row.addLayout(title_box, 1)
 
         # Botones de cabecera
-        self.btn_load_file = QPushButton("Cargar Archivos")
+        self.btn_load_file = QPushButton(tr("buttons.add_files", "Cargar Archivos"))
         self.btn_load_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
         self.btn_load_file.setMinimumHeight(34)
         self.btn_load_file.setToolTip("Cargar uno o varios archivos (.pdf, .png, .jpg, .pptx, .docx, .xlsx)")
@@ -504,7 +513,7 @@ class AIChatPanel(QWidget):
         self.btn_load_file.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_load_file.clicked.connect(self._choose_file)
 
-        self.btn_clear_chat = QPushButton("Limpiar Chat")
+        self.btn_clear_chat = QPushButton(tr("buttons.clear", "Limpiar Chat"))
         self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
         self.btn_clear_chat.setMinimumHeight(34)
         self.btn_clear_chat.setCursor(Qt.CursorShape.PointingHandCursor)

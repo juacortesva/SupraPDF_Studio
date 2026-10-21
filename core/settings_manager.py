@@ -34,6 +34,7 @@ class SettingsManager:
     VALID_PAGE_SIZES = ("Letter", "A4", "Fit_Image")
     VALID_COMPRESSION = ("medium", "high", "lossless")
     VALID_OUTPUT_MODES = ("single", "by_category")
+    VALID_LANGUAGES = ("es", "en", "fr", "pt", "zh", "ru")
 
     def __new__(cls, *args, **kwargs):
         if cls._instance is None:
@@ -54,6 +55,7 @@ class SettingsManager:
         default_dl = get_default_output_dir()
         cat_defaults = get_default_category_dirs()
         return {
+            "language": "es",
             "output_directory": default_dl,
             "output_mode": "single",                      # 'single' o 'by_category'
             "category_pdf_dir": cat_defaults["pdf"],       # Downloads/PDFs
@@ -84,6 +86,8 @@ class SettingsManager:
                 pass
 
         # Validar valores e integridad
+        if defaults.get("language") not in self.VALID_LANGUAGES:
+            defaults["language"] = "es"
         if not defaults.get("output_directory"):
             defaults["output_directory"] = get_default_output_dir()
         if defaults.get("output_mode") not in self.VALID_OUTPUT_MODES:
@@ -141,6 +145,11 @@ class SettingsManager:
         return dict(self._settings)
 
     # ── Propiedades tipadas de acceso rápido ──
+
+    @property
+    def language(self) -> str:
+        lang = self._settings.get("language", "es")
+        return lang if lang in self.VALID_LANGUAGES else "es"
 
     @property
     def output_directory(self) -> str:

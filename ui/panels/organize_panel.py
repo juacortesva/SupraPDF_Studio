@@ -18,6 +18,7 @@ from core.organizer import rotate_pages, delete_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from core.i18n import tr, i18n
 import pymupdf as fitz
 
 ACCENT = TOOL_COLORS["organize"]  # #22C55E Verde Verdant
@@ -66,6 +67,12 @@ class OrganizePanel(QWidget):
         self._page_count = 0
         self._worker = None
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del panel de organizar al cambiar de idioma."""
+        self.lbl_title.setText(tr("panels.organize.title", "Organizar Páginas"))
+        self.lbl_subtitle.setText(tr("panels.organize.subtitle", "Reordena, rota o elimina páginas visualmente."))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -86,21 +93,21 @@ class OrganizePanel(QWidget):
         header_row.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.th-large", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Organizar PDF")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("panels.organize.title", "Organizar PDF"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         header_row.addWidget(icon_title)
-        header_row.addWidget(title)
+        header_row.addWidget(self.lbl_title)
         header_row.addStretch()
 
-        subtitle = QLabel("Rota páginas en cualquier dirección o elimina páginas no deseadas.")
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet(
+        self.lbl_subtitle = QLabel(tr("panels.organize.subtitle", "Rota páginas en cualquier dirección o elimina páginas no deseadas."))
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet(
             "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
-        layout.addWidget(subtitle)
+        layout.addWidget(self.lbl_subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)

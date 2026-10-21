@@ -19,6 +19,7 @@ from core.splitter import split_by_ranges, split_every_page, extract_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from core.i18n import tr, i18n
 import pymupdf as fitz
 
 ACCENT = TOOL_COLORS["split"]  # #22C55E Verde Verdant
@@ -33,6 +34,13 @@ class SplitPanel(QWidget):
         self._page_count = 0
         self._worker = None
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del panel de división al cambiar el idioma."""
+        self.lbl_title.setText(tr("panels.split.title", "Dividir PDF"))
+        self.lbl_subtitle.setText(tr("panels.split.subtitle", "Extrae páginas individuales o rangos específicos de un PDF."))
+        self.btn_split.setText(tr("buttons.split_document", "Dividir Documento"))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -53,21 +61,21 @@ class SplitPanel(QWidget):
         header_row.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.cut", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Dividir PDF")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("panels.split.title", "Dividir PDF"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         header_row.addWidget(icon_title)
-        header_row.addWidget(title)
+        header_row.addWidget(self.lbl_title)
         header_row.addStretch()
 
-        subtitle = QLabel("Divide un PDF por rangos de páginas, extrae páginas individuales o por intervalos.")
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet(
+        self.lbl_subtitle = QLabel(tr("panels.split.subtitle", "Extrae páginas individuales o rangos específicos de un PDF."))
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet(
             "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
-        layout.addWidget(subtitle)
+        layout.addWidget(self.lbl_subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
@@ -177,7 +185,7 @@ class SplitPanel(QWidget):
         action_row = QHBoxLayout()
         action_row.addStretch()
 
-        self.btn_split = QPushButton("Dividir PDF")
+        self.btn_split = QPushButton(tr("buttons.split_document", "Dividir Documento"))
         self.btn_split.setIcon(get_icon("fa5s.cut", color="#FFFFFF"))
         self.btn_split.setMinimumWidth(180)
         self.btn_split.setMinimumHeight(44)

@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
 from core.config import get_default_output_dir
 from core.settings_manager import settings_manager
+from core.i18n import tr, i18n
 
 
 class SmartOutputNameWidget(QWidget):
@@ -50,6 +51,13 @@ class SmartOutputNameWidget(QWidget):
 
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._setup_ui(label_text)
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos de la barra de nombramiento de salida."""
+        self.lbl_label.setText(tr("output_widget.label", "Archivo de salida:"))
+        self.btn_folder.setText(tr("output_widget.btn_change_dir", "Carpeta destino"))
+        self.btn_folder.setToolTip(tr("dialogs.select_output_folder", "Seleccionar carpeta de salida personalizada (opcional)"))
 
     def _setup_ui(self, label_text: str):
         self.setObjectName("smart_output_bar")
@@ -70,12 +78,12 @@ class SmartOutputNameWidget(QWidget):
         icon_lbl.setStyleSheet("background: transparent; border: none;")
         layout.addWidget(icon_lbl)
 
-        lbl = QLabel(label_text)
-        lbl.setStyleSheet(
+        self.lbl_label = QLabel(label_text or tr("output_widget.label", "Archivo de salida:"))
+        self.lbl_label.setStyleSheet(
             "color: #94A3B8; font-size: 9pt; font-weight: 600; "
             "background: transparent; border: none;"
         )
-        layout.addWidget(lbl)
+        layout.addWidget(self.lbl_label)
 
         self.name_input = QLineEdit()
         self.name_edit = self.name_input  # Alias de compatibilidad
@@ -103,9 +111,9 @@ class SmartOutputNameWidget(QWidget):
         self.name_input.returnPressed.connect(self.enter_pressed.emit)
         layout.addWidget(self.name_input, 1)
 
-        self.btn_folder = QPushButton("Carpeta destino")
+        self.btn_folder = QPushButton(tr("output_widget.btn_change_dir", "Carpeta destino"))
         self.btn_folder.setIcon(qta.icon("fa5s.folder-open", color="#22C55E"))
-        self.btn_folder.setToolTip("Seleccionar carpeta de salida personalizada (opcional)")
+        self.btn_folder.setToolTip(tr("dialogs.select_output_folder", "Seleccionar carpeta de salida personalizada (opcional)"))
         self.btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_folder.setFixedHeight(32)
         self.btn_folder.setStyleSheet("""

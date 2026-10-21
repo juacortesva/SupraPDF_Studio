@@ -1,6 +1,7 @@
 """
 Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v1.0.0 "Verdant").
 Iconos vectoriales profesionales usando qtawesome con acento Verde Verdant (#22C55E).
+Soporte completo multi-idioma (i18n) en tiempo real.
 """
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
@@ -10,6 +11,7 @@ from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
 from utils.theme import COLORS, TOOL_COLORS
 from core.config import APP_NAME, APP_VERSION, RELEASE_CODENAME
+from core.i18n import tr, i18n
 
 
 class SidebarButton(QPushButton):
@@ -57,6 +59,11 @@ class SidebarButton(QPushButton):
         layout.addWidget(self.icon_label)
         layout.addWidget(self.text_label)
         layout.addStretch()
+
+    def set_text(self, text: str):
+        """Actualiza el texto del botón dinámicamente."""
+        self.label_text = text
+        self.text_label.setText(text)
 
     def _apply_style(self, active: bool):
         if active:
@@ -109,21 +116,21 @@ class SidebarButton(QPushButton):
 
 
 class Sidebar(QWidget):
-    """Panel lateral de navegación con iconos vectoriales Fluent y colores corporativos."""
+    """Panel lateral de navegación con iconos vectoriales Fluent, colores corporativos y soporte i18n."""
 
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
 
     TOOLS = [
-        ("fa5s.link",                "Unir PDFs",      TOOL_COLORS["merge"]),
-        ("fa5s.cut",                 "Dividir PDF",    TOOL_COLORS["split"]),
-        ("fa5s.compress-arrows-alt", "Comprimir PDF",  TOOL_COLORS["compress"]),
-        ("fa5s.lock",                "Seguridad",      TOOL_COLORS["security"]),
-        ("fa5s.th-large",            "Organizar",      TOOL_COLORS["organize"]),
-        ("fa5s.exchange-alt",        "Conversiones",   TOOL_COLORS["convert"]),
-        ("fa5s.edit",                "Editor Visual",  TOOL_COLORS["editor"]),
-        ("fa5s.history",             "Historial",      TOOL_COLORS["history"]),
-        ("fa5s.robot",               "Asistente IA",   TOOL_COLORS["ai_assistant"]),
-        ("fa5s.sliders-h",           "Configuración",  TOOL_COLORS["settings"]),
+        ("fa5s.link",                "sidebar.merge",        "Unir PDFs",      TOOL_COLORS["merge"]),
+        ("fa5s.cut",                 "sidebar.split",        "Dividir PDF",    TOOL_COLORS["split"]),
+        ("fa5s.compress-arrows-alt", "sidebar.compress",     "Comprimir PDF",  TOOL_COLORS["compress"]),
+        ("fa5s.lock",                "sidebar.security",     "Seguridad",      TOOL_COLORS["security"]),
+        ("fa5s.th-large",            "sidebar.organize",     "Organizar",      TOOL_COLORS["organize"]),
+        ("fa5s.exchange-alt",        "sidebar.convert",      "Conversiones",   TOOL_COLORS["convert"]),
+        ("fa5s.edit",                "sidebar.editor",       "Editor Visual",  TOOL_COLORS["editor"]),
+        ("fa5s.history",             "sidebar.history",      "Historial",      TOOL_COLORS["history"]),
+        ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",   TOOL_COLORS["ai_assistant"]),
+        ("fa5s.sliders-h",           "sidebar.settings",     "Configuración",  TOOL_COLORS["settings"]),
     ]
 
     def __init__(self, parent=None):
@@ -141,6 +148,7 @@ class Sidebar(QWidget):
         """)
 
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -148,19 +156,19 @@ class Sidebar(QWidget):
         main_layout.setSpacing(0)
 
         # === Herramientas ===
-        tools_label = QLabel("MÓDULOS Y HERRAMIENTAS")
-        tools_label.setContentsMargins(14, 6, 0, 8)
-        tools_label.setStyleSheet(
+        self.tools_label = QLabel(tr("sidebar.section_tools", "MÓDULOS Y HERRAMIENTAS"))
+        self.tools_label.setContentsMargins(14, 6, 0, 8)
+        self.tools_label.setStyleSheet(
             "background: transparent; border: none; "
             "color: #71717A; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
         )
 
-        main_layout.addWidget(tools_label)
+        main_layout.addWidget(self.tools_label)
         main_layout.addSpacing(2)
 
         # Botones de herramientas con iconos vectoriales y color corporativo
-        for i, (icon_name, name, accent_color) in enumerate(self.TOOLS):
-            btn = SidebarButton(icon_name, name, accent_color=accent_color)
+        for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
+            btn = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
             self._buttons.append(btn)
             main_layout.addWidget(btn)
@@ -175,16 +183,30 @@ class Sidebar(QWidget):
         main_layout.addWidget(sep2)
         main_layout.addSpacing(10)
 
-        version_label = QLabel(f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\" • 100% Offline")
-        version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        version_label.setStyleSheet(
+        self.version_label = QLabel(
+            tr("app.version_format", f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\" • 100% Offline",
+               name=APP_NAME, version=APP_VERSION, codename=RELEASE_CODENAME)
+        )
+        self.version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.version_label.setStyleSheet(
             "background: transparent; border: none; "
             "color: #71717A; font-size: 8pt; font-weight: 600;"
         )
-        main_layout.addWidget(version_label)
+        main_layout.addWidget(self.version_label)
 
         # Activar primer botón
         self._select_tool(0)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del sidebar cuando cambia el idioma."""
+        self.tools_label.setText(tr("sidebar.section_tools", "MÓDULOS Y HERRAMIENTAS"))
+        for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
+            if i < len(self._buttons):
+                self._buttons[i].set_text(tr(key, default_name))
+        self.version_label.setText(
+            tr("app.version_format", f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\" • 100% Offline",
+               name=APP_NAME, version=APP_VERSION, codename=RELEASE_CODENAME)
+        )
 
     def _select_tool(self, index: int, emit_signal: bool = True):
         for i, btn in enumerate(self._buttons):

@@ -32,6 +32,23 @@ def get_asset_path(filename: str) -> str:
     return path
 
 
+def get_locales_dir() -> str:
+    """
+    Retorna la ruta absoluta al directorio 'locales/'.
+    Soporta ejecución en desarrollo y compilación empaquetada con PyInstaller (_MEIPASS).
+    """
+    base_dir = getattr(sys, '_MEIPASS', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    path = os.path.join(base_dir, 'locales')
+    if os.path.isdir(path):
+        return path
+
+    cwd_path = os.path.join(os.path.abspath('.'), 'locales')
+    if os.path.isdir(cwd_path):
+        return cwd_path
+
+    return path
+
+
 def get_default_output_dir() -> str:
     """Retorna la carpeta predeterminada de descargas del usuario (Downloads)."""
     downloads = Path.home() / "Downloads"

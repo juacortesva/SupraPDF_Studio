@@ -18,6 +18,7 @@ from core.security import encrypt_pdf, decrypt_pdf, is_encrypted
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS["security"]  # #22C55E Verde Verdant
 
@@ -30,6 +31,12 @@ class SecurityPanel(QWidget):
         self._current_file = None
         self._worker = None
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del panel de seguridad al cambiar de idioma."""
+        self.lbl_title.setText(tr("panels.security.title", "Seguridad AES-256"))
+        self.lbl_subtitle.setText(tr("panels.security.subtitle", "Protege con contraseña o remueve restricciones de seguridad."))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -50,21 +57,21 @@ class SecurityPanel(QWidget):
         header_row.setSpacing(10)
         icon_title = QLabel()
         icon_title.setPixmap(get_icon("fa5s.lock", color=ACCENT).pixmap(26, 26))
-        title = QLabel("Seguridad PDF")
-        title.setStyleSheet(
+        self.lbl_title = QLabel(tr("panels.security.title", "Seguridad PDF"))
+        self.lbl_title.setStyleSheet(
             f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         header_row.addWidget(icon_title)
-        header_row.addWidget(title)
+        header_row.addWidget(self.lbl_title)
         header_row.addStretch()
 
-        subtitle = QLabel("Protege tus documentos con cifrado AES-256 o elimina la protección existente.")
-        subtitle.setWordWrap(True)
-        subtitle.setStyleSheet(
+        self.lbl_subtitle = QLabel(tr("panels.security.subtitle", "Protege tus documentos con cifrado AES-256 o elimina la protección existente."))
+        self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setStyleSheet(
             "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
         )
         layout.addLayout(header_row)
-        layout.addWidget(subtitle)
+        layout.addWidget(self.lbl_subtitle)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)

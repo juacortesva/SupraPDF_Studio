@@ -1,5 +1,5 @@
 # Escaneo del Estado del Proyecto y Radiografía Técnica
-**SupraPDF Studio — Versión 1.0.0 "Verdant"**  
+**SupraPDF Studio — Versión 1.0.1 "Verdant Mainline"**  
 *Fecha de auditoría: 21 de octubre de 2026*  
 *Entorno de ejecución: Windows 11 / Windows 10 (x86_64)*
 
@@ -10,14 +10,14 @@
 | Parámetro | Especificación |
 | :--- | :--- |
 | **Nombre del Producto** | SupraPDF Studio |
-| **Versión Oficial** | 1.0.0 (Release General) |
+| **Versión Oficial** | 1.0.1 (Release General / Mainline) |
 | **Nombre Clave** | Verdant |
 | **Filosofía de Arquitectura** | 100% Offline, Cero Telemetría, Privacidad Criptográfica Encapsulada, Sin Suscripciones |
 | **Framework de Interfaz** | PySide6 6.7+ (Qt para Python) con renderizado Windows 11 Fluent UI |
 | **Motor Gráfico y Vectorial** | PyMuPDF (fitz 1.24+), QPainter, QGraphicsScene, QtAwesome (FontAwesome 5 Solid) |
 | **Motor Criptográfico y PDF** | Pikepdf (QPDF C++ Core Engine), PyMuPDF Crypt, hashlib, AES-256 CBC/GCM |
 | **Procesamiento de Documentos** | python-docx, openpyxl, python-pptx, markdown, reportlab, Pillow |
-| **Motor de Lenguaje Natural** | NLU Heurístico y Determinista 100% Offline (Regex, Scoring de Intenciones, Entidades) |
+| **Motor de Lenguaje Natural** | NLU Heurístico y Determinista 100% Offline (Regex, Diálogos de Clarificación, 6 Idiomas) |
 | **Persistencia Local** | SQLite 3 (`data/history.db`), JSON estructurado (`config/user_settings.json`) |
 | **Empaquetado y Distribución** | PyInstaller (Standalone Onedir), Inno Setup Compiler 6+ con estética Fluent |
 
@@ -31,19 +31,22 @@ SupraPDF_Studio/
 ├── SupraPDF_Studio.spec        # Especificación de compilación binaria con PyInstaller
 ├── requirements.txt            # Dependencias fijadas para el entorno de producción
 ├── core/                       # Núcleo de lógica documental, pipelines y persistencia
-│   ├── config.py               # Identidad, versiones, constantes globales y rutas de sistema
+│   ├── config.py               # Identidad, versiones, nombre nativo de Windows (Secur32) y rutas
 │   ├── converter.py            # Motor multiformato bidireccional (PDF, Office, Imágenes, MD)
 │   ├── history_repository.py   # Repositorio SQLite para auditoría y actividad reciente
 │   ├── i18n.py                 # Motor de internacionalización en tiempo real (6 idiomas)
 │   ├── merger.py               # Algoritmo de unión de PDFs con conservación de marcadores
-│   ├── nlu_engine.py           # Analizador semántico y clasificador de intenciones offline
+│   ├── nlu_engine.py           # Analizador semántico, clarificación interactiva y 6 idiomas
 │   ├── optimizer.py            # Compresor de PDFs por DPI, calidad JPEG y limpieza de flujos
 │   ├── organizer.py            # Reordenamiento, rotación diferencial y eliminación de páginas
+│   ├── page_numberer.py        # Foliado y numeración paramétrica de páginas con PyMuPDF
 │   ├── pdf_inspector.py        # Inspector forense de integridad, micro-texto y duplicados
+│   ├── pdf_repair.py           # Motor de saneamiento XRef y reconstrucción pikepdf/PyMuPDF
 │   ├── pipeline_manager.py     # Gestor de continuidad y transferencia de archivos entre paneles
 │   ├── security.py             # Cifrado y descifrado AES-256 con gestión de permisos
 │   ├── settings_manager.py     # Gestor reactivo de configuración de usuario en JSON
-│   └── splitter.py             # Algoritmos de particionado por rango, partes iguales o páginas
+│   ├── splitter.py             # Algoritmos de particionado por rango, partes iguales o páginas
+│   └── watermark_engine.py     # Motor de marcas de agua vectoriales rotadas con opacidad alfa
 ├── ui/                         # Capa de presentación visual e interacción de usuario
 │   ├── main_window.py          # Ventana principal frameless, Aero Snap, TopBar y enrutador
 │   ├── sidebar.py              # Barra de navegación vertical Fluent con iconos vectoriales
@@ -109,9 +112,10 @@ SupraPDF_Studio/
 
 ### 3.2 Componentes Visuales Exclusivos
 - **Botón Home Integrado**: Cuadrado perfecto con esquinas redondeadas estándar (`8px`), alineado con el encabezado continuo de la ventana.
-- **TopBar Unificada**: Encabezado sin costuras visuales que alberga el isotipo oficial, barra de búsqueda omnibox (Ctrl+K), accesos rápidos de navegación ("Sitio Web", "Feedback", "Carpeta Salidas", "GitHub") y controles nativos de ventana.
+- **TopBar Unificada y Sin Líneas Fantasma**: Encabezado continuo con `lbl_app_title` totalmente limpio de bordes (`border: none; border-bottom: none; outline: none; margin: 0px; padding: 0px 8px; background: transparent;`) y tipografía alineada al centro vertical.
+- **Desacople de Configuración en Barra Lateral**: El botón de Configuración (`btn_settings`) se encuentra desacoplado del grupo operativo principal en `ui/sidebar.py`, empujado hacia el fondo mediante `addStretch()` y separado visualmente por una línea divisoria horizontal `sep_settings` (`#CBD5E1` en Claro / `#27272A` en Oscuro) inmediatamente encima del pie de versión.
 - **Menús Flotantes QMenu**: Menús contextuales con bordes curvos (`8px`), sombras de elevación, indicadores vectoriales y espaciado Fluent, totalmente reactivos al tema.
-- **Saludo Dinámico con Personalización**: El panel de inicio saluda dinámicamente según la franja horaria (`home.greeting_morning`, `home.greeting_afternoon`, `home.greeting_evening`) e interpola la variable `user_nickname` configurada por el usuario en sus preferencias (o el usuario de Windows como respaldo).
+- **Saludo Dinámico con Nombres de Pila Nativos de Windows**: El panel de inicio extrae el nombre registrado en la cuenta de Windows mediante la API Win32 `Secur32.dll` (`GetUserNameExW(NameDisplay=3)`), filtrando inteligentemente únicamente los nombres de pila del usuario (ej: *"Juan David"* en lugar del nombre completo con apellidos o el nombre de usuario de consola) con fallback reactivo a `user_nickname` de preferencias.
 
 ---
 
@@ -119,7 +123,7 @@ SupraPDF_Studio/
 
 ### Módulos Principales (10 Paneles)
 - [x] **Panel 0: Inicio (Home Dashboard)**:
-  - Saludo dinámico con nombre personalizado o usuario del sistema operativo.
+  - Saludo dinámico con extracción de nombres de pila nativos de Windows (`Secur32.dll`) o apodo del usuario.
   - Frases inspiradoras aleatorias estilo "Minecraft Splash Quotes" provenientes de los archivos de localización.
   - 8 tarjetas interactivas de acceso directo a módulos clave con transiciones de color.
   - Historial reciente de los últimos 5 archivos procesados con apertura directa y revelación en el Explorador de Windows.
@@ -141,9 +145,12 @@ SupraPDF_Studio/
   - Configuración diferenciada para contraseña de apertura (User) y contraseña de permisos (Owner).
   - Eliminación permanente de restricciones de contraseñas conocidas.
   - Medidor de robustez criptográfica en tiempo real.
+  - **Pestaña 2: Marca de Agua**: Estampado vectorial de marcas de agua personalizadas con rotación angular morfológica y transparencia alfa configurable (`core/watermark_engine.py`).
+  - **Pestaña 3: Reparar PDF**: Reconstrucción estructural y saneamiento de referencias cruzadas (XRef) dañadas mediante pikepdf y PyMuPDF (`core/pdf_repair.py`).
 - [x] **Panel 5: Organizar Páginas (Organize)**:
   - Rotación diferencial de páginas: 90 grados a la izquierda, 90 grados a la derecha o 180 grados.
   - Supresión definitiva de páginas seleccionadas sin alterar el archivo original.
+  - **Pestaña 2: Numerar / Foliar**: Foliado paramétrico de páginas con posición seleccionable (`bottom-right`, `bottom-center`, `bottom-left`, `top-right`, etc.) y formatos dinámicos (`core/page_numberer.py`).
 - [x] **Panel 6: Conversiones Multiformato (Convert)**:
   - Matriz interactiva de origen y destino multiformato.
   - Documentos a PDF: Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), Texto (`.txt`), Imágenes y Markdown (`.md`).
@@ -160,9 +167,10 @@ SupraPDF_Studio/
   - Registro de auditoría persistente almacenado en base de datos local SQLite.
   - Filtro por herramienta ejecutada, estado (`SUCCESS`, `ERROR`) y búsqueda textual.
   - Acciones de 1 clic para abrir archivo resultante, abrir carpeta contenedora y purga de historial.
-- [x] **Panel 9: Asistente IA Offline (AI Assistant)**:
-  - Motor de comprensión de lenguaje natural (NLU) basado en reglas y expresiones regulares offline.
-  - Ejecución de comandos conversacionales para unir, comprimir, proteger, extraer y convertir.
+- [x] **Panel 9: Asistente IA Offline (AI Assistant) & NLU Resiliente**:
+  - Motor de comprensión de lenguaje natural (NLU) basado en reglas y expresiones regulares offline en **6 idiomas** (`es`, `en`, `fr`, `pt`, `zh`, `ru`).
+  - **Paridad Funcional 1:1**: Soporte para `REPAIR_PDF`, `NUMBER_PAGES` y `WATERMARK_PDF` junto con todas las operaciones clásicas.
+  - **Diálogos de Clarificación Interactivos**: Detección de parámetros faltantes (`waiting_parameter` para contraseñas o textos de marca de agua); solicita conversacionalmente el dato requerido sin descartar la intención ni fallar la consulta.
   - Tarjeta ejecutiva de inspección forense (`PDFInspector`): detección de micro-texto oculto, detección de párrafos duplicados (detección de copy-paste), inventario de fuentes tipográficas y nivel de riesgo documental.
   - Botones de acción integrados en las respuestas para abrir archivos y continuar el flujo hacia otras herramientas.
 - [x] **Panel 10: Configuración y Preferencias (Settings)**:
@@ -171,6 +179,8 @@ SupraPDF_Studio/
   - Campo para apodo personalizado del usuario (`user_nickname`).
   - Asignación de carpetas de salida predeterminadas de forma global y por categoría documental.
   - Conmutadores estilo Fluent UI para apertura automática y eliminación de metadatos confidenciales.
+- [x] **Menús Superiores y Acciones Rápidas**:
+  - Acceso directo de 1 clic *"Reparar PDF dañado..."* en el menú Herramientas con navegación fluida al flujo de recuperación.
 
 ---
 
@@ -235,7 +245,7 @@ El soporte de archivos Markdown ha sido implementado transversalmente en el núc
 - [x] Cierre y liberación de punteros de archivos temporales y descriptores de base de datos SQLite.
 
 ### Flujo de Compilación Oficial
-Para la generación del binario y el instalador distribuible de la versión 1.0.0 "Verdant":
+Para la generación del binario y el instalador distribuible de la versión 1.0.1 "Verdant Mainline":
 
 1. **Compilación de Código con PyInstaller**:
    ```powershell
@@ -246,4 +256,4 @@ Para la generación del binario y el instalador distribuible de la versión 1.0.
    iscc installer/setup.iss
    ```
 3. **Artefacto de Salida Generado**:
-   `installer/Output/SupraPDF_Studio_Setup_v1.0.0.exe`
+   `installer/Output/SupraPDF_Studio_Setup_v1.0.1.exe`

@@ -111,22 +111,24 @@ class SettingsPanel(QWidget):
 
         self.btn_restore_defaults = QPushButton("Restaurar Valores por Defecto")
         self.btn_restore_defaults.setIcon(get_icon("fa5s.undo", color="#94A3B8"))
-        self.btn_restore_defaults.setFixedHeight(34)
+        self.btn_restore_defaults.setMinimumHeight(34)
         self.btn_restore_defaults.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_restore_defaults.setStyleSheet("""
             QPushButton {
                 background-color: #202023;
                 border: 1px solid #27272A;
-                border-radius: 7px;
+                border-radius: 6px;
                 color: #E2E8F0;
-                font-size: 8.5pt;
-                font-weight: 600;
-                padding: 4px 12px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 6px 16px;
+                min-height: 34px;
             }
             QPushButton:hover {
                 border-color: #10B981;
-                color: #FFFFFF;
                 background-color: #27272A;
+                color: #FFFFFF;
             }
         """)
         self.btn_restore_defaults.clicked.connect(self._on_restore_defaults)
@@ -421,7 +423,7 @@ class SettingsPanel(QWidget):
 
         self.btn_save = QPushButton("Guardar Preferencias")
         self.btn_save.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
-        self.btn_save.setFixedHeight(44)
+        self.btn_save.setMinimumHeight(40)
         self.btn_save.setMinimumWidth(230)
         self.btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_save.setStyleSheet(get_accent_button_style(ACCENT))
@@ -474,7 +476,10 @@ class SettingsPanel(QWidget):
     def _create_dir_picker_row(self, placeholder: str, browse_slot):
         """Crea una fila estilizada de QLineEdit y botón 'Examinar...'."""
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(10)
+        row.setContentsMargins(0, 4, 0, 4)
+        row.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+
         line_edit = QLineEdit()
         line_edit.setPlaceholderText(placeholder)
         line_edit.setMinimumHeight(36)
@@ -482,10 +487,11 @@ class SettingsPanel(QWidget):
             QLineEdit {
                 background-color: #121215;
                 border: 1px solid #27272A;
-                border-radius: 7px;
+                border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 9.5pt;
-                padding: 4px 12px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                padding: 6px 12px;
             }
             QLineEdit:focus {
                 border: 1.5px solid #10B981;
@@ -493,20 +499,24 @@ class SettingsPanel(QWidget):
         """)
         btn_browse = QPushButton("Examinar...")
         btn_browse.setIcon(get_icon("fa5s.folder-open", color="#10B981"))
-        btn_browse.setFixedHeight(36)
+        btn_browse.setMinimumHeight(36)
+        btn_browse.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         btn_browse.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_browse.setStyleSheet("""
             QPushButton {
                 background-color: #133A2E;
                 border: 1px solid #10B981;
-                border-radius: 7px;
+                border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 9pt;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
                 font-weight: 600;
-                padding: 4px 14px;
+                padding: 6px 16px;
+                min-height: 34px;
             }
             QPushButton:hover {
                 background-color: #10B981;
+                border-color: #10B981;
                 color: #121215;
             }
         """)

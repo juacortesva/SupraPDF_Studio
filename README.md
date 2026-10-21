@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/juacortesva/pdf-suite/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-v0.9.0--dev-10B981?style=for-the-badge&logo=git" alt="Versión"></a>
+  <a href="https://github.com/juacortesva/pdf-suite/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-v0.9.1--dev-10B981?style=for-the-badge&logo=git" alt="Versión"></a>
   <a href="https://github.com/juacortesva/pdf-suite/actions"><img src="https://img.shields.io/github/actions/workflow/status/juacortesva/pdf-suite/build.yml?branch=master&style=for-the-badge&logo=github-actions&label=CI%2FCD" alt="Build Status"></a>
   <img src="https://img.shields.io/badge/Licencia-MIT-06B6D4?style=for-the-badge&logo=open-source-initiative" alt="Licencia MIT">
   <img src="https://img.shields.io/badge/Python-3.11%2B-3B82F6?style=for-the-badge&logo=python" alt="Python 3.11+">
@@ -108,7 +108,7 @@ La suite incluye 10 herramientas especializadas accesibles desde la barra latera
 
 ### Opción A: Instalador Oficial para Windows (Recomendado)
 Descarga la última versión empaquetada lista para instalar desde la sección de **Releases**:
-1. Descarga el archivo instalador: `PrivatePDF_Pro_Setup_v0.9.0.exe`.
+1. Descarga el archivo instalador: `PrivatePDF_Pro_Setup_v0.9.1.exe`.
 2. Ejecuta el asistente de instalación. No requiere permisos de administrador obligatorios (`PrivilegesRequired=lowest`).
 3. El instalador creará automáticamente accesos directos en el Menú Inicio y en el Escritorio.
 
@@ -146,7 +146,7 @@ Para compilar el binario ejecutable y el instalador Setup oficial de forma local
    ```powershell
    iscc installer/setup.iss
    ```
-   El instalador se generará en `installer/Output/PrivatePDF_Pro_Setup_v0.9.0.exe`.
+   El instalador se generará en `installer/Output/PrivatePDF_Pro_Setup_v0.9.1.exe`.
 
 ---
 

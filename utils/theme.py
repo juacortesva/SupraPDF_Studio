@@ -73,19 +73,20 @@ def get_icon(name: str, color: str = None, **kwargs):
 
 
 def get_accent_button_style(color_hex: str = "#10B981") -> str:
-    """Genera el estilo QSS para un botón de acción principal con acabado Verde Ejecutivo limpio."""
+    """Genera el estilo QSS para un botón de acción principal (Primary) con acabado Verde Esmeralda limpio."""
     hover_col = "#059669" if color_hex.upper() == "#10B981" else "#0891B2"
     pressed_col = "#047857" if color_hex.upper() == "#10B981" else "#0E7490"
     return f"""
         QPushButton {{
             background-color: {color_hex};
             border: 1px solid {color_hex};
-            border-radius: 8px;
+            border-radius: 6px;
             color: #FFFFFF;
             font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
             font-weight: 600;
-            font-size: 10pt;
-            padding: 8px 18px;
+            font-size: 13px;
+            padding: 6px 16px;
+            min-height: 34px;
         }}
         QPushButton:hover {{
             background-color: {hover_col};
@@ -96,10 +97,69 @@ def get_accent_button_style(color_hex: str = "#10B981") -> str:
             border-color: {pressed_col};
         }}
         QPushButton:disabled {{
-            background-color: #1E2023;
-            border-color: #27272A;
-            color: #71717A;
+            background-color: #1E3A34;
+            border-color: #1E3A34;
+            color: #6B8E85;
         }}
+    """
+
+
+def get_secondary_button_style() -> str:
+    """Genera el estilo QSS para un botón secundario o de contorno (Secondary/Outline)."""
+    return """
+        QPushButton {
+            background-color: #18181B;
+            border: 1px solid #27272A;
+            border-radius: 6px;
+            color: #FFFFFF;
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            font-weight: 500;
+            font-size: 13px;
+            padding: 6px 16px;
+            min-height: 34px;
+        }
+        QPushButton:hover {
+            background-color: #27272A;
+            border-color: #3F3F46;
+            color: #FFFFFF;
+        }
+        QPushButton:pressed {
+            background-color: #121215;
+            border-color: #27272A;
+        }
+        QPushButton:disabled {
+            background-color: #141416;
+            border-color: #27272A;
+            color: #52525B;
+        }
+    """
+
+
+def get_ghost_button_style() -> str:
+    """Genera el estilo QSS para un botón plano/icono (Ghost/Icon)."""
+    return """
+        QPushButton {
+            background-color: transparent;
+            border: none;
+            border-radius: 6px;
+            color: #94A3B8;
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            font-weight: 500;
+            font-size: 13px;
+            padding: 6px 12px;
+            min-height: 34px;
+        }
+        QPushButton:hover {
+            background-color: #27272A;
+            color: #FFFFFF;
+        }
+        QPushButton:pressed {
+            background-color: #121215;
+            color: #FFFFFF;
+        }
+        QPushButton:disabled {
+            color: #52525B;
+        }
     """
 
 
@@ -168,10 +228,10 @@ QPushButton {
     background-color: #18181B;
     color: #FFFFFF;
     border: 1px solid #27272A;
-    border-radius: 8px;
-    padding: 8px 18px;
+    border-radius: 6px;
+    padding: 6px 16px;
     font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-    font-size: 10pt;
+    font-size: 13px;
     font-weight: 500;
     min-height: 34px;
 }
@@ -188,43 +248,108 @@ QPushButton:disabled {
     border-color: #27272A;
 }
 
-QPushButton#btn_primary {
+/* Variante Primaria (Verde Esmeralda #10B981) */
+QPushButton#btn_primary, QPushButton.btn-primary, QPushButton[btnStyle="primary"] {
     background-color: #10B981;
     border: 1px solid #10B981;
-    border-radius: 8px;
+    border-radius: 6px;
     color: #FFFFFF;
     font-weight: 600;
+    font-size: 13px;
+    padding: 6px 16px;
+    min-height: 34px;
 }
-QPushButton#btn_primary:hover {
+QPushButton#btn_primary:hover, QPushButton.btn-primary:hover, QPushButton[btnStyle="primary"]:hover {
     background-color: #059669;
     border-color: #059669;
 }
-QPushButton#btn_primary:pressed {
+QPushButton#btn_primary:pressed, QPushButton.btn-primary:pressed, QPushButton[btnStyle="primary"]:pressed {
     background-color: #047857;
     border-color: #047857;
 }
-QPushButton#btn_primary:disabled {
+QPushButton#btn_primary:disabled, QPushButton.btn-primary:disabled, QPushButton[btnStyle="primary"]:disabled {
     background-color: #1E3A34;
     border-color: #1E3A34;
     color: #6B8E85;
 }
 
-QPushButton#btn_danger {
-    background-color: transparent;
-    border-color: #EF4444;
-    color: #EF4444;
+/* Variante Secundaria / Contorno (Secondary / Outline) */
+QPushButton#btn_secondary, QPushButton.btn-secondary, QPushButton[btnStyle="secondary"], QPushButton.btn-outline {
+    background-color: #18181B;
+    border: 1px solid #27272A;
+    border-radius: 6px;
+    color: #FFFFFF;
+    font-weight: 500;
+    font-size: 13px;
+    padding: 6px 16px;
+    min-height: 34px;
 }
-QPushButton#btn_danger:hover {
+QPushButton#btn_secondary:hover, QPushButton.btn-secondary:hover, QPushButton[btnStyle="secondary"]:hover, QPushButton.btn-outline:hover {
+    background-color: #27272A;
+    border-color: #3F3F46;
+    color: #FFFFFF;
+}
+QPushButton#btn_secondary:pressed, QPushButton.btn-secondary:pressed, QPushButton[btnStyle="secondary"]:pressed, QPushButton.btn-outline:pressed {
+    background-color: #121215;
+    border-color: #27272A;
+}
+QPushButton#btn_secondary:disabled, QPushButton.btn-secondary:disabled, QPushButton[btnStyle="secondary"]:disabled, QPushButton.btn-outline:disabled {
+    background-color: #141416;
+    border-color: #27272A;
+    color: #52525B;
+}
+
+/* Variante Fantasma / Icono (Ghost / Icon) */
+QPushButton#btn_ghost, QPushButton.btn-ghost, QPushButton[btnStyle="ghost"] {
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    color: #94A3B8;
+    font-weight: 500;
+    font-size: 13px;
+    padding: 6px 12px;
+    min-height: 34px;
+}
+QPushButton#btn_ghost:hover, QPushButton.btn-ghost:hover, QPushButton[btnStyle="ghost"]:hover {
+    background-color: #27272A;
+    color: #FFFFFF;
+}
+QPushButton#btn_ghost:pressed, QPushButton.btn-ghost:pressed, QPushButton[btnStyle="ghost"]:pressed {
+    background-color: #121215;
+    color: #FFFFFF;
+}
+QPushButton#btn_ghost:disabled, QPushButton.btn-ghost:disabled, QPushButton[btnStyle="ghost"]:disabled {
+    color: #52525B;
+}
+
+/* Variante Peligro / Destructiva (Danger) */
+QPushButton#btn_danger, QPushButton.btn-danger, QPushButton[btnStyle="danger"] {
+    background-color: transparent;
+    border: 1px solid #EF4444;
+    border-radius: 6px;
+    color: #EF4444;
+    font-size: 13px;
+    padding: 6px 16px;
+    min-height: 34px;
+}
+QPushButton#btn_danger:hover, QPushButton.btn-danger:hover, QPushButton[btnStyle="danger"]:hover {
     background-color: #EF4444;
     color: #FFFFFF;
+}
+QPushButton#btn_danger:pressed, QPushButton.btn-danger:pressed, QPushButton[btnStyle="danger"]:pressed {
+    background-color: #DC2626;
+    border-color: #DC2626;
 }
 
 QPushButton#btn_success {
     background-color: #10B981;
     border: 1px solid #10B981;
-    border-radius: 8px;
+    border-radius: 6px;
     color: #FFFFFF;
     font-weight: 600;
+    font-size: 13px;
+    padding: 6px 16px;
+    min-height: 34px;
 }
 QPushButton#btn_success:hover {
     background-color: #059669;

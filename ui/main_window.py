@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QStackedWidget, QLabel, QPushButton, QToolButton,
     QLineEdit, QMenu, QFileDialog, QMessageBox,
-    QCompleter, QSizeGrip, QFrame
+    QCompleter, QSizeGrip, QFrame, QSizePolicy
 )
 from PySide6.QtCore import Qt, QPoint, QSize, QUrl, QStringListModel, QEvent
 from PySide6.QtGui import (
@@ -21,11 +21,12 @@ from PySide6.QtGui import (
 )
 import qtawesome as qta
 
-# ── Constantes nativas de Windows para hit-testing (WM_NCHITTEST) ──
+# ── Constantes nativas de Windows para hit-testing (WM_NCHITTEST) y estilos ──
 if sys.platform == "win32":
     import ctypes
     from ctypes import wintypes
 
+    WM_NCCALCSIZE = 0x0083
     WM_NCHITTEST = 0x0084
 
     HTERROR = -2
@@ -41,6 +42,19 @@ if sys.platform == "win32":
     HTBOTTOM = 15
     HTBOTTOMLEFT = 16
     HTBOTTOMRIGHT = 17
+
+    GWL_STYLE = -16
+    WS_THICKFRAME = 0x00040000
+    WS_CAPTION = 0x00C00000
+    WS_MAXIMIZEBOX = 0x00010000
+    WS_MINIMIZEBOX = 0x00020000
+    WS_SYSMENU = 0x00080000
+
+    SWP_FRAMECHANGED = 0x0020
+    SWP_NOMOVE = 0x0002
+    SWP_NOSIZE = 0x0001
+    SWP_NOZORDER = 0x0004
+    SWP_NOACTIVATE = 0x0010
 
     def _get_x_lparam(lp: int) -> int:
         return ctypes.c_short(lp & 0xFFFF).value
@@ -316,7 +330,7 @@ class AntigravityDualHeader(QWidget):
         # FILA INFERIOR: BARRA DE ACCIONES Y NAVEGACIÓN
         # ══════════════════════════════════════════════════════════════════════
         self.bottom_row_widget = QWidget()
-        self.bottom_row_widget.setFixedHeight(46)
+        self.bottom_row_widget.setFixedHeight(50)
         self.bottom_row_widget.setStyleSheet("""
             QWidget {
                 background-color: #18181B;
@@ -324,8 +338,9 @@ class AntigravityDualHeader(QWidget):
             }
         """)
         bot_layout = QHBoxLayout(self.bottom_row_widget)
-        bot_layout.setContentsMargins(14, 0, 14, 0)
+        bot_layout.setContentsMargins(12, 8, 12, 8)
         bot_layout.setSpacing(8)
+        bot_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
         # Izquierda: Únicamente icono oficial flotante (icon.png) + Toggle Sidebar + Flechas (←, →)
         self.floating_icon_lbl = QLabel()
@@ -364,7 +379,7 @@ class AntigravityDualHeader(QWidget):
 
         self.btn_toggle_sidebar = QToolButton()
         self.btn_toggle_sidebar.setIcon(qta.icon("fa5s.columns", color="#10B981"))
-        self.btn_toggle_sidebar.setFixedSize(30, 30)
+        self.btn_toggle_sidebar.setFixedSize(32, 32)
         self.btn_toggle_sidebar.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_toggle_sidebar.setToolTip("Ocultar / Mostrar Barra Lateral (Ctrl+B)")
         self.btn_toggle_sidebar.setStyleSheet(nav_btn_style)
@@ -373,7 +388,7 @@ class AntigravityDualHeader(QWidget):
 
         self.btn_nav_back = QToolButton()
         self.btn_nav_back.setIcon(qta.icon("fa5s.arrow-left", color="#94A3B8"))
-        self.btn_nav_back.setFixedSize(30, 30)
+        self.btn_nav_back.setFixedSize(32, 32)
         self.btn_nav_back.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_nav_back.setToolTip("Navegar atrás (Alt+Izquierda)")
         self.btn_nav_back.setStyleSheet(nav_btn_style)
@@ -383,7 +398,7 @@ class AntigravityDualHeader(QWidget):
 
         self.btn_nav_forward = QToolButton()
         self.btn_nav_forward.setIcon(qta.icon("fa5s.arrow-right", color="#94A3B8"))
-        self.btn_nav_forward.setFixedSize(30, 30)
+        self.btn_nav_forward.setFixedSize(32, 32)
         self.btn_nav_forward.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_nav_forward.setToolTip("Navegar adelante (Alt+Derecha)")
         self.btn_nav_forward.setStyleSheet(nav_btn_style)
@@ -397,7 +412,7 @@ class AntigravityDualHeader(QWidget):
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Buscar herramienta o documento... (Ctrl+K)")
         self.search_input.setFixedWidth(400)
-        self.search_input.setFixedHeight(32)
+        self.search_input.setFixedHeight(34)
         self.search_input.addAction(
             qta.icon("fa5s.search", color="#10B981"),
             QLineEdit.ActionPosition.LeadingPosition
@@ -409,7 +424,7 @@ class AntigravityDualHeader(QWidget):
                 border-radius: 7px;
                 color: #FFFFFF;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                font-size: 9pt;
+                font-size: 13px;
                 padding: 4px 12px;
             }
             QLineEdit:hover {
@@ -433,23 +448,26 @@ class AntigravityDualHeader(QWidget):
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                font-size: 8.5pt;
+                font-size: 13px;
                 font-weight: 600;
-                padding: 4px 12px;
-                min-height: 28px;
+                padding: 6px 14px;
+                min-height: 32px;
             }
             QPushButton:hover {
                 background-color: #10B981;
+                border-color: #10B981;
                 color: #FFFFFF;
             }
             QPushButton:pressed {
                 background-color: #059669;
+                border-color: #059669;
             }
         """
 
         self.btn_open_outputs = QPushButton("Carpeta Salidas")
         self.btn_open_outputs.setIcon(qta.icon("fa5s.folder-open", color="#10B981"))
-        self.btn_open_outputs.setFixedHeight(30)
+        self.btn_open_outputs.setMinimumHeight(32)
+        self.btn_open_outputs.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.btn_open_outputs.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_outputs.setToolTip("Abrir carpeta de archivos procesados")
         self.btn_open_outputs.setStyleSheet(action_green_style)
@@ -458,7 +476,8 @@ class AntigravityDualHeader(QWidget):
 
         self.btn_github = QPushButton("GitHub")
         self.btn_github.setIcon(qta.icon("fa5b.github", color="#10B981"))
-        self.btn_github.setFixedHeight(30)
+        self.btn_github.setMinimumHeight(32)
+        self.btn_github.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.btn_github.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_github.setToolTip("Abrir repositorio oficial en GitHub")
         self.btn_github.setStyleSheet(action_green_style)
@@ -638,9 +657,41 @@ class MainWindow(QMainWindow):
         self._center_on_screen()
         self._setup_ui()
         self._setup_shortcuts()
+        self._apply_win32_native_styles()
 
         # Conectar señal de continuidad entre herramientas
         pipeline_manager.file_transferred.connect(self._handle_pipeline_transfer)
+
+    def _apply_win32_native_styles(self):
+        """Aplica estilos nativos Win32 (WS_THICKFRAME | WS_CAPTION...) para habilitar Aero Snap y DWM."""
+        if sys.platform != "win32":
+            return
+        try:
+            user32 = ctypes.windll.user32
+            hwnd = int(self.winId())
+            style = user32.GetWindowLongW(hwnd, GWL_STYLE)
+            new_style = style | WS_THICKFRAME | WS_CAPTION | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SYSMENU
+            user32.SetWindowLongW(hwnd, GWL_STYLE, new_style)
+            user32.SetWindowPos(
+                hwnd, 0, 0, 0, 0, 0,
+                SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+            )
+
+            try:
+                dwmapi = ctypes.windll.dwmapi
+                class MARGINS(ctypes.Structure):
+                    _fields_ = [
+                        ("cxLeftWidth", ctypes.c_int),
+                        ("cxRightWidth", ctypes.c_int),
+                        ("cyTopHeight", ctypes.c_int),
+                        ("cyBottomHeight", ctypes.c_int),
+                    ]
+                m = MARGINS(1, 1, 1, 1)
+                dwmapi.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(m))
+            except Exception:
+                pass
+        except Exception:
+            pass
 
     def _center_on_screen(self):
         """Centra la ventana en la pantalla principal."""
@@ -726,9 +777,10 @@ class MainWindow(QMainWindow):
         self._switch_panel(0, record_history=False)
 
     def _apply_rounded_frame_style(self, maximized: bool = False):
-        """Aplica el estilo Fluent de esquinas redondeadas (14px) o cuadrado al maximizar."""
+        """Aplica el estilo Fluent de esquinas redondeadas (14px) o cuadrado al maximizar compensando el offset nativo."""
         if maximized:
-            self.outer_layout.setContentsMargins(0, 0, 0, 0)
+            # Compensar el offset de 8px del marco Win32 cuando está maximizada para evitar desbordamientos
+            self.outer_layout.setContentsMargins(8, 8, 8, 8)
             self.central_container.setStyleSheet("""
                 QFrame#central_widget {
                     background-color: #121215;
@@ -929,14 +981,22 @@ class MainWindow(QMainWindow):
 
     def nativeEvent(self, eventType, message):
         """
-        Controlador nativo de Windows para gestionar WM_NCHITTEST:
-          - Zona perimetral de 10px en bordes y esquinas para habilitar el redimensionamiento nativo.
+        Controlador nativo de Windows para gestionar WM_NCCALCSIZE y WM_NCHITTEST:
+          - Suprime el marco estándar de Windows en WM_NCCALCSIZE preservando Aero Snap y sombras.
+          - Zona perimetral de 8px en bordes y esquinas para habilitar el redimensionamiento nativo.
           - Área del encabezado como HTCAPTION para dragging fluido, doble clic y Aero Snap.
           - Preserva botones (minimizar, maximizar, cerrar), menús y buscador como HTCLIENT.
         """
         if sys.platform == "win32" and eventType in ("windows_generic_MSG", "windows_dispatcher_MSG"):
             try:
                 msg = wintypes.MSG.from_address(int(message))
+
+                # 1. Suprimir el marco estándar manteniendo Aero Snap y sombras DWM
+                if msg.message == WM_NCCALCSIZE:
+                    if msg.wParam:
+                        return (True, 0)
+
+                # 2. Hit-testing para redimensionamiento, arrastre y Aero Snap
                 if msg.message == WM_NCHITTEST:
                     gx = _get_x_lparam(msg.lParam)
                     gy = _get_y_lparam(msg.lParam)
@@ -945,7 +1005,7 @@ class MainWindow(QMainWindow):
                     ly = local_pt.y()
                     w = self.width()
                     h = self.height()
-                    border = 10
+                    border = 8
 
                     # 1. Zona de redimensionamiento nativo en bordes y esquinas (solo en estado normal)
                     if not self.isMaximized():

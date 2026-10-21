@@ -352,7 +352,7 @@ class AIMessageBubble(QFrame):
 
         btn_open = QPushButton("Abrir Carpeta" if is_folder else "Abrir Archivo")
         btn_open.setIcon(get_icon("fa5s.folder-open" if is_folder else "fa5s.file-alt", color="#FFFFFF"))
-        btn_open.setFixedHeight(30)
+        btn_open.setMinimumHeight(32)
         btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_open.setStyleSheet(f"""
             QPushButton {{
@@ -360,8 +360,11 @@ class AIMessageBubble(QFrame):
                 border: 1px solid {ACCENT};
                 border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 8.5pt;
-                padding: 4px 10px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 5px 12px;
+                min-height: 32px;
             }}
             QPushButton:hover {{
                 background-color: #1B4D3E;
@@ -372,7 +375,7 @@ class AIMessageBubble(QFrame):
 
         btn_folder = QPushButton("Mostrar en Explorador")
         btn_folder.setIcon(get_icon("fa5s.search-location", color=ACCENT))
-        btn_folder.setFixedHeight(30)
+        btn_folder.setMinimumHeight(32)
         btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_folder.setStyleSheet("""
             QPushButton {
@@ -380,8 +383,11 @@ class AIMessageBubble(QFrame):
                 border: 1px solid #27272A;
                 border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 8.5pt;
-                padding: 4px 10px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 5px 12px;
+                min-height: 32px;
             }
             QPushButton:hover {
                 background-color: #33363A;
@@ -393,7 +399,7 @@ class AIMessageBubble(QFrame):
 
         btn_cont = QPushButton("Continuar en...")
         btn_cont.setIcon(get_icon("fa5s.share-square", color=ACCENT))
-        btn_cont.setFixedHeight(30)
+        btn_cont.setMinimumHeight(32)
         btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cont.setStyleSheet(f"""
             QPushButton {{
@@ -401,8 +407,11 @@ class AIMessageBubble(QFrame):
                 border: 1px solid #27272A;
                 border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 8.5pt;
-                padding: 4px 10px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 5px 12px;
+                min-height: 32px;
             }}
             QPushButton:hover {{
                 border-color: {ACCENT};
@@ -489,15 +498,33 @@ class AIChatPanel(QWidget):
         # Botones de cabecera
         self.btn_load_file = QPushButton("Cargar Archivos")
         self.btn_load_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
-        self.btn_load_file.setFixedHeight(38)
+        self.btn_load_file.setMinimumHeight(34)
         self.btn_load_file.setToolTip("Cargar uno o varios archivos (.pdf, .png, .jpg, .pptx, .docx, .xlsx)")
         self.btn_load_file.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_load_file.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_load_file.clicked.connect(self._choose_file)
 
         self.btn_clear_chat = QPushButton("Limpiar Chat")
         self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
-        self.btn_clear_chat.setFixedHeight(38)
+        self.btn_clear_chat.setMinimumHeight(34)
         self.btn_clear_chat.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear_chat.setStyleSheet("""
+            QPushButton {
+                background-color: #202023;
+                border: 1px solid #27272A;
+                border-radius: 6px;
+                color: #FFFFFF;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 6px 14px;
+                min-height: 34px;
+            }
+            QPushButton:hover {
+                border-color: #10B981;
+                background-color: #27272A;
+            }
+        """)
         self.btn_clear_chat.clicked.connect(self._clear_chat)
 
         header_row.addWidget(self.btn_load_file)
@@ -640,15 +667,17 @@ class AIChatPanel(QWidget):
 
         self.txt_input = QLineEdit()
         self.txt_input.setPlaceholderText("Escribe una instrucción (ej: 'consolidar en un solo pdf', 'exportar a powerpoint', 'resaltar montos en verde')...")
-        self.txt_input.setFixedHeight(42)
+        self.txt_input.setMinimumHeight(38)
         self.txt_input.setStyleSheet(f"""
             QLineEdit {{
                 background-color: #242628;
                 border: 1px solid #27272A;
-                border-radius: 8px;
+                border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 9.5pt;
-                padding: 4px 14px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                padding: 6px 14px;
+                min-height: 38px;
             }}
             QLineEdit:focus {{
                 border: 1.5px solid {ACCENT};
@@ -659,17 +688,19 @@ class AIChatPanel(QWidget):
 
         self.btn_send = QPushButton("Enviar")
         self.btn_send.setIcon(get_icon("fa5s.paper-plane", color="#FFFFFF"))
-        self.btn_send.setFixedHeight(42)
+        self.btn_send.setMinimumHeight(38)
         self.btn_send.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_send.setStyleSheet(f"""
             QPushButton {{
                 background-color: {ACCENT};
                 border: none;
-                border-radius: 8px;
+                border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 9.5pt;
-                font-weight: 700;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 600;
                 padding: 6px 18px;
+                min-height: 38px;
             }}
             QPushButton:hover {{
                 background-color: #059669;

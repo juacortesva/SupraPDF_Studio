@@ -75,37 +75,43 @@ class HistoryPanel(QWidget):
         # Botones de cabecera
         self.btn_refresh = QPushButton("Actualizar")
         self.btn_refresh.setIcon(get_icon("fa5s.sync-alt", color="#ABABAB"))
-        self.btn_refresh.setFixedHeight(34)
+        self.btn_refresh.setMinimumHeight(34)
         self.btn_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_refresh.setStyleSheet("""
             QPushButton {
-                background-color: #2C2C2E;
-                border: 1px solid #3D3D3F;
-                border-radius: 7px;
+                background-color: #202023;
+                border: 1px solid #27272A;
+                border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 9pt;
-                padding: 4px 12px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 6px 16px;
+                min-height: 34px;
             }
             QPushButton:hover {
-                border-color: #64748B;
-                background-color: #38383B;
+                border-color: #10B981;
+                background-color: #27272A;
             }
         """)
         self.btn_refresh.clicked.connect(self.load_history)
 
         self.btn_clear = QPushButton("Limpiar Historial")
         self.btn_clear.setIcon(get_icon("fa5s.trash-alt", color="#EF4444"))
-        self.btn_clear.setFixedHeight(34)
+        self.btn_clear.setMinimumHeight(34)
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear.setObjectName("btn_danger")
         self.btn_clear.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
                 border: 1px solid #EF4444;
-                border-radius: 7px;
+                border-radius: 6px;
                 color: #EF4444;
-                font-size: 9pt;
-                padding: 4px 12px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 6px 16px;
+                min-height: 34px;
             }
             QPushButton:hover {
                 background-color: #EF4444;

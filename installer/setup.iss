@@ -1,9 +1,9 @@
-; Script de Inno Setup para PrivatePDF Pro (v0.9.0)
+; Script de Inno Setup para PrivatePDF Pro (v0.9.1)
 ; Generador oficial de instalador profesional para Windows (100% Offline)
 ; Autor: Juan Cortés
 
 #define MyAppName "PrivatePDF Pro"
-#define MyAppVersion "0.9.0"
+#define MyAppVersion "0.9.1"
 #define MyAppPublisher "Juan Cortés"
 #define MyAppURL "https://github.com/juacortesva/pdf-suite"
 #define MyAppExeName "PrivatePDF_Pro.exe"
@@ -29,7 +29,7 @@ UninstallDisplayIcon={app}\icon.ico
 
 ; Parámetros de salida y compresión ultra
 OutputDir=Output
-OutputBaseFilename=PrivatePDF_Pro_Setup_v0.9.0
+OutputBaseFilename=PrivatePDF_Pro_Setup_v0.9.1
 Compression=lzma2/ultra64
 SolidCompression=yes
 

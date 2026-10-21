@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "PrivatePDF Pro"
-APP_VERSION = "0.9.0-dev"
+APP_VERSION = "0.9.1-dev"
 APP_AUTHOR = "Juan Cortés"
 GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
 

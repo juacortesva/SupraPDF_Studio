@@ -237,7 +237,25 @@ class AnyToPdfView(QWidget):
 
         self.btn_clear = QPushButton("Limpiar lista")
         self.btn_clear.setIcon(qta.icon("fa5s.trash-alt", color="#94A3B8"))
-        self.btn_clear.setStyleSheet("font-size: 8.5pt; padding: 4px 10px; border-radius: 6px;")
+        self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear.setStyleSheet("""
+            QPushButton {
+                background-color: #202023;
+                border: 1px solid #27272A;
+                border-radius: 6px;
+                color: #FFFFFF;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 6px 14px;
+                min-height: 28px;
+            }
+            QPushButton:hover {
+                background-color: #27272A;
+                border-color: #EF4444;
+                color: #EF4444;
+            }
+        """)
         self.btn_clear.clicked.connect(self._clear_list)
         list_header.addWidget(self.btn_clear)
         layout.addLayout(list_header)

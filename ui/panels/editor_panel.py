@@ -662,14 +662,14 @@ class EditorPanel(QWidget):
         # Botones de cabecera
         self.btn_open_file = QPushButton("Abrir PDF")
         self.btn_open_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
-        self.btn_open_file.setFixedHeight(38)
+        self.btn_open_file.setMinimumHeight(34)
         self.btn_open_file.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_file.setToolTip("Cargar un documento PDF para ver y editar sus páginas")
         self.btn_open_file.clicked.connect(self._choose_file)
 
         self.btn_save_all = QPushButton("Guardar / Exportar PDF")
         self.btn_save_all.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
-        self.btn_save_all.setFixedHeight(38)
+        self.btn_save_all.setMinimumHeight(34)
         self.btn_save_all.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_save_all.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_save_all.setToolTip("Consolidar y exportar el PDF con trazos, textos, formas y orden de páginas")
@@ -877,18 +877,21 @@ class EditorPanel(QWidget):
 
         self.btn_refresh_preview = QPushButton("Actualizar Vista Previa")
         self.btn_refresh_preview.setIcon(get_icon("fa5s.sync-alt", color=ACCENT))
-        self.btn_refresh_preview.setFixedHeight(30)
+        self.btn_refresh_preview.setMinimumHeight(32)
         self.btn_refresh_preview.setStyleSheet(f"""
             QPushButton {{
-                background-color: #2C2C2E;
+                background-color: #202023;
                 border: 1px solid {ACCENT};
-                border-radius: 8px;
+                border-radius: 6px;
                 color: #FFFFFF;
-                font-size: 8.5pt;
-                padding: 4px 12px;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 5px 14px;
+                min-height: 32px;
             }}
             QPushButton:hover {{
-                background-color: #12353C;
+                background-color: #27272A;
             }}
         """)
         self.btn_refresh_preview.clicked.connect(self._render_current_page_preview)
@@ -1013,7 +1016,7 @@ class EditorPanel(QWidget):
         tab_ann_layout.addStretch()
         self.btn_save_annotations = QPushButton("Guardar / Exportar PDF")
         self.btn_save_annotations.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
-        self.btn_save_annotations.setFixedHeight(38)
+        self.btn_save_annotations.setMinimumHeight(34)
         self.btn_save_annotations.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_save_annotations.clicked.connect(self._save_modified_pdf)
         tab_ann_layout.addWidget(self.btn_save_annotations)
@@ -1091,7 +1094,7 @@ class EditorPanel(QWidget):
 
         self.btn_apply_watermark = QPushButton("Aplicar Marca de Agua")
         self.btn_apply_watermark.setIcon(get_icon("fa5s.tint", color="#FFFFFF"))
-        self.btn_apply_watermark.setFixedHeight(38)
+        self.btn_apply_watermark.setMinimumHeight(34)
         self.btn_apply_watermark.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_apply_watermark.clicked.connect(self._apply_watermark_action)
         tab_wm_layout.addStretch()
@@ -1108,7 +1111,7 @@ class EditorPanel(QWidget):
         tab_sig_layout.addWidget(_label("Imagen de la firma (.png transparente):"))
         self.btn_select_sig = QPushButton("Cargar Firma...")
         self.btn_select_sig.setIcon(get_icon("fa5s.file-signature", color=ACCENT))
-        self.btn_select_sig.setFixedHeight(32)
+        self.btn_select_sig.setMinimumHeight(32)
         self.btn_select_sig.clicked.connect(self._select_sig_image)
         tab_sig_layout.addWidget(self.btn_select_sig)
 
@@ -1139,7 +1142,7 @@ class EditorPanel(QWidget):
 
         self.btn_apply_signature = QPushButton("Estampar Firma")
         self.btn_apply_signature.setIcon(get_icon("fa5s.signature", color="#FFFFFF"))
-        self.btn_apply_signature.setFixedHeight(38)
+        self.btn_apply_signature.setMinimumHeight(34)
         self.btn_apply_signature.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_apply_signature.clicked.connect(self._apply_signature_action)
         tab_sig_layout.addStretch()
@@ -1183,7 +1186,7 @@ class EditorPanel(QWidget):
 
         self.btn_apply_numbers = QPushButton("Insertar Numeración")
         self.btn_apply_numbers.setIcon(get_icon("fa5s.list-ol", color="#FFFFFF"))
-        self.btn_apply_numbers.setFixedHeight(38)
+        self.btn_apply_numbers.setMinimumHeight(34)
         self.btn_apply_numbers.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_apply_numbers.clicked.connect(self._apply_numbering_action)
         tab_num_layout.addStretch()

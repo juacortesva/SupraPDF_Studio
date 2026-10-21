@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
-from utils.theme import COLORS, TOOL_COLORS
+from utils.theme import COLORS, TOOL_COLORS, get_resolved_theme, theme_manager
 from core.config import APP_NAME, APP_VERSION, RELEASE_CODENAME
 from core.i18n import tr, i18n
 
@@ -66,45 +66,51 @@ class SidebarButton(QPushButton):
         self.text_label.setText(text)
 
     def _apply_style(self, active: bool):
+        mode = get_resolved_theme()
         if active:
             self.active_indicator.setStyleSheet(
                 f"background: {self.accent_color}; border-radius: 2px;"
             )
+            bg_col = "#E8F5E9" if mode == "light" else "#143D2A"
+            txt_col = "#15803D" if mode == "light" else "#FFFFFF"
             self.setStyleSheet(f"""
                 QPushButton {{
-                    background-color: #143D2A;
+                    background-color: {bg_col};
                     border: 1px solid {self.accent_color};
                     border-radius: 8px;
                     text-align: left;
                 }}
             """)
             self.text_label.setStyleSheet(
-                "background: transparent; border: none; "
-                "font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
-                "font-size: 9.5pt; color: #FFFFFF; font-weight: 600;"
+                f"background: transparent; border: none; "
+                f"font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+                f"font-size: 9.5pt; color: {txt_col}; font-weight: 600;"
             )
             pix = qta.icon(self.icon_name, color=self.accent_color).pixmap(18, 18)
             self.icon_label.setPixmap(pix)
         else:
             self.active_indicator.setStyleSheet("background: transparent; border-radius: 2px;")
-            self.setStyleSheet("""
-                QPushButton {
+            bg_hov = "#F1F5F9" if mode == "light" else "#27272A"
+            bdr_hov = "#CBD5E1" if mode == "light" else "#3F3F46"
+            txt_inact = "#64748B" if mode == "light" else "#94A3B8"
+            self.setStyleSheet(f"""
+                QPushButton {{
                     background-color: transparent;
                     border: 1px solid transparent;
                     border-radius: 8px;
                     text-align: left;
-                }
-                QPushButton:hover {
-                    background-color: #27272A;
-                    border: 1px solid #3F3F46;
-                }
+                }}
+                QPushButton:hover {{
+                    background-color: {bg_hov};
+                    border: 1px solid {bdr_hov};
+                }}
             """)
             self.text_label.setStyleSheet(
-                "background: transparent; border: none; "
-                "font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
-                "font-size: 9.5pt; color: #94A3B8;"
+                f"background: transparent; border: none; "
+                f"font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+                f"font-size: 9.5pt; color: {txt_inact};"
             )
-            pix = qta.icon(self.icon_name, color="#94A3B8").pixmap(18, 18)
+            pix = qta.icon(self.icon_name, color=txt_inact).pixmap(18, 18)
             self.icon_label.setPixmap(pix)
 
     def set_active(self, active: bool):
@@ -150,6 +156,7 @@ class Sidebar(QWidget):
 
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -189,6 +196,7 @@ class Sidebar(QWidget):
                name=APP_NAME, version=APP_VERSION, codename=RELEASE_CODENAME)
         )
         self.version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.version_label.setWordWrap(True)
         self.version_label.setStyleSheet(
             "background: transparent; border: none; "
             "color: #71717A; font-size: 8pt; font-weight: 600;"
@@ -218,3 +226,22 @@ class Sidebar(QWidget):
 
     def get_current_index(self) -> int:
         return self._current_index
+
+    def update_theme(self, mode: str):
+        """Actualiza el estilo visual del sidebar dinámicamente."""
+        if mode == "light":
+            self.setStyleSheet("""
+                QWidget#sidebar {
+                    background-color: #FFFFFF;
+                    border-right: 1px solid #E2E8F0;
+                }
+            """)
+        else:
+            self.setStyleSheet("""
+                QWidget#sidebar {
+                    background-color: #18181B;
+                    border-right: 1px solid #27272A;
+                }
+            """)
+        for btn in self._buttons:
+            btn._apply_style(btn.is_active())

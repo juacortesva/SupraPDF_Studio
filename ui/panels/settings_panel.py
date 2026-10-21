@@ -234,6 +234,33 @@ class SettingsPanel(QWidget):
         layout.addWidget(sec_i18n)
 
         # ══════════════════════════════════════════════════════════════════════
+        # SECCIÓN 0.5: TEMA Y APARIENCIA (DARK, LIGHT, SYSTEM)
+        # ══════════════════════════════════════════════════════════════════════
+        sec_theme, self.lbl_sec_theme_title, self.lbl_sec_theme_desc = self._create_section_card(
+            "fa5s.palette",
+            tr("settings.sec_theme_title", "Apariencia y Tema"),
+            tr("settings.sec_theme_desc", "Elige el esquema de color visual para la interfaz de usuario.")
+        )
+        sec_theme_layout = sec_theme.layout()
+
+        row_theme = QHBoxLayout()
+        self.lbl_theme = QLabel(tr("settings.lbl_theme", "Tema de la aplicación:"))
+        self.lbl_theme.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+
+        self.combo_theme = QComboBox()
+        self.combo_theme.setStyleSheet(self.combo_style)
+        self.combo_theme.addItem(tr("settings.theme_dark", "🌙 Oscuro (Predeterminado)"), "dark")
+        self.combo_theme.addItem(tr("settings.theme_light", "☀️ Claro (Light Clean)"), "light")
+        self.combo_theme.addItem(tr("settings.theme_system", "💻 Sistema (Automático Windows)"), "system")
+        self.combo_theme.currentIndexChanged.connect(self._on_theme_selection_changed)
+
+        row_theme.addWidget(self.lbl_theme, 1)
+        row_theme.addWidget(self.combo_theme, 1)
+        sec_theme_layout.addLayout(row_theme)
+
+        layout.addWidget(sec_theme)
+
+        # ══════════════════════════════════════════════════════════════════════
         # SECCIÓN 1: RUTAS Y GESTIÓN DE ARCHIVOS
         # ══════════════════════════════════════════════════════════════════════
         sec_paths, self.lbl_sec_paths_title, self.lbl_sec_paths_desc = self._create_section_card(
@@ -607,6 +634,21 @@ class SettingsPanel(QWidget):
         self.lbl_sec_i18n_desc.setText(tr("settings.sec_i18n_desc", "Selecciona el idioma oficial de la aplicación. La interfaz se adaptará de inmediato."))
         self.lbl_language.setText(tr("settings.lbl_language", "Idioma de la interfaz:"))
 
+        # Sección Tema
+        self.lbl_sec_theme_title.setText(tr("settings.sec_theme_title", "Apariencia y Tema"))
+        self.lbl_sec_theme_desc.setText(tr("settings.sec_theme_desc", "Elige el esquema de color visual para la interfaz de usuario."))
+        self.lbl_theme.setText(tr("settings.lbl_theme", "Tema de la aplicación:"))
+        curr_theme = self.combo_theme.currentData() or "dark"
+        self.combo_theme.blockSignals(True)
+        self.combo_theme.clear()
+        self.combo_theme.addItem(tr("settings.theme_dark", "🌙 Oscuro (Predeterminado)"), "dark")
+        self.combo_theme.addItem(tr("settings.theme_light", "☀️ Claro (Light Clean)"), "light")
+        self.combo_theme.addItem(tr("settings.theme_system", "💻 Sistema (Automático Windows)"), "system")
+        idx_t = self.combo_theme.findData(curr_theme)
+        if idx_t >= 0:
+            self.combo_theme.setCurrentIndex(idx_t)
+        self.combo_theme.blockSignals(False)
+
         # Sección Rutas
         self.lbl_sec_paths_title.setText(tr("settings.sec_paths_title", "Rutas y Gestión de Archivos"))
         self.lbl_sec_paths_desc.setText(tr("settings.sec_paths_desc", "Define dónde se guardarán tus documentos procesados y el comportamiento posterior a la exportación."))
@@ -655,6 +697,17 @@ class SettingsPanel(QWidget):
         self.settings_saved.emit(settings_manager.get_all())
         # Notificación toast en tiempo real
         self._show_toast(tr("settings.toast_lang_changed", "✓ Idioma actualizado correctamente"))
+
+    def _on_theme_selection_changed(self, index: int):
+        """Manejador reactivo para cambio en el combo de tema visual."""
+        selected_theme = self.combo_theme.currentData()
+        if not selected_theme:
+            return
+        settings_manager.set("theme", selected_theme, save_now=True)
+        from utils.theme import set_current_theme
+        set_current_theme(selected_theme)
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_theme_changed", "✓ Tema visual actualizado correctamente"))
 
     def _on_output_mode_changed(self):
         is_single = self.radio_mode_single.isChecked()
@@ -706,6 +759,14 @@ class SettingsPanel(QWidget):
             self.combo_language.setCurrentIndex(idx_lang)
             self.combo_language.blockSignals(False)
 
+        # Tema
+        thm = data.get("theme", "dark")
+        idx_thm = self.combo_theme.findData(thm)
+        if idx_thm >= 0:
+            self.combo_theme.blockSignals(True)
+            self.combo_theme.setCurrentIndex(idx_thm)
+            self.combo_theme.blockSignals(False)
+
         mode = data.get("output_mode", "single")
         if mode == "by_category":
             self.radio_mode_category.setChecked(True)
@@ -754,8 +815,10 @@ class SettingsPanel(QWidget):
                 pass
 
         lang = self.combo_language.currentData() or "es"
+        thm = self.combo_theme.currentData() or "dark"
         updated = {
             "language": lang,
+            "theme": thm,
             "output_mode": out_mode,
             "output_directory": out_dir,
             "category_pdf_dir": cat_pdf,
@@ -769,12 +832,16 @@ class SettingsPanel(QWidget):
         }
         settings_manager.update(updated, save_now=True)
         i18n.set_language(lang)
+        from utils.theme import set_current_theme
+        set_current_theme(thm)
         self.settings_saved.emit(updated)
         self._show_toast(tr("settings.toast_saved", "✓ Preferencias guardadas correctamente en config/user_settings.json"))
 
     def _on_restore_defaults(self):
         settings_manager.reset_defaults()
         i18n.set_language("es")
+        from utils.theme import set_current_theme
+        set_current_theme("dark")
         self.load_from_manager()
         self.retranslate_ui()
         self.settings_saved.emit(settings_manager.get_all())

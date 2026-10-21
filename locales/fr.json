@@ -141,7 +141,14 @@
         "btn_save_preferences": "Enregistrer les Préférences",
         "toast_saved": "✓ Préférences enregistrées avec succès dans config/user_settings.json",
         "toast_restored": "✓ Valeurs par défaut restaurées et enregistrées dans config/user_settings.json",
-        "toast_lang_changed": "✓ Langue mise à jour en Français"
+        "toast_lang_changed": "✓ Langue mise à jour en Français",
+        "sec_theme_title": "Apparence et Thème",
+        "sec_theme_desc": "Choisissez le jeu de couleurs visuel de l'interface.",
+        "lbl_theme": "Thème de l'application :",
+        "theme_dark": "🌙 Sombre (Par défaut)",
+        "theme_light": "☀️ Clair (Épuré)",
+        "theme_system": "💻 Système (Automatique Windows)",
+        "toast_theme_changed": "✓ Thème visuel mis à jour avec succès"
     },
     "panels": {
         "merge": {
@@ -191,17 +198,14 @@
         "no_recent_activity": "Aucun document traité récemment.",
         "view_all_history": "Voir tout l'historique →",
         "splash_quotes": [
-            "Sans filigrane, jamais !",
-            "100% Privé et Hors-ligne",
-            "Vos PDF ne quittent jamais votre PC",
-            "Plus rapide que l'éclair !",
-            "Zéro abonnement mensuel",
-            "Traitement des octets avec élégance",
-            "Vos données n'appartiennent qu'à vous",
-            "Puissance native C++ sur votre bureau",
-            "Sans inscription ni télémétrie invasive",
-            "Prêt à travailler sans connexion internet !",
-            "Architecture souveraine et sécurisée"
+            "Aujourd'hui est une excellente journée pour simplifier votre travail",
+            "Vos documents, en parfait ordre",
+            "Une productivité fluide et sans complications",
+            "Prenez le contrôle total de vos fichiers",
+            "Moins de temps de gestion, plus de création",
+            "Clarté et précision sur chaque page",
+            "Transformez vos tâches quotidiennes en toute simplicité",
+            "Votre espace de travail rapide, propre et ordonné"
         ],
         "cards": {
             "merge_title": "Fusionner PDF",
@@ -236,7 +240,8 @@
         "send_btn": "Envoyer l'avis",
         "cancel_btn": "Fermer",
         "success_msg": "Merci beaucoup pour vos commentaires ! Ils ont été enregistrés localement.",
-        "legal_note": "SupraPDF Studio est 100% hors-ligne. Cet avis est conservé localement et anonymement."
+        "legal_note": "SupraPDF Studio est 100% hors-ligne. Cet avis est conservé localement et anonymement.",
+        "send_web_btn": "Envoyer via GitHub / Web"
     },
     "about": {
         "btn_license": "Voir la Licence MIT",

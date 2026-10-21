@@ -141,7 +141,14 @@
         "btn_save_preferences": "Save Preferences",
         "toast_saved": "✓ Preferences saved successfully in config/user_settings.json",
         "toast_restored": "✓ Default settings restored and saved in config/user_settings.json",
-        "toast_lang_changed": "✓ Language updated to English"
+        "toast_lang_changed": "✓ Language updated to English",
+        "sec_theme_title": "Appearance & Theme",
+        "sec_theme_desc": "Choose the visual color scheme for the application interface.",
+        "lbl_theme": "Application theme:",
+        "theme_dark": "🌙 Dark (Default)",
+        "theme_light": "☀️ Light (Clean)",
+        "theme_system": "💻 System (Auto Windows)",
+        "toast_theme_changed": "✓ Visual theme updated successfully"
     },
     "panels": {
         "merge": {
@@ -191,17 +198,14 @@
         "no_recent_activity": "No recently processed documents.",
         "view_all_history": "View full history →",
         "splash_quotes": [
-            "No watermarks ever!",
-            "100% Private & Offline",
-            "Your PDFs never leave your PC",
-            "Faster than lightning!",
-            "Zero monthly subscriptions",
-            "Processing bytes with elegance",
-            "Your data belongs to you alone",
-            "Native C++ power on your desktop",
-            "No sign-ups, no invasive telemetry",
-            "Ready to work without internet connection!",
-            "Sovereign and secure architecture"
+            "Today is a great day to simplify your work",
+            "Your documents, in perfect harmony",
+            "Seamless, distraction-free productivity",
+            "Take total control of your files",
+            "Less time managing, more time creating",
+            "Clarity and precision on every page",
+            "Effortless workflows for your everyday tasks",
+            "Your fast, clean, and private workspace"
         ],
         "cards": {
             "merge_title": "Merge PDFs",
@@ -236,7 +240,8 @@
         "send_btn": "Send Feedback",
         "cancel_btn": "Close",
         "success_msg": "Thank you very much for your feedback! It has been recorded locally.",
-        "legal_note": "SupraPDF Studio is 100% offline. This feedback is stored locally and anonymously."
+        "legal_note": "SupraPDF Studio is 100% offline. This feedback is stored locally and anonymously.",
+        "send_web_btn": "Send via GitHub / Web"
     },
     "about": {
         "btn_license": "View MIT License",

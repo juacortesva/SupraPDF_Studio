@@ -192,6 +192,7 @@ def init_jumplist(app_id: str = "SupraPDFStudio.App.1.0") -> bool:
             ]
 
         PKEY_Title = PROPERTYKEY(GUID("{F29F85E0-4FF9-1068-AB91-08002B27B3D9}"), 2)
+        PKEY_AppUserModel_ID = PROPERTYKEY(GUID("{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}"), 5)
         VT_LPWSTR = 31
 
         # Determinar ejecutable y argumentos según estemos en binario congelado (PyInstaller) o desarrollo
@@ -232,12 +233,18 @@ def init_jumplist(app_id: str = "SupraPDFStudio.App.1.0") -> bool:
             if os.path.exists(icon_path):
                 link.SetIconLocation(os.path.abspath(icon_path), 0)
 
-            # Asignar título de tarea mediante IPropertyStore
+            # Asignar título de tarea y AppUserModelID mediante IPropertyStore
             prop_store = link.QueryInterface(IPropertyStore)
             pv = PROPVARIANT()
             pv.vt = VT_LPWSTR
             pv.pwszVal = task_def["title"]
             prop_store.SetValue(byref(PKEY_Title), byref(pv))
+
+            pv_app = PROPVARIANT()
+            pv_app.vt = VT_LPWSTR
+            pv_app.pwszVal = app_id
+            prop_store.SetValue(byref(PKEY_AppUserModel_ID), byref(pv_app))
+
             prop_store.Commit()
 
             task_collection.AddObject(link)
@@ -246,7 +253,10 @@ def init_jumplist(app_id: str = "SupraPDFStudio.App.1.0") -> bool:
         dest_list = comtypes.CoCreateInstance(CLSID_DestinationList, interface=ICustomDestinationList)
         dest_list.SetAppID(app_id)
         slots, removed = dest_list.BeginList(byref(IObjectArray._iid_))
-        dest_list.AddUserTasks(task_collection)
+        try:
+            dest_list.AppendCategory("Tareas de SupraPDF Studio", task_collection)
+        except Exception:
+            dest_list.AddUserTasks(task_collection)
         dest_list.CommitList()
         logger.info(f"JumpList nativo registrado con éxito en Windows para {app_id} (slots: {slots})")
         return True

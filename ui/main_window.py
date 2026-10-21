@@ -80,6 +80,7 @@ from ui.about_dialog import AboutDialog
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
 from core.i18n import tr, i18n
+from utils.theme import theme_manager, get_resolved_theme
 from core.config import (
     APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL, APP_AUTHOR,
     get_asset_path, get_default_output_dir
@@ -139,6 +140,8 @@ class AntigravityDualHeader(QWidget):
         self.btn_logo_home = QPushButton()
         self.btn_logo_home.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_logo_home.setToolTip("Ir al Inicio (Dashboard)")
+        self.btn_logo_home.setMinimumWidth(185)
+        self.btn_logo_home.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         self.btn_logo_home.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
@@ -155,7 +158,8 @@ class AntigravityDualHeader(QWidget):
         title_h.setContentsMargins(4, 2, 6, 2)
         title_h.setSpacing(4)
 
-        lbl_supra = QLabel("Supra")
+        self.lbl_supra = QLabel("Supra")
+        lbl_supra = self.lbl_supra
         lbl_supra.setStyleSheet(
             "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
             "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
@@ -374,24 +378,25 @@ class AntigravityDualHeader(QWidget):
 
         # Izquierda: Únicamente icono oficial flotante interactivo (icon.png) + Toggle Sidebar + Flechas (←, →)
         self.btn_floating_icon = QPushButton()
-        self.btn_floating_icon.setFixedSize(30, 30)
+        self.btn_floating_icon.setFixedSize(32, 32)
         self.btn_floating_icon.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_floating_icon.setToolTip("Ir al Inicio (Dashboard)")
         self.btn_floating_icon.setStyleSheet("""
             QPushButton {
-                background: transparent;
-                border: none;
+                background-color: #202023;
+                border: 1px solid #27272A;
                 border-radius: 6px;
-                padding: 2px;
+                padding: 4px;
             }
             QPushButton:hover {
                 background-color: #27272A;
+                border-color: #22C55E;
             }
         """)
         icon_path = get_asset_path("icon.png")
         if os.path.exists(icon_path):
             self.btn_floating_icon.setIcon(QIcon(icon_path))
-            self.btn_floating_icon.setIconSize(QSize(24, 24))
+            self.btn_floating_icon.setIconSize(QSize(22, 22))
         else:
             self.btn_floating_icon.setIcon(qta.icon("fa5s.shield-alt", color="#22C55E"))
         self.btn_floating_icon.clicked.connect(lambda: self.win.navigate_to_tool(0))
@@ -483,7 +488,10 @@ class AntigravityDualHeader(QWidget):
             QPushButton {
                 background-color: #143D2A;
                 border: 1px solid #22C55E;
-                border-radius: 6px;
+                border-top-left-radius: 6px;
+                border-top-right-radius: 6px;
+                border-bottom-left-radius: 0px;
+                border-bottom-right-radius: 0px;
                 color: #FFFFFF;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 13px;
@@ -590,6 +598,103 @@ class AntigravityDualHeader(QWidget):
         completer.activated.connect(self._execute_search_query)
         self.search_input.setCompleter(completer)
         self.search_input.returnPressed.connect(lambda: self._execute_search_query(self.search_input.text()))
+
+    def update_theme(self, mode: str):
+        """Actualiza el estilo visual del encabezado según el modo 'dark' o 'light'."""
+        if mode == "light":
+            self.setStyleSheet("""
+                QWidget#antigravity_header {
+                    background-color: #F8FAFC;
+                    border-top-left-radius: 13px;
+                    border-top-right-radius: 13px;
+                    border-bottom: 1px solid #E2E8F0;
+                }
+            """)
+            self.top_row_widget.setStyleSheet("""
+                QWidget {
+                    background-color: #F8FAFC;
+                    border-top-left-radius: 13px;
+                    border-top-right-radius: 13px;
+                    border-bottom: 1px solid #E2E8F0;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                }
+            """)
+            if hasattr(self, "lbl_supra"):
+                self.lbl_supra.setStyleSheet(
+                    "color: #0F172A; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+                    "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
+                )
+            self.bottom_row_widget.setStyleSheet("""
+                QWidget {
+                    background-color: #FFFFFF;
+                    border-bottom: 1px solid #E2E8F0;
+                }
+            """)
+            self.search_input.setStyleSheet("""
+                QLineEdit {
+                    background-color: #F1F5F9;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 7px;
+                    color: #0F172A;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    padding: 4px 12px;
+                }
+                QLineEdit:hover {
+                    border-color: #94A3B8;
+                }
+                QLineEdit:focus {
+                    border: 1.5px solid #22C55E;
+                    background-color: #FFFFFF;
+                }
+            """)
+        else:
+            self.setStyleSheet("""
+                QWidget#antigravity_header {
+                    background-color: #121215;
+                    border-top-left-radius: 13px;
+                    border-top-right-radius: 13px;
+                    border-bottom: 1px solid #27272A;
+                }
+            """)
+            self.top_row_widget.setStyleSheet("""
+                QWidget {
+                    background-color: #121215;
+                    border-top-left-radius: 13px;
+                    border-top-right-radius: 13px;
+                    border-bottom: 1px solid #27272A;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                }
+            """)
+            if hasattr(self, "lbl_supra"):
+                self.lbl_supra.setStyleSheet(
+                    "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+                    "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
+                )
+            self.bottom_row_widget.setStyleSheet("""
+                QWidget {
+                    background-color: #18181B;
+                    border-bottom: 1px solid #27272A;
+                }
+            """)
+            self.search_input.setStyleSheet("""
+                QLineEdit {
+                    background-color: #121215;
+                    border: 1px solid #27272A;
+                    border-radius: 7px;
+                    color: #FFFFFF;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    padding: 4px 12px;
+                }
+                QLineEdit:hover {
+                    border-color: #3F3F46;
+                }
+                QLineEdit:focus {
+                    border: 1.5px solid #22C55E;
+                    background-color: #161619;
+                }
+            """)
 
     def _execute_search_query(self, text: str):
         q = text.strip().lower()
@@ -775,6 +880,7 @@ class MainWindow(QMainWindow):
 
         # Conectar señal de continuidad entre herramientas
         pipeline_manager.file_transferred.connect(self._handle_pipeline_transfer)
+        theme_manager.theme_changed.connect(self._on_theme_changed)
 
         # Registrar JumpList nativo con tareas rápidas en Windows
         if sys.platform == "win32":
@@ -870,6 +976,7 @@ class MainWindow(QMainWindow):
 
         # === Barra de Título Dual Frameless (Estilo Antigravity) ===
         self.header = AntigravityDualHeader(self)
+        self.header.update_theme(get_resolved_theme())
         root_v.addWidget(self.header)
 
         # === Cuerpo central: Sidebar + Stack de Paneles ===
@@ -925,25 +1032,36 @@ class MainWindow(QMainWindow):
 
     def _apply_rounded_frame_style(self, maximized: bool = False):
         """Aplica el estilo Fluent de esquinas redondeadas (14px) o cuadrado al maximizar compensando el offset nativo."""
+        mode = get_resolved_theme()
+        bg_col = "#121215" if mode == "dark" else "#F1F5F9"
+        border_col = "#27272A" if mode == "dark" else "#E2E8F0"
         if maximized:
-            # Compensar el offset de 8px del marco Win32 cuando está maximizada para evitar desbordamientos
             self.outer_layout.setContentsMargins(8, 8, 8, 8)
-            self.central_container.setStyleSheet("""
-                QFrame#central_widget {
-                    background-color: #121215;
+            self.central_container.setStyleSheet(f"""
+                QFrame#central_widget {{
+                    background-color: {bg_col};
                     border-radius: 0px;
                     border: none;
-                }
+                }}
             """)
         else:
             self.outer_layout.setContentsMargins(6, 6, 6, 6)
-            self.central_container.setStyleSheet("""
-                QFrame#central_widget {
-                    background-color: #121215;
+            self.central_container.setStyleSheet(f"""
+                QFrame#central_widget {{
+                    background-color: {bg_col};
                     border-radius: 14px;
-                    border: 1px solid #27272A;
-                }
+                    border: 1px solid {border_col};
+                }}
             """)
+
+    def _on_theme_changed(self, mode: str):
+        """Actualiza el tema de la ventana principal y sus componentes dependientes."""
+        self._apply_rounded_frame_style(self.isMaximized())
+        if hasattr(self, "header") and hasattr(self.header, "update_theme"):
+            self.header.update_theme(mode)
+        if hasattr(self, "stack"):
+            bg_col = "#18181B" if mode == "dark" else "#F8FAFC"
+            self.stack.setStyleSheet(f"background-color: {bg_col}; border: none;")
 
     def _on_settings_saved(self, new_settings: dict):
         """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""

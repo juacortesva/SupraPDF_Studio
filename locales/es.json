@@ -141,7 +141,14 @@
         "btn_save_preferences": "Guardar Preferencias",
         "toast_saved": "✓ Preferencias guardadas correctamente en config/user_settings.json",
         "toast_restored": "✓ Valores predeterminados restaurados y guardados en config/user_settings.json",
-        "toast_lang_changed": "✓ Idioma actualizado a Español"
+        "toast_lang_changed": "✓ Idioma actualizado a Español",
+        "sec_theme_title": "Apariencia y Tema",
+        "sec_theme_desc": "Elige el esquema de color visual para la interfaz de usuario.",
+        "lbl_theme": "Tema de la aplicación:",
+        "theme_dark": "🌙 Oscuro (Predeterminado)",
+        "theme_light": "☀️ Claro (Light Clean)",
+        "theme_system": "💻 Sistema (Automático Windows)",
+        "toast_theme_changed": "✓ Tema visual actualizado correctamente"
     },
     "panels": {
         "merge": {
@@ -191,17 +198,14 @@
         "no_recent_activity": "No hay documentos procesados recientemente.",
         "view_all_history": "Ver historial completo →",
         "splash_quotes": [
-            "¡Sin marcas de agua!",
-            "100% Privado y Offline",
-            "Tus PDFs nunca abandonan tu PC",
-            "¡Más rápido que un rayo!",
-            "Cero suscripciones mensuales",
-            "Procesando bytes con elegancia",
-            "Tus datos son tuyos y de nadie más",
-            "Potencia nativa C++ en tu escritorio",
-            "Sin registros ni telemetría invasiva",
-            "¡Listo para trabajar sin conexión a internet!",
-            "Arquitectura soberana y segura"
+            "Hoy es un excelente día para simplificar tu trabajo",
+            "Tus documentos, en perfecto orden",
+            "Productividad fluida y sin complicaciones",
+            "Toma el control de tus archivos",
+            "Menos tiempo gestionando, más tiempo creando",
+            "Claridad y precisión en cada página",
+            "Transforma tus tareas cotidianas con facilidad",
+            "Tu espacio de trabajo ágil, rápido y ordenado"
         ],
         "cards": {
             "merge_title": "Unir PDFs",
@@ -236,7 +240,8 @@
         "send_btn": "Enviar Feedback",
         "cancel_btn": "Cerrar",
         "success_msg": "¡Muchas gracias por tus comentarios! Han sido registrados localmente.",
-        "legal_note": "SupraPDF Studio es 100% offline. Este feedback se almacena de forma local y anónima."
+        "legal_note": "SupraPDF Studio es 100% offline. Este feedback se almacena de forma local y anónima.",
+        "send_web_btn": "Enviar vía GitHub / Web"
     },
     "about": {
         "btn_license": "Ver Licencia MIT",

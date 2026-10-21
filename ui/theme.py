@@ -11,6 +11,11 @@ from utils.theme import (
     get_icon,
     get_accent_button_style,
     apply_dark_theme,
+    apply_theme,
+    set_current_theme,
+    get_current_theme,
+    detect_system_theme,
+    theme_manager,
 )
 
 __all__ = [
@@ -23,4 +28,9 @@ __all__ = [
     "get_icon",
     "get_accent_button_style",
     "apply_dark_theme",
+    "apply_theme",
+    "set_current_theme",
+    "get_current_theme",
+    "detect_system_theme",
+    "theme_manager",
 ]

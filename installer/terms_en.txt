@@ -1,0 +1,58 @@
+TERMS OF USE AND PRIVACY POLICY — SUPRAPDF STUDIO
+Version: 1.0.0 "Verdant" (2026)
+Author and Copyright Holder: Juan Cortés
+Software License: MIT License (Open Source & Free Distribution)
+
+==============================================================================
+1. CORE PRIVACY PLEDGE: 100% OFFLINE (ZERO-EXFILTRATION)
+==============================================================================
+
+SupraPDF Studio was engineered under the strict principles of Privacy by Design
+and Isolated Local Processing:
+
+1. Zero Data Exfiltration:
+   Your PDF documents, images, Microsoft Office files, and credentials never
+   leave your computer. No data is ever transmitted to remote servers, public
+   clouds, or third-party services.
+
+2. No Telemetry or Tracking:
+   SupraPDF Studio does not collect usage telemetry, click statistics,
+   device identifiers, or behavioral metrics. The application operates at full
+   capacity completely disconnected from the Internet (Air-Gapped Mode).
+
+3. In-Memory Local Processing:
+   All manipulation operations (merge, split, compress, encrypt, edit, convert,
+   and organize) execute locally on your CPU and RAM using native C++ engines
+   (PyMuPDF and pikepdf).
+
+4. Private and Controlled Persistence:
+   Configuration files and local audit history reside strictly within your
+   operating system user account and can be deleted at any time by the user.
+
+==============================================================================
+2. INTELLECTUAL PROPERTY AND DOCUMENT SOVEREIGNTY
+==============================================================================
+
+- User Ownership: All copyright, confidentiality, and ownership rights to any
+  files processed by SupraPDF Studio belong solely and exclusively to the user.
+- No Hidden Restrictions: No forced watermarks, page limits, or periodic
+  subscriptions are imposed.
+
+==============================================================================
+3. LICENSE TERMS (MIT LICENSE)
+==============================================================================
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software to use, modify, merge, publish, and distribute it for personal,
+educational, or commercial purposes, subject to including the copyright notice.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM OR DAMAGES
+ARISING FROM THE USE OF THIS SOFTWARE.
+
+==============================================================================
+4. SUPPORT AND OFFICIAL REPOSITORY
+==============================================================================
+
+- Official Repository: https://github.com/juacortesva/pdf-suite
+- Issue Tracker: https://github.com/juacortesva/pdf-suite/issues

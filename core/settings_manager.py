@@ -35,6 +35,7 @@ class SettingsManager:
     VALID_COMPRESSION = ("medium", "high", "lossless")
     VALID_OUTPUT_MODES = ("single", "by_category")
     VALID_LANGUAGES = ("es", "en", "fr", "pt", "zh", "ru")
+    VALID_THEMES = ("dark", "light", "system")
 
     def __new__(cls, *args, **kwargs):
         if cls._instance is None:
@@ -66,6 +67,7 @@ class SettingsManager:
             "default_page_size": "A4",              # 'Letter', 'A4', 'Fit_Image'
             "auto_scrub_metadata": False,           # Limpiar metadatos personales al exportar
             "default_compression_ratio": "medium",  # 'medium', 'high', 'lossless'
+            "theme": "dark",                        # 'dark', 'light', 'system'
         }
 
     @property
@@ -105,6 +107,8 @@ class SettingsManager:
             defaults["default_page_size"] = "A4"
         if defaults.get("default_compression_ratio") not in self.VALID_COMPRESSION:
             defaults["default_compression_ratio"] = "medium"
+        if defaults.get("theme") not in self.VALID_THEMES:
+            defaults["theme"] = "dark"
         defaults["auto_open_output"] = bool(defaults.get("auto_open_output", True))
         defaults["auto_scrub_metadata"] = bool(defaults.get("auto_scrub_metadata", False))
 
@@ -241,6 +245,20 @@ class SettingsManager:
     def default_compression_ratio(self) -> str:
         val = self._settings.get("default_compression_ratio", "medium")
         return val if val in self.VALID_COMPRESSION else "medium"
+
+    @property
+    def theme(self) -> str:
+        val = self._settings.get("theme", "dark")
+        return val if val in self.VALID_THEMES else "dark"
+
+    def get_theme(self) -> str:
+        return self.theme
+
+    def set_theme(self, theme_val: str, save_now: bool = True) -> None:
+        if theme_val in self.VALID_THEMES:
+            self._settings["theme"] = theme_val
+            if save_now:
+                self.save()
 
     # ── Helpers de traducción para motores de conversión y compresión ──
 

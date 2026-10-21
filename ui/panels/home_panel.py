@@ -16,7 +16,7 @@ from PySide6.QtGui import QDesktopServices, QColor
 from PySide6.QtCore import QUrl
 import qtawesome as qta
 
-from utils.theme import COLORS, TOOL_COLORS
+from utils.theme import COLORS, TOOL_COLORS, theme_manager, get_resolved_theme
 from core.i18n import tr, tr_list, i18n
 from core.history_repository import history_repo
 from core.config import APP_NAME, APP_AUTHOR
@@ -56,7 +56,7 @@ class QuickActionCard(QFrame):
         self.icon_box.setStyleSheet(f"""
             QFrame {{
                 background-color: #121215;
-                border: 1px solid #27272A;
+                border: none;
                 border-radius: 10px;
             }}
         """)
@@ -142,6 +142,38 @@ class QuickActionCard(QFrame):
     def leaveEvent(self, event):
         self._apply_style(hover=False)
         super().leaveEvent(event)
+    def update_theme(self, mode: str):
+        txt_col = "#0F172A" if mode == "light" else "#FFFFFF"
+        desc_col = "#64748B" if mode == "light" else "#94A3B8"
+        ib_bg = "#F1F5F9" if mode == "light" else "#121215"
+        self.lbl_title.setStyleSheet(f"""
+            QLabel {{
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 11pt;
+                font-weight: 700;
+                color: {txt_col};
+                background: transparent;
+                border: none;
+            }}
+        """)
+        self.lbl_desc.setStyleSheet(f"""
+            QLabel {{
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 8.5pt;
+                color: {desc_col};
+                background: transparent;
+                border: none;
+            }}
+        """)
+        self.icon_box.setStyleSheet(f"""
+            QFrame {{
+                background-color: {ib_bg};
+                border: none;
+                border-radius: 10px;
+            }}
+        """)
+        self._apply_style(False)
+
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -317,6 +349,7 @@ class HomePanel(QWidget):
         self._cards: list[QuickActionCard] = []
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -347,7 +380,8 @@ class HomePanel(QWidget):
             }
         """)
 
-        container = QWidget()
+        self.container = QWidget()
+        container = self.container
         container.setStyleSheet("background-color: #121215;")
         c_layout = QVBoxLayout(container)
         c_layout.setContentsMargins(36, 30, 36, 36)
@@ -362,7 +396,7 @@ class HomePanel(QWidget):
         wb_layout.setContentsMargins(0, 0, 0, 0)
         wb_layout.setSpacing(8)
 
-        # Fila superior de saludo e insignia de privacidad
+        # Fila superior de saludo
         top_greeting_row = QHBoxLayout()
         top_greeting_row.setSpacing(12)
 
@@ -377,41 +411,6 @@ class HomePanel(QWidget):
         """)
         top_greeting_row.addWidget(self.lbl_greeting)
         top_greeting_row.addStretch()
-
-        # Insignia de privacidad ("🛡️ Procesamiento Local Encapsulado • Nivel de Seguridad 100%")
-        self.privacy_badge = QFrame()
-        self.privacy_badge.setStyleSheet("""
-            QFrame {
-                background-color: #143D2A;
-                border: 1px solid #22C55E;
-                border-radius: 20px;
-                padding: 4px 14px;
-            }
-        """)
-        pb_layout = QHBoxLayout(self.privacy_badge)
-        pb_layout.setContentsMargins(8, 4, 12, 4)
-        pb_layout.setSpacing(8)
-
-        self.pb_icon = QLabel()
-        self.pb_icon.setPixmap(qta.icon("fa5s.shield-alt", color="#22C55E").pixmap(16, 16))
-        self.pb_icon.setStyleSheet("background: transparent; border: none;")
-
-        self.lbl_privacy = QLabel(
-            tr("home.privacy_status", "Procesamiento Local Encapsulado • Nivel de Seguridad 100%")
-        )
-        self.lbl_privacy.setStyleSheet("""
-            QLabel {
-                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                font-size: 8.5pt;
-                font-weight: 700;
-                color: #22C55E;
-                background: transparent;
-                border: none;
-            }
-        """)
-        pb_layout.addWidget(self.pb_icon)
-        pb_layout.addWidget(self.lbl_privacy)
-        top_greeting_row.addWidget(self.privacy_badge)
 
         wb_layout.addLayout(top_greeting_row)
 
@@ -624,9 +623,6 @@ class HomePanel(QWidget):
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza todos los textos del panel de inicio dinámicamente."""
         self._update_greeting()
-        self.lbl_privacy.setText(
-            tr("home.privacy_status", "Procesamiento Local Encapsulado • Nivel de Seguridad 100%")
-        )
         self.lbl_qa_section.setText(tr("home.quick_actions_title", "Acciones Rápidas"))
         self.lbl_recent_section.setText(tr("home.recent_activity_title", "Actividad Reciente"))
         self.btn_view_all.setText(tr("home.view_all_history", "Ver historial completo →"))
@@ -640,3 +636,41 @@ class HomePanel(QWidget):
         super().showEvent(event)
         self._update_greeting()
         self.refresh_recent_activity()
+
+    def update_theme(self, mode: str):
+        """Actualiza el esquema cromático del panel de inicio según el tema."""
+        bg_col = "#121215" if mode == "dark" else "#F8FAFC"
+        txt_col = "#FFFFFF" if mode == "dark" else "#0F172A"
+        if hasattr(self, "container"):
+            self.container.setStyleSheet(f"background-color: {bg_col};")
+        if hasattr(self, "lbl_greeting"):
+            self.lbl_greeting.setStyleSheet(f"""
+                QLabel {{
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 20pt;
+                    font-weight: 800;
+                    color: {txt_col};
+                }}
+            """)
+        if hasattr(self, "lbl_qa_section"):
+            self.lbl_qa_section.setStyleSheet(f"""
+                QLabel {{
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13pt;
+                    font-weight: 700;
+                    color: {txt_col};
+                    background: transparent;
+                }}
+            """)
+        if hasattr(self, "lbl_recent_section"):
+            self.lbl_recent_section.setStyleSheet(f"""
+                QLabel {{
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13pt;
+                    font-weight: 700;
+                    color: {txt_col};
+                    background: transparent;
+                }}
+            """)
+        for card in self._cards:
+            card.update_theme(mode)

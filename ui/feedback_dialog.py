@@ -207,6 +207,31 @@ class FeedbackDialog(QDialog):
         # Botones de acción
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(10)
+
+        # Botón Enviar vía Web / GitHub
+        self.btn_web_github = QPushButton(tr("feedback.send_web_btn", "Enviar vía GitHub / Web"))
+        self.btn_web_github.setIcon(qta.icon("fa5b.github", color="#22C55E"))
+        self.btn_web_github.setFixedHeight(34)
+        self.btn_web_github.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_web_github.setStyleSheet("""
+            QPushButton {
+                background-color: #143D2A;
+                border: 1px solid #22C55E;
+                border-radius: 6px;
+                color: #FFFFFF;
+                padding: 6px 14px;
+                font-size: 9pt;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #22C55E;
+                border-color: #22C55E;
+                color: #FFFFFF;
+            }
+        """)
+        self.btn_web_github.clicked.connect(self._open_web_github_issue)
+        btn_layout.addWidget(self.btn_web_github)
+
         btn_layout.addStretch()
 
         self.btn_cancel = QPushButton(tr("feedback.cancel_btn", "Cerrar"))
@@ -228,7 +253,7 @@ class FeedbackDialog(QDialog):
         self.btn_cancel.clicked.connect(self.reject)
         btn_layout.addWidget(self.btn_cancel)
 
-        self.btn_send = QPushButton(tr("feedback.send_btn", "Enviar Feedback"))
+        self.btn_send = QPushButton(tr("feedback.send_btn", "Guardar Localmente"))
         self.btn_send.setIcon(qta.icon("fa5s.paper-plane", color="#FFFFFF"))
         self.btn_send.setFixedHeight(34)
         self.btn_send.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -254,7 +279,7 @@ class FeedbackDialog(QDialog):
 
         layout.addLayout(btn_layout)
 
-    def _submit_feedback(self):
+    def _save_local_feedback(self) -> dict:
         text = self.txt_comments.toPlainText().strip()
         record = {
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -262,7 +287,6 @@ class FeedbackDialog(QDialog):
             "category": self.cat_combo.currentData(),
             "comments": text,
         }
-
         try:
             target_file = _get_feedback_file()
             existing = []
@@ -274,7 +298,40 @@ class FeedbackDialog(QDialog):
                 json.dump(existing, f, indent=2, ensure_ascii=False)
         except Exception as e:
             print(f"[Feedback] Error saving feedback: {e}")
+        return record
 
+    def _open_web_github_issue(self):
+        """Abre el repositorio oficial de GitHub con la plantilla de issue prellenada."""
+        import urllib.parse
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QUrl
+
+        self._save_local_feedback()
+
+        category = self.cat_combo.currentText()
+        text = self.txt_comments.toPlainText().strip()
+        rating = self.rating_widget.rating()
+        title = f"[{category}] Sugerencia / Feedback v1.0.0"
+        stars = "⭐" * rating
+        body = (
+            f"### Feedback de Usuario — SupraPDF Studio\n\n"
+            f"- **Tipo de Comentario:** {category}\n"
+            f"- **Calificación:** {stars} ({rating}/5)\n\n"
+            f"### Detalle / Sugerencia:\n"
+            f"{text if text else 'Sin comentarios adicionales.'}\n\n"
+            f"---\n"
+            f"*Enviado desde SupraPDF Studio v1.0.0 \"Verdant\" (100% Offline)*\n"
+        )
+        params = {
+            "title": title,
+            "body": body,
+        }
+        url = f"https://github.com/juacortesva/pdf-suite/issues/new?{urllib.parse.urlencode(params)}"
+        QDesktopServices.openUrl(QUrl(url))
+        self.accept()
+
+    def _submit_feedback(self):
+        self._save_local_feedback()
         QMessageBox.information(
             self,
             tr("feedback.dialog_title", "Feedback & Sugerencias"),

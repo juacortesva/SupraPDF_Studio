@@ -141,7 +141,14 @@
         "btn_save_preferences": "保存偏好设置",
         "toast_saved": "✓ 偏好设置已成功保存至 config/user_settings.json",
         "toast_restored": "✓ 默认偏好设置已成功恢复并更新",
-        "toast_lang_changed": "✓ 软件界面语言已切换为简体中文"
+        "toast_lang_changed": "✓ 软件界面语言已切换为简体中文",
+        "sec_theme_title": "外观与主题",
+        "sec_theme_desc": "选择应用程序界面的视觉配色方案。",
+        "lbl_theme": "应用主题：",
+        "theme_dark": "🌙 深色（默认）",
+        "theme_light": "☀️ 浅色（清新）",
+        "theme_system": "💻 跟随系统（Windows 自动）",
+        "toast_theme_changed": "✓ 视觉主题已成功更新"
     },
     "panels": {
         "merge": {
@@ -191,17 +198,14 @@
         "no_recent_activity": "暂无最近处理的文件。",
         "view_all_history": "查看完整历史记录 →",
         "splash_quotes": [
-            "绝无任何水印！",
-            "100% 私密离线运行",
-            "您的 PDF 文件绝不离开电脑",
-            "运行迅速如闪电！",
-            "零订阅费用",
-            "优雅高效地处理每个字节",
-            "您的数据完全属于您自己",
-            "本地原生 C++ 极致性能",
-            "无需注册，无侵入性遥测",
-            "无需网络，随时随地可用！",
-            "自主主权与绝对安全架构"
+            "让今天成为高效简化工作的一天",
+            "井然有序，轻松掌控每一份文档",
+            "流畅自然，专注高效无负担",
+            "全面掌控属于您的数字资产",
+            "减少繁琐整理，专注于灵感创造",
+            "每一页都清晰精准、赏心悦目",
+            "化繁为简，轻松应对日常工作",
+            "为您打造清爽、快速、私密的数字工作台"
         ],
         "cards": {
             "merge_title": "合并 PDF",
@@ -236,7 +240,8 @@
         "send_btn": "提交反馈",
         "cancel_btn": "关闭",
         "success_msg": "非常感谢您的反馈！内容已在本地成功保存。",
-        "legal_note": "SupraPDF Studio 为 100% 离线软件。此反馈仅保存在本地，绝不上报个人隐私。"
+        "legal_note": "SupraPDF Studio 为 100% 离线软件。此反馈仅保存在本地，绝不上报个人隐私。",
+        "send_web_btn": "通过 GitHub / 网页提交"
     },
     "about": {
         "btn_license": "查看 MIT 开源许可证",

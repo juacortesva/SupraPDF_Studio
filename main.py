@@ -97,7 +97,11 @@ def main():
     app.setFont(font)
 
     # Aplicar Design System oscuro con acento Verde Verdant (#22C55E)
-    apply_dark_theme(app)
+    # Aplicar motor de temas (Dark / Light / System) persistente
+    from core.settings_manager import settings_manager
+    from utils.theme import set_current_theme
+    saved_theme = settings_manager.get("theme", "dark")
+    set_current_theme(saved_theme, app)
 
     window = MainWindow()
     # Aplicar icono explícitamente a la ventana principal

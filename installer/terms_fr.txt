@@ -1,0 +1,59 @@
+CONDITIONS D'UTILISATION ET POLITIQUE DE CONFIDENTIALITÉ — SUPRAPDF STUDIO
+Version : 1.0.0 "Verdant" (2026)
+Auteur et Titulaire des Droits : Juan Cortés
+Licence Logicielle : Licence MIT (Open Source et Distribution Libre)
+
+==============================================================================
+1. ENGAGEMENT DE CONFIDENTIALITÉ : 100% HORS LIGNE (ZÉRO EXFILTRATION)
+==============================================================================
+
+SupraPDF Studio a été conçu selon les principes stricts de Confidentialité Dès
+la Conception (Privacy by Design) et de Traitement Local Isolé :
+
+1. Zéro Exfiltration de Données :
+   Vos documents PDF, images, fichiers bureautiques et identifiants ne quittent
+   jamais votre ordinateur. Aucune donnée n'est transmise à des serveurs distants,
+   clouds publics ou services tiers.
+
+2. Aucune Télémétrie ni Traçage :
+   SupraPDF Studio ne recueille aucune télémétrie d'utilisation, statistique de clics,
+   identifiant d'appareil ou métrique comportementale. L'application fonctionne
+   pleinement sans aucune connexion Internet (Mode Air-Gapped).
+
+3. Traitement Local en Mémoire :
+   Toutes les opérations (fusionner, diviser, compresser, chiffrer, modifier,
+   convertir et organiser) sont exécutées localement sur votre processeur et RAM
+   à l'aide de moteurs C++ natifs (PyMuPDF et pikepdf).
+
+4. Persistance Privée et Maîtrisée :
+   Les fichiers de configuration et les journaux locaux résident strictement dans
+   votre compte utilisateur du système d'exploitation et peuvent être supprimés
+   à tout moment.
+
+==============================================================================
+2. PROPRIÉTÉ INTELLECTUELLE ET SOUVERAINETÉ DOCUMENTAIRE
+==============================================================================
+
+- Propriété de l'Utilisateur : Les droits d'auteur, la confidentialité et la
+  propriété de tous les fichiers traités par SupraPDF Studio appartiennent
+  exclusivement à l'utilisateur.
+- Aucune Restriction Cachée : Aucun filigrane imposé, aucune limite de pages,
+  aucun abonnement requis.
+
+==============================================================================
+3. CONDITIONS DE LICENCE (LICENCE MIT)
+==============================================================================
+
+L'autorisation est accordée gratuitement à toute personne d'utiliser, copier,
+modifier, fusionner, publier et distribuer ce logiciel à des fins personnelles,
+éducatives ou commerciales, sous réserve d'inclure la mention de copyright.
+
+LE LOGICIEL EST FOURNI "EN L'ÉTAT", SANS GARANTIE D'AUCUNE SORTE. EN AUCUN CAS
+L'AUTEUR NE POURRA ÊTRE TENU RESPONSABLE DE TOUTE RÉCLAMATION OU DE DOMMAGES.
+
+==============================================================================
+4. SUPPORT ET DÉPÔT OFFICIEL
+==============================================================================
+
+- Dépôt Officiel : https://github.com/juacortesva/pdf-suite
+- Suivi des Anomalies : https://github.com/juacortesva/pdf-suite/issues

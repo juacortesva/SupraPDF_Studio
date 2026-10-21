@@ -19,13 +19,14 @@ La distribución de aplicaciones Python a usuarios finales en entornos Windows p
 Adoptar una cadena de empaquetado de dos fases: **PyInstaller (`onedir`) + Inno Setup Compiler (`iscc`)**:
 1. **Fase 1 (PyInstaller `onedir`):**
    - Compilación del código fuente y dependencias C/C++ en un directorio autocontenido (`dist/SupraPDF_Studio/`).
-   - Inclusión de metadatos de versión, iconos `.ico` (incluyendo la suite de tareas JumpList) y recursos de tipografía/iconos (`qtawesome`).
-2. **Fase 2 (Inno Setup Installer):**
-   - Creación del script `installer/setup.iss` parametrizado con metadatos oficiales del autor (Juan Cortés), compresión sólida `lzma2/ultra64` y directiva `PrivilegesRequired=lowest`.
-   - Generación de un único ejecutable `SupraPDF_Studio_Setup_vX.X.X.exe`.
-   - Creación automática de accesos directos en el Menú Inicio, opción de icono en el Escritorio y desinstalador limpio en el Panel de Control de Windows.
+   - Inclusión de metadatos de versión, iconos `.ico` multi-resolución (16x16 hasta 256x256 en `installer_setup.ico` e `icon.ico`), suite de JumpList y diccionarios i18n (`locales/`).
+2. **Fase 2 (Inno Setup Installer Multi-Idioma):**
+   - Script `installer/setup.iss` configurado con compresión sólida `lzma2/ultra64` y directiva `PrivilegesRequired=lowest` (permite instalación corporativa en espacio de usuario sin privilegios de administrador).
+   - Soporte nativo de **6 idiomas en el instalador** (`ShowLanguageDialog=yes`): Español (`Spanish.isl`), Inglés (`Default.isl`), Francés (`French.isl`), Portugués (`Portuguese.isl`), Chino Simplificado (`ChineseSimplified.isl`) y Ruso (`Russian.isl`).
+   - Integración de suite legal previa a instalación mediante `LicenseFile=..\TERMS_AND_PRIVACY.md`, requiriendo aceptación de políticas 100% offline.
+   - Creación de accesos directos diferenciados: icono de aplicación para `SupraPDF_Studio.exe` e icono dedicado para el desinstalador (`installer_setup.ico`).
 3. **Automatización en CI/CD:**
-   - Integración directa en el flujo de GitHub Actions (`.github/workflows/build.yml`) en ejecutores `windows-latest` con subida automática de artefactos y publicación de Releases.
+   - Integración en GitHub Actions (`.github/workflows/build.yml`) con compilación desatendida y generación de instalador firmado/empaquetado.
 
 ---
 

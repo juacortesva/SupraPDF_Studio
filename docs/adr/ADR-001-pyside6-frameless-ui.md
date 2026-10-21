@@ -31,8 +31,8 @@ Adoptar **PySide6 (Qt 6.7+)** como el framework de presentación principal, impl
 
 #### Positivas:
 - **Rendimiento Excepcional:** Consumo en reposo de ~60MB de RAM (un 85% inferior a aplicaciones similares en Electron).
-- **Control Estético Absoluto:** Encabezado dual con paleta gris slate (`#121215`, `#18181B`, `#27272A`), tipografía Sans-Serif moderna y acentos verde ejecutivo (`#10B981`).
-- **Comportamiento Nativo:** Soporte íntegro de atajos del sistema operativo (Win+Flechas, Aero Snap) y cursores de redimensionamiento precisos.
+- **Control Estético Absoluto:** Encabezado dual con paleta gris slate (`#121215`, `#18181B`, `#27272A`), tipografía Sans-Serif moderna y acentos Verde Verdant (`#22C55E`).
+- **Integración DWM y Aero Snap:** Sombras nativas proyectadas por Desktop Window Manager (`DwmExtendFrameIntoClientArea`) y soporte nativo de acoplamiento Windows Aero Snap mediante hit-testing perimetral de 8px en `WM_NCHITTEST`.
 
 #### Negativas / Mitigaciones:
 - **Mayor Complejidad de Código:** Requiere gestionar manualmente eventos de cambio de estado de ventana y mapeo de coordenadas Windows en `nativeEvent`.

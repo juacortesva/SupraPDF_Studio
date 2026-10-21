@@ -67,9 +67,9 @@ LIGHT_PALETTE = {
 
     "surface_bg":       "#FFFFFF",
     "card_bg":          "#FFFFFF",
-    "card_border":      "#D1D5DB",
+    "card_border":      "#CBD5E1",
     "menu_bg":          "#FFFFFF",
-    "menu_border":      "#D1D5DB",
+    "menu_border":      "#CBD5E1",
     "menu_item_selected_bg":   "#DCFCE7",
     "menu_item_selected_text": "#15803D",
 
@@ -185,6 +185,55 @@ def get_icon(name: str, color: str = None, **kwargs):
     if color is None:
         color = COLORS["text_secondary"]
     return qta.icon(name, color=color, **kwargs)
+
+
+def configure_floating_menu(menu) -> None:
+    """
+    Configura un QMenu como ventana flotante translúcida y sin bordes Win32,
+    eliminando el artefacto rectangular en las esquinas bajo el border-radius: 8px.
+    """
+    if menu is None:
+        return
+    menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+    menu.setWindowFlags(
+        menu.windowFlags()
+        | Qt.WindowType.FramelessWindowHint
+        | Qt.WindowType.NoDropShadowWindowHint
+    )
+    is_dark = get_resolved_theme() == "dark"
+    bg_col = "#18181B" if is_dark else "#FFFFFF"
+    bdr_col = "#27272A" if is_dark else "#CBD5E1"
+    txt_col = "#FFFFFF" if is_dark else "#111827"
+    sel_bg = "#143D2A" if is_dark else "#DCFCE7"
+    sel_txt = "#22C55E" if is_dark else "#15803D"
+    sep_col = "#27272A" if is_dark else "#CBD5E1"
+    menu.setStyleSheet(f"""
+        QMenu {{
+            background-color: {bg_col};
+            border: 1px solid {bdr_col};
+            border-radius: 8px;
+            padding: 6px;
+            margin: 0px;
+        }}
+        QMenu::item {{
+            background-color: transparent;
+            color: {txt_col};
+            padding: 6px 20px 6px 12px;
+            border-radius: 6px;
+            margin: 1px 2px;
+            font-size: 9pt;
+            font-weight: 500;
+        }}
+        QMenu::item:selected {{
+            background-color: {sel_bg};
+            color: {sel_txt};
+        }}
+        QMenu::separator {{
+            height: 1px;
+            background: {sep_col};
+            margin: 4px 6px;
+        }}
+    """)
 
 
 def get_accent_button_style(color_hex: str = "#22C55E") -> str:
@@ -350,11 +399,10 @@ QPushButton {{
     color: {p['text_primary']};
     border: 1px solid {p['border']};
     border-radius: 6px;
-    padding: 6px 16px;
+    padding: 4px 10px;
     font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
     font-size: 13px;
     font-weight: 500;
-    min-height: 34px;
 }}
 QPushButton:hover {{
     background-color: {p['bg_hover']};

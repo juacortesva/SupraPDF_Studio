@@ -31,14 +31,18 @@ import pymupdf as fitz
 
 from ui.output_name_widget import SmartOutputNameWidget
 from core.nlu_engine import (
-    LocalNLUEngine, NLUResult, execute_nlu_action, get_intent_output_suggestion
+    LocalNLUEngine, NLUResult, execute_nlu_action,
+    get_intent_output_suggestion, validate_pdf_invariant
 )
 from core.nlu_agent import SUPPORTED_MULTIFORMAT_EXTS
 from core.worker import PDFWorker
 from core.history_repository import HistoryRepository
 from core.pipeline_manager import pipeline_manager
 from utils.helpers import validate_pdf_file
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
+from utils.theme import (
+    get_icon, TOOL_COLORS, get_accent_button_style,
+    get_resolved_theme, theme_manager, configure_floating_menu
+)
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS.get("ai_assistant", "#22C55E")  # Verde Verdant
@@ -508,6 +512,7 @@ class AIMessageBubble(QFrame):
             }}
         """)
         menu = QMenu(self)
+        configure_floating_menu(menu)
         tools = [
             ("editor",   "fa5s.edit",                "Editor Visual", TOOL_COLORS.get("editor", "#06B6D4")),
             ("compress", "fa5s.compress-arrows-alt", "Comprimir PDF", TOOL_COLORS.get("compress", "#22C55E")),
@@ -551,6 +556,13 @@ class AIChatPanel(QWidget):
         self._worker: Optional[PDFWorker] = None
         self._active_ai_bubble: Optional[AIMessageBubble] = None
         self._chip_buttons: list[QPushButton] = []
+        self._session_counter: int = 1
+        self.active_session_context: dict = {
+            "session_id": self._session_counter,
+            "attached_files": [],
+            "history_steps": [],
+            "last_output_pdf": None,
+        }
 
         self.setAcceptDrops(True)
         self._setup_ui()
@@ -563,6 +575,8 @@ class AIChatPanel(QWidget):
         self.lbl_title.setText(tr("panels.ai_assistant.title", "Asistente IA Offline"))
         self.lbl_subtitle.setText(tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato. 100% offline."))
         self.btn_load_file.setText(tr("buttons.add_files", "Cargar Archivos"))
+        if hasattr(self, "btn_new_chat"):
+            self.btn_new_chat.setText(tr("buttons.new_chat", "Nuevo Chat"))
         self.btn_clear_chat.setText(tr("buttons.clear", "Limpiar Chat"))
 
     def update_theme(self, mode: str):
@@ -571,24 +585,29 @@ class AIChatPanel(QWidget):
             self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #64748B; background: transparent; border: none;")
             if hasattr(self, "sep"):
                 self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+            sec_btn_qss = """
+                QPushButton {
+                    background-color: #F1F5F9;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 6px;
+                    color: #0F172A;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 500;
+                    padding: 6px 14px;
+                    min-height: 34px;
+                }
+                QPushButton:hover {
+                    border-color: #22C55E;
+                    background-color: #E2E8F0;
+                }
+            """
             if hasattr(self, "btn_clear_chat"):
-                self.btn_clear_chat.setStyleSheet("""
-                    QPushButton {
-                        background-color: #F1F5F9;
-                        border: 1px solid #CBD5E1;
-                        border-radius: 6px;
-                        color: #0F172A;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 6px 14px;
-                        min-height: 34px;
-                    }
-                    QPushButton:hover {
-                        border-color: #22C55E;
-                        background-color: #E2E8F0;
-                    }
-                """)
+                self.btn_clear_chat.setStyleSheet(sec_btn_qss)
+                self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#334155"))
+            if hasattr(self, "btn_new_chat"):
+                self.btn_new_chat.setStyleSheet(sec_btn_qss)
+                self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
             if hasattr(self, "file_banner"):
                 self.file_banner.setStyleSheet("""
                     QFrame {
@@ -657,24 +676,29 @@ class AIChatPanel(QWidget):
             self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
             if hasattr(self, "sep"):
                 self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            dark_sec_qss = """
+                QPushButton {
+                    background-color: #202023;
+                    border: 1px solid #27272A;
+                    border-radius: 6px;
+                    color: #FFFFFF;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 500;
+                    padding: 6px 14px;
+                    min-height: 34px;
+                }
+                QPushButton:hover {
+                    border-color: #22C55E;
+                    background-color: #27272A;
+                }
+            """
             if hasattr(self, "btn_clear_chat"):
-                self.btn_clear_chat.setStyleSheet("""
-                    QPushButton {
-                        background-color: #202023;
-                        border: 1px solid #27272A;
-                        border-radius: 6px;
-                        color: #FFFFFF;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 6px 14px;
-                        min-height: 34px;
-                    }
-                    QPushButton:hover {
-                        border-color: #22C55E;
-                        background-color: #27272A;
-                    }
-                """)
+                self.btn_clear_chat.setStyleSheet(dark_sec_qss)
+                self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
+            if hasattr(self, "btn_new_chat"):
+                self.btn_new_chat.setStyleSheet(dark_sec_qss)
+                self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
             if hasattr(self, "file_banner"):
                 self.file_banner.setStyleSheet("""
                     QFrame {
@@ -787,30 +811,22 @@ class AIChatPanel(QWidget):
         self.btn_load_file.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_load_file.clicked.connect(self._choose_file)
 
+        self.btn_new_chat = QPushButton(tr("buttons.new_chat", "Nuevo Chat"))
+        self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
+        self.btn_new_chat.setMinimumHeight(34)
+        self.btn_new_chat.setToolTip("Iniciar una nueva sesión limpia (reinicia contexto y archivos sin borrar el historial SQLite)")
+        self.btn_new_chat.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_new_chat.clicked.connect(self._start_new_chat)
+
         self.btn_clear_chat = QPushButton(tr("buttons.clear", "Limpiar Chat"))
         self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
         self.btn_clear_chat.setMinimumHeight(34)
+        self.btn_clear_chat.setToolTip("Limpiar mensajes de la conversación actual manteniendo los archivos cargados")
         self.btn_clear_chat.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_clear_chat.setStyleSheet("""
-            QPushButton {
-                background-color: #202023;
-                border: 1px solid #27272A;
-                border-radius: 6px;
-                color: #FFFFFF;
-                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                font-size: 13px;
-                font-weight: 500;
-                padding: 6px 14px;
-                min-height: 34px;
-            }
-            QPushButton:hover {
-                border-color: #22C55E;
-                background-color: #27272A;
-            }
-        """)
         self.btn_clear_chat.clicked.connect(self._clear_chat)
 
         header_row.addWidget(self.btn_load_file)
+        header_row.addWidget(self.btn_new_chat)
         header_row.addWidget(self.btn_clear_chat)
         main_layout.addLayout(header_row)
 
@@ -904,9 +920,9 @@ class AIChatPanel(QWidget):
         chips_row_1 = QHBoxLayout()
         chips_row_1.setSpacing(6)
         suggestions_1 = [
+            ("Traducir a Inglés (Hoja Carta)", "fa5s.language",          "traducir a inglés y colocar en una sola hoja carta pdf"),
             ("Consolidar en 1 PDF",          "fa5s.object-group",        "consolidar archivos en un solo pdf"),
             ("Resaltar montos y fechas",     "fa5s.highlighter",         "resalta los montos en verde y enmarca las fechas en azul"),
-            ("Subrayar emails en rojo",      "fa5s.envelope",            "subraya los emails en rojo"),
             ("Auditar Copy-Paste",           "fa5s.search",              "analizar copy paste y metadatos"),
             ("2 páginas en 1 hoja",          "fa5s.columns",             "convertir 2 paginas por hoja"),
         ]
@@ -1156,6 +1172,7 @@ class AIChatPanel(QWidget):
 
         self._current_files = valid_files
         self._current_file = valid_files[0]
+        self.active_session_context["attached_files"] = list(valid_files)
         self._refresh_file_banner()
 
     def _refresh_file_banner(self):
@@ -1181,25 +1198,26 @@ class AIChatPanel(QWidget):
                     self.lbl_file_details.setText(f"• {size_mb:.2f} MB")
                 self.output_name_bar.set_suggested_name(f"{Path(fp).stem}_Procesado", ".pdf")
             else:
-                self.lbl_file_details.setText(f"• Formato {ext.upper()} • {size_mb:.2f} MB (Se convertirá/consolidará a PDF)")
+                self.lbl_file_details.setText(f"• Formato {ext.upper()} • {size_mb:.2f} MB (Invariante PDF: Salida .PDF)")
                 self.output_name_bar.set_suggested_name(f"{Path(fp).stem}_Consolidado", ".pdf")
         else:
             exts = sorted({Path(f).suffix.lower() for f in self._current_files})
             total_mb = sum(os.path.getsize(f) for f in self._current_files if os.path.exists(f)) / (1024 * 1024)
             self.lbl_file_name.setText(f"{len(self._current_files)} archivos cargados ({', '.join(exts)})")
-            self.lbl_file_details.setText(f"• {total_mb:.2f} MB total • Listos para consolidar en PDF")
+            self.lbl_file_details.setText(f"• {total_mb:.2f} MB total • Listos para orquestar/consolidar en PDF")
             self.output_name_bar.set_suggested_name("Documento_Unido", ".pdf")
 
     def _remove_file(self):
         self._current_file = None
         self._current_files.clear()
+        self.active_session_context["attached_files"] = []
         self.lbl_file_name.setText("Ningún archivo cargado actualmente.")
         self.lbl_file_details.setText("(Arrastra o selecciona PDFs, Markdown .MD, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
         self.btn_remove_file.hide()
         self.btn_add_more_files.hide()
 
     # ──────────────────────────────────────────────────────────────────────────
-    # INTERACCIÓN DEL CHAT
+    # INTERACCIÓN DEL CHAT Y GESTIÓN DE SESIONES
     # ──────────────────────────────────────────────────────────────────────────
 
     def _on_chip_clicked(self, prompt: str):
@@ -1209,7 +1227,40 @@ class AIChatPanel(QWidget):
         else:
             self.txt_input.setFocus()
 
+    def _start_new_chat(self):
+        """
+        Inicia una nueva sesión de conversación desde cero:
+        reinicia el contexto de sesión activo, desvincula los archivos adjuntos
+        y limpia la vista de burbujas SIN borrar la base de datos de historial SQLite.
+        """
+        self._session_counter += 1
+        self.active_session_context = {
+            "session_id": self._session_counter,
+            "attached_files": [],
+            "history_steps": [],
+            "last_output_pdf": None,
+        }
+        self._remove_file()
+        self.txt_input.clear()
+        self.output_name_bar.name_edit.clear()
+        self.output_name_bar.set_suggested_name("Documento_Procesado", ".pdf")
+
+        while self.chat_layout.count() > 0:
+            item = self.chat_layout.takeAt(0)
+            widget = item.widget()
+            if widget:
+                widget.deleteLater()
+
+        self._add_ai_message(
+            f"Nueva sesión iniciada (Sesión #{self._session_counter}).\n"
+            "El contexto de archivos y pasos encadenados se ha reiniciado (el historial de auditoría SQLite permanece intacto).\n"
+            "Carga uno o varios archivos (.PDF, .PPTX, .JPG, .PNG, .DOCX, .XLSX, .MD) para comenzar.",
+            intent_badge="Nuevo Chat"
+        )
+
     def _clear_chat(self):
+        """Limpia los mensajes visibles y pasos de la conversación actual sin eliminar registros SQLite."""
+        self.active_session_context["history_steps"] = []
         while self.chat_layout.count() > 0:
             item = self.chat_layout.takeAt(0)
             widget = item.widget()
@@ -1291,6 +1342,14 @@ class AIChatPanel(QWidget):
         if result.intent == "UNKNOWN":
             self._add_ai_message(result.explanation, intent_badge="Consulta no reconocida")
             return
+
+        # Validar la Invariante de Dominio PDF (archivos externos no-PDF deben producir siempre un .PDF)
+        is_valid_inv, result, inv_msg = validate_pdf_invariant(self._current_files, result, strict_reject=False)
+        if not is_valid_inv and inv_msg:
+            self._add_ai_message(
+                f"{inv_msg}\nSe procederá a consolidar los archivos de entrada en un documento .PDF estándar.",
+                intent_badge="Invariante PDF"
+            )
 
         # Sincronizar extensión exacta y resolver ruta de salida personalizada
         if result.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL", "CONVERT_MD"):
@@ -1418,10 +1477,18 @@ class AIChatPanel(QWidget):
             status="SUCCESS"
         )
 
-        # Actualizar PipelineManager y archivo activo del chat para encadenar N operaciones seguidas
+        # Actualizar PipelineManager, contexto de sesión activo y archivo activo del chat para encadenar N operaciones seguidas
+        self.active_session_context["history_steps"].append({
+            "turn": len(self.active_session_context["history_steps"]) + 1,
+            "intent": result.intent,
+            "inputs": list(self._current_files),
+            "output": out_p,
+        })
         if os.path.isfile(out_p):
             pipeline_manager.set_active_file(out_p)
             if out_p.lower().endswith(".pdf"):
+                self.active_session_context["last_output_pdf"] = out_p
+                self.active_session_context["attached_files"] = [out_p]
                 self._current_file = out_p
                 self._current_files = [out_p]
                 self._refresh_file_banner()

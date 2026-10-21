@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QPushButton, QFrame, QScrollArea, QSizePolicy
 )
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QSize
 from PySide6.QtGui import QDesktopServices, QColor
 from PySide6.QtCore import QUrl
 import qtawesome as qta
@@ -215,8 +215,10 @@ class RecentActivityItem(QFrame):
         super().__init__(parent)
         self.record = record
         self.action_buttons = []
+        self.btn_open_file = None
+        self.btn_open_folder = None
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setFixedHeight(48)
+        self.setFixedHeight(52)
         self._setup_ui()
         self.update_theme(get_resolved_theme())
 
@@ -287,19 +289,31 @@ class RecentActivityItem(QFrame):
                     QPushButton {{
                         background-color: {btn_bg};
                         border: 1px solid {btn_bdr};
-                        border-radius: 5px;
-                        padding: 4px;
+                        border-radius: 6px;
+                        padding: 0px;
+                        margin: 0px;
+                        min-width: 32px;
+                        max-width: 32px;
+                        min-height: 32px;
+                        max-height: 32px;
                     }}
                     QPushButton:hover {{
                         background-color: {btn_hov};
                         border-color: #22C55E;
                     }}
                 """)
+        if getattr(self, "btn_open_folder", None) is not None:
+            fld_icon_col = "#94A3B8" if is_dark else "#334155"
+            self.btn_open_folder.setIcon(qta.icon("fa5s.folder-open", color=fld_icon_col))
+            self.btn_open_folder.setIconSize(QSize(16, 16))
+        if getattr(self, "btn_open_file", None) is not None:
+            self.btn_open_file.setIcon(qta.icon("fa5s.external-link-alt", color="#22C55E"))
+            self.btn_open_file.setIconSize(QSize(16, 16))
 
     def _setup_ui(self):
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 6, 12, 6)
-        layout.setSpacing(12)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(10)
         layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
         # Icono según tool_id
@@ -373,20 +387,24 @@ class RecentActivityItem(QFrame):
         if target_path and os.path.exists(target_path):
             btn_open = QPushButton()
             btn_open.setIcon(qta.icon("fa5s.external-link-alt", color="#22C55E"))
+            btn_open.setIconSize(QSize(16, 16))
             btn_open.setToolTip("Abrir archivo")
-            btn_open.setFixedSize(28, 28)
+            btn_open.setFixedSize(32, 32)
             btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_open.clicked.connect(lambda: self._open_file(target_path))
-            layout.addWidget(btn_open)
+            layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignVCenter)
+            self.btn_open_file = btn_open
             self.action_buttons.append(btn_open)
 
             btn_folder = QPushButton()
             btn_folder.setIcon(qta.icon("fa5s.folder-open", color="#94A3B8"))
+            btn_folder.setIconSize(QSize(16, 16))
             btn_folder.setToolTip("Abrir carpeta contenedora")
-            btn_folder.setFixedSize(28, 28)
+            btn_folder.setFixedSize(32, 32)
             btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_folder.clicked.connect(lambda: self._open_folder(target_path))
-            layout.addWidget(btn_folder)
+            layout.addWidget(btn_folder, 0, Qt.AlignmentFlag.AlignVCenter)
+            self.btn_open_folder = btn_folder
             self.action_buttons.append(btn_folder)
 
     def _open_file(self, path: str):

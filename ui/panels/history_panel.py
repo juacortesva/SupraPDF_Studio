@@ -13,11 +13,11 @@ from PySide6.QtWidgets import (
     QHeaderView, QMessageBox, QFrame, QScrollArea,
     QSizePolicy, QMenu
 )
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, QSize
 from PySide6.QtGui import QDesktopServices, QAction, QColor
 import qtawesome as qta
 
-from utils.theme import get_icon, TOOL_COLORS, COLORS, get_resolved_theme, theme_manager
+from utils.theme import get_icon, TOOL_COLORS, COLORS, get_resolved_theme, theme_manager, configure_floating_menu
 from utils.helpers import format_file_size
 from core.history_repository import history_repo
 from core.pipeline_manager import pipeline_manager
@@ -156,6 +156,8 @@ class HistoryPanel(QWidget):
                         background-color: {ACCENT}33;
                     }}
                 """)
+        if hasattr(self, "table"):
+            self.load_history()
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -363,9 +365,11 @@ class HistoryPanel(QWidget):
 
             # 5. Acciones
             actions_cell = QWidget()
+            actions_cell.setStyleSheet("background: transparent; border: none;")
             actions_layout = QHBoxLayout(actions_cell)
             actions_layout.setContentsMargins(4, 2, 4, 2)
             actions_layout.setSpacing(6)
+            actions_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
             mode = get_resolved_theme()
             action_btn_qss = """
@@ -373,49 +377,74 @@ class HistoryPanel(QWidget):
                     background-color: #F1F5F9;
                     border: 1px solid #CBD5E1;
                     border-radius: 6px;
+                    padding: 0px;
+                    margin: 0px;
+                    min-width: 32px;
+                    max-width: 32px;
+                    min-height: 32px;
+                    max-height: 32px;
                 }
                 QPushButton:hover {
                     border-color: #22C55E;
                     background-color: #E2E8F0;
+                }
+                QPushButton::menu-indicator {
+                    image: none;
+                    width: 0px;
                 }
             """ if mode == "light" else """
                 QPushButton {
                     background-color: #2C2C2E;
                     border: 1px solid #3D3D3F;
                     border-radius: 6px;
+                    padding: 0px;
+                    margin: 0px;
+                    min-width: 32px;
+                    max-width: 32px;
+                    min-height: 32px;
+                    max-height: 32px;
                 }
                 QPushButton:hover {
                     border-color: #22C55E;
                     background-color: #38383B;
+                }
+                QPushButton::menu-indicator {
+                    image: none;
+                    width: 0px;
                 }
             """
 
             if out_p and os.path.exists(out_p):
                 btn_open = QPushButton()
                 btn_open.setIcon(get_icon("fa5s.external-link-alt", color="#22C55E"))
+                btn_open.setIconSize(QSize(16, 16))
                 btn_open.setToolTip("Abrir archivo o carpeta")
-                btn_open.setFixedSize(28, 28)
+                btn_open.setFixedSize(32, 32)
                 btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn_open.setStyleSheet(action_btn_qss)
                 btn_open.clicked.connect(lambda _, p=out_p: self._open_path(p))
-                actions_layout.addWidget(btn_open)
+                actions_layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignVCenter)
 
                 # Si es un PDF, botón de continuidad
                 if out_p.lower().endswith(".pdf"):
                     btn_cont = QPushButton()
-                    btn_cont.setIcon(get_icon("fa5s.share", color="#22C55E"))
+                    cont_icon_col = "#334155" if mode == "light" else "#22C55E"
+                    btn_cont.setIcon(get_icon("fa5s.share", color=cont_icon_col))
+                    btn_cont.setIconSize(QSize(16, 16))
                     btn_cont.setToolTip("Continuar procesando en otra herramienta...")
-                    btn_cont.setFixedSize(28, 28)
+                    btn_cont.setFixedSize(32, 32)
                     btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
                     btn_cont.setStyleSheet(action_btn_qss)
                     self._attach_continuity_menu(btn_cont, out_p)
-                    actions_layout.addWidget(btn_cont)
+                    actions_layout.addWidget(btn_cont, 0, Qt.AlignmentFlag.AlignVCenter)
 
+            self.table.setRowHeight(row_idx, 46)
             self.table.setCellWidget(row_idx, 5, actions_cell)
 
     def _attach_continuity_menu(self, btn: QPushButton, file_path: str):
         """Asigna un menú contextual de continuidad para enviar el archivo a otra herramienta."""
         menu = QMenu(self)
+        configure_floating_menu(menu)
 
         targets = [
             ("editor",   "Editor Visual",     "fa5s.edit",                TOOL_COLORS.get("editor", "#06B6D4")),

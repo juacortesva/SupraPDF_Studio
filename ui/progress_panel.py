@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal, QUrl
 from PySide6.QtGui import QDesktopServices, QAction
 import qtawesome as qta
-from utils.theme import COLORS, TOOL_COLORS, get_resolved_theme, theme_manager
+from utils.theme import COLORS, TOOL_COLORS, get_resolved_theme, theme_manager, configure_floating_menu
 from core.history_repository import history_repo
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
@@ -121,6 +121,8 @@ class ProgressPanel(QWidget):
                     border-color: #22C55E;
                 }}
             """)
+        if hasattr(self, "continue_menu"):
+            configure_floating_menu(self.continue_menu)
 
     def _setup_ui(self):
         self.setStyleSheet("""
@@ -293,25 +295,7 @@ class ProgressPanel(QWidget):
     def _setup_continue_menu(self):
         """Crea el menú contextual desplegable con las herramientas de destino para el pipeline."""
         self.continue_menu = QMenu(self)
-        self.continue_menu.setStyleSheet("""
-            QMenu {
-                background-color: #242426;
-                border: 1px solid #3D3D3F;
-                border-radius: 8px;
-                padding: 4px;
-            }
-            QMenu::item {
-                background-color: transparent;
-                color: #FFFFFF;
-                padding: 8px 24px 8px 12px;
-                border-radius: 6px;
-                font-size: 9.5pt;
-            }
-            QMenu::item:selected {
-                background-color: #323236;
-                color: #22C55E;
-            }
-        """)
+        configure_floating_menu(self.continue_menu)
 
         targets = [
             ("editor",       "Editor Visual",     "fa5s.edit",                "#06B6D4"),

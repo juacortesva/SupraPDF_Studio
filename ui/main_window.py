@@ -80,7 +80,7 @@ from ui.about_dialog import AboutDialog
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
 from core.i18n import tr, i18n
-from utils.theme import theme_manager, get_resolved_theme
+from utils.theme import theme_manager, get_resolved_theme, configure_floating_menu
 from core.config import (
     APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL, APP_AUTHOR,
     get_asset_path, get_default_output_dir
@@ -136,46 +136,57 @@ class AntigravityDualHeader(QWidget):
         top_layout.setSpacing(4)
 
         # Título tipográfico Sans-Serif: "Supra" (#FFFFFF bold) + "PDF Studio" (#22C55E bold)
-        # Interactivo: navega inmediatamente al Panel de Inicio (HomePanel) al hacer clic
+        # Agrupado en brand_container con QHBoxLayout(spacing=4) sin separación artificial
         self.btn_logo_home = QPushButton()
         self.btn_logo_home.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_logo_home.setToolTip("Ir al Inicio (Dashboard)")
-        self.btn_logo_home.setMinimumWidth(195)
-        self.btn_logo_home.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        self.btn_logo_home.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.btn_logo_home.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
                 border: 1px solid transparent;
                 border-radius: 6px;
-                padding: 1px 4px;
+                padding: 2px 6px;
+                min-height: 0px;
+                min-width: 0px;
             }
             QPushButton:hover {
                 background-color: #1A1A1E;
                 border-color: #27272A;
             }
         """)
-        title_h = QHBoxLayout(self.btn_logo_home)
-        title_h.setContentsMargins(4, 2, 6, 2)
-        title_h.setSpacing(4)
+        btn_logo_layout = QHBoxLayout(self.btn_logo_home)
+        btn_logo_layout.setContentsMargins(6, 2, 6, 2)
+        btn_logo_layout.setSpacing(0)
+
+        self.brand_container = QWidget()
+        self.brand_container.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.brand_container.setStyleSheet("background: transparent; border: none;")
+        self.brand_container.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        brand_layout = QHBoxLayout(self.brand_container)
+        brand_layout.setContentsMargins(0, 0, 0, 0)
+        brand_layout.setSpacing(4)
 
         self.lbl_supra = QLabel("Supra")
         self.lbl_supra.setWordWrap(False)
-        lbl_supra = self.lbl_supra
-        lbl_supra.setStyleSheet(
+        self.lbl_supra.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.lbl_supra.setStyleSheet(
             "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
-            "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
+            "font-size: 10.5pt; font-weight: 800; background: transparent; border: none; padding: 0px; margin: 0px;"
         )
         self.lbl_pdfstudio = QLabel("PDF Studio")
         self.lbl_pdfstudio.setWordWrap(False)
-        lbl_pdfstudio = self.lbl_pdfstudio
-        lbl_pdfstudio.setStyleSheet(
+        self.lbl_pdfstudio.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.lbl_pdfstudio.setStyleSheet(
             "color: #22C55E; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
-            "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
+            "font-size: 10.5pt; font-weight: 800; background: transparent; border: none; padding: 0px; margin: 0px;"
         )
-        title_h.addWidget(lbl_supra)
-        title_h.addWidget(lbl_pdfstudio)
+        brand_layout.addWidget(self.lbl_supra, 0, Qt.AlignmentFlag.AlignVCenter)
+        brand_layout.addWidget(self.lbl_pdfstudio, 0, Qt.AlignmentFlag.AlignVCenter)
+        btn_logo_layout.addWidget(self.brand_container, 0, Qt.AlignmentFlag.AlignVCenter)
         self.btn_logo_home.clicked.connect(lambda: self.win.navigate_to_tool(0))
-        top_layout.addWidget(self.btn_logo_home)
+        top_layout.addWidget(self.btn_logo_home, 0, Qt.AlignmentFlag.AlignVCenter)
+        top_layout.addSpacing(8)
 
         # Menú clásico de texto (Archivo, Ver, Herramientas, Ayuda)
         self.menu_btn_style = """
@@ -204,6 +215,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_archivo = QPushButton(tr("header.menu_file", "Archivo"))
         self.btn_archivo.setStyleSheet(self.menu_btn_style)
         self.menu_archivo = QMenu(self)
+        configure_floating_menu(self.menu_archivo)
         self.act_open = QAction(qta.icon("fa5s.folder-open", color="#22C55E"), tr("header.action_load_doc", "Cargar documento en módulo activo..."), self)
         self.act_open.triggered.connect(self.win._quick_open_document)
         self.act_out_dir = QAction(qta.icon("fa5s.external-link-alt", color="#22C55E"), tr("header.action_open_outputs", "Abrir carpeta de salidas"), self)
@@ -221,6 +233,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_ver = QPushButton(tr("header.menu_view", "Ver"))
         self.btn_ver.setStyleSheet(self.menu_btn_style)
         self.menu_ver = QMenu(self)
+        configure_floating_menu(self.menu_ver)
         self.act_toggle_sb = QAction(qta.icon("fa5s.columns", color="#22C55E"), tr("header.action_toggle_sidebar", "Mostrar / Ocultar Barra Lateral"), self)
         self.act_toggle_sb.triggered.connect(self.win.toggle_sidebar)
         self.act_max = QAction(qta.icon("fa5s.expand", color="#22C55E"), tr("header.action_toggle_maximize", "Alternar Maximizar / Restaurar"), self)
@@ -238,6 +251,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_tools = QPushButton(tr("header.menu_tools", "Herramientas"))
         self.btn_tools.setStyleSheet(self.menu_btn_style)
         self.menu_tools = QMenu(self)
+        configure_floating_menu(self.menu_tools)
         self.tool_entries_meta = [
             (0, "sidebar.home", "Inicio", "fa5s.home"),
             (1, "sidebar.merge", "Unir PDFs", "fa5s.link"),
@@ -264,6 +278,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_ayuda = QPushButton(tr("header.menu_help", "Ayuda"))
         self.btn_ayuda.setStyleSheet(self.menu_btn_style)
         self.menu_ayuda = QMenu(self)
+        configure_floating_menu(self.menu_ayuda)
         self.act_website = QAction(qta.icon("fa5s.globe", color="#22C55E"), tr("header.btn_website", "Sitio Web Oficial"), self)
         self.act_website.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://suprapdf.studio")))
         self.act_feedback = QAction(qta.icon("fa5s.comment-dots", color="#22C55E"), tr("header.btn_feedback", "Feedback & Sugerencias"), self)
@@ -279,7 +294,6 @@ class AntigravityDualHeader(QWidget):
         self.menu_ayuda.addSeparator()
         self.menu_ayuda.addAction(self.act_about)
         self.btn_ayuda.setMenu(self.menu_ayuda)
-        top_layout.addWidget(self.btn_ayuda)
         top_layout.addWidget(self.btn_ayuda)
 
         top_layout.addStretch(1)
@@ -351,78 +365,75 @@ class AntigravityDualHeader(QWidget):
         bot_layout.setSpacing(8)
         bot_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        # Izquierda: Únicamente icono oficial flotante interactivo (icon.png) + Toggle Sidebar + Flechas (←, →)
-        self.btn_floating_icon = QPushButton()
-        self.btn_floating_icon.setFixedSize(32, 32)
-        self.btn_floating_icon.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_floating_icon.setToolTip("Ir al Inicio (Dashboard)")
-        self.btn_floating_icon.setStyleSheet("""
-            QPushButton {
-                background-color: #202023;
-                border: 1px solid #27272A;
-                border-radius: 6px;
-                padding: 4px;
-            }
-            QPushButton:hover {
-                background-color: #27272A;
-                border-color: #22C55E;
-            }
-        """)
-        icon_path = get_asset_path("icon.png")
-        if os.path.exists(icon_path):
-            self.btn_floating_icon.setIcon(QIcon(icon_path))
-            self.btn_floating_icon.setIconSize(QSize(22, 22))
-        else:
-            self.btn_floating_icon.setIcon(qta.icon("fa5s.shield-alt", color="#22C55E"))
-        self.btn_floating_icon.clicked.connect(lambda: self.win.navigate_to_tool(0))
-        bot_layout.addWidget(self.btn_floating_icon)
-        bot_layout.addSpacing(4)
-
+        # Izquierda: Icono/isotipo oficial cuadrado (32x32) perfectamente alineado con Toggle Sidebar + Flechas (←, →)
         nav_btn_style = """
-            QToolButton {
+            QToolButton, QPushButton {
                 background-color: #202023;
                 border: 1px solid #27272A;
                 border-radius: 6px;
-                padding: 4px;
+                padding: 0px;
+                margin: 0px;
+                min-width: 32px;
+                max-width: 32px;
+                min-height: 32px;
+                max-height: 32px;
             }
-            QToolButton:hover {
+            QToolButton:hover, QPushButton:hover {
                 background-color: #27272A;
                 border-color: #22C55E;
             }
-            QToolButton:disabled {
+            QToolButton:disabled, QPushButton:disabled {
                 background-color: #141416;
                 border-color: #27272A;
             }
         """
 
+        self.btn_floating_icon = QToolButton()
+        self.btn_floating_icon.setFixedSize(32, 32)
+        self.btn_floating_icon.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_floating_icon.setToolTip("Ir al Inicio (Dashboard)")
+        self.btn_floating_icon.setStyleSheet(nav_btn_style)
+        icon_path = get_asset_path("icon.png")
+        if os.path.exists(icon_path):
+            self.btn_floating_icon.setIcon(QIcon(icon_path))
+            self.btn_floating_icon.setIconSize(QSize(20, 20))
+        else:
+            self.btn_floating_icon.setIcon(qta.icon("fa5s.shield-alt", color="#22C55E"))
+            self.btn_floating_icon.setIconSize(QSize(18, 18))
+        self.btn_floating_icon.clicked.connect(lambda: self.win.navigate_to_tool(0))
+        bot_layout.addWidget(self.btn_floating_icon, 0, Qt.AlignmentFlag.AlignVCenter)
+
         self.btn_toggle_sidebar = QToolButton()
         self.btn_toggle_sidebar.setIcon(qta.icon("fa5s.columns", color="#22C55E"))
+        self.btn_toggle_sidebar.setIconSize(QSize(16, 16))
         self.btn_toggle_sidebar.setFixedSize(32, 32)
         self.btn_toggle_sidebar.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_toggle_sidebar.setToolTip("Ocultar / Mostrar Barra Lateral (Ctrl+B)")
         self.btn_toggle_sidebar.setStyleSheet(nav_btn_style)
         self.btn_toggle_sidebar.clicked.connect(self.win.toggle_sidebar)
-        bot_layout.addWidget(self.btn_toggle_sidebar)
+        bot_layout.addWidget(self.btn_toggle_sidebar, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self.btn_nav_back = QToolButton()
         self.btn_nav_back.setIcon(qta.icon("fa5s.arrow-left", color="#94A3B8"))
+        self.btn_nav_back.setIconSize(QSize(16, 16))
         self.btn_nav_back.setFixedSize(32, 32)
         self.btn_nav_back.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_nav_back.setToolTip("Navegar atrás (Alt+Izquierda)")
         self.btn_nav_back.setStyleSheet(nav_btn_style)
         self.btn_nav_back.setEnabled(False)
         self.btn_nav_back.clicked.connect(self.win.navigate_back)
-        bot_layout.addWidget(self.btn_nav_back)
+        bot_layout.addWidget(self.btn_nav_back, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self.btn_nav_forward = QToolButton()
         self.btn_nav_forward.setIcon(qta.icon("fa5s.arrow-right", color="#94A3B8"))
+        self.btn_nav_forward.setIconSize(QSize(16, 16))
         self.btn_nav_forward.setFixedSize(32, 32)
         self.btn_nav_forward.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_nav_forward.setToolTip("Navegar adelante (Alt+Derecha)")
         self.btn_nav_forward.setStyleSheet(nav_btn_style)
         self.btn_nav_forward.setEnabled(False)
         self.btn_nav_forward.clicked.connect(self.win.navigate_forward)
-        bot_layout.addWidget(self.btn_nav_forward)
+        bot_layout.addWidget(self.btn_nav_forward, 0, Qt.AlignmentFlag.AlignVCenter)
 
         bot_layout.addStretch(1)
 
@@ -628,7 +639,12 @@ class AntigravityDualHeader(QWidget):
                     background-color: #F1F5F9;
                     border: 1px solid #CBD5E1;
                     border-radius: 6px;
-                    padding: 4px;
+                    padding: 0px;
+                    margin: 0px;
+                    min-width: 32px;
+                    max-width: 32px;
+                    min-height: 32px;
+                    max-height: 32px;
                 }
                 QToolButton:hover, QPushButton:hover {
                     background-color: #E2E8F0;
@@ -643,6 +659,8 @@ class AntigravityDualHeader(QWidget):
             self.btn_toggle_sidebar.setStyleSheet(nav_light)
             self.btn_nav_back.setStyleSheet(nav_light)
             self.btn_nav_forward.setStyleSheet(nav_light)
+            self.btn_nav_back.setIcon(qta.icon("fa5s.arrow-left", color="#334155"))
+            self.btn_nav_forward.setIcon(qta.icon("fa5s.arrow-right", color="#334155"))
 
             menu_light = """
                 QPushButton {
@@ -691,7 +709,9 @@ class AntigravityDualHeader(QWidget):
                         background-color: #FFFFFF;
                         border: 1px solid #CBD5E1;
                         border-radius: 6px;
-                        padding: 1px 4px;
+                        padding: 2px 6px;
+                        min-height: 0px;
+                        min-width: 0px;
                     }
                     QPushButton:hover {
                         background-color: #F1F5F9;
@@ -797,7 +817,12 @@ class AntigravityDualHeader(QWidget):
                     background-color: #202023;
                     border: 1px solid #27272A;
                     border-radius: 6px;
-                    padding: 4px;
+                    padding: 0px;
+                    margin: 0px;
+                    min-width: 32px;
+                    max-width: 32px;
+                    min-height: 32px;
+                    max-height: 32px;
                 }
                 QToolButton:hover, QPushButton:hover {
                     background-color: #27272A;
@@ -812,6 +837,8 @@ class AntigravityDualHeader(QWidget):
             self.btn_toggle_sidebar.setStyleSheet(nav_dark)
             self.btn_nav_back.setStyleSheet(nav_dark)
             self.btn_nav_forward.setStyleSheet(nav_dark)
+            self.btn_nav_back.setIcon(qta.icon("fa5s.arrow-left", color="#94A3B8"))
+            self.btn_nav_forward.setIcon(qta.icon("fa5s.arrow-right", color="#94A3B8"))
 
             menu_dark = """
                 QPushButton {
@@ -860,7 +887,9 @@ class AntigravityDualHeader(QWidget):
                         background-color: #141416;
                         border: 1px solid #222226;
                         border-radius: 6px;
-                        padding: 1px 4px;
+                        padding: 2px 6px;
+                        min-height: 0px;
+                        min-width: 0px;
                     }
                     QPushButton:hover {
                         background-color: #1A1A1E;
@@ -914,6 +943,15 @@ class AntigravityDualHeader(QWidget):
                         color: #22C55E;
                     }
                 """)
+
+        for menu_obj in (
+            getattr(self, "menu_archivo", None),
+            getattr(self, "menu_ver", None),
+            getattr(self, "menu_tools", None),
+            getattr(self, "menu_ayuda", None),
+        ):
+            if menu_obj is not None:
+                configure_floating_menu(menu_obj)
 
     def _execute_search_query(self, text: str):
         q = text.strip().lower()

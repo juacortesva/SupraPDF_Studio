@@ -32,6 +32,9 @@ from typing import Callable, Optional, Any
 import pymupdf as fitz
 
 from core.editor import apply_watermark_text
+from core.watermark_engine import apply_text_watermark
+from core.page_numberer import add_page_numbers
+from core.pdf_repair import repair_pdf
 from core.compressor import compress_pdf
 from core.converter import (
     pdf_to_word, pdf_to_images, pdf_to_pptx, pdf_to_excel,
@@ -901,19 +904,56 @@ class LocalNLUEngine:
         re.compile(r"\b(?:unir|poner|juntar|combinar)\s*(?:2|dos|4|cuatro)?\s*p[aá]ginas?\s*(?:en\s*(?:una|uno)|por\s*hoja)\b", re.IGNORECASE),
     ]
 
-    # Patrones Regex para rotación
+    # Patrones Regex para rotación (Multilingüe: es, en, fr, pt, ru, zh)
     PATTERNS_ROTATE = [
         re.compile(r"\b(?:rotar|girar|orientar|voltear)\b", re.IGNORECASE),
+        re.compile(r"\b(?:rotate|turn|flip|spin)\b", re.IGNORECASE),
+        re.compile(r"\b(?:tourner|faire\s*pivoter|retourner)\b", re.IGNORECASE),
+        re.compile(r"\b(?:girar|rodar|inverter)\b", re.IGNORECASE),
+        re.compile(r"(?:повернуть|развернуть|вращать)", re.IGNORECASE),
+        re.compile(r"(?:旋转|翻转|倒转)", re.IGNORECASE),
     ]
 
-    # Patrones Regex para marcas de agua
+    # Patrones Regex para marcas de agua (Multilingüe: es, en, fr, pt, ru, zh)
     PATTERNS_WATERMARK = [
         re.compile(r"\b(?:marca\s*de\s*agua|watermark|estampar|sello)\b", re.IGNORECASE),
+        re.compile(r"\b(?:add\s*watermark|stamp\s*watermark)\b", re.IGNORECASE),
+        re.compile(r"\b(?:filigrane|ajouter\s*filigrane|tamponner)\b", re.IGNORECASE),
+        re.compile(r"\b(?:marca\s*d'?[aá]gua|adicionar\s*marca\s*d'?[aá]gua)\b", re.IGNORECASE),
+        re.compile(r"(?:водяной\s*знак|добавить\s*водяной\s*знак)", re.IGNORECASE),
+        re.compile(r"(?:水印|添加水印|加水印|盖章)", re.IGNORECASE),
+    ]
+
+    # Patrones Regex para reparación de PDFs dañados (Multilingüe: es, en, fr, pt, ru, zh)
+    PATTERNS_REPAIR = [
+        re.compile(r"\b(?:reparar|reparaci[oó]n|arreglar|recuperar|sanar|restaurar)\s*(?:el\s*|un\s*)?(?:pdf|documento|archivo)?\b", re.IGNORECASE),
+        re.compile(r"\b(?:da[ñn]ado|corrupto|da[ñn]ada|corrompido|roto|ilegi?ble)\b", re.IGNORECASE),
+        re.compile(r"\b(?:repair|fix|recover|restore|corrupt(?:ed)?|damaged?)\s*(?:pdf|doc|document|file)?\b", re.IGNORECASE),
+        re.compile(r"\b(?:r[eé]parer|r[eé]paration|corriger|r[eé]cup[eé]rer|endommag[eé]|corrompu)\b", re.IGNORECASE),
+        re.compile(r"\b(?:consertar|recupera[cç][aã]o|danificado)\b", re.IGNORECASE),
+        re.compile(r"(?:восстановить|починить|исправить|поврежден(?:ный)?|битый)\s*(?:pdf|документ|файл)?", re.IGNORECASE),
+        re.compile(r"(?:修复|恢复|修复损坏的|损坏的)\s*(?:pdf|文件|文档)?", re.IGNORECASE),
+    ]
+
+    # Patrones Regex para numeración / foliado de páginas (Multilingüe: es, en, fr, pt, ru, zh)
+    PATTERNS_NUMBER_PAGES = [
+        re.compile(r"\b(?:numerar|foliar|numeraci[oó]n|foliado|paginar|paginaci[oó]n)\b", re.IGNORECASE),
+        re.compile(r"\b(?:n[uú]meros?\s*de\s*p[aá]gina|poner\s*(?:n[uú]mero|foli[oa]))\b", re.IGNORECASE),
+        re.compile(r"\b(?:number|paginate|pagination|foliate|page\s*numbers?|add\s*page\s*numbers?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:num[eé]roter|pagination|folioter|num[eé]ros?\s*de\s*pages?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:numera[cç][aã]o|folia[cç][aã]o|n[uú]meros?\s*de\s*p[aá]gina)\b", re.IGNORECASE),
+        re.compile(r"(?:нумерация|пронумеровать|номера\s*страниц|пагинация)", re.IGNORECASE),
+        re.compile(r"(?:页码|添加页码|页面编号|编页码|加页码)", re.IGNORECASE),
     ]
 
     # Patrones Regex para compresión
     PATTERNS_COMPRESS = [
         re.compile(r"\b(?:comprimir|reducir\s*peso|reducir\s*tamaño|optimizar|bajar\s*peso|menos\s*pesado|m[aá]s\s*liviano)\b", re.IGNORECASE),
+        re.compile(r"\b(?:compress|shrink|reduce\s*size|optimize\s*size|smaller\s*pdf)\b", re.IGNORECASE),
+        re.compile(r"\b(?:compresser|r[eé]duire\s*la\s*taille|optimiser)\b", re.IGNORECASE),
+        re.compile(r"\b(?:comprimir|reduzir\s*tamanho|otimizar)\b", re.IGNORECASE),
+        re.compile(r"(?:сжать|оптимизировать|уменьшить\s*размер)", re.IGNORECASE),
+        re.compile(r"(?:压缩|减小体积|优化大小)", re.IGNORECASE),
     ]
 
     # Patrones Regex para conversiones
@@ -961,7 +1001,12 @@ class LocalNLUEngine:
     ]
 
     PATTERNS_PROTECT = [
-        re.compile(r"\b(?:encriptar|proteger|cifrar|bloquear|poner\s*(?:clave|contrase[ñn]a|password))\b", re.IGNORECASE),
+        re.compile(r"\b(?:encript\w*|prot[eé]g\w*|prot[eé]j\w*|cifr\w*|bloque\w*|poner\s*(?:clave|contrase[ñn]a|password))\b", re.IGNORECASE),
+        re.compile(r"\b(?:protect\w*|encrypt\w*|lock\w*|set\s*password|password\s*protect\w*)\b", re.IGNORECASE),
+        re.compile(r"\b(?:prot[eé]g\w*|chiffr\w*|verrouill\w*|mot\s*de\s*passe)\b", re.IGNORECASE),
+        re.compile(r"\b(?:criptograf\w*|bloque\w*|senha)\b", re.IGNORECASE),
+        re.compile(r"(?:защитить|зашифровать|пароль|поставить\s*пароль|заблокировать)", re.IGNORECASE),
+        re.compile(r"(?:加密|保护|设置密码|锁定|加密码)", re.IGNORECASE),
     ]
 
     PATTERNS_DELETE_PAGES = [
@@ -977,6 +1022,11 @@ class LocalNLUEngine:
         re.compile(r"\b(?:s[a|e]para(?:r|me|lo|la|los|las|te)?|s[a|e]p[aá]ra(?:r)?|divid(?:ir|e|a|as|an)|partir|desglosar|ext[a|r]a(?:er|e|igas?|igan?)|extraer|extaer)\b", re.IGNORECASE),
         re.compile(r"\b(?:p[aá]ginas?\s*(?:sueltas?|individuales|separadas?)|por\s*p[aá]ginas?|p[aá]gina\s*por\s*p[aá]gina)\b", re.IGNORECASE),
         re.compile(r"\b(?:en\s*(?:varios|m[uú]ltiples|distintos|diferentes)\s*pdfs?|en\s*pdfs?\s*separados?|damelas\s*en\s*pdfs?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:split|separate|divide|extract\s*pages?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:diviser|s[eé]parer|extraire\s*des\s*pages)\b", re.IGNORECASE),
+        re.compile(r"\b(?:dividir|separar|extrair\s*p[aá]ginas)\b", re.IGNORECASE),
+        re.compile(r"(?:разделить|разбить|извлечь\s*страницы)", re.IGNORECASE),
+        re.compile(r"(?:拆分|分割|提取页面)", re.IGNORECASE),
     ]
 
     PATTERNS_BATCH_CONVERT = [
@@ -985,6 +1035,11 @@ class LocalNLUEngine:
 
     PATTERNS_MERGE = [
         re.compile(r"\b(?:unir|combinar|juntar|consolidar)(?:\s+(?:con|pdfs?|archivos?|documentos?|todo|todos))?\b", re.IGNORECASE),
+        re.compile(r"\b(?:merge|combine|join|stitch|consolidate)\b", re.IGNORECASE),
+        re.compile(r"\b(?:fusionner|combiner|unir|assembler)\b", re.IGNORECASE),
+        re.compile(r"\b(?:juntar|combinar|mesclar)\b", re.IGNORECASE),
+        re.compile(r"(?:объединить|соединить|склеить)", re.IGNORECASE),
+        re.compile(r"(?:合并|合并文件|连接)", re.IGNORECASE),
     ]
 
     # Patrones para Traducción Offline y Orquestación Multitarea en Hoja Carta
@@ -1075,12 +1130,15 @@ class LocalNLUEngine:
     def _extract_password(text: str) -> Optional[str]:
         """Extrae contraseñas indicadas en el comando."""
         m = re.search(
-            r"(?:con\s+)?(?:clave|contrase[ñn]a|password)\s*[:]?\s*(?:[\"']([^\"']+)[\"']|([A-Za-z0-9_@#$%&*!+=.-]+))",
+            r"(?:con\s+)?(?:clave|contrase[ñn]a|password|senha|mot\s*de\s*passe|пароль|密码)\s*[:]?\s*(?:[\"']([^\"']+)[\"']|([A-Za-z0-9_@#$%&*!+=.-]+))",
             text, re.IGNORECASE
         )
         if m:
             val = m.group(1) or m.group(2)
-            if val and val.lower() not in ("que", "sea", "para", "el", "pdf", "un", "una"):
+            if val and val.lower() not in (
+                "que", "sea", "para", "el", "pdf", "un", "una", "de", "con",
+                "with", "is", "for", "avec", "pour", "com", "para", "для"
+            ):
                 return val.strip()
         return None
 
@@ -1233,18 +1291,64 @@ class LocalNLUEngine:
                 action_label="Eliminar Páginas"
             )
 
+        # 3.1 Reparación de PDF dañado o corrupto
+        if any(p.search(lower) for p in self.PATTERNS_REPAIR):
+            params = dict(common_params)
+            return NLUResult(
+                intent="REPAIR_PDF",
+                confidence=0.96,
+                parameters=params,
+                explanation="Reparación de PDF: Reconstruir y recuperar estructuras internas de documentos dañados o corruptos.",
+                action_label="Reparar PDF"
+            )
+
+        # 3.2 Numeración / Foliado de páginas
+        if any(p.search(lower) for p in self.PATTERNS_NUMBER_PAGES):
+            params = dict(common_params)
+            pos = "bottom-right"
+            if any(w in lower for w in ("centro", "center", "centre", "milieu", "центр", "居中", "中间")):
+                pos = "top-center" if any(w in lower for w in ("arriba", "top", "haut", "верх", "顶部")) else "bottom-center"
+            elif any(w in lower for w in ("izquierda", "left", "gauche", "esquerda", "слева", "左")):
+                pos = "top-left" if any(w in lower for w in ("arriba", "top", "haut", "верх", "顶部")) else "bottom-left"
+            elif any(w in lower for w in ("arriba", "superior", "top", "haut", "topo", "верх", "顶部")):
+                pos = "top-right"
+
+            fmt = "Página {n} de {total}"
+            fmt_match = re.search(r"['\"]([^'\"]*\{n\}[^'\"]*)['\"]", raw)
+            if fmt_match:
+                fmt = fmt_match.group(1)
+
+            params["position"] = pos
+            params["format_str"] = fmt
+            return NLUResult(
+                intent="NUMBER_PAGES",
+                confidence=0.95,
+                parameters=params,
+                explanation=f"Numeración de páginas: Foliar el documento ({pos}, formato '{fmt}').",
+                action_label="Numerar Páginas"
+            )
+
         # 4. Encriptar / Proteger con contraseña
         if any(p.search(lower) for p in self.PATTERNS_PROTECT):
             params = dict(common_params)
-            pwd = password or "1234"
-            params["password"] = pwd
-            return NLUResult(
-                intent="PROTECT_ENCRYPT",
-                confidence=0.94,
-                parameters=params,
-                explanation=f"Cifrado de seguridad: Proteger el documento con contraseña AES-256 ('{pwd}').",
-                action_label="Encriptar PDF"
-            )
+            if password:
+                params["password"] = password
+                return NLUResult(
+                    intent="PROTECT_ENCRYPT",
+                    confidence=0.95,
+                    parameters=params,
+                    explanation=f"Cifrado de seguridad: Proteger el documento con contraseña AES-256 ('{password}').",
+                    action_label="Encriptar PDF"
+                )
+            else:
+                params["waiting_parameter"] = "PASSWORD"
+                return NLUResult(
+                    intent="PROTECT_ENCRYPT",
+                    confidence=0.95,
+                    parameters=params,
+                    explanation="He identificado que deseas proteger tu documento con cifrado AES-256. ¿Qué contraseña deseas asignarle?",
+                    action_label="Definir Contraseña"
+                )
 
         # 4.4 Dividir / Extraer páginas individuales (SPLIT_PAGES / SPLIT_BURST)
         # Evaluado estrictamente ANTES de BATCH_CONVERT_PDF para evitar desvíos ante typos
@@ -1380,27 +1484,43 @@ class LocalNLUEngine:
 
         # 9. Marca de agua
         if any(p.search(lower) for p in self.PATTERNS_WATERMARK):
-            extracted_text = "CONFIDENCIAL"
+            extracted_text = None
             quoted = re.search(r"['\"]([^'\"]+)['\"]", raw)
             if quoted:
                 extracted_text = quoted.group(1).strip()
             else:
-                after_match = re.search(r"(?:marca\s*de\s*agua|watermark|estampar|que\s*diga)\s*[:]?\s*([a-zA-Z0-9_\sáéíóúÁÉÍÓÚñÑ]+)", raw, re.IGNORECASE)
+                after_match = re.search(
+                    r"(?:marca\s*de\s*agua|watermark|estampar|sello|filigrane)\s*(?:que\s*diga\s*|de\s*texto\s*|con\s*el\s*texto\s*|con\s*texto\s*|[:])\s*([a-zA-Z0-9_\sáéíóúÁÉÍÓÚñÑ]+)",
+                    raw, re.IGNORECASE
+                )
                 if after_match:
                     cand = after_match.group(1).strip()
-                    cand = re.sub(r"\b(?:por\s*favor|en\s*el\s*pdf|al\s*pdf|en\s*todas)\b.*$", "", cand, flags=re.IGNORECASE).strip()
-                    if cand:
+                    cand = re.sub(r"\b(?:por\s*favor|en\s*el\s*pdf|al\s*pdf|en\s*todas|please|au\s*pdf)\b.*$", "", cand, flags=re.IGNORECASE).strip()
+                    if cand and cand.lower() not in (
+                        "marca de agua", "watermark", "filigrane", "sello",
+                        "al", "un", "una", "el", "la", "los", "las", "pdf", "con", "en", "texto"
+                    ):
                         extracted_text = cand.upper()
 
             params = dict(common_params)
-            params["text"] = extracted_text
-            return NLUResult(
-                intent="WATERMARK",
-                confidence=0.90,
-                parameters=params,
-                explanation=f"Marca de agua: Estampar texto semitransparente '{extracted_text}'.",
-                action_label=f"Aplicar Marca '{extracted_text}'"
-            )
+            if extracted_text:
+                params["text"] = extracted_text
+                return NLUResult(
+                    intent="WATERMARK",
+                    confidence=0.92,
+                    parameters=params,
+                    explanation=f"Marca de agua: Estampar texto semitransparente '{extracted_text}'.",
+                    action_label=f"Aplicar Marca '{extracted_text}'"
+                )
+            else:
+                params["waiting_parameter"] = "WATERMARK_TEXT"
+                return NLUResult(
+                    intent="WATERMARK",
+                    confidence=0.92,
+                    parameters=params,
+                    explanation="He identificado que deseas estampar una marca de agua en tu documento. ¿Qué texto deseas que aparezca como marca de agua?",
+                    action_label="Definir Texto"
+                )
 
         # 10. Compresión
         if any(p.search(lower) for p in self.PATTERNS_COMPRESS):
@@ -1539,6 +1659,9 @@ def get_intent_output_suggestion(intent: str, stem: str = "Documento") -> tuple[
         "PROTECT_ENCRYPT":    (f"{base}_Protegido" if base else "Documento_Protegido", ".pdf"),
         "ROTATE":             (f"{base}_Rotado" if base else "Documento_Rotado", ".pdf"),
         "WATERMARK":          (f"{base}_MarcaAgua" if base else "Documento_MarcaAgua", ".pdf"),
+        "WATERMARK_PDF":      (f"{base}_MarcaAgua" if base else "Documento_MarcaAgua", ".pdf"),
+        "REPAIR_PDF":         (f"{base}_Reparado" if base else "Documento_Reparado", ".pdf"),
+        "NUMBER_PAGES":       (f"{base}_Numerado" if base else "Documento_Numerado", ".pdf"),
         "IMPOSITION_NUP":     (f"{base}_2en1" if base else "Documento_2en1", ".pdf"),
         "DYNAMIC_ANNOTATION": (f"{base}_Anotado" if base else "Documento_Anotado", ".pdf"),
         "SPLIT_RANGES":       (f"{base}_pag" if base else "Documento_pag", ".pdf"),
@@ -1887,15 +2010,52 @@ def execute_nlu_action(
                 status_callback=status_callback
             )
 
+        # 8.5 Reparación de PDF dañado
+        elif intent == "REPAIR_PDF":
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_Reparado.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            repair_pdf(
+                input_path=working_pdf,
+                output_path=out_p,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+            return out_p
+
+        # 8.6 Numeración / Foliado de páginas
+        elif intent == "NUMBER_PAGES":
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_Numerado.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            fmt = params.get("format_str", "Página {n} de {total}")
+            pos = params.get("position", "bottom-right")
+            f_size = float(params.get("font_size", 9.0))
+            margin = float(params.get("margin", 36.0))
+            return add_page_numbers(
+                input_path=working_pdf,
+                output_path=out_p,
+                format_str=fmt,
+                position=pos,
+                font_size=f_size,
+                margin=margin,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
         # 9. Marca de agua
-        elif intent == "WATERMARK":
+        elif intent in ("WATERMARK", "WATERMARK_PDF"):
             text = params.get("text", "CONFIDENCIAL")
+            opacity = float(params.get("opacity", 0.35))
+            rotation = float(params.get("rotation", 45.0))
+            font_size = float(params.get("font_size", 42.0))
             out_p = _resolve_output_path(primary_file, user_target, f"{stem}_MarcaAgua.pdf")
             out_p = _ensure_extension(out_p, ".pdf")
             return apply_text_watermark(
                 input_path=working_pdf,
                 output_path=out_p,
                 text=text,
+                opacity=opacity,
+                rotation=rotation,
+                font_size=font_size,
                 progress_callback=progress_callback,
                 status_callback=status_callback
             )

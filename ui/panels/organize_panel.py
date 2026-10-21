@@ -7,7 +7,8 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QMessageBox,
-    QFrame, QTabWidget, QButtonGroup, QScrollArea, QSizePolicy
+    QFrame, QTabWidget, QButtonGroup, QScrollArea, QSizePolicy,
+    QComboBox, QSpinBox
 )
 from PySide6.QtCore import Qt
 
@@ -15,6 +16,7 @@ from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
 from core.organizer import rotate_pages, delete_pages
+from core.page_numberer import add_page_numbers
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
@@ -122,10 +124,10 @@ class OrganizePanel(QWidget):
             bg_del = "#F8FAFC" if is_light else "#242628"
             bdr_del = "#CBD5E1" if is_light else "#27272A"
             txt_del = "#111827" if is_light else "#94A3B8"
-            self.delete_info.setStyleSheet(
-                f"background: {bg_del}; border: 1px solid {bdr_del}; border-radius: 8px; "
-                f"padding: 12px; color: {txt_del}; font-size: 9pt;"
-            )
+            del_style = f"background: {bg_del}; border: 1px solid {bdr_del}; border-radius: 8px; padding: 12px; color: {txt_del}; font-size: 9pt;"
+            self.delete_info.setStyleSheet(del_style)
+            if hasattr(self, "number_info"):
+                self.number_info.setStyleSheet(del_style)
         for lbl_attr in ("rot_label", "pages_rot_label", "del_pages_label"):
             if hasattr(self, lbl_attr):
                 getattr(self, lbl_attr).setStyleSheet(
@@ -329,8 +331,88 @@ class OrganizePanel(QWidget):
         delete_layout.addStretch()
         delete_layout.addWidget(self.btn_delete)
 
+        # -- Tab NUMERAR PÁGINAS (FOLIADO) --
+        number_widget = QWidget()
+        number_layout = QVBoxLayout(number_widget)
+        number_layout.setContentsMargins(16, 20, 16, 16)
+        number_layout.setSpacing(12)
+
+        self.number_info = QLabel(
+            "Agrega numeración o foliado tipográfico profesional a cada página del documento."
+        )
+        self.number_info.setWordWrap(True)
+        self.number_info.setStyleSheet(
+            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
+            "padding: 12px; color: #94A3B8; font-size: 9pt;"
+        )
+        number_layout.addWidget(self.number_info)
+
+        fmt_row = QHBoxLayout()
+        fmt_row.setSpacing(10)
+        lbl_fmt = QLabel("Formato de numeración:")
+        lbl_fmt.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.combo_number_format = QComboBox()
+        self.combo_number_format.setEditable(True)
+        self.combo_number_format.addItems([
+            "Página {page} de {total}",
+            "{page} / {total}",
+            "Pág. {page}",
+            "- {page} -",
+            "{page}",
+        ])
+        fmt_row.addWidget(lbl_fmt)
+        fmt_row.addWidget(self.combo_number_format, 1)
+        number_layout.addLayout(fmt_row)
+
+        pos_row = QHBoxLayout()
+        pos_row.setSpacing(10)
+        lbl_pos = QLabel("Posición en la hoja:")
+        lbl_pos.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.combo_number_pos = QComboBox()
+        self.combo_number_pos.addItem("Inferior Derecha (bottom-right)", "bottom-right")
+        self.combo_number_pos.addItem("Inferior Centro (bottom-center)", "bottom-center")
+        self.combo_number_pos.addItem("Inferior Izquierda (bottom-left)", "bottom-left")
+        self.combo_number_pos.addItem("Superior Derecha (top-right)", "top-right")
+        self.combo_number_pos.addItem("Superior Centro (top-center)", "top-center")
+        self.combo_number_pos.addItem("Superior Izquierda (top-left)", "top-left")
+        pos_row.addWidget(lbl_pos)
+        pos_row.addWidget(self.combo_number_pos, 1)
+        number_layout.addLayout(pos_row)
+
+        opts_row = QHBoxLayout()
+        opts_row.setSpacing(16)
+        lbl_size = QLabel("Tamaño de fuente:")
+        lbl_size.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.spin_number_size = QSpinBox()
+        self.spin_number_size.setRange(7, 36)
+        self.spin_number_size.setValue(10)
+
+        lbl_margin = QLabel("Margen (pt):")
+        lbl_margin.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.spin_number_margin = QSpinBox()
+        self.spin_number_margin.setRange(10, 100)
+        self.spin_number_margin.setValue(36)
+
+        opts_row.addWidget(lbl_size)
+        opts_row.addWidget(self.spin_number_size)
+        opts_row.addSpacing(16)
+        opts_row.addWidget(lbl_margin)
+        opts_row.addWidget(self.spin_number_margin)
+        opts_row.addStretch()
+        number_layout.addLayout(opts_row)
+
+        self.btn_number = QPushButton("Aplicar Foliado / Numeración")
+        self.btn_number.setIcon(get_icon("fa5s.sort-numeric-down", color="#FFFFFF"))
+        self.btn_number.setMinimumHeight(44)
+        self.btn_number.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_number.setStyleSheet(get_accent_button_style(ACCENT))
+        self.btn_number.clicked.connect(self._start_number_pages)
+        number_layout.addStretch()
+        number_layout.addWidget(self.btn_number)
+
         self.tabs.addTab(rotate_widget, get_icon("fa5s.redo", color=ACCENT), "Rotar")
         self.tabs.addTab(delete_widget, get_icon("fa5s.trash-alt", color="#EF4444"), "Eliminar Páginas")
+        self.tabs.addTab(number_widget, get_icon("fa5s.sort-numeric-down", color=ACCENT), "Numerar / Foliar")
         layout.addWidget(self.tabs)
 
         # === Panel de progreso ===
@@ -345,14 +427,18 @@ class OrganizePanel(QWidget):
         stem = Path(self._current_file).stem if self._current_file else "Documento"
         if idx == 0:
             self.output_name_bar.set_suggested_name(f"{stem}_Rotado.pdf", ".pdf")
-        else:
+        elif idx == 1:
             self.output_name_bar.set_suggested_name(f"{stem}_Sin_Paginas.pdf", ".pdf")
+        else:
+            self.output_name_bar.set_suggested_name(f"{stem}_Numerado.pdf", ".pdf")
 
     def _trigger_active_tab_action(self):
         if self.tabs.currentIndex() == 0:
             self._start_rotate()
-        else:
+        elif self.tabs.currentIndex() == 1:
             self._start_delete()
+        else:
+            self._start_number_pages()
 
     def _load_file(self, filepaths: list):
         if not filepaths:
@@ -374,6 +460,8 @@ class OrganizePanel(QWidget):
         self.progress_panel.reset()
         self.btn_rotate.setEnabled(True)
         self.btn_delete.setEnabled(True)
+        if hasattr(self, "btn_number"):
+            self.btn_number.setEnabled(True)
         self._current_file = fp
         try:
             doc = fitz.open(fp)
@@ -453,10 +541,40 @@ class OrganizePanel(QWidget):
         self._worker.finished.connect(self._on_finished)
         self._worker.start()
 
+    def _start_number_pages(self):
+        if not self._current_file:
+            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            return
+
+        fmt = self.combo_number_format.currentText().strip() or "Página {page} de {total}"
+        pos = self.combo_number_pos.currentData() or "bottom-right"
+        f_size = self.spin_number_size.value()
+        margin = float(self.spin_number_margin.value())
+
+        output_path = self.output_name_bar.resolve_output_path(self._current_file)
+        self.progress_panel.start("Foliando páginas...", output_path=output_path, input_path=self._current_file, tool_id="organize")
+        self.btn_number.setEnabled(False)
+
+        self._worker = PDFWorker(
+            add_page_numbers,
+            self._current_file,
+            output_path,
+            fmt,
+            pos,
+            f_size,
+            margin
+        )
+        self._worker.progress.connect(self.progress_panel.update_progress)
+        self._worker.status_message.connect(self.progress_panel.update_status)
+        self._worker.finished.connect(self._on_finished)
+        self._worker.start()
+
     def _on_finished(self, success: bool, message: str):
         self.progress_panel.finish(success, message)
         self.btn_rotate.setEnabled(True)
         self.btn_delete.setEnabled(True)
+        if hasattr(self, "btn_number"):
+            self.btn_number.setEnabled(True)
 
     def _cancel_operation(self):
         if self._worker and self._worker.isRunning():
@@ -465,3 +583,5 @@ class OrganizePanel(QWidget):
         self.progress_panel.reset()
         self.btn_rotate.setEnabled(True)
         self.btn_delete.setEnabled(True)
+        if hasattr(self, "btn_number"):
+            self.btn_number.setEnabled(True)

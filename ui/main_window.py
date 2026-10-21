@@ -137,7 +137,7 @@ class AntigravityDualHeader(QWidget):
 
         # Título plano único sin anidaciones ni cajas delimitadoras
         self.lbl_app_title = QLabel()
-        self.lbl_app_title.setStyleSheet("border: none; background: transparent; padding: 0 8px;")
+        self.lbl_app_title.setStyleSheet("border: none; border-bottom: none; outline: none; margin: 0px; padding: 0px 8px; background: transparent;")
         self.lbl_app_title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.lbl_app_title.setText("<span style='font-weight:700; font-size:13px; color:#F4F4F5;'>Supra</span><span style='font-weight:700; font-size:13px; color:#22C55E;'>PDF Studio</span>")
         self.lbl_app_title.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -237,6 +237,12 @@ class AntigravityDualHeader(QWidget):
             act.triggered.connect(lambda _, i=idx: self.win.navigate_to_tool(i))
             self.menu_tools.addAction(act)
             self.tool_actions.append((act, key, tname))
+
+        self.menu_tools.addSeparator()
+        self.act_quick_repair = QAction(qta.icon("fa5s.tools", color="#22C55E"), tr("tools.repair_pdf", "Reparar PDF dañado..."), self)
+        self.act_quick_repair.triggered.connect(self.win._open_pdf_repair_flow)
+        self.menu_tools.addAction(self.act_quick_repair)
+
         self.btn_tools.setMenu(self.menu_tools)
         top_layout.addWidget(self.btn_tools)
 
@@ -605,6 +611,7 @@ class AntigravityDualHeader(QWidget):
                 }
             """)
             if hasattr(self, "lbl_app_title"):
+                self.lbl_app_title.setStyleSheet("border: none; border-bottom: none; outline: none; margin: 0px; padding: 0px 8px; background: transparent;")
                 self.lbl_app_title.setText("<span style='font-weight:700; font-size:13px; color:#111827;'>Supra</span><span style='font-weight:700; font-size:13px; color:#15803D;'>PDF Studio</span>")
             elif hasattr(self, "lbl_supra"):
                 self.lbl_supra.setStyleSheet(
@@ -704,7 +711,7 @@ class AntigravityDualHeader(QWidget):
             self.btn_max.setIcon(qta.icon("fa5s.expand", color="#334155"))
             self.btn_close.setIcon(qta.icon("fa5s.times", color="#334155"))
 
-            if hasattr(self, "btn_logo_home"):
+            if hasattr(self, "btn_logo_home") and isinstance(self.btn_logo_home, QPushButton):
                 self.btn_logo_home.setStyleSheet("""
                     QPushButton {
                         background-color: #FFFFFF;
@@ -785,6 +792,7 @@ class AntigravityDualHeader(QWidget):
                 }
             """)
             if hasattr(self, "lbl_app_title"):
+                self.lbl_app_title.setStyleSheet("border: none; border-bottom: none; outline: none; margin: 0px; padding: 0px 8px; background: transparent;")
                 self.lbl_app_title.setText("<span style='font-weight:700; font-size:13px; color:#F4F4F5;'>Supra</span><span style='font-weight:700; font-size:13px; color:#22C55E;'>PDF Studio</span>")
             elif hasattr(self, "lbl_supra"):
                 self.lbl_supra.setStyleSheet(
@@ -884,7 +892,7 @@ class AntigravityDualHeader(QWidget):
             self.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
             self.btn_close.setIcon(qta.icon("fa5s.times", color="#94A3B8"))
 
-            if hasattr(self, "btn_logo_home"):
+            if hasattr(self, "btn_logo_home") and isinstance(self.btn_logo_home, QPushButton):
                 self.btn_logo_home.setStyleSheet("""
                     QPushButton {
                         background-color: #141416;
@@ -1485,6 +1493,15 @@ class MainWindow(QMainWindow):
         """Abre el diálogo Acerca de SupraPDF Studio con visor de licencia y términos."""
         dlg = AboutDialog(self)
         dlg.exec()
+
+    def _open_pdf_repair_flow(self):
+        """Abre el flujo de reparación de PDFs dañados navegando a la pestaña de reparación."""
+        self.navigate_to_tool(4)  # Panel de Seguridad (index 4)
+        if hasattr(self, "panels") and len(self.panels) > 4:
+            sec_panel = self.panels[4]
+            if hasattr(sec_panel, "tabs"):
+                sec_panel.tabs.setCurrentIndex(3)  # Pestaña 'Reparar PDF'
+                sec_panel._on_tab_changed(3)
 
     def _handle_pipeline_transfer(self, target_tool_id: str, file_path: str):
         """

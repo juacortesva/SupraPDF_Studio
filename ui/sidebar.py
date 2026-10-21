@@ -175,15 +175,32 @@ class Sidebar(QWidget):
         main_layout.addWidget(self.tools_label)
         main_layout.addSpacing(2)
 
-        # Botones de herramientas con iconos vectoriales y color corporativo
-        for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
+        # Botones de herramientas operativas (0 a 9)
+        for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS[:-1]):
             btn = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
             self._buttons.append(btn)
             main_layout.addWidget(btn)
             main_layout.addSpacing(3)
 
+        # Empujar Configuración hacia el fondo absoluto de la barra lateral
         main_layout.addStretch()
+
+        # Separador sutil antes de Configuración
+        self.sep_settings = QFrame()
+        self.sep_settings.setFrameShape(QFrame.Shape.HLine)
+        self.sep_settings.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        main_layout.addWidget(self.sep_settings)
+        main_layout.addSpacing(6)
+
+        # Botón de Configuración (índice 10)
+        settings_idx = len(self.TOOLS) - 1
+        icon_name, key, default_name, accent_color = self.TOOLS[settings_idx]
+        self.btn_settings = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
+        self.btn_settings.clicked.connect(lambda checked, idx=settings_idx: self._select_tool(idx))
+        self._buttons.append(self.btn_settings)
+        main_layout.addWidget(self.btn_settings)
+        main_layout.addSpacing(8)
 
         # === Footer ===
         self.sep2 = QFrame()
@@ -247,6 +264,8 @@ class Sidebar(QWidget):
                     "background: transparent; border: none; "
                     "color: #475569; font-size: 8pt; font-weight: 600;"
                 )
+            if hasattr(self, "sep_settings"):
+                self.sep_settings.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
             if hasattr(self, "sep2"):
                 self.sep2.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
         else:
@@ -266,6 +285,8 @@ class Sidebar(QWidget):
                     "background: transparent; border: none; "
                     "color: #71717A; font-size: 8pt; font-weight: 600;"
                 )
+            if hasattr(self, "sep_settings"):
+                self.sep_settings.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
             if hasattr(self, "sep2"):
                 self.sep2.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         for btn in self._buttons:

@@ -1,17 +1,42 @@
 """
-Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.0.0 "Verdant").
+Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.0.1 "Verdant").
 Centraliza información de versión, nombre del proyecto, repositorio, AppUserModelID y activos del sistema.
 """
 import os
 import sys
+import ctypes
 from pathlib import Path
 
 APP_NAME = "SupraPDF Studio"
-APP_VERSION = "1.0.0"
+VERSION = "1.0.1"
+APP_VERSION = "1.0.1"
 RELEASE_CODENAME = "Verdant"
 APP_USER_MODEL_ID = "SupraPDFStudio.App.1.0"
 APP_AUTHOR = "Juan Cortés"
 GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
+
+
+def get_windows_display_name() -> str:
+    """
+    Obtiene el nombre de pantalla completo configurado en la cuenta de Windows / Microsoft
+    (ej. 'Juan David Cortés Vaca' en lugar de 'juand') usando Secur32.dll (NameDisplay = 3).
+    """
+    if sys.platform == "win32":
+        try:
+            # NameDisplay = 3 (Secur32.dll)
+            GetUserNameExW = ctypes.windll.secur32.GetUserNameExW
+            size = ctypes.c_ulong(0)
+            GetUserNameExW(3, None, ctypes.byref(size))
+            if size.value > 0:
+                buf = ctypes.create_unicode_buffer(size.value)
+                if GetUserNameExW(3, buf, ctypes.byref(size)):
+                    name = buf.value.strip()
+                    if name:
+                        return name
+        except Exception:
+            pass
+    # Fallback a variable de entorno o valor predeterminado
+    return os.environ.get("USERNAME", "Usuario")
 
 
 def get_root_dir() -> str:

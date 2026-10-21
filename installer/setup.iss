@@ -1,9 +1,9 @@
-; Script de Inno Setup para SupraPDF Studio (v1.0.0 "Verdant")
+; Script de Inno Setup para SupraPDF Studio (v1.0.1 "Verdant")
 ; Generador oficial de instalador profesional para Windows (100% Offline)
 ; Autor: Juan Cortés
 
 #define MyAppName "SupraPDF Studio"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Juan Cortés"
 #define MyAppURL "https://github.com/juacortesva/pdf-suite"
 #define MyAppExeName "SupraPDF_Studio.exe"
@@ -29,7 +29,7 @@ UninstallDisplayIcon={app}\installer_setup.ico
 
 ; Parámetros de salida y compresión ultra
 OutputDir=Output
-OutputBaseFilename=SupraPDF_Studio_Setup_v1.0.0
+OutputBaseFilename=SupraPDF_Studio_Setup_v1.0.1
 Compression=lzma2/ultra64
 SolidCompression=yes
 

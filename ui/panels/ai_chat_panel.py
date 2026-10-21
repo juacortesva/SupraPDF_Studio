@@ -782,6 +782,8 @@ class AIChatPanel(QWidget):
             "last_output_pdf": None,
             "last_output_file": None,
         }
+        self._waiting_parameter: Optional[str] = None
+        self._pending_clarification: Optional[NLUResult] = None
 
         self.setAcceptDrops(True)
         self._setup_ui()
@@ -1358,6 +1360,10 @@ class AIChatPanel(QWidget):
                 self.output_name_bar.set_category("conversion")
             elif parsed.intent in ("EXTRACT_IMAGES", "CONVERT_IMAGES"):
                 self.output_name_bar.set_category("image")
+            elif parsed.intent == "REPAIR_PDF":
+                self.output_name_bar.set_category("security")
+            elif parsed.intent == "NUMBER_PAGES":
+                self.output_name_bar.set_category("organize")
             else:
                 self.output_name_bar.set_category("pdf")
 
@@ -1504,6 +1510,8 @@ class AIChatPanel(QWidget):
         """
         self._session_counter += 1
         self.last_generated_artifact = None
+        self._waiting_parameter = None
+        self._pending_clarification = None
         self.active_session_context = {
             "session_id": self._session_counter,
             "attached_files": [],
@@ -1531,6 +1539,8 @@ class AIChatPanel(QWidget):
 
     def _clear_chat(self):
         """Limpia los mensajes visibles y pasos de la conversación actual sin eliminar registros SQLite."""
+        self._waiting_parameter = None
+        self._pending_clarification = None
         self.active_session_context["history_steps"] = []
         while self.chat_layout.count() > 0:
             item = self.chat_layout.takeAt(0)
@@ -1585,19 +1595,57 @@ class AIChatPanel(QWidget):
             file_count=len(self._current_files),
         )
 
-        # Analizar intención con el motor NLU
-        result = self._nlu.parse(query)
+        # ── Diálogo de Clarificación Interactivo (NLU Resiliente) ──
+        if self._waiting_parameter and self._pending_clarification:
+            param_key = self._waiting_parameter
+            result = self._pending_clarification
+            self._waiting_parameter = None
+            self._pending_clarification = None
 
-        # Si hay múltiples archivos o un archivo no-PDF y la intención es UNKNOWN, consolidar a PDF
-        if result.intent == "UNKNOWN" and self._current_files:
-            if len(self._current_files) > 1 or Path(self._current_files[0]).suffix.lower() != ".pdf":
-                result = NLUResult(
-                    intent="CONSOLIDATE_TO_PDF",
-                    confidence=0.90,
-                    parameters={},
-                    explanation="Consolidación multiformato: Unificar los archivos seleccionados en un único documento PDF.",
-                    action_label="Consolidar en PDF",
-                )
+            if query.lower() in ("cancelar", "cancel", "cancelar operación", "olvídalo", "abortar"):
+                self._add_ai_message("Operación cancelada. ¿En qué más puedo ayudarte?", intent_badge="Cancelado")
+                return
+
+            if param_key == "PASSWORD":
+                result.parameters["password"] = query
+                result.parameters.pop("waiting_parameter", None)
+                result.explanation = f"Cifrado de seguridad: Proteger el documento con contraseña AES-256 ('{query}')."
+                result.action_label = "Encriptar PDF"
+            elif param_key == "WATERMARK_TEXT":
+                result.parameters["text"] = query
+                result.parameters.pop("waiting_parameter", None)
+                result.explanation = f"Marca de agua: Estampar texto semitransparente '{query}'."
+                result.action_label = f"Aplicar Marca '{query}'"
+            elif param_key == "PAGE_RANGES":
+                result.parameters["page_ranges_str"] = query
+                result.parameters.pop("waiting_parameter", None)
+                result.explanation = f"Dividir PDF: Extraer o separar páginas seleccionadas ({query})."
+            else:
+                result.parameters[param_key.lower()] = query
+                result.parameters.pop("waiting_parameter", None)
+
+        else:
+            # Analizar intención con el motor NLU
+            result = self._nlu.parse(query)
+
+            # Si hay un parámetro requerido faltante, iniciar diálogo de clarificación
+            waiting_param = result.parameters.get("waiting_parameter")
+            if waiting_param:
+                self._waiting_parameter = waiting_param
+                self._pending_clarification = result
+                self._add_ai_message(result.explanation, intent_badge="Clarificación requerida")
+                return
+
+            # Si hay múltiples archivos o un archivo no-PDF y la intención es UNKNOWN, consolidar a PDF
+            if result.intent == "UNKNOWN" and self._current_files:
+                if len(self._current_files) > 1 or Path(self._current_files[0]).suffix.lower() != ".pdf":
+                    result = NLUResult(
+                        intent="CONSOLIDATE_TO_PDF",
+                        confidence=0.90,
+                        parameters={},
+                        explanation="Consolidación multiformato: Unificar los archivos seleccionados en un único documento PDF.",
+                        action_label="Consolidar en PDF",
+                    )
 
         # Si no hay archivo cargado en el panel, buscar en memoria de sesión o pipeline activo
         if not self._current_files:
@@ -1644,6 +1692,10 @@ class AIChatPanel(QWidget):
             self.output_name_bar.set_category("conversion")
         elif result.intent in ("EXTRACT_IMAGES", "CONVERT_IMAGES"):
             self.output_name_bar.set_category("image")
+        elif result.intent == "REPAIR_PDF":
+            self.output_name_bar.set_category("security")
+        elif result.intent == "NUMBER_PAGES":
+            self.output_name_bar.set_category("organize")
         else:
             self.output_name_bar.set_category("pdf")
 

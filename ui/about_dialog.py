@@ -1,5 +1,5 @@
 """
-Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.0 "Verdant").
+Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.1 "Verdant").
 Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
 y accesos directos para consultar la Licencia MIT, Términos y Privacidad, y Novedades.
 """
@@ -159,7 +159,7 @@ class AboutDialog(QDialog):
         self.btn_privacy.clicked.connect(self._show_privacy)
         nav_h.addWidget(self.btn_privacy)
 
-        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", "Novedades v1.0.0"))
+        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", f"Novedades v{APP_VERSION}"))
         self.btn_whats_new.setIcon(qta.icon("fa5s.bullhorn", color="#22C55E"))
         self.btn_whats_new.setStyleSheet(btn_style)
         self.btn_whats_new.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -260,14 +260,18 @@ class AboutDialog(QDialog):
         body_txt = "#E2E8F0" if is_dark else "#1F2937"
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
-            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.0 "Verdant"</h3>
+            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.1 "Verdant Mainline"</h3>
             <ul style="color: {body_txt}; line-height: 1.5;">
-                <li><b>Nuevo Panel de Inicio (Home Dashboard):</b> Saludo dinámico según la hora del día, frases splash inspiradoras, accesos rápidos interactivos a cada herramienta y sección de actividad reciente.</li>
-                <li><b>Infraestructura Multi-Idioma (i18n):</b> Soporte integral para 6 idiomas: Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.</li>
-                <li><b>Nuevo Instalador Oficial Inno Setup:</b> Icono multi-resolución de 256x256, selector de idioma en instalación y términos de privacidad incorporados.</li>
-                <li><b>Barra Superior Rediseñada:</b> Enlace directo al sitio web oficial y nuevo diálogo de Feedback & Sugerencias.</li>
-                <li><b>Suite Legal Completa:</b> Licencia MIT formal a nombre de Juan Cortés y política de privacidad 100% offline.</li>
-                <li><b>Rebranding Integral:</b> Sanitización total a SupraPDF Studio.</li>
+                <li><b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con el nombre completo de la cuenta de Windows / Microsoft.</li>
+                <li><b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.</li>
+                <li><b>Foliado y Numeración de Páginas:</b> Numeración tipográfica flexible con selección de cuadrantes y formatos dinámicos.</li>
+                <li><b>Motor de Marcas de Agua:</b> Estampado de marcas de agua con rotación y transparencia en interfaz y asistente.</li>
+                <li><b>NLU Resiliente y Diálogos Clarificadores:</b> Manejo interactivo de parámetros faltantes (ej: solicitud conversacional de contraseñas y textos).</li>
+                <li><b>Barra Lateral Desacoplada:</b> Botón de configuración anclado al fondo con separador visual refinado.</li>
+            </ul>
+            <h4 style="color: #22C55E; margin-top: 14px;">Versión 1.0.0 "Verdant"</h4>
+            <ul style="color: {body_txt}; line-height: 1.5;">
+                <li>Nuevo Dashboard de Inicio, soporte i18n para 6 idiomas y suite legal completa.</li>
             </ul>
         </div>
         """

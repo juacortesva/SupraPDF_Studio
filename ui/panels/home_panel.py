@@ -19,11 +19,11 @@ import qtawesome as qta
 from utils.theme import COLORS, TOOL_COLORS, theme_manager, get_resolved_theme
 from core.i18n import tr, tr_list, i18n
 from core.history_repository import history_repo
-from core.config import APP_NAME, APP_AUTHOR
+from core.config import APP_NAME, APP_AUTHOR, get_windows_display_name
 
 
 def _get_display_user_name() -> str:
-    """Obtiene el nombre o apodo del usuario formateado con máxima prioridad para user_nickname."""
+    """Obtiene el nombre o apodo del usuario formateado con máxima prioridad para user_nickname y fallback al nombre de Windows."""
     try:
         from core.settings_manager import settings_manager
         nick = settings_manager.user_nickname
@@ -31,15 +31,7 @@ def _get_display_user_name() -> str:
             return nick
     except Exception:
         pass
-    try:
-        import getpass
-        u = getpass.getuser()
-    except Exception:
-        u = os.environ.get("USERNAME") or os.environ.get("USER") or "Usuario"
-    u = (u or "").strip()
-    if not u:
-        return "Usuario"
-    return u[0].upper() + u[1:]
+    return get_windows_display_name()
 
 
 class QuickActionCard(QFrame):

@@ -7,7 +7,8 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QMessageBox,
-    QFrame, QTabWidget, QCheckBox, QScrollArea
+    QFrame, QTabWidget, QCheckBox, QScrollArea,
+    QComboBox, QSpinBox, QDoubleSpinBox
 )
 from PySide6.QtCore import Qt
 
@@ -15,6 +16,8 @@ from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
 from core.security import encrypt_pdf, decrypt_pdf, is_encrypted
+from core.pdf_repair import repair_pdf
+from core.watermark_engine import apply_text_watermark
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
@@ -59,10 +62,12 @@ class SecurityPanel(QWidget):
             bg_dec = "#F8FAFC" if is_light else "#242628"
             bdr_dec = "#CBD5E1" if is_light else "#27272A"
             txt_dec = "#111827" if is_light else "#94A3B8"
-            self.decrypt_info.setStyleSheet(
-                f"background: {bg_dec}; border: 1px solid {bdr_dec}; border-radius: 8px; "
-                f"padding: 12px; color: {txt_dec}; font-size: 9pt;"
-            )
+            info_style = f"background: {bg_dec}; border: 1px solid {bdr_dec}; border-radius: 8px; padding: 12px; color: {txt_dec}; font-size: 9pt;"
+            self.decrypt_info.setStyleSheet(info_style)
+            if hasattr(self, "watermark_info"):
+                self.watermark_info.setStyleSheet(info_style)
+            if hasattr(self, "repair_info"):
+                self.repair_info.setStyleSheet(info_style)
         for lbl_attr in ("user_pw_label", "owner_pw_label", "pw_label"):
             if hasattr(self, lbl_attr):
                 getattr(self, lbl_attr).setStyleSheet(
@@ -250,8 +255,122 @@ class SecurityPanel(QWidget):
         decrypt_layout.addStretch()
         decrypt_layout.addWidget(self.btn_decrypt)
 
+        # -- Tab MARCA DE AGUA --
+        watermark_widget = QWidget()
+        wm_layout = QVBoxLayout(watermark_widget)
+        wm_layout.setContentsMargins(16, 20, 16, 16)
+        wm_layout.setSpacing(12)
+
+        self.watermark_info = QLabel(
+            "Estampa una marca de agua tipográfica con rotación y transparencia personalizada en cada página."
+        )
+        self.watermark_info.setWordWrap(True)
+        self.watermark_info.setStyleSheet(
+            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
+            "padding: 12px; color: #94A3B8; font-size: 9pt;"
+        )
+        wm_layout.addWidget(self.watermark_info)
+
+        wm_text_row = QHBoxLayout()
+        wm_text_row.setSpacing(10)
+        lbl_wmt = QLabel("Texto de marca de agua:")
+        lbl_wmt.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.txt_watermark = QLineEdit("CONFIDENCIAL")
+        self.txt_watermark.setPlaceholderText("Ej: CONFIDENCIAL, COPIA, BORRADOR...")
+        wm_text_row.addWidget(lbl_wmt)
+        wm_text_row.addWidget(self.txt_watermark, 1)
+        wm_layout.addLayout(wm_text_row)
+
+        wm_params_row = QHBoxLayout()
+        wm_params_row.setSpacing(14)
+
+        lbl_op = QLabel("Opacidad:")
+        lbl_op.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.spin_wm_opacity = QDoubleSpinBox()
+        self.spin_wm_opacity.setRange(0.05, 1.0)
+        self.spin_wm_opacity.setSingleStep(0.05)
+        self.spin_wm_opacity.setValue(0.25)
+
+        lbl_rot = QLabel("Rotación:")
+        lbl_rot.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.combo_wm_rotation = QComboBox()
+        self.combo_wm_rotation.addItem("45° Diagonal", 45.0)
+        self.combo_wm_rotation.addItem("0° Horizontal", 0.0)
+        self.combo_wm_rotation.addItem("90° Vertical", 90.0)
+        self.combo_wm_rotation.addItem("-45° Diagonal Inversa", -45.0)
+
+        lbl_sz = QLabel("Tamaño:")
+        lbl_sz.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.spin_wm_size = QSpinBox()
+        self.spin_wm_size.setRange(10, 120)
+        self.spin_wm_size.setValue(40)
+
+        lbl_col = QLabel("Color:")
+        lbl_col.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.combo_wm_color = QComboBox()
+        self.combo_wm_color.addItem("Gris Suave", (0.5, 0.5, 0.5))
+        self.combo_wm_color.addItem("Rojo Alerta", (0.937, 0.267, 0.267))
+        self.combo_wm_color.addItem("Azul Corporativo", (0.231, 0.510, 0.965))
+        self.combo_wm_color.addItem("Verde Verdant", (0.133, 0.773, 0.369))
+
+        wm_params_row.addWidget(lbl_op)
+        wm_params_row.addWidget(self.spin_wm_opacity)
+        wm_params_row.addWidget(lbl_rot)
+        wm_params_row.addWidget(self.combo_wm_rotation)
+        wm_params_row.addWidget(lbl_sz)
+        wm_params_row.addWidget(self.spin_wm_size)
+        wm_params_row.addWidget(lbl_col)
+        wm_params_row.addWidget(self.combo_wm_color)
+        wm_params_row.addStretch()
+        wm_layout.addLayout(wm_params_row)
+
+        self.btn_watermark = QPushButton("Estampar Marca de Agua")
+        self.btn_watermark.setIcon(get_icon("fa5s.stamp", color="#FFFFFF"))
+        self.btn_watermark.setMinimumHeight(44)
+        self.btn_watermark.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_watermark.setStyleSheet(get_accent_button_style(ACCENT))
+        self.btn_watermark.clicked.connect(self._start_watermark)
+        wm_layout.addStretch()
+        wm_layout.addWidget(self.btn_watermark)
+
+        # -- Tab REPARAR PDF --
+        repair_widget = QWidget()
+        repair_layout = QVBoxLayout(repair_widget)
+        repair_layout.setContentsMargins(16, 20, 16, 16)
+        repair_layout.setSpacing(14)
+
+        self.repair_info = QLabel(
+            "Sanea y rescata archivos PDF corruptos, dañados o con tablas XRef rotas mediante "
+            "reconstrucción profunda y desfragmentación de objetos con pikepdf (recover=True)."
+        )
+        self.repair_info.setWordWrap(True)
+        self.repair_info.setStyleSheet(
+            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
+            "padding: 12px; color: #94A3B8; font-size: 9pt;"
+        )
+        repair_layout.addWidget(self.repair_info)
+
+        repair_features = QLabel(
+            "• Recuperación de tablas XRef rotas o ausentes.\n"
+            "• Saneamiento del árbol de páginas y referencias huérfanas.\n"
+            "• Verificación de integridad post-reconstrucción."
+        )
+        repair_features.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 8.5pt; line-height: 1.4;")
+        repair_layout.addWidget(repair_features)
+
+        self.btn_repair = QPushButton("Reparar Documento PDF")
+        self.btn_repair.setIcon(get_icon("fa5s.tools", color="#FFFFFF"))
+        self.btn_repair.setMinimumHeight(44)
+        self.btn_repair.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_repair.setStyleSheet(get_accent_button_style(ACCENT))
+        self.btn_repair.clicked.connect(self._start_repair)
+        repair_layout.addStretch()
+        repair_layout.addWidget(self.btn_repair)
+
         self.tabs.addTab(encrypt_widget, get_icon("fa5s.lock", color=ACCENT), "Cifrar")
         self.tabs.addTab(decrypt_widget, get_icon("fa5s.unlock", color=ACCENT), "Descifrar")
+        self.tabs.addTab(watermark_widget, get_icon("fa5s.stamp", color=ACCENT), "Marca de Agua")
+        self.tabs.addTab(repair_widget, get_icon("fa5s.tools", color=ACCENT), "Reparar PDF")
         layout.addWidget(self.tabs)
 
         # === Panel de progreso ===
@@ -266,14 +385,23 @@ class SecurityPanel(QWidget):
         stem = Path(self._current_file).stem if self._current_file else "Documento"
         if idx == 0:
             self.output_name_bar.set_suggested_name(f"{stem}_Protegido.pdf", ".pdf")
-        else:
+        elif idx == 1:
             self.output_name_bar.set_suggested_name(f"{stem}_Desbloqueado.pdf", ".pdf")
+        elif idx == 2:
+            self.output_name_bar.set_suggested_name(f"{stem}_MarcaAgua.pdf", ".pdf")
+        else:
+            self.output_name_bar.set_suggested_name(f"{stem}_Reparado.pdf", ".pdf")
 
     def _trigger_active_tab_action(self):
-        if self.tabs.currentIndex() == 0:
+        idx = self.tabs.currentIndex()
+        if idx == 0:
             self._start_encrypt()
-        else:
+        elif idx == 1:
             self._start_decrypt()
+        elif idx == 2:
+            self._start_watermark()
+        else:
+            self._start_repair()
 
     def _load_file(self, filepaths: list):
         if not filepaths:
@@ -287,6 +415,10 @@ class SecurityPanel(QWidget):
         self.progress_panel.reset()
         self.btn_encrypt.setEnabled(True)
         self.btn_decrypt.setEnabled(True)
+        if hasattr(self, "btn_watermark"):
+            self.btn_watermark.setEnabled(True)
+        if hasattr(self, "btn_repair"):
+            self.btn_repair.setEnabled(True)
         self._current_file = fp
         size = os.path.getsize(fp)
         encrypted = is_encrypted(fp)
@@ -381,10 +513,69 @@ class SecurityPanel(QWidget):
         self._worker.finished.connect(self._on_finished)
         self._worker.start()
 
+    def _start_watermark(self):
+        if not self._current_file:
+            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            return
+
+        text = self.txt_watermark.text().strip() or "CONFIDENCIAL"
+        opacity = self.spin_wm_opacity.value()
+        rotation = self.combo_wm_rotation.currentData() or 45.0
+        font_size = self.spin_wm_size.value()
+        color = self.combo_wm_color.currentData() or (0.5, 0.5, 0.5)
+
+        output_path = self.output_name_bar.resolve_output_path(self._current_file)
+        self.progress_panel.start("Estampando marca de agua...", output_path=output_path, input_path=self._current_file, tool_id="security")
+        self.btn_watermark.setEnabled(False)
+
+        self._worker = PDFWorker(
+            apply_text_watermark,
+            self._current_file,
+            output_path,
+            text,
+            opacity,
+            rotation,
+            color,
+            font_size
+        )
+        self._worker.progress.connect(self.progress_panel.update_progress)
+        self._worker.status_message.connect(self.progress_panel.update_status)
+        self._worker.finished.connect(self._on_finished)
+        self._worker.start()
+
+    def _start_repair(self):
+        if not self._current_file:
+            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            return
+
+        output_path = self.output_name_bar.resolve_output_path(self._current_file)
+        self.progress_panel.start("Reparando PDF dañado con pikepdf...", output_path=output_path, input_path=self._current_file, tool_id="security")
+        self.btn_repair.setEnabled(False)
+
+        def _do_repair(inp, out, progress_callback=None, status_callback=None):
+            ok = repair_pdf(inp, out, progress_callback=progress_callback, status_callback=status_callback)
+            if ok:
+                return out
+            raise RuntimeError("La reparación del archivo no pudo completarse.")
+
+        self._worker = PDFWorker(
+            _do_repair,
+            self._current_file,
+            output_path
+        )
+        self._worker.progress.connect(self.progress_panel.update_progress)
+        self._worker.status_message.connect(self.progress_panel.update_status)
+        self._worker.finished.connect(self._on_finished)
+        self._worker.start()
+
     def _on_finished(self, success: bool, message: str):
         self.progress_panel.finish(success, message)
         self.btn_encrypt.setEnabled(True)
         self.btn_decrypt.setEnabled(True)
+        if hasattr(self, "btn_watermark"):
+            self.btn_watermark.setEnabled(True)
+        if hasattr(self, "btn_repair"):
+            self.btn_repair.setEnabled(True)
 
     def _cancel_operation(self):
         if self._worker and self._worker.isRunning():
@@ -393,3 +584,7 @@ class SecurityPanel(QWidget):
         self.progress_panel.reset()
         self.btn_encrypt.setEnabled(True)
         self.btn_decrypt.setEnabled(True)
+        if hasattr(self, "btn_watermark"):
+            self.btn_watermark.setEnabled(True)
+        if hasattr(self, "btn_repair"):
+            self.btn_repair.setEnabled(True)

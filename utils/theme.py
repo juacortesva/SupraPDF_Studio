@@ -48,6 +48,7 @@ COLORS = {
 
 # Paleta corporativa unificada por herramienta (sin morados, amarillos, cafés ni verde lima)
 TOOL_COLORS = {
+    "home":         "#22C55E",  # Inicio / Home: Verde Verdant
     "merge":        "#22C55E",  # Unir: Verde Verdant
     "split":        "#22C55E",  # Dividir: Verde Verdant
     "compress":     "#22C55E",  # Comprimir: Verde Verdant

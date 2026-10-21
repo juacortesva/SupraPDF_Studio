@@ -121,6 +121,7 @@ class Sidebar(QWidget):
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
 
     TOOLS = [
+        ("fa5s.home",                "sidebar.home",         "Inicio",         TOOL_COLORS["home"]),
         ("fa5s.link",                "sidebar.merge",        "Unir PDFs",      TOOL_COLORS["merge"]),
         ("fa5s.cut",                 "sidebar.split",        "Dividir PDF",    TOOL_COLORS["split"]),
         ("fa5s.compress-arrows-alt", "sidebar.compress",     "Comprimir PDF",  TOOL_COLORS["compress"]),

@@ -1,10 +1,11 @@
 """
-Repositorio thread-safe de historial y auditoría local para PrivatePDF Pro (v1.2.0-dev).
-Gestiona la persistencia de operaciones en una base de datos SQLite en %APPDATA%/PrivatePDF_Pro/history.db.
+Repositorio thread-safe de historial y auditoría local para SupraPDF Studio (v1.0.0 "Verdant").
+Gestiona la persistencia de operaciones en una base de datos SQLite en %APPDATA%/SupraPDF_Studio/history.db.
 """
 
 import os
 import sqlite3
+import shutil
 import threading
 from datetime import datetime
 from typing import Optional, List, Dict, Any
@@ -13,9 +14,19 @@ from typing import Optional, List, Dict, Any
 def get_db_path() -> str:
     """Retorna la ruta absoluta a la base de datos de historial en AppData."""
     appdata = os.getenv("APPDATA") or os.path.expanduser("~")
-    base_dir = os.path.join(appdata, "PrivatePDF_Pro")
+    base_dir = os.path.join(appdata, "SupraPDF_Studio")
     os.makedirs(base_dir, exist_ok=True)
-    return os.path.join(base_dir, "history.db")
+    target_db = os.path.join(base_dir, "history.db")
+
+    # Migración transparente de base de datos previa si existe
+    legacy_db = os.path.join(appdata, "PrivatePDF_Pro", "history.db")
+    if not os.path.exists(target_db) and os.path.exists(legacy_db):
+        try:
+            shutil.copy2(legacy_db, target_db)
+        except Exception:
+            pass
+
+    return target_db
 
 
 class HistoryRepository:

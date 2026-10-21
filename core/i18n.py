@@ -154,6 +154,23 @@ class I18nManager(QObject):
 
         return str(val)
 
+    def tr_list(self, key: str, default: Optional[list] = None) -> list:
+        """
+        Retorna una lista de cadenas traduciendo la clave especificada,
+        con fallback automático al español si no existe.
+        """
+        active_dict = self._translations.get(self._current_lang, {})
+        val = self._resolve_key(active_dict, key)
+
+        if (val is None or not isinstance(val, list)) and self._current_lang != DEFAULT_LANGUAGE:
+            fallback_dict = self._translations.get(DEFAULT_LANGUAGE, {})
+            val = self._resolve_key(fallback_dict, key)
+
+        if val is None or not isinstance(val, list):
+            val = default if default is not None else []
+
+        return list(val)
+
 
 # Instancia global singleton
 i18n = I18nManager()
@@ -162,3 +179,8 @@ i18n = I18nManager()
 def tr(key: str, default: Optional[str] = None, **kwargs) -> str:
     """Función de acceso directo global para traducción i18n."""
     return i18n.tr(key, default=default, **kwargs)
+
+
+def tr_list(key: str, default: Optional[list] = None) -> list:
+    """Función de acceso directo global para obtener listas i18n."""
+    return i18n.tr_list(key, default=default)

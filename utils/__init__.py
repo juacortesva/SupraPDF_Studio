@@ -1,1 +1,3 @@
-# PrivatePDF Pro - Utils
+"""
+SupraPDF Studio - Utils Package
+"""

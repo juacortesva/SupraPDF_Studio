@@ -1,5 +1,5 @@
 # ==============================================================================
-# PrivatePDF Pro - Git Ignore Configuration
+# SupraPDF Studio - Git Ignore Configuration
 # ==============================================================================
 
 # Entornos virtuales de Python
@@ -16,7 +16,9 @@ build/
 installer/Output/
 *.egg-info/
 *.egg
-!PrivatePDF_Pro.spec
+*.zip
+*.spec
+!SupraPDF_Studio.spec
 
 # Cache de interprete Python y pruebas
 __pycache__/
@@ -31,6 +33,7 @@ htmlcov/
 config/user_settings.json
 *.tmp
 *.temp
+scratch/
 
 # Seguridad, secretos y variables de entorno
 .env

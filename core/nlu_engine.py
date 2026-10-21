@@ -1,5 +1,5 @@
 """
-Motor NLU Local Offline para PrivatePDF Pro (v1.2.0-dev).
+Motor NLU Local Offline para SupraPDF Studio (v1.0.0 "Verdant").
 Procesamiento de Lenguaje Natural local (100% offline) basado en Regex,
 pattern matching e inferencia de intenciones para automatizar tareas en PDFs.
 

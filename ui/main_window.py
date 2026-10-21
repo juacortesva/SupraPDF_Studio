@@ -64,6 +64,7 @@ if sys.platform == "win32":
         return ctypes.c_short((lp >> 16) & 0xFFFF).value
 
 from ui.sidebar import Sidebar
+from ui.panels.home_panel import HomePanel
 from ui.panels.merge_panel import MergePanel
 from ui.panels.split_panel import SplitPanel
 from ui.panels.compress_panel import CompressPanel
@@ -74,6 +75,8 @@ from ui.panels.editor_panel import EditorPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
 from ui.panels.settings_panel import SettingsPanel
+from ui.feedback_dialog import FeedbackDialog
+from ui.about_dialog import AboutDialog
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
 from core.i18n import tr, i18n
@@ -132,10 +135,24 @@ class AntigravityDualHeader(QWidget):
         top_layout.setSpacing(4)
 
         # Título tipográfico Sans-Serif: "Supra" (#FFFFFF bold) + "PDF Studio" (#22C55E bold)
-        title_container = QWidget()
-        title_container.setStyleSheet("background: transparent; border: none;")
-        title_h = QHBoxLayout(title_container)
-        title_h.setContentsMargins(0, 0, 10, 0)
+        # Interactivo: navega inmediatamente al Panel de Inicio (HomePanel) al hacer clic
+        self.btn_logo_home = QPushButton()
+        self.btn_logo_home.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_logo_home.setToolTip("Ir al Inicio (Dashboard)")
+        self.btn_logo_home.setStyleSheet("""
+            QPushButton {
+                background-color: transparent;
+                border: 1px solid transparent;
+                border-radius: 6px;
+                padding: 1px 4px;
+            }
+            QPushButton:hover {
+                background-color: #1A1A1E;
+                border-color: #27272A;
+            }
+        """)
+        title_h = QHBoxLayout(self.btn_logo_home)
+        title_h.setContentsMargins(4, 2, 6, 2)
         title_h.setSpacing(4)
 
         lbl_supra = QLabel("Supra")
@@ -150,7 +167,8 @@ class AntigravityDualHeader(QWidget):
         )
         title_h.addWidget(lbl_supra)
         title_h.addWidget(lbl_pdfstudio)
-        top_layout.addWidget(title_container)
+        self.btn_logo_home.clicked.connect(lambda: self.win.navigate_to_tool(0))
+        top_layout.addWidget(self.btn_logo_home)
 
         # Menú clásico de texto (Archivo, Ver, Herramientas, Ayuda)
         menu_btn_style = """
@@ -228,7 +246,7 @@ class AntigravityDualHeader(QWidget):
         self.act_max = QAction(qta.icon("fa5s.expand", color="#22C55E"), tr("header.action_toggle_maximize", "Alternar Maximizar / Restaurar"), self)
         self.act_max.triggered.connect(self.win.toggle_maximize)
         self.act_hist = QAction(qta.icon("fa5s.history", color="#22C55E"), tr("header.action_view_history", "Ver Historial de Operaciones"), self)
-        self.act_hist.triggered.connect(lambda: self.win.navigate_to_tool(7))
+        self.act_hist.triggered.connect(lambda: self.win.navigate_to_tool(8))
         self.menu_ver.addAction(self.act_toggle_sb)
         self.menu_ver.addAction(self.act_max)
         self.menu_ver.addSeparator()
@@ -242,16 +260,17 @@ class AntigravityDualHeader(QWidget):
         self.menu_tools = QMenu(self)
         self.menu_tools.setStyleSheet(dropdown_menu_style)
         self.tool_entries_meta = [
-            (0, "sidebar.merge", "Unir PDFs", "fa5s.link"),
-            (1, "sidebar.split", "Dividir PDF", "fa5s.cut"),
-            (2, "sidebar.compress", "Comprimir PDF", "fa5s.compress-arrows-alt"),
-            (3, "sidebar.security", "Seguridad AES-256", "fa5s.lock"),
-            (4, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
-            (5, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
-            (6, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
-            (7, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
-            (8, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
-            (9, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
+            (0, "sidebar.home", "Inicio", "fa5s.home"),
+            (1, "sidebar.merge", "Unir PDFs", "fa5s.link"),
+            (2, "sidebar.split", "Dividir PDF", "fa5s.cut"),
+            (3, "sidebar.compress", "Comprimir PDF", "fa5s.compress-arrows-alt"),
+            (4, "sidebar.security", "Seguridad AES-256", "fa5s.lock"),
+            (5, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
+            (6, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
+            (7, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
+            (8, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
+            (9, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
+            (10, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
         ]
         self.tool_actions = []
         for idx, key, tname, ticon in self.tool_entries_meta:
@@ -267,10 +286,17 @@ class AntigravityDualHeader(QWidget):
         self.btn_ayuda.setStyleSheet(menu_btn_style)
         self.menu_ayuda = QMenu(self)
         self.menu_ayuda.setStyleSheet(dropdown_menu_style)
+        self.act_website = QAction(qta.icon("fa5s.globe", color="#22C55E"), tr("header.btn_website", "Sitio Web Oficial"), self)
+        self.act_website.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://suprapdf.studio")))
+        self.act_feedback = QAction(qta.icon("fa5s.comment-dots", color="#22C55E"), tr("header.btn_feedback", "Feedback & Sugerencias"), self)
+        self.act_feedback.triggered.connect(self.win._open_feedback_dialog)
         self.act_repo = QAction(qta.icon("fa5b.github", color="#22C55E"), tr("header.action_github_repo", "Repositorio Oficial en GitHub"), self)
         self.act_repo.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
         self.act_about = QAction(qta.icon("fa5s.info-circle", color="#22C55E"), tr("header.action_about", f"Acerca de {APP_NAME} v{APP_VERSION}", name=APP_NAME, version=APP_VERSION), self)
         self.act_about.triggered.connect(self.win._show_about_dialog)
+        self.menu_ayuda.addAction(self.act_website)
+        self.menu_ayuda.addAction(self.act_feedback)
+        self.menu_ayuda.addSeparator()
         self.menu_ayuda.addAction(self.act_repo)
         self.menu_ayuda.addSeparator()
         self.menu_ayuda.addAction(self.act_about)
@@ -346,22 +372,30 @@ class AntigravityDualHeader(QWidget):
         bot_layout.setSpacing(8)
         bot_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        # Izquierda: Únicamente icono oficial flotante (icon.png) + Toggle Sidebar + Flechas (←, →)
-        self.floating_icon_lbl = QLabel()
-        self.floating_icon_lbl.setFixedSize(26, 26)
-        self.floating_icon_lbl.setStyleSheet("background: transparent; border: none;")
+        # Izquierda: Únicamente icono oficial flotante interactivo (icon.png) + Toggle Sidebar + Flechas (←, →)
+        self.btn_floating_icon = QPushButton()
+        self.btn_floating_icon.setFixedSize(30, 30)
+        self.btn_floating_icon.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_floating_icon.setToolTip("Ir al Inicio (Dashboard)")
+        self.btn_floating_icon.setStyleSheet("""
+            QPushButton {
+                background: transparent;
+                border: none;
+                border-radius: 6px;
+                padding: 2px;
+            }
+            QPushButton:hover {
+                background-color: #27272A;
+            }
+        """)
         icon_path = get_asset_path("icon.png")
         if os.path.exists(icon_path):
-            self.floating_icon_lbl.setPixmap(
-                QPixmap(icon_path).scaled(
-                    24, 24,
-                    Qt.AspectRatioMode.KeepAspectRatio,
-                    Qt.TransformationMode.SmoothTransformation
-                )
-            )
+            self.btn_floating_icon.setIcon(QIcon(icon_path))
+            self.btn_floating_icon.setIconSize(QSize(24, 24))
         else:
-            self.floating_icon_lbl.setPixmap(qta.icon("fa5s.shield-alt", color="#22C55E").pixmap(22, 22))
-        bot_layout.addWidget(self.floating_icon_lbl)
+            self.btn_floating_icon.setIcon(qta.icon("fa5s.shield-alt", color="#22C55E"))
+        self.btn_floating_icon.clicked.connect(lambda: self.win.navigate_to_tool(0))
+        bot_layout.addWidget(self.btn_floating_icon)
         bot_layout.addSpacing(4)
 
         nav_btn_style = """
@@ -468,7 +502,29 @@ class AntigravityDualHeader(QWidget):
             }
         """
 
-        self.btn_open_outputs = QPushButton("Carpeta Salidas")
+        # Botón Sitio Web Oficial
+        self.btn_website = QPushButton(tr("header.btn_website", "Sitio Web"))
+        self.btn_website.setIcon(qta.icon("fa5s.globe", color="#22C55E"))
+        self.btn_website.setMinimumHeight(32)
+        self.btn_website.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_website.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_website.setToolTip(tr("header.tooltip_website", "Visitar Sitio Web Oficial (https://suprapdf.studio)"))
+        self.btn_website.setStyleSheet(action_green_style)
+        self.btn_website.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://suprapdf.studio")))
+        bot_layout.addWidget(self.btn_website)
+
+        # Botón Feedback & Sugerencias
+        self.btn_feedback = QPushButton(tr("header.btn_feedback", "Feedback"))
+        self.btn_feedback.setIcon(qta.icon("fa5s.comment-dots", color="#22C55E"))
+        self.btn_feedback.setMinimumHeight(32)
+        self.btn_feedback.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_feedback.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_feedback.setToolTip(tr("header.tooltip_feedback", "Enviar Feedback y Sugerencias"))
+        self.btn_feedback.setStyleSheet(action_green_style)
+        self.btn_feedback.clicked.connect(self.win._open_feedback_dialog)
+        bot_layout.addWidget(self.btn_feedback)
+
+        self.btn_open_outputs = QPushButton(tr("header.btn_outputs", "Carpeta Salidas"))
         self.btn_open_outputs.setIcon(qta.icon("fa5s.folder-open", color="#22C55E"))
         self.btn_open_outputs.setMinimumHeight(32)
         self.btn_open_outputs.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
@@ -478,7 +534,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_open_outputs.clicked.connect(self.win._open_outputs_folder)
         bot_layout.addWidget(self.btn_open_outputs)
 
-        self.btn_github = QPushButton("GitHub")
+        self.btn_github = QPushButton(tr("header.btn_github", "GitHub"))
         self.btn_github.setIcon(qta.icon("fa5b.github", color="#22C55E"))
         self.btn_github.setMinimumHeight(32)
         self.btn_github.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
@@ -493,6 +549,7 @@ class AntigravityDualHeader(QWidget):
     def _setup_quick_search(self):
         """Configura el autocompletado y salto rápido del buscador Ctrl+K."""
         self._search_items = [
+            "Inicio — Panel de Control y Actividad Reciente",
             "Unir PDFs — Combinar documentos",
             "Dividir PDF — Extraer páginas o rangos",
             "Comprimir PDF — Reducir tamaño",
@@ -540,41 +597,43 @@ class AntigravityDualHeader(QWidget):
             return
         self.search_input.clear()
 
-        if "unir" in q or "combinar" in q or "merge" in q:
+        if "inicio" in q or "home" in q or "dashboard" in q:
             self.win.navigate_to_tool(0)
-        elif "dividir" in q or "extraer" in q or "split" in q:
+        elif "unir" in q or "combinar" in q or "merge" in q:
             self.win.navigate_to_tool(1)
-        elif "comprimir" in q or "peso" in q or "compress" in q:
+        elif "dividir" in q or "extraer" in q or "split" in q:
             self.win.navigate_to_tool(2)
-        elif "seguridad" in q or "cifrar" in q or "clave" in q or "desbloquear" in q:
+        elif "comprimir" in q or "peso" in q or "compress" in q:
             self.win.navigate_to_tool(3)
-        elif "organizar" in q or "rotar" in q or "eliminar" in q:
+        elif "seguridad" in q or "cifrar" in q or "clave" in q or "desbloquear" in q:
             self.win.navigate_to_tool(4)
-        elif "powerpoint" in q or "pptx" in q:
+        elif "organizar" in q or "rotar" in q or "eliminar" in q:
             self.win.navigate_to_tool(5)
-            conv_panel = self.win.panels[5]
+        elif "powerpoint" in q or "pptx" in q:
+            self.win.navigate_to_tool(6)
+            conv_panel = self.win.panels[6]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("pptx")
         elif "word" in q or "docx" in q:
-            self.win.navigate_to_tool(5)
-            conv_panel = self.win.panels[5]
+            self.win.navigate_to_tool(6)
+            conv_panel = self.win.panels[6]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("docx")
         elif "excel" in q or "xlsx" in q:
-            self.win.navigate_to_tool(5)
-            conv_panel = self.win.panels[5]
+            self.win.navigate_to_tool(6)
+            conv_panel = self.win.panels[6]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("xlsx")
         elif "conver" in q or "exportar" in q:
-            self.win.navigate_to_tool(5)
-        elif "editor" in q or "anotar" in q or "firmar" in q:
             self.win.navigate_to_tool(6)
-        elif "historial" in q or "auditor" in q:
+        elif "editor" in q or "anotar" in q or "firmar" in q:
             self.win.navigate_to_tool(7)
-        elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
+        elif "historial" in q or "auditor" in q:
             self.win.navigate_to_tool(8)
-        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+        elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
             self.win.navigate_to_tool(9)
+        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+            self.win.navigate_to_tool(10)
         elif "cargar" in q or "abrir" in q or "documento" in q:
             self.win._quick_open_document()
 
@@ -605,6 +664,10 @@ class AntigravityDualHeader(QWidget):
             act.setText(tr(key, def_name))
 
         self.btn_ayuda.setText(tr("header.menu_help", "Ayuda"))
+        if hasattr(self, "act_website"):
+            self.act_website.setText(tr("header.btn_website", "Sitio Web Oficial"))
+        if hasattr(self, "act_feedback"):
+            self.act_feedback.setText(tr("header.btn_feedback", "Feedback & Sugerencias"))
         self.act_repo.setText(tr("header.action_github_repo", "Repositorio Oficial en GitHub"))
         self.act_about.setText(tr("header.action_about", f"Acerca de {APP_NAME} v{APP_VERSION}", name=APP_NAME, version=APP_VERSION))
 
@@ -617,6 +680,12 @@ class AntigravityDualHeader(QWidget):
         self.btn_nav_forward.setToolTip(tr("header.tooltip_forward", "Navegar adelante (Alt+Derecha)"))
 
         self.search_input.setPlaceholderText(tr("header.search_placeholder", "Buscar herramienta o documento... (Ctrl+K)"))
+        if hasattr(self, "btn_website"):
+            self.btn_website.setText(tr("header.btn_website", "Sitio Web"))
+            self.btn_website.setToolTip(tr("header.tooltip_website", "Visitar Sitio Web Oficial (https://suprapdf.studio)"))
+        if hasattr(self, "btn_feedback"):
+            self.btn_feedback.setText(tr("header.btn_feedback", "Feedback"))
+            self.btn_feedback.setToolTip(tr("header.tooltip_feedback", "Enviar Feedback y Sugerencias"))
         self.btn_open_outputs.setText(tr("header.btn_outputs", "Carpeta Salidas"))
         self.btn_github.setText(tr("header.btn_github", "GitHub"))
 
@@ -653,17 +722,19 @@ class MainWindow(QMainWindow):
     """Ventana principal de SupraPDF Studio con encabezado dual Frameless estilo Antigravity."""
 
     TOOL_INDEX_MAP = {
-        "merge": 0,
-        "split": 1,
-        "compress": 2,
-        "security": 3,
-        "organize": 4,
-        "convert": 5,
-        "editor": 6,
-        "history": 7,
-        "ai_assistant": 8,
-        "ai": 8,
-        "settings": 9,
+        "home": 0,
+        "inicio": 0,
+        "merge": 1,
+        "split": 2,
+        "compress": 3,
+        "security": 4,
+        "organize": 5,
+        "convert": 6,
+        "editor": 7,
+        "history": 8,
+        "ai_assistant": 9,
+        "ai": 9,
+        "settings": 10,
     }
 
     def __init__(self):
@@ -815,21 +886,23 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.stack.setStyleSheet("background-color: #18181B; border: none;")
 
+        self.home_panel = HomePanel(on_navigate=self.navigate_to_tool)
         self.settings_panel = SettingsPanel()
         self.settings_panel.settings_saved.connect(self._on_settings_saved)
         i18n.language_changed.connect(self.retranslate_ui)
 
         self.panels = [
-            MergePanel(),          # 0 — Unir PDFs
-            SplitPanel(),          # 1 — Dividir PDF
-            CompressPanel(),       # 2 — Comprimir PDF
-            SecurityPanel(),       # 3 — Seguridad
-            OrganizePanel(),       # 4 — Organizar
-            ConvertPanel(),        # 5 — Conversiones
-            EditorPanel(),         # 6 — Editor Visual
-            HistoryPanel(),        # 7 — Historial
-            AIChatPanel(),         # 8 — Asistente IA
-            self.settings_panel,   # 9 — Configuración
+            self.home_panel,       # 0 — Inicio
+            MergePanel(),          # 1 — Unir PDFs
+            SplitPanel(),          # 2 — Dividir PDF
+            CompressPanel(),       # 3 — Comprimir PDF
+            SecurityPanel(),       # 4 — Seguridad
+            OrganizePanel(),       # 5 — Organizar
+            ConvertPanel(),        # 6 — Conversiones
+            EditorPanel(),         # 7 — Editor Visual
+            HistoryPanel(),        # 8 — Historial
+            AIChatPanel(),         # 9 — Asistente IA
+            self.settings_panel,   # 10 — Configuración
         ]
 
         for panel in self.panels:
@@ -874,7 +947,7 @@ class MainWindow(QMainWindow):
 
     def _on_settings_saved(self, new_settings: dict):
         """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""
-        comp_panel = self.panels[2]
+        comp_panel = self.panels[3]
         if hasattr(comp_panel, "apply_user_settings"):
             comp_panel.apply_user_settings()
         self.retranslate_ui()
@@ -980,7 +1053,7 @@ class MainWindow(QMainWindow):
             return
         idx = self.stack.currentIndex()
         panel = self.panels[idx]
-        if idx == 5 and hasattr(panel, "view_to_pdf"):
+        if hasattr(panel, "view_to_pdf"):
             if fp.lower().endswith(".pdf"):
                 panel._switch_flow(1)
                 panel.view_from_pdf._load_file([fp])
@@ -1009,18 +1082,15 @@ class MainWindow(QMainWindow):
         except Exception:
             QDesktopServices.openUrl(QUrl.fromLocalFile(norm))
 
+    def _open_feedback_dialog(self):
+        """Abre el diálogo corporativo de Feedback & Sugerencias."""
+        dlg = FeedbackDialog(self)
+        dlg.exec()
+
     def _show_about_dialog(self):
-        QMessageBox.information(
-            self,
-            tr("dialogs.about_title", f"Acerca de {APP_NAME}", name=APP_NAME),
-            tr("dialogs.about_body",
-               f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\"\n\n"
-               "Suite profesional para gestión, edición, compresión, seguridad y conversión avanzada de PDFs.\n"
-               "100% Offline y privada: tus documentos nunca abandonan tu equipo local.\n\n"
-               f"Autor: {APP_AUTHOR}\nRepositorio: {GITHUB_REPO_URL}",
-               name=APP_NAME, version=APP_VERSION, codename=RELEASE_CODENAME,
-               author=APP_AUTHOR, url=GITHUB_REPO_URL)
-        )
+        """Abre el diálogo Acerca de SupraPDF Studio con visor de licencia y términos."""
+        dlg = AboutDialog(self)
+        dlg.exec()
 
     def _handle_pipeline_transfer(self, target_tool_id: str, file_path: str):
         """

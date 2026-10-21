@@ -8,7 +8,7 @@
 ---
 
 ### Contexto y Problema
-PrivatePDF Pro requiere una experiencia de usuario de nivel corporativo para la suite de ingeniería documental. Las alternativas tradicionales para aplicaciones de escritorio en Windows son:
+SupraPDF Studio requiere una experiencia de usuario de nivel corporativo para la suite de ingeniería documental. Las alternativas tradicionales para aplicaciones de escritorio en Windows son:
 1. **Electron / Webview (Chromium + Node.js):** Permite diseño web flexible pero acarrea un consumo masivo de memoria RAM (300MB - 800MB en reposo), arranque lento, paquetes de distribución gigantescos (>150MB) y dificultades para la manipulación nativa de archivos binarios a bajo nivel sin puentes IPC costosos.
 2. **Tkinter / wxPython:** Ligero pero visualmente obsoleto, con soporte deficiente para High-DPI y sin capacidades avanzadas para estilos fluidos modernos.
 3. **PySide6 (Qt 6 para Python):** Framework gráfico nativo en C++, altamente optimizado, con soporte completo para QSS, aceleración por hardware, `QThread` desacoplado y enlaces nativos al subsistema de ventanas de Windows.

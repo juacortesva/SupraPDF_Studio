@@ -8,7 +8,7 @@
 ---
 
 ### Contexto y Problema
-El objetivo de PrivatePDF Pro es permitir a los usuarios orquestar operaciones complejas sobre documentos mediante instrucciones en lenguaje natural (ej. *"unir archivos y comprimir al máximo"*, *"exportar a diapositivas powerpoint"*, *"resaltar montos en verde"*).
+El objetivo de SupraPDF Studio es permitir a los usuarios orquestar operaciones complejas sobre documentos mediante instrucciones en lenguaje natural (ej. *"unir archivos y comprimir al máximo"*, *"exportar a diapositivas powerpoint"*, *"resaltar montos en verde"*).
 
 El enfoque convencional en el ecosistema actual consiste en conectar la interfaz a APIs de modelos de lenguaje en la nube (OpenAI GPT-4, Anthropic Claude, etc.) o descargar modelos locales pesados (LLaMA/Mistral de varios gigabytes).
 - **Problema de Privacidad:** Enviar fragmentos de texto, nombres de documentos legales o solicitudes a servidores externos viola cláusulas de confidencialidad empresarial, NDA, HIPAA y regulaciones GDPR.

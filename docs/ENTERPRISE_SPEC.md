@@ -18,7 +18,7 @@ SupraPDF_Studio/
 │   └── ENTERPRISE_SPEC.md      # Especificación técnica y arquitectura (este documento)
 ├── core/                       # Capa de Dominio y Motores de Procesamiento
 │   ├── worker.py               # Hilo asíncrono QThread universal (PDFWorker)
-│   ├── history_repository.py   # Repositorio SQLite thread-safe de auditoría (%APPDATA%/PrivatePDF_Pro/history.db)
+│   ├── history_repository.py   # Repositorio SQLite thread-safe de auditoría (%APPDATA%/SupraPDF_Studio/history.db)
 │   ├── pipeline_manager.py     # Gestor de continuidad y transferencia de archivos entre herramientas
 │   ├── merger.py               # Motor de unión de PDFs
 │   ├── splitter.py             # Motor de división por rangos, intervalos y páginas
@@ -112,6 +112,6 @@ Cada módulo cuenta con un color de acento semántico que se aplica a su indicad
 | **Sprint 2** | Repositorio de Historial y Auditoría SQLite (`history.db`) + Middleware PipelineManager | **COMPLETADO** | 100% |
 | **Sprint 3** | Editor y Visor PDF Interactivo HD (`QGraphicsView` + `QGraphicsScene`) con Dibujo Libre, Formas y Texto | **COMPLETADO** | 100% |
 | **Sprint 4** | Asistente IA Local Offline, Motor NLU Omnipresente, Detección de Copy-Paste y Extracción | **COMPLETADO** | 100% |
-| **Sprint 5** | Limpieza de Entorno, Configuración PyInstaller (`PrivatePDF_Pro.spec`) y Empaquetado Producción | **COMPLETADO** | 100% |
+| **Sprint 5** | Limpieza de Entorno, Configuración PyInstaller (`SupraPDF_Studio.spec`) y Empaquetado Producción | **COMPLETADO** | 100% |
 
 **Estado General del Proyecto:** `PRODUCCIÓN LISTA (v1.2.0 Release Candidate 100% Offline)`

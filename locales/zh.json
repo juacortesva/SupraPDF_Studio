@@ -26,7 +26,11 @@
         "tooltip_toggle_sidebar": "展开 / 折叠侧边栏 (Ctrl+B)",
         "tooltip_back": "后退 (Alt+Left)",
         "tooltip_forward": "前进 (Alt+Right)",
-        "search_placeholder": "搜索工具或文档功能... (Ctrl+K)"
+        "search_placeholder": "搜索工具或文档功能... (Ctrl+K)",
+        "btn_website": "官方网站",
+        "btn_feedback": "意见反馈",
+        "tooltip_website": "访问官方网站 (https://suprapdf.studio)",
+        "tooltip_feedback": "发送反馈与建议"
     },
     "sidebar": {
         "section_tools": "功能模块与工具",
@@ -39,7 +43,8 @@
         "editor": "可视化编辑",
         "history": "操作历史",
         "ai_assistant": "AI 助手",
-        "settings": "设置与偏好"
+        "settings": "设置与偏好",
+        "home": "首页"
     },
     "buttons": {
         "browse": "浏览...",
@@ -175,5 +180,69 @@
             "title": "离线智能 AI 助手",
             "subtitle": "完全基于本地环境的高精度文档智能问答与自然语言交互。"
         }
+    },
+    "home": {
+        "greeting_morning": "早上好，{user}！",
+        "greeting_afternoon": "下午好，{user}！",
+        "greeting_evening": "晚上好，{user}！",
+        "privacy_status": "本地封装处理 • 100% 安全保障",
+        "quick_actions_title": "快捷操作",
+        "recent_activity_title": "最近活动",
+        "no_recent_activity": "暂无最近处理的文件。",
+        "view_all_history": "查看完整历史记录 →",
+        "splash_quotes": [
+            "绝无任何水印！",
+            "100% 私密离线运行",
+            "您的 PDF 文件绝不离开电脑",
+            "运行迅速如闪电！",
+            "零订阅费用",
+            "优雅高效地处理每个字节",
+            "您的数据完全属于您自己",
+            "本地原生 C++ 极致性能",
+            "无需注册，无侵入性遥测",
+            "无需网络，随时随地可用！",
+            "自主主权与绝对安全架构"
+        ],
+        "cards": {
+            "merge_title": "合并 PDF",
+            "merge_desc": "将多个 PDF 合并为一个文件",
+            "split_title": "拆分 PDF",
+            "split_desc": "提取指定页面或页面范围",
+            "compress_title": "压缩 PDF",
+            "compress_desc": "减小文件体积并保持画质",
+            "security_title": "AES 安全防护",
+            "security_desc": "设置密码加密或解除权限",
+            "organize_title": "页面管理",
+            "organize_desc": "可视化重排、旋转或删除页面",
+            "convert_title": "格式转换",
+            "convert_desc": "与 Office、图片互相转换",
+            "editor_title": "可视化编辑器",
+            "editor_desc": "批注、高亮、绘图与电子签名",
+            "ai_title": "AI 助手",
+            "ai_desc": "本地离线自然语言智能指令"
+        }
+    },
+    "feedback": {
+        "dialog_title": "意见反馈与建议",
+        "subtitle": "您的反馈能帮助 SupraPDF Studio 变得更出色。欢迎提出意见、报告问题或建议新功能。",
+        "rating_label": "您对当前体验的评价：",
+        "category_label": "反馈类型：",
+        "cat_suggestion": "功能建议",
+        "cat_bug": "问题与故障反馈",
+        "cat_praise": "好评与赞赏",
+        "cat_other": "其他",
+        "comments_label": "您的建议或留言：",
+        "placeholder": "请告诉我们您喜欢的功能、期待改进的地方...",
+        "send_btn": "提交反馈",
+        "cancel_btn": "关闭",
+        "success_msg": "非常感谢您的反馈！内容已在本地成功保存。",
+        "legal_note": "SupraPDF Studio 为 100% 离线软件。此反馈仅保存在本地，绝不上报个人隐私。"
+    },
+    "about": {
+        "btn_license": "查看 MIT 开源许可证",
+        "btn_privacy": "条款与隐私政策",
+        "btn_whats_new": "v1.0.0 新特性",
+        "license_title": "SupraPDF Studio MIT 许可证",
+        "privacy_title": "100% 离线隐私保护政策与条款"
     }
 }

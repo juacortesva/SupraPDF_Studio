@@ -1,1 +1,3 @@
-# PrivatePDF Pro
+"""
+SupraPDF Studio - UI Package
+"""

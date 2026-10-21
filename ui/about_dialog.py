@@ -1,0 +1,251 @@
+"""
+Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.0 "Verdant").
+Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
+y accesos directos para consultar la Licencia MIT, Términos y Privacidad, y Novedades.
+"""
+import os
+from pathlib import Path
+from PySide6.QtWidgets import (
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+    QTextBrowser, QFrame, QStackedWidget, QWidget
+)
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QPixmap, QDesktopServices
+import qtawesome as qta
+
+from core.config import (
+    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_AUTHOR,
+    GITHUB_REPO_URL, get_asset_path, get_root_dir
+)
+from core.i18n import tr
+
+
+class AboutDialog(QDialog):
+    """Diálogo enriquecido Acerca de SupraPDF Studio con visor de licencia y términos."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("dialogs.about_title", f"Acerca de {APP_NAME}", name=APP_NAME))
+        self.setFixedSize(580, 520)
+        self.setModal(True)
+        self.setStyleSheet("""
+            QDialog {
+                background-color: #121215;
+                color: #FFFFFF;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            }
+        """)
+        self._setup_ui()
+
+    def _setup_ui(self):
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(24, 24, 24, 20)
+        main_layout.setSpacing(14)
+
+        # Header con logo y versión
+        header_h = QHBoxLayout()
+        header_h.setSpacing(16)
+
+        icon_lbl = QLabel()
+        icon_lbl.setFixedSize(52, 52)
+        icon_path = get_asset_path("icon.png")
+        if os.path.exists(icon_path):
+            icon_lbl.setPixmap(
+                QPixmap(icon_path).scaled(52, 52, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            )
+        else:
+            icon_lbl.setPixmap(qta.icon("fa5s.shield-alt", color="#22C55E").pixmap(48, 48))
+        header_h.addWidget(icon_lbl)
+
+        v_info = QVBoxLayout()
+        v_info.setSpacing(3)
+
+        title_lbl = QLabel(f"{APP_NAME}")
+        title_lbl.setStyleSheet("font-size: 16pt; font-weight: 800; color: #FFFFFF;")
+
+        ver_lbl = QLabel(f"Versión {APP_VERSION} \"{RELEASE_CODENAME}\"  •  100% Offline & Private")
+        ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E;")
+
+        author_lbl = QLabel(f"Autor: {APP_AUTHOR}  •  Licencia MIT")
+        author_lbl.setStyleSheet("font-size: 8.5pt; color: #94A3B8;")
+
+        v_info.addWidget(title_lbl)
+        v_info.addWidget(ver_lbl)
+        v_info.addWidget(author_lbl)
+        header_h.addLayout(v_info)
+        header_h.addStretch()
+
+        main_layout.addLayout(header_h)
+
+        # Separador
+        sep = QFrame()
+        sep.setFrameShape(QFrame.Shape.HLine)
+        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        main_layout.addWidget(sep)
+
+        # Visor de texto / Documentación
+        self.browser = QTextBrowser()
+        self.browser.setOpenExternalLinks(True)
+        self.browser.setStyleSheet("""
+            QTextBrowser {
+                background-color: #18181B;
+                border: 1px solid #27272A;
+                border-radius: 8px;
+                color: #CBD5E1;
+                font-family: 'Segoe UI', 'Inter', monospace, system-ui;
+                font-size: 9pt;
+                padding: 12px;
+                line-height: 1.4;
+            }
+        """)
+        self._show_general_info()
+        main_layout.addWidget(self.browser, 1)
+
+        # Barra de botones de navegación legal y técnica
+        nav_h = QHBoxLayout()
+        nav_h.setSpacing(8)
+
+        btn_style = """
+            QPushButton {
+                background-color: #202024;
+                border: 1px solid #27272A;
+                border-radius: 6px;
+                color: #E2E8F0;
+                font-size: 8.5pt;
+                font-weight: 600;
+                padding: 6px 12px;
+            }
+            QPushButton:hover {
+                background-color: #27272A;
+                border-color: #22C55E;
+                color: #FFFFFF;
+            }
+        """
+
+        self.btn_info = QPushButton(f"Acerca de")
+        self.btn_info.setIcon(qta.icon("fa5s.info-circle", color="#22C55E"))
+        self.btn_info.setStyleSheet(btn_style)
+        self.btn_info.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_info.clicked.connect(self._show_general_info)
+        nav_h.addWidget(self.btn_info)
+
+        self.btn_license = QPushButton(tr("about.btn_license", "Ver Licencia MIT"))
+        self.btn_license.setIcon(qta.icon("fa5s.certificate", color="#22C55E"))
+        self.btn_license.setStyleSheet(btn_style)
+        self.btn_license.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_license.clicked.connect(self._show_license)
+        nav_h.addWidget(self.btn_license)
+
+        self.btn_privacy = QPushButton(tr("about.btn_privacy", "Términos y Privacidad"))
+        self.btn_privacy.setIcon(qta.icon("fa5s.user-shield", color="#22C55E"))
+        self.btn_privacy.setStyleSheet(btn_style)
+        self.btn_privacy.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_privacy.clicked.connect(self._show_privacy)
+        nav_h.addWidget(self.btn_privacy)
+
+        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", "Novedades v1.0.0"))
+        self.btn_whats_new.setIcon(qta.icon("fa5s.bullhorn", color="#22C55E"))
+        self.btn_whats_new.setStyleSheet(btn_style)
+        self.btn_whats_new.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_whats_new.clicked.connect(self._show_whats_new)
+        nav_h.addWidget(self.btn_whats_new)
+
+        nav_h.addStretch()
+        main_layout.addLayout(nav_h)
+
+        # Barra inferior de cierre
+        bottom_h = QHBoxLayout()
+        bottom_h.setSpacing(10)
+
+        btn_git = QPushButton("Repositorio GitHub")
+        btn_git.setIcon(qta.icon("fa5b.github", color="#22C55E"))
+        btn_git.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_git.setStyleSheet(btn_style)
+        btn_git.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
+        bottom_h.addWidget(btn_git)
+
+        bottom_h.addStretch()
+
+        btn_close = QPushButton("Cerrar")
+        btn_close.setFixedSize(90, 32)
+        btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_close.setStyleSheet("""
+            QPushButton {
+                background-color: #22C55E;
+                border: 1px solid #22C55E;
+                border-radius: 6px;
+                color: #FFFFFF;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #16A34A;
+            }
+        """)
+        btn_close.clicked.connect(self.accept)
+        bottom_h.addWidget(btn_close)
+
+        main_layout.addLayout(bottom_h)
+
+    def _show_general_info(self):
+        html = f"""
+        <div style="font-family: 'Segoe UI', sans-serif;">
+            <h3 style="color: #22C55E; margin-top: 0;">SupraPDF Studio v{APP_VERSION} "{RELEASE_CODENAME}"</h3>
+            <p style="color: #E2E8F0;">
+                <b>SupraPDF Studio</b> es una suite profesional de ingeniería documental y gestión de archivos PDF, 
+                diseñada para profesionales, empresas y organizaciones que exigen <b>máxima privacidad, rendimiento ultrarrápido y cero telemetría</b>.
+            </p>
+            <h4 style="color: #38BDF8; margin-bottom: 6px;">Principios Clave de la Arquitectura:</h4>
+            <ul style="color: #94A3B8; margin-top: 0;">
+                <li><b>100% Desconectada (Offline-First):</b> Cero llamadas a APIs en la nube, cero telemetría externa. Tus archivos nunca salen de tu ordenador.</li>
+                <li><b>Rendimiento Nativo en C++:</b> Motores PyMuPDF y pikepdf de ultra alta velocidad.</li>
+                <li><b>Soporte Multi-Idioma Permanente:</b> Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.</li>
+                <li><b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual y Asistente IA offline.</li>
+            </ul>
+            <p style="color: #71717A; font-size: 8pt; margin-top: 14px;">
+                Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Licencia MIT.
+            </p>
+        </div>
+        """
+        self.browser.setHtml(html)
+
+    def _show_license(self):
+        root = get_root_dir()
+        lic_path = os.path.join(root, "LICENSE")
+        content = "No se encontró el archivo LICENSE en el directorio raíz."
+        if os.path.exists(lic_path):
+            try:
+                with open(lic_path, "r", encoding="utf-8") as f:
+                    content = f.read()
+            except Exception as e:
+                content = str(e)
+
+        self.browser.setPlainText(content)
+
+    def _show_privacy(self):
+        root = get_root_dir()
+        priv_path = os.path.join(root, "TERMS_AND_PRIVACY.md")
+        content = "No se encontró el archivo TERMS_AND_PRIVACY.md en el directorio raíz."
+        if os.path.exists(priv_path):
+            try:
+                with open(priv_path, "r", encoding="utf-8") as f:
+                    content = f.read()
+            except Exception as e:
+                content = str(e)
+
+        self.browser.setPlainText(content)
+
+    def _show_whats_new(self):
+        html = f"""
+        <div style="font-family: 'Segoe UI', sans-serif;">
+            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.0 "Verdant"</h3>
+            <ul style="color: #E2E8F0; line-height: 1.5;">
+                <li><b>Nuevo Panel de Inicio (Home Dashboard):</b> Saludo dinámico según la hora del día, frases splash inspiradoras, accesos rápidos interactivos a cada herramienta y sección de actividad reciente.</li>
+                <li><b>Infraestructura Multi-Idioma (i18n):</b> Soporte integral para 6 idiomas: Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.</li>
+                <li><b>Nuevo Instalador Oficial Inno Setup:</b> Icono multi-resolución de 256x256, selector de idioma en instalación y términos de privacidad incorporados.</li>
+                <li><b>Barra Superior Rediseñada:</b> Enlace directo al sitio web oficial y nuevo diálogo de Feedback & Sugerencias.</li>
+                <li><b>Suite Legal Completa:</b> Licencia MIT formal a nombre de Juan Cortés y política de privacidad 100% offline.</li>
+                <li><b>Rebranding Integral:</b> Sanitización total a SupraPDF Studio.</li>
+            </ul>
+        </div>
+        """
+        self.browser.setHtml(html)

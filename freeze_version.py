@@ -1,10 +1,10 @@
 """
-Script de congelacion y release de PrivatePDF Pro v1.0.0.
+Script de congelación y release de SupraPDF Studio v1.0.0 "Verdant".
 Acciones:
   1. Generar .gitignore
-  2. Empaquetar codigo fuente en PrivatePDF_Pro_v1.0.0_Source.zip
+  2. Empaquetar código fuente en SupraPDF_Studio_v1.0.0_Source.zip
   3. Inicializar/hacer commit con Git (con manejo seguro si no esta instalado)
-  4. Actualizar version a 1.1.0-dev
+  4. Actualizar versión
 """
 
 import os
@@ -53,7 +53,7 @@ Thumbs.db
 
 
 def step2_create_source_zip():
-    zip_name = "PrivatePDF_Pro_v1.0.0_Source.zip"
+    zip_name = "SupraPDF_Studio_v1.0.0_Source.zip"
     zip_path = ROOT_DIR / zip_name
     print(f"[2/4] Comprimiendo codigo fuente en {zip_name}...")
 
@@ -140,7 +140,7 @@ def step4_bump_version():
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("   CONGELACION DE RELEASE v1.0.0 - PrivatePDF Pro")
+    print("   CONGELACION DE RELEASE v1.0.0 - SupraPDF Studio")
     print("=" * 60)
     step1_create_gitignore()
     step2_create_source_zip()

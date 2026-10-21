@@ -1,5 +1,5 @@
 """
-Panel de Conversiones Avanzado para PrivatePDF Pro — v0.5.0-dev.
+Panel de Conversiones Avanzado para SupraPDF Studio (v1.0.0 "Verdant").
 Color de herramienta: Verde Verdant (#22C55E).
 Incluye nombramiento inteligente con extensión dinámica (.docx, .xlsx, .pptx, .pdf) y pipeline continuo.
 """

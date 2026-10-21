@@ -1,7 +1,7 @@
 # ADR 001: Arquitectura 100% Local y Desconectada (Offline-First)
 
 ## Estado
-**Aceptado** — Implementado en PrivatePDF Pro v0.4.0-dev
+**Aceptado** — Implementado en SupraPDF Studio v1.0.0 "Verdant"
 
 ## Contexto
 El procesamiento corporativo de documentos en formato PDF involucra frecuentemente información sensible sujeta a secreto profesional, propiedad intelectual, datos financieros y normativas de privacidad de datos (como GDPR, HIPAA y leyes locales de protección de datos personales). 
@@ -16,7 +16,7 @@ Implementar una arquitectura **100% Desconectada (Offline-First)** y soberana en
 - **Cero Telemetría y Cero Conexiones de Red:** La aplicación no incluye sockets salientes, analizadores de tráfico web ni llamadas a APIs de inferencia en la nube.
 - **Motores Nativos Compilados en C++:** Las operaciones de lectura, renderizado y reconstrucción de árboles de objetos PDF se ejecutan a nivel de hardware local a través de PyMuPDF (MuPDF en C) y pikepdf (QPDF en C++).
 - **Procesamiento de Lenguaje Natural en Endpoint:** El asistente conversacional (NLU) opera exclusivamente mediante coincidencia léxica determinista, patrones regex y gramáticas locales sin transferir texto fuera de la memoria RAM del proceso.
-- **Persistencia Aislada:** La base de datos de auditoría e historial se almacena en una base SQLite local en el directorio de usuario (`%APPDATA%/PrivatePDF_Pro/history.db`), cifrada y controlada por el propio sistema operativo.
+- **Persistencia Aislada:** La base de datos de auditoría e historial se almacena en una base SQLite local en el directorio de usuario (`%APPDATA%/SupraPDF_Studio/history.db`), cifrada y controlada por el propio sistema operativo.
 
 ## Consecuencias
 

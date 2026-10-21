@@ -1,5 +1,5 @@
 """
-Panel de Historial y Auditoría Local para PrivatePDF Pro (v1.2.0-dev).
+Panel de Historial y Auditoría Local para SupraPDF Studio (v1.0.0 "Verdant").
 Color de herramienta: Gris Slate (#64748B).
 Muestra registros de base de datos SQLite con tamaño ahorrado, accesos directos y continuidad de pipeline.
 """

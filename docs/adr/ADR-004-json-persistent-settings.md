@@ -8,7 +8,7 @@
 ---
 
 ### Contexto y Problema
-PrivatePDF Pro necesita persistir preferencias de usuario entre sesiones de trabajo:
+SupraPDF Studio necesita persistir preferencias de usuario entre sesiones de trabajo:
 - Modo de exportación (carpeta única vs. carpetas por categoría).
 - Directorio de salida predeterminado (Downloads vs. ruta personalizada).
 - Rutas específicas por tipo (PDFs, imágenes, hojas de cálculo, documentos Word).
@@ -40,4 +40,4 @@ Implementar un módulo singleton **`core/settings_manager.py` (SettingsManager)*
 
 #### Negativas / Mitigaciones:
 - **Concurrencia Multi-proceso:** Si múltiples instancias concurrentes intentaran escribir en el archivo JSON al mismo instante, podría ocurrir colisión.
-- *Mitigación:* PrivatePDF Pro se ejecuta como una instancia de aplicación principal de escritorio; el guardado ocurre a demanda explícita del usuario desde el panel de Configuración.
+- *Mitigación:* SupraPDF Studio se ejecuta como una instancia de aplicación principal de escritorio; el guardado ocurre a demanda explícita del usuario desde el panel de Configuración.

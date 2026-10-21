@@ -1,5 +1,5 @@
 @echo off
-title PrivatePDF Pro (Standalone)
-cd /d "%~dp0\dist\PrivatePDF_Pro"
-start "" "PrivatePDF_Pro.exe"
+title SupraPDF Studio (Standalone)
+cd /d "%~dp0\dist\SupraPDF_Studio"
+start "" "SupraPDF_Studio.exe"
 exit

@@ -26,7 +26,11 @@
         "tooltip_toggle_sidebar": "Masquer / Afficher la barre latérale (Ctrl+B)",
         "tooltip_back": "Précédent (Alt+Gauche)",
         "tooltip_forward": "Suivant (Alt+Droite)",
-        "search_placeholder": "Rechercher un outil ou document... (Ctrl+K)"
+        "search_placeholder": "Rechercher un outil ou document... (Ctrl+K)",
+        "btn_website": "Site Web",
+        "btn_feedback": "Avis",
+        "tooltip_website": "Visiter le site officiel (https://suprapdf.studio)",
+        "tooltip_feedback": "Envoyer des commentaires et suggestions"
     },
     "sidebar": {
         "section_tools": "MODULES ET OUTILS",
@@ -39,7 +43,8 @@
         "editor": "Éditeur Visuel",
         "history": "Historique",
         "ai_assistant": "Assistant IA",
-        "settings": "Paramètres"
+        "settings": "Paramètres",
+        "home": "Accueil"
     },
     "buttons": {
         "browse": "Parcourir...",
@@ -175,5 +180,69 @@
             "title": "Assistant IA Hors Ligne",
             "subtitle": "Traitement de langage naturel local et confidentiel pour vos documents."
         }
+    },
+    "home": {
+        "greeting_morning": "Bonjour, {user} !",
+        "greeting_afternoon": "Bon après-midi, {user} !",
+        "greeting_evening": "Bonsoir, {user} !",
+        "privacy_status": "Traitement Local Encapsulé • Niveau de Sécurité 100%",
+        "quick_actions_title": "Actions Rapides",
+        "recent_activity_title": "Activité Récente",
+        "no_recent_activity": "Aucun document traité récemment.",
+        "view_all_history": "Voir tout l'historique →",
+        "splash_quotes": [
+            "Sans filigrane, jamais !",
+            "100% Privé et Hors-ligne",
+            "Vos PDF ne quittent jamais votre PC",
+            "Plus rapide que l'éclair !",
+            "Zéro abonnement mensuel",
+            "Traitement des octets avec élégance",
+            "Vos données n'appartiennent qu'à vous",
+            "Puissance native C++ sur votre bureau",
+            "Sans inscription ni télémétrie invasive",
+            "Prêt à travailler sans connexion internet !",
+            "Architecture souveraine et sécurisée"
+        ],
+        "cards": {
+            "merge_title": "Fusionner PDF",
+            "merge_desc": "Combinez plusieurs fichiers PDF en un seul",
+            "split_title": "Diviser PDF",
+            "split_desc": "Extrayez des pages ou séparez des plages",
+            "compress_title": "Compresser PDF",
+            "compress_desc": "Réduisez la taille en préservant la qualité",
+            "security_title": "Sécurité AES",
+            "security_desc": "Chiffrez ou retirez les mots de passe",
+            "organize_title": "Organiser Pages",
+            "organize_desc": "Réorganisez, pivotez ou supprimez des pages",
+            "convert_title": "Conversions",
+            "convert_desc": "Vers Office, images ou vice-versa",
+            "editor_title": "Éditeur Visuel",
+            "editor_desc": "Annotez, dessinez et signez des documents",
+            "ai_title": "Assistant IA",
+            "ai_desc": "Commandes intelligentes hors ligne"
+        }
+    },
+    "feedback": {
+        "dialog_title": "Avis & Suggestions",
+        "subtitle": "Votre avis permet d'améliorer SupraPDF Studio. Envoyez-nous vos retours, signalez un bug ou demandez des fonctionnalités.",
+        "rating_label": "Comment évaluez-vous votre expérience ?",
+        "category_label": "Type de commentaire :",
+        "cat_suggestion": "Suggestion de fonctionnalité",
+        "cat_bug": "Rapport de bogue",
+        "cat_praise": "Félicitations / Retour positif",
+        "cat_other": "Autre",
+        "comments_label": "Vos commentaires ou suggestions :",
+        "placeholder": "Dites-nous ce qui vous plaît, ce qui peut être amélioré...",
+        "send_btn": "Envoyer l'avis",
+        "cancel_btn": "Fermer",
+        "success_msg": "Merci beaucoup pour vos commentaires ! Ils ont été enregistrés localement.",
+        "legal_note": "SupraPDF Studio est 100% hors-ligne. Cet avis est conservé localement et anonymement."
+    },
+    "about": {
+        "btn_license": "Voir la Licence MIT",
+        "btn_privacy": "Conditions & Confidentialité",
+        "btn_whats_new": "Nouveautés v1.0.0",
+        "license_title": "Licence MIT de SupraPDF Studio",
+        "privacy_title": "Conditions et Politique de Confidentialité 100% Hors-ligne"
     }
 }

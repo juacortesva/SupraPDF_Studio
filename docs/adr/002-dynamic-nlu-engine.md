@@ -1,7 +1,7 @@
 # ADR 002: Motor NLU Local Dinámico y Marcado Semántico Vectorial
 
 ## Estado
-**Aceptado** — Implementado en PrivatePDF Pro v0.4.0-dev
+**Aceptado** — Implementado en SupraPDF Studio v1.0.0 "Verdant"
 
 ## Contexto
 Los flujos de trabajo tradicionales con documentos PDF requieren que los operadores humanos busquen manualmente datos repetitivos (como importes dinerarios, fechas límite, direcciones de correo electrónico o nombres de entidades) y seleccionen herramientas manuales de resaltado, dibujo de recuadros o censura (redaction) en cada página del documento.

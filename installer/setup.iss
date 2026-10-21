@@ -41,6 +41,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; Estilo visual moderno Fluent y selector de idioma
 WizardStyle=modern
 ShowLanguageDialog=yes
+LicenseFile=..\TERMS_AND_PRIVACY.md
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"

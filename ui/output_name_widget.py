@@ -1,5 +1,5 @@
 """
-Componente de Nombramiento Inteligente de Archivos de Salida para PrivatePDF Pro (v0.5.0-dev).
+Componente de Nombramiento Inteligente de Archivos de Salida para SupraPDF Studio (v1.0.0 "Verdant").
 Proporciona un campo de entrada estilizado (QLineEdit) con sugerencia automática de nombre
 y extensión correcta según el tipo de operación, permitiendo ejecución directa con Enter
 o respaldo al nombre genérico si se deja en blanco.

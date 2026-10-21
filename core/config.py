@@ -14,6 +14,11 @@ APP_AUTHOR = "Juan Cortés"
 GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
 
 
+def get_root_dir() -> str:
+    """Retorna la ruta raíz del proyecto o directorio base de la aplicación."""
+    return getattr(sys, '_MEIPASS', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
 def get_asset_path(filename: str) -> str:
     """
     Retorna la ruta absoluta a un activo en el directorio 'assets/'.
@@ -73,7 +78,7 @@ def get_config_file_path() -> str:
     """
     Retorna la ruta hacia 'config/user_settings.json'.
     En modo desarrollo usa la carpeta 'config/' del proyecto; en modo compilado si no hay permisos
-    usa '%APPDATA%/PrivatePDF_Pro/config/user_settings.json'.
+    usa '%APPDATA%/SupraPDF_Studio/config/user_settings.json'.
     """
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     config_dir = Path(project_root) / "config"

@@ -1,5 +1,5 @@
 """
-Utilidades generales para PrivatePDF Pro.
+Utilidades generales para SupraPDF Studio (v1.0.0 "Verdant").
 """
 import os
 import re

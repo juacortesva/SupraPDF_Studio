@@ -177,7 +177,7 @@
         },
         "convert": {
             "title": "Bidirectional Conversions",
-            "subtitle": "Convert between PDF, Office (Word, Excel, PowerPoint), and Images."
+            "subtitle": "Convert between PDF, Markdown (.md), Office (Word, Excel, PowerPoint), and Images."
         },
         "editor": {
             "title": "Interactive Visual Editor",
@@ -263,5 +263,12 @@
         "btn_whats_new": "What's New in v1.0.0",
         "license_title": "SupraPDF Studio MIT License",
         "privacy_title": "100% Offline Terms & Privacy Policy"
+    },
+    "convert": {
+        "target_md_title": "Markdown (.md)",
+        "target_md_desc": "Extracts structured content into clean, editable Markdown text",
+        "md_to_pdf_title": "Markdown to PDF (.md → .pdf)",
+        "pdf_to_md_title": "PDF to Markdown (.pdf → .md)",
+        "filter_markdown": "Markdown Documents (*.md *.markdown)"
     }
 }

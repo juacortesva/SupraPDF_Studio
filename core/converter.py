@@ -1,16 +1,20 @@
 """
 Motor de conversiones para SupraPDF Studio (v1.0.0 "Verdant").
 Soporta:
-  - Imagen  → PDF   (img2pdf + Pillow)
-  - PDF     → Imágenes PNG/JPG  (PyMuPDF)
-  - Word    → PDF   (COM Office / respaldo LibreOffice / respaldo PyMuPDF-story)
-  - PDF     → Word  (pdf2docx)
-  - Excel   → PDF   (COM Office)
-  - PPTX    → PDF   (COM Office)
+  - Imagen   → PDF       (img2pdf + Pillow)
+  - PDF      → Imágenes  PNG/JPG (PyMuPDF)
+  - Word     → PDF       (COM Office / respaldo LibreOffice / respaldo PyMuPDF-story)
+  - PDF      → Word      (pdf2docx)
+  - Excel    → PDF       (COM Office / respaldo openpyxl + PyMuPDF)
+  - PPTX     → PDF       (COM Office / respaldo python-pptx + PyMuPDF)
+  - Markdown → PDF       (markdown + PyMuPDF Story con estilo Verdant)
+  - PDF      → Markdown  (PyMuPDF extracción estructurada .md)
 """
 
 import os
+import re
 import sys
+import html
 import shutil
 import tempfile
 from pathlib import Path
@@ -25,10 +29,13 @@ from core.settings_manager import settings_manager
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif", ".gif"}
 
+MARKDOWN_EXTENSIONS = {".md", ".markdown"}
+
 OFFICE_FORMATS = {
-    "word":  {".doc", ".docx", ".odt", ".rtf"},
-    "excel": {".xls", ".xlsx", ".ods", ".csv"},
-    "pptx":  {".ppt", ".pptx", ".odp"},
+    "word":     {".doc", ".docx", ".odt", ".rtf"},
+    "excel":    {".xls", ".xlsx", ".ods", ".csv"},
+    "pptx":     {".ppt", ".pptx", ".odp"},
+    "markdown": {".md", ".markdown"},
 }
 
 
@@ -789,6 +796,8 @@ def detect_office_backend() -> dict:
         "pdf_to_pptx":   True,
         "images_to_pdf": True,
         "pdf_to_images": True,
+        "md_to_pdf":     True,
+        "pdf_to_md":     True,
     }
 
 
@@ -926,6 +935,519 @@ def pdf_to_pptx(
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# 7.5 MARKDOWN (.MD) ↔ PDF (CONVERSIÓN BIDIRECCIONAL NATIVA)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _markdown_to_html_fallback(md_text: str) -> str:
+    """
+    Conversor ligero de respaldo Markdown → HTML en caso de que la librería
+    `markdown` no esté disponible en el entorno. Soporta encabezados, negrita,
+    cursiva, código en línea, bloques de código, citas, listas y tablas.
+    """
+    lines = md_text.splitlines()
+    html_out: list[str] = []
+    in_code_block = False
+    code_lines: list[str] = []
+    in_ul = False
+    in_ol = False
+    in_table = False
+    table_rows: list[list[str]] = []
+
+    def _inline_fmt(s: str) -> str:
+        s = html.escape(s)
+        s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+        s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"__([^_]+)__", r"<strong>\1</strong>", s)
+        s = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", s)
+        s = re.sub(r"_([^_]+)_", r"<em>\1</em>", s)
+        s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', s)
+        return s
+
+    def _close_lists():
+        nonlocal in_ul, in_ol
+        if in_ul:
+            html_out.append("</ul>")
+            in_ul = False
+        if in_ol:
+            html_out.append("</ol>")
+            in_ol = False
+
+    def _flush_table():
+        nonlocal in_table, table_rows
+        if not in_table or not table_rows:
+            in_table = False
+            table_rows = []
+            return
+        html_out.append("<table>")
+        for r_idx, row in enumerate(table_rows):
+            tag = "th" if r_idx == 0 else "td"
+            cells_html = "".join(f"<{tag}>{_inline_fmt(c)}</{tag}>" for c in row)
+            html_out.append(f"<tr>{cells_html}</tr>")
+        html_out.append("</table>")
+        in_table = False
+        table_rows = []
+
+    for raw_line in lines:
+        stripped = raw_line.strip()
+
+        if stripped.startswith("```"):
+            _close_lists()
+            _flush_table()
+            if in_code_block:
+                html_out.append("<pre><code>" + html.escape("\n".join(code_lines)) + "</code></pre>")
+                code_lines = []
+                in_code_block = False
+            else:
+                in_code_block = True
+            continue
+
+        if in_code_block:
+            code_lines.append(raw_line)
+            continue
+
+        if stripped.startswith("|") and stripped.endswith("|") and len(stripped) > 2:
+            _close_lists()
+            inner = [c.strip() for c in stripped.strip("|").split("|")]
+            if all(re.match(r"^:?-{2,}:?$", c) for c in inner if c):
+                continue
+            in_table = True
+            table_rows.append(inner)
+            continue
+        else:
+            _flush_table()
+
+        if not stripped:
+            _close_lists()
+            continue
+
+        if re.match(r"^(-{3,}|\*{3,}|_{3,})$", stripped):
+            _close_lists()
+            html_out.append("<hr/>")
+            continue
+
+        m_h = re.match(r"^(#{1,6})\s+(.*)$", stripped)
+        if m_h:
+            _close_lists()
+            lvl = len(m_h.group(1))
+            html_out.append(f"<h{lvl}>{_inline_fmt(m_h.group(2))}</h{lvl}>")
+            continue
+
+        if stripped.startswith(">"):
+            _close_lists()
+            q_txt = stripped.lstrip(">").strip()
+            html_out.append(f"<blockquote><p>{_inline_fmt(q_txt)}</p></blockquote>")
+            continue
+
+        m_ul = re.match(r"^[-*+]\s+(.*)$", stripped)
+        if m_ul:
+            if in_ol:
+                html_out.append("</ol>")
+                in_ol = False
+            if not in_ul:
+                html_out.append("<ul>")
+                in_ul = True
+            html_out.append(f"<li>{_inline_fmt(m_ul.group(1))}</li>")
+            continue
+
+        m_ol = re.match(r"^\d+\.\s+(.*)$", stripped)
+        if m_ol:
+            if in_ul:
+                html_out.append("</ul>")
+                in_ul = False
+            if not in_ol:
+                html_out.append("<ol>")
+                in_ol = True
+            html_out.append(f"<li>{_inline_fmt(m_ol.group(1))}</li>")
+            continue
+
+        _close_lists()
+        html_out.append(f"<p>{_inline_fmt(stripped)}</p>")
+
+    if in_code_block and code_lines:
+        html_out.append("<pre><code>" + html.escape("\n".join(code_lines)) + "</code></pre>")
+    _close_lists()
+    _flush_table()
+    return "\n".join(html_out)
+
+
+def md_to_pdf(
+    input_path: str,
+    output_path: str,
+    progress_callback: Callable = None,
+    status_callback: Callable = None,
+    page_size_mode: str = None,
+) -> str:
+    """
+    Convierte un archivo Markdown (.md / .markdown) a PDF vectorial de alta calidad.
+    Utiliza la librería `markdown` de Python para transformar sintaxis .md a HTML
+    y renderiza el documento mediante PyMuPDF (`fitz.Story`) con tipografía limpia,
+    márgenes amplios y acentos de la paleta Verdant (#22C55E).
+    """
+    _status(status_callback, f"Leyendo archivo Markdown: {Path(input_path).name}...")
+    _progress(progress_callback, 15)
+
+    with open(input_path, "r", encoding="utf-8", errors="replace") as f:
+        md_content = f.read()
+
+    if not md_content.strip():
+        md_content = f"# {Path(input_path).stem}\n\n*(Documento Markdown sin contenido)*"
+
+    _status(status_callback, "Transformando sintaxis Markdown a estructura HTML...")
+    _progress(progress_callback, 40)
+
+    try:
+        import markdown as md_lib
+        html_body = md_lib.markdown(
+            md_content,
+            extensions=["extra", "tables", "fenced_code", "nl2br", "sane_lists"],
+        )
+    except Exception:
+        html_body = _markdown_to_html_fallback(md_content)
+
+    verdant_css = """
+        body {
+            font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+            font-size: 10.5pt;
+            line-height: 1.55;
+            color: #1E293B;
+        }
+        h1 {
+            font-size: 20pt;
+            font-weight: bold;
+            color: #15803D;
+            margin-top: 14pt;
+            margin-bottom: 8pt;
+            border-bottom: 1.5pt solid #22C55E;
+            padding-bottom: 4pt;
+        }
+        h2 {
+            font-size: 15pt;
+            font-weight: bold;
+            color: #166534;
+            margin-top: 12pt;
+            margin-bottom: 6pt;
+        }
+        h3 {
+            font-size: 12.5pt;
+            font-weight: bold;
+            color: #0F172A;
+            margin-top: 10pt;
+            margin-bottom: 4pt;
+        }
+        h4, h5, h6 {
+            font-size: 11pt;
+            font-weight: bold;
+            color: #334155;
+            margin-top: 8pt;
+            margin-bottom: 4pt;
+        }
+        p {
+            margin-top: 0pt;
+            margin-bottom: 8pt;
+        }
+        ul, ol {
+            margin-top: 4pt;
+            margin-bottom: 8pt;
+            padding-left: 18pt;
+        }
+        li {
+            margin-bottom: 3pt;
+        }
+        code {
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 9.2pt;
+            background-color: #F1F5F9;
+            color: #0F172A;
+            padding: 1pt 3pt;
+        }
+        pre {
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 9pt;
+            background-color: #F8FAFC;
+            border: 1pt solid #CBD5E1;
+            padding: 8pt;
+            margin-top: 6pt;
+            margin-bottom: 10pt;
+            white-space: pre-wrap;
+        }
+        blockquote {
+            border-left: 3pt solid #22C55E;
+            background-color: #F0FDF4;
+            color: #166534;
+            padding: 6pt 10pt;
+            margin-top: 6pt;
+            margin-bottom: 8pt;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8pt;
+            margin-bottom: 10pt;
+        }
+        th {
+            background-color: #22C55E;
+            color: #FFFFFF;
+            font-weight: bold;
+            padding: 6pt;
+            border: 0.5pt solid #16A34A;
+            text-align: left;
+        }
+        td {
+            padding: 5pt 6pt;
+            border: 0.5pt solid #CBD5E1;
+            color: #1E293B;
+        }
+        a {
+            color: #16A34A;
+            text-decoration: underline;
+        }
+        hr {
+            border: none;
+            border-top: 1pt solid #E2E8F0;
+            margin-top: 10pt;
+            margin-bottom: 10pt;
+        }
+    """
+
+    full_html = f"<!DOCTYPE html><html><head><meta charset='utf-8'></head><body>{html_body}</body></html>"
+
+    _status(status_callback, "Renderizando documento PDF con estilo Verdant...")
+    _progress(progress_callback, 70)
+
+    eff_page_size = page_size_mode if page_size_mode is not None else settings_manager.default_page_size
+    if eff_page_size == "Letter":
+        mediabox = fitz.paper_rect("letter")
+    else:
+        mediabox = fitz.paper_rect("a4")
+
+    margin = 54.0  # Márgenes amplios (0.75 in = 54 pt)
+    where = mediabox + (margin, margin, -margin, -margin)
+
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+
+    try:
+        story = fitz.Story(html=full_html, user_css=verdant_css)
+
+        def rectfn(rect_num, filled):
+            return mediabox, where, None
+
+        doc = story.write_with_links(rectfn)
+        doc.save(output_path, garbage=4, deflate=True)
+        doc.close()
+    except Exception:
+        # Fallback directo con PyMuPDF en caso de excepción en Story
+        doc = fitz.open()
+        page = doc.new_page(width=mediabox.width, height=mediabox.height)
+        page.insert_textbox(where, md_content, fontname="helv", fontsize=10.5, color=(0.12, 0.16, 0.23))
+        doc.save(output_path, garbage=4, deflate=True)
+        doc.close()
+
+    settings_manager.scrub_metadata_if_enabled(output_path)
+    _progress(progress_callback, 100)
+    _status(status_callback, f"✓ Markdown convertido a PDF: {Path(output_path).name}")
+    return output_path
+
+
+def _extract_page_markdown_structured(page: "fitz.Page") -> str:
+    """
+    Extrae el contenido de una página PDF formateado como Markdown limpio (.md),
+    preservando encabezados (#, ##, ###), negritas, cursivas, listas y tablas.
+    """
+    # Primero intentar el método directo `page.get_text("markdown")` si la versión de PyMuPDF lo soporta
+    try:
+        native_md = page.get_text("markdown")
+        if native_md and native_md.strip():
+            return native_md.strip()
+    except (AssertionError, ValueError, Exception):
+        pass
+
+    md_lines: list[str] = []
+    table_rects: list[fitz.Rect] = []
+
+    # 1. Extraer tablas si existen en la página
+    try:
+        tables = page.find_tables()
+        if tables and tables.tables:
+            for tab in tables.tables:
+                t_rect = fitz.Rect(tab.bbox)
+                table_rects.append(t_rect)
+                data = tab.extract()
+                if not data:
+                    continue
+                cleaned_rows = []
+                for row in data:
+                    cleaned_rows.append([
+                        re.sub(r"\s+", " ", (cell or "").strip()).replace("|", "\\|")
+                        for cell in row
+                    ])
+                if cleaned_rows:
+                    cols = max(len(r) for r in cleaned_rows)
+                    header = cleaned_rows[0] + [""] * (cols - len(cleaned_rows[0]))
+                    md_lines.append("| " + " | ".join(header) + " |")
+                    md_lines.append("| " + " | ".join(["---"] * cols) + " |")
+                    for r in cleaned_rows[1:]:
+                        padded = r + [""] * (cols - len(r))
+                        md_lines.append("| " + " | ".join(padded) + " |")
+                    md_lines.append("")
+    except Exception:
+        pass
+
+    # 2. Extraer bloques estructurados de texto con detección de jerarquía tipográfica
+    try:
+        page_dict = page.get_text("dict")
+        blocks = page_dict.get("blocks", [])
+    except Exception:
+        raw_txt = page.get_text("text").strip()
+        return raw_txt
+
+    # Determinar tamaño base de fuente de cuerpo (mediana ponderada)
+    font_sizes: list[float] = []
+    for b in blocks:
+        if b.get("type", 0) != 0:
+            continue
+        for line in b.get("lines", []):
+            for span in line.get("spans", []):
+                txt = (span.get("text") or "").strip()
+                sz = float(span.get("size") or 11.0)
+                if txt and sz > 4.0:
+                    font_sizes.extend([round(sz, 1)] * max(1, len(txt)))
+
+    body_size = 11.0
+    if font_sizes:
+        sorted_sizes = sorted(font_sizes)
+        body_size = sorted_sizes[len(sorted_sizes) // 2]
+
+    for b in blocks:
+        if b.get("type", 0) != 0:
+            continue
+        b_rect = fitz.Rect(b.get("bbox", (0, 0, 0, 0)))
+        if any(b_rect.intersects(tr_rect) and (b_rect & tr_rect).get_area() > 0.5 * max(1.0, b_rect.get_area()) for tr_rect in table_rects):
+            continue
+
+        block_lines: list[str] = []
+        max_block_size = 0.0
+        block_is_bold = False
+
+        for line in b.get("lines", []):
+            line_parts: list[str] = []
+            line_max_sz = 0.0
+            for span in line.get("spans", []):
+                raw_t = span.get("text") or ""
+                if not raw_t.strip():
+                    if raw_t:
+                        line_parts.append(" ")
+                    continue
+                sz = float(span.get("size") or body_size)
+                flags = int(span.get("flags") or 0)
+                font_name = (span.get("font") or "").lower()
+                is_bold = bool(flags & 16) or "bold" in font_name or "black" in font_name or "heavy" in font_name
+                is_italic = bool(flags & 2) or "italic" in font_name or "oblique" in font_name
+                is_mono = bool(flags & 8) or "mono" in font_name or "consolas" in font_name or "courier" in font_name
+
+                if sz > line_max_sz:
+                    line_max_sz = sz
+                if sz > max_block_size:
+                    max_block_size = sz
+                if is_bold:
+                    block_is_bold = True
+
+                clean_t = raw_t.strip()
+                # Si no parece título grande, conservar formato en línea
+                if sz < body_size * 1.18:
+                    if is_mono:
+                        clean_t = f"`{clean_t}`"
+                    elif is_bold and is_italic:
+                        clean_t = f"***{clean_t}***"
+                    elif is_bold:
+                        clean_t = f"**{clean_t}**"
+                    elif is_italic:
+                        clean_t = f"*{clean_t}*"
+                line_parts.append(clean_t)
+
+            joined_line = re.sub(r"\s+", " ", " ".join(line_parts)).strip()
+            if joined_line:
+                block_lines.append(joined_line)
+
+        if not block_lines:
+            continue
+
+        full_block_text = " ".join(block_lines).strip()
+
+        # Detectar listas con viñetas o numeradas
+        if len(block_lines) > 1 and all(re.match(r"^(?:[•●▪◦\-*+]|\d+[.)])\s+", ln) for ln in block_lines):
+            for ln in block_lines:
+                cleaned_item = re.sub(r"^(?:[•●▪◦\-*+])\s+", "- ", ln)
+                md_lines.append(cleaned_item)
+            md_lines.append("")
+            continue
+
+        if re.match(r"^(?:[•●▪◦\-*+])\s+", full_block_text):
+            cleaned_item = re.sub(r"^(?:[•●▪◦\-*+])\s+", "- ", full_block_text)
+            md_lines.append(cleaned_item)
+            continue
+
+        # Clasificar encabezados por proporción de tamaño de fuente
+        plain_heading = re.sub(r"\*+", "", full_block_text).strip()
+        if max_block_size >= body_size * 1.45 and len(plain_heading) < 160:
+            md_lines.append(f"# {plain_heading}")
+            md_lines.append("")
+        elif max_block_size >= body_size * 1.22 and len(plain_heading) < 180:
+            md_lines.append(f"## {plain_heading}")
+            md_lines.append("")
+        elif (max_block_size >= body_size * 1.10 and block_is_bold) and len(plain_heading) < 160:
+            md_lines.append(f"### {plain_heading}")
+            md_lines.append("")
+        else:
+            md_lines.append(full_block_text)
+            md_lines.append("")
+
+    return "\n".join(md_lines).strip()
+
+
+def pdf_to_md(
+    input_path: str,
+    output_path: str,
+    progress_callback: Callable = None,
+    status_callback: Callable = None,
+) -> str:
+    """
+    Extrae el contenido de las páginas del PDF formateado como Markdown limpio (.md),
+    preservando títulos, párrafos, formato de énfasis, listas y tablas.
+    """
+    _status(status_callback, "Abriendo documento PDF para extracción Markdown...")
+    _progress(progress_callback, 10)
+
+    doc = fitz.open(input_path)
+    total_pages = doc.page_count
+    sections: list[str] = []
+
+    for i in range(total_pages):
+        page = doc[i]
+        _status(status_callback, f"Extrayendo Markdown de página {i + 1} de {total_pages}...")
+        _progress(progress_callback, int(10 + (i + 1) / max(1, total_pages) * 80))
+
+        page_md = _extract_page_markdown_structured(page)
+        if page_md:
+            sections.append(page_md)
+
+    doc.close()
+
+    if not sections:
+        final_md = f"# {Path(input_path).stem}\n\n*(No se detectó texto extraíble en el documento PDF)*\n"
+    else:
+        final_md = "\n\n---\n\n".join(sections) + "\n"
+
+    _status(status_callback, "Guardando archivo Markdown (.md)...")
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write(final_md)
+
+    _progress(progress_callback, 100)
+    _status(status_callback, f"✓ Exportado a Markdown: {Path(output_path).name}")
+    return output_path
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 # 8. CONVERSORES CENTRALES (FLUJOS 1 Y 2)
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -973,6 +1495,10 @@ def convert_any_to_pdf(
             out = pptx_to_pdf(fp, output_path, progress_callback, status_callback)
             settings_manager.scrub_metadata_if_enabled(out)
             return out
+        elif ext in MARKDOWN_EXTENSIONS:
+            out = md_to_pdf(fp, output_path, progress_callback, status_callback, page_size_mode=page_size_mode)
+            settings_manager.scrub_metadata_if_enabled(out)
+            return out
         elif ext == ".pdf":
             # Si ya es PDF, copiarlo directamente (evitando SameFileError)
             if os.path.abspath(fp) != os.path.abspath(output_path):
@@ -1013,6 +1539,8 @@ def convert_any_to_pdf(
                 excel_to_pdf(fp, temp_out)
             elif ext in OFFICE_FORMATS["pptx"]:
                 pptx_to_pdf(fp, temp_out)
+            elif ext in MARKDOWN_EXTENSIONS:
+                md_to_pdf(fp, temp_out, page_size_mode=page_size_mode)
             elif ext == ".pdf":
                 temp_out = fp
             else:
@@ -1048,6 +1576,7 @@ def convert_pdf_to_format(
       - 'word' o 'docx'
       - 'excel' o 'xlsx'
       - 'pptx' o 'powerpoint'
+      - 'md' o 'markdown'
       - 'png' o 'images_png'
       - 'jpg' o 'images_jpg'
     """
@@ -1059,6 +1588,8 @@ def convert_pdf_to_format(
         return pdf_to_excel(input_path, output_path_or_dir, progress_callback=progress_callback, status_callback=status_callback)
     elif fmt in ("pptx", "powerpoint"):
         return pdf_to_pptx(input_path, output_path_or_dir, progress_callback=progress_callback, status_callback=status_callback)
+    elif fmt in ("md", "markdown", ".md"):
+        return pdf_to_md(input_path, output_path_or_dir, progress_callback=progress_callback, status_callback=status_callback)
     elif "png" in fmt:
         return pdf_to_images(input_path, output_path_or_dir, fmt="png", progress_callback=progress_callback, status_callback=status_callback)
     elif "jpg" in fmt or "jpeg" in fmt:

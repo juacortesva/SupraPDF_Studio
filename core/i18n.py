@@ -9,7 +9,8 @@ Proporciona soporte permanente para 6 idiomas:
   - Ruso (ru)
 
 Carga dinámicamente archivos JSON desde 'locales/' con fallback automático al español (es)
-y emite señales Qt en tiempo real para actualización instantánea de la interfaz.
+y emite señales Qt en tiempo real para actualización instantánea de la interfaz
+(incluyendo soporte bidireccional Markdown .md, conversiones Office e IA offline).
 """
 
 import os

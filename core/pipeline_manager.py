@@ -1,8 +1,12 @@
 """
 Pipeline Manager de continuidad entre herramientas para SupraPDF Studio (v1.0.0 "Verdant").
 Permite transferir el archivo resultado de una herramienta hacia otra sin necesidad de guardarlo y buscarlo de nuevo.
+Soporta conversión al vuelo de archivos multiformato (incluyendo Markdown .md) cuando el módulo destino requiere PDF.
 """
 
+import os
+import tempfile
+from pathlib import Path
 from typing import Optional
 from PySide6.QtCore import QObject, Signal
 
@@ -36,13 +40,35 @@ class PipelineManager(QObject):
         """Establece el archivo actualmente activo/generado."""
         self._active_file_path = path
 
+    def ensure_pdf_for_pipeline(self, file_path: str) -> str:
+        """
+        Si el archivo es Markdown (.md/.markdown) u otro formato soportado no-PDF,
+        lo convierte al vuelo a un PDF temporal para que pueda ser procesado en el pipeline.
+        """
+        if not file_path or not os.path.isfile(file_path):
+            return file_path
+        ext = Path(file_path).suffix.lower()
+        if ext == ".pdf":
+            return file_path
+        try:
+            from core.converter import convert_any_to_pdf
+            tmp_dir = tempfile.mkdtemp(prefix="ppdf_pipe_")
+            out_pdf = os.path.join(tmp_dir, f"{Path(file_path).stem}.pdf")
+            return convert_any_to_pdf(file_path, out_pdf)
+        except Exception:
+            return file_path
+
     def transfer_to_tool(self, target_tool_id: str, file_path: Optional[str] = None):
         """
         Transfiere un archivo a la herramienta indicada.
         Si no se especifica file_path, se utiliza el active_file_path actual.
+        Si el archivo es .md y se envía a una herramienta de edición/compresión/seguridad/organización,
+        se convierte al vuelo a PDF.
         """
         path = file_path or self._active_file_path
         if path:
+            if target_tool_id not in ("convert", "ai_assistant") and Path(path).suffix.lower() in (".md", ".markdown"):
+                path = self.ensure_pdf_for_pipeline(path)
             self._active_file_path = path
             self.file_transferred.emit(target_tool_id, path)
 

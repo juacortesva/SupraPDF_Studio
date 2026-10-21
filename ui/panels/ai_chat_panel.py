@@ -728,7 +728,7 @@ class AIChatPanel(QWidget):
         title_line.addStretch()
 
         self.lbl_subtitle = QLabel(
-            tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX). 100% offline.")
+            tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX). 100% offline.")
         )
         self.lbl_subtitle.setWordWrap(True)
         self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
@@ -740,7 +740,7 @@ class AIChatPanel(QWidget):
         self.btn_load_file = QPushButton(tr("buttons.add_files", "Cargar Archivos"))
         self.btn_load_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
         self.btn_load_file.setMinimumHeight(34)
-        self.btn_load_file.setToolTip("Cargar uno o varios archivos (.pdf, .png, .jpg, .pptx, .docx, .xlsx)")
+        self.btn_load_file.setToolTip("Cargar uno o varios archivos (.pdf, .md, .png, .jpg, .pptx, .docx, .xlsx)")
         self.btn_load_file.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_load_file.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_load_file.clicked.connect(self._choose_file)
@@ -795,7 +795,7 @@ class AIChatPanel(QWidget):
         self.fb_icon.setStyleSheet("background: transparent; border: none;")
         self.lbl_file_name = QLabel("Ningún archivo cargado actualmente.")
         self.lbl_file_name.setStyleSheet("color: #FFFFFF; font-size: 9pt; font-weight: 600; background: transparent; border: none;")
-        self.lbl_file_details = QLabel("(Arrastra o selecciona PDFs, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
+        self.lbl_file_details = QLabel("(Arrastra o selecciona PDFs, Markdown .MD, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
         self.lbl_file_details.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
 
         self.btn_add_more_files = QPushButton("+ Añadir")
@@ -880,6 +880,7 @@ class AIChatPanel(QWidget):
         suggestions_2 = [
             ("Exportar a PowerPoint",        "fa5s.file-powerpoint",     "exportar a powerpoint"),
             ("Convertir a Word",             "fa5s.file-word",           "convertir a word"),
+            ("Exportar a Markdown",          "fa5b.markdown",            "exportar a markdown"),
             ("Exportar Tablas Excel",        "fa5s.file-excel",          "exportar tablas a excel"),
             ("Marca 'CONFIDENCIAL'",         "fa5s.tint",                "marca de agua 'CONFIDENCIAL'"),
             ("Comprimir PDF",                "fa5s.compress-arrows-alt", "comprimir pdf al maximo"),
@@ -960,10 +961,11 @@ class AIChatPanel(QWidget):
         # Mensaje de bienvenida inicial de la IA
         self._add_ai_message(
             "¡Hola! Soy tu Agente Conversacional Multiformato 100% local y offline.\n"
-            "Puedes cargar uno o varios archivos de formatos mixtos (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
+            "Puedes cargar uno o varios archivos de formatos mixtos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
             "para consolidarlos automáticamente en un PDF unificado o aplicar cualquier herramienta de la suite.\n\n"
             "Ejemplos que puedes probar:\n"
-            " • \"Consolidar archivos en un solo PDF\"\n"
+            " • \"Consolidar archivos en un solo PDF\" o \"Unir notas .md con mis PDFs\"\n"
+            " • \"Convertir a Markdown (.md)\" o \"Convertir nota md a PDF\"\n"
             " • \"Resalta los montos en verde y enmarca las fechas en azul\"\n"
             " • \"Exportar a PowerPoint (.pptx)\"\n"
             " • \"Convertir a Word (.docx) o exportar tablas a Excel (.xlsx)\"\n"
@@ -1024,7 +1026,7 @@ class AIChatPanel(QWidget):
             return
         parsed = self._nlu.parse(query)
         if parsed.intent != "UNKNOWN":
-            if parsed.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL"):
+            if parsed.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL", "CONVERT_MD"):
                 self.output_name_bar.set_category("conversion")
             elif parsed.intent in ("EXTRACT_IMAGES", "CONVERT_IMAGES"):
                 self.output_name_bar.set_category("image")
@@ -1064,10 +1066,11 @@ class AIChatPanel(QWidget):
     def _choose_file(self):
         filepaths, _ = QFileDialog.getOpenFileNames(
             self,
-            "Seleccionar archivos (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+            "Seleccionar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
             "",
-            "Todos los formatos compatibles (*.pdf *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls);;"
+            "Todos los formatos compatibles (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls);;"
             "Archivos PDF (*.pdf);;"
+            "Documentos Markdown (*.md *.markdown);;"
             "Imágenes (*.png *.jpg *.jpeg *.webp *.bmp);;"
             "Documentos Office (*.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
         )
@@ -1079,7 +1082,7 @@ class AIChatPanel(QWidget):
             self,
             "Añadir más archivos a la cola",
             "",
-            "Todos los formatos compatibles (*.pdf *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
+            "Todos los formatos compatibles (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
         )
         if filepaths:
             combined = list(self._current_files)
@@ -1149,7 +1152,7 @@ class AIChatPanel(QWidget):
         self._current_file = None
         self._current_files.clear()
         self.lbl_file_name.setText("Ningún archivo cargado actualmente.")
-        self.lbl_file_details.setText("(Arrastra o selecciona PDFs, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
+        self.lbl_file_details.setText("(Arrastra o selecciona PDFs, Markdown .MD, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
         self.btn_remove_file.hide()
         self.btn_add_more_files.hide()
 
@@ -1236,7 +1239,7 @@ class AIChatPanel(QWidget):
         if not self._current_files:
             self._add_ai_message(
                 f"{result.explanation}\n\n"
-                "Para ejecutar esta acción, primero carga uno o más archivos (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
+                "Para ejecutar esta acción, primero carga uno o más archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
                 "usando el botón 'Cargar Archivos' o arrastrándolos a esta ventana.",
                 intent_badge=result.intent if result.intent != "UNKNOWN" else "Atención"
             )
@@ -1248,7 +1251,7 @@ class AIChatPanel(QWidget):
             return
 
         # Sincronizar extensión exacta y resolver ruta de salida personalizada
-        if result.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL"):
+        if result.intent in ("CONVERT_PPTX", "CONVERT_WORD", "CONVERT_EXCEL", "CONVERT_MD"):
             self.output_name_bar.set_category("conversion")
         elif result.intent in ("EXTRACT_IMAGES", "CONVERT_IMAGES"):
             self.output_name_bar.set_category("image")

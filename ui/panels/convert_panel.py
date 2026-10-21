@@ -19,7 +19,7 @@ from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
 from core.converter import (
     convert_any_to_pdf, convert_pdf_to_format,
-    IMAGE_EXTENSIONS, OFFICE_FORMATS
+    IMAGE_EXTENSIONS, OFFICE_FORMATS, MARKDOWN_EXTENSIONS
 )
 from core.settings_manager import settings_manager
 from core.worker import PDFWorker
@@ -243,7 +243,8 @@ class AnyToPdfView(QWidget):
         layout.setSpacing(12)
 
         filter_str = (
-            "Todos los formatos soportados (*.pdf *.docx *.doc *.xlsx *.xls *.pptx *.ppt *.png *.jpg *.jpeg *.webp *.bmp *.tiff);;"
+            "Todos los formatos soportados (*.pdf *.md *.markdown *.docx *.doc *.xlsx *.xls *.pptx *.ppt *.png *.jpg *.jpeg *.webp *.bmp *.tiff);;"
+            "Documentos Markdown (*.md *.markdown);;"
             "Documentos Word (*.docx *.doc);;"
             "Hojas de cálculo Excel (*.xlsx *.xls);;"
             "Presentaciones PowerPoint (*.pptx *.ppt);;"
@@ -254,13 +255,13 @@ class AnyToPdfView(QWidget):
         self.drop_zone = DropZone(
             self,
             single_file=False,
-            allowed_extensions=[".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff"],
+            allowed_extensions=[".pdf", ".md", ".markdown", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff"],
             dialog_filter=filter_str,
             dialog_title="Seleccionar archivos para convertir o consolidar en PDF",
             accent_color=ACCENT
         )
         self.drop_zone.main_label.setText("Arrastra aquí cualquier archivo para convertir a PDF")
-        self.drop_zone.sub_label.setText("Detección automática: Word, Excel, PowerPoint, PDF e Imágenes")
+        self.drop_zone.sub_label.setText("Detección automática: Markdown (.md), Word, Excel, PowerPoint, PDF e Imágenes")
         self.drop_zone.files_dropped.connect(self._add_files)
         layout.addWidget(self.drop_zone)
 
@@ -465,6 +466,9 @@ class AnyToPdfView(QWidget):
             elif ext in OFFICE_FORMATS["pptx"]:
                 icon_name = "fa5s.file-powerpoint"
                 icon_color = "#06B6D4"
+            elif ext in MARKDOWN_EXTENSIONS:
+                icon_name = "fa5b.markdown"
+                icon_color = "#22C55E"
             elif ext == ".pdf":
                 icon_name = "fa5s.file-pdf"
                 icon_color = "#22C55E"
@@ -560,7 +564,7 @@ class PdfToAnyView(QWidget):
             accent_color=ACCENT
         )
         self.drop_zone.main_label.setText("Arrastra aquí un archivo PDF para exportar")
-        self.drop_zone.sub_label.setText("Exportación bi-direccional hacia Word, Excel, PPTX o Imágenes")
+        self.drop_zone.sub_label.setText("Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes")
         self.drop_zone.files_dropped.connect(self._load_file)
         layout.addWidget(self.drop_zone)
 
@@ -576,6 +580,7 @@ class PdfToAnyView(QWidget):
             ("docx", "fa5s.file-word", "Microsoft Word (.docx)", "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx", "#3B82F6"),
             ("xlsx", "fa5s.file-excel", "Microsoft Excel (.xlsx)", "Detecta y extrae tablas y datos estructurados hacia celdas de Excel", "#22C55E"),
             ("pptx", "fa5s.file-powerpoint", "Microsoft PowerPoint (.pptx)", "Transforma cada página en una diapositiva en alta resolución", "#06B6D4"),
+            ("md", "fa5b.markdown", tr("convert.target_md_title", "Markdown (.md)"), tr("convert.target_md_desc", "Extrae el contenido estructurado en texto Markdown limpio y editable"), "#22C55E"),
             ("images_png", "fa5s.file-image", "Imágenes PNG en Alta Resolución", "Exporta cada página como imagen nítida sin pérdida de calidad", "#22C55E"),
             ("images_jpg", "fa5s.file-image", "Imágenes JPG Compactas", "Exporta imágenes comprimidas óptimas para compartir o enviar", "#06B6D4"),
         ]
@@ -663,6 +668,9 @@ class PdfToAnyView(QWidget):
         elif fmt_key == "pptx":
             sug = f"{stem}_Presentacion.pptx" if stem else "Presentacion_Exportada.pptx"
             self.output_name_bar.set_suggested_name(sug, ".pptx")
+        elif fmt_key == "md":
+            sug = f"{stem}_Markdown.md" if stem else "Documento_Markdown.md"
+            self.output_name_bar.set_suggested_name(sug, ".md")
         elif fmt_key == "images_png":
             sug = f"{stem}_Imagenes_PNG" if stem else "Imagenes_PNG_Exportadas"
             self.output_name_bar.set_suggested_name(sug, "")
@@ -751,7 +759,7 @@ class ConvertPanel(QWidget):
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de conversión al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.convert.title", "Conversiones Bidireccionales"))
-        self.lbl_subtitle.setText(tr("panels.convert.subtitle", "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint e Imágenes."))
+        self.lbl_subtitle.setText(tr("panels.convert.subtitle", "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint, Markdown (.md) e Imágenes."))
 
     def update_theme(self, mode: str):
         """Actualiza los componentes del panel de conversiones según el tema activo."""
@@ -798,7 +806,7 @@ class ConvertPanel(QWidget):
         header_row.addStretch()
 
         self.lbl_subtitle = QLabel(
-            tr("panels.convert.subtitle", "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint e Imágenes.")
+            tr("panels.convert.subtitle", "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint, Markdown (.md) e Imágenes.")
         )
         self.lbl_subtitle.setWordWrap(True)
         self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8;")
@@ -818,12 +826,12 @@ class ConvertPanel(QWidget):
         self.btn_flow_to_pdf = FlowSelectorButton(
             "fa5s.file-import",
             "Cualquier Archivo a PDF",
-            "Auto-detección: Word, Excel, PowerPoint e Imágenes consolidados"
+            "Auto-detección: Markdown (.md), Word, Excel, PowerPoint e Imágenes consolidados"
         )
         self.btn_flow_from_pdf = FlowSelectorButton(
             "fa5s.file-export",
             "PDF a Cualquier Formato",
-            "Exportación bi-direccional hacia Word, Excel, PPTX o Imágenes"
+            "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes"
         )
 
         self.flow_group = QButtonGroup(self)

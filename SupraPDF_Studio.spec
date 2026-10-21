@@ -50,9 +50,10 @@ hiddenimports = [
     'PIL.ImageFont',
     'img2pdf',
 
-    # Conversión y automatización Office y Windows COM
+    # Conversión y automatización Office, Markdown y Windows COM
     'pdf2docx',
     'docx',
+    'markdown',
     'comtypes',
     'comtypes.client',
     'comtypes.stream',
@@ -79,7 +80,7 @@ hiddenimports = [
     'core.merger',
     'core.organizer',
     'core.worker',
-] + collect_submodules('pdf2docx') + collect_submodules('comtypes') + collect_submodules('qtawesome')
+] + collect_submodules('pdf2docx') + collect_submodules('comtypes') + collect_submodules('qtawesome') + collect_submodules('markdown')
 
 a = Analysis(
     ['main.py'],

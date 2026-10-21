@@ -177,7 +177,7 @@
         },
         "convert": {
             "title": "双向文档格式转换",
-            "subtitle": "支持 PDF 与 Office (Word, Excel, PowerPoint) 及多格式图片互相转换。"
+            "subtitle": "在 PDF、Markdown (.md)、Office（Word、Excel、PowerPoint）和图像之间双向转换。"
         },
         "editor": {
             "title": "交互式可视化编辑器",
@@ -263,5 +263,12 @@
         "btn_whats_new": "v1.0.0 新特性",
         "license_title": "SupraPDF Studio MIT 许可证",
         "privacy_title": "100% 离线隐私保护政策与条款"
+    },
+    "convert": {
+        "target_md_title": "Markdown (.md)",
+        "target_md_desc": "将结构化内容提取为整洁、可编辑的 Markdown 文本",
+        "md_to_pdf_title": "Markdown 转 PDF (.md → .pdf)",
+        "pdf_to_md_title": "PDF 转 Markdown (.pdf → .md)",
+        "filter_markdown": "Markdown 文档 (*.md *.markdown)"
     }
 }

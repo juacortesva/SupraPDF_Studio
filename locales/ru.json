@@ -177,7 +177,7 @@
         },
         "convert": {
             "title": "Двусторонняя конвертация",
-            "subtitle": "Конвертируйте между PDF, Office (Word, Excel, PowerPoint) и изображениями."
+            "subtitle": "Конвертируйте между PDF, Markdown (.md), Office (Word, Excel, PowerPoint) и изображениями."
         },
         "editor": {
             "title": "Интерактивный редактор",
@@ -263,5 +263,12 @@
         "btn_whats_new": "Что нового в v1.0.0",
         "license_title": "Лицензия MIT для SupraPDF Studio",
         "privacy_title": "Условия и политика 100% офлайн-конфиденциальности"
+    },
+    "convert": {
+        "target_md_title": "Markdown (.md)",
+        "target_md_desc": "Извлекает структурированное содержимое в чистый редактируемый текст Markdown",
+        "md_to_pdf_title": "Markdown в PDF (.md → .pdf)",
+        "pdf_to_md_title": "PDF в Markdown (.pdf → .md)",
+        "filter_markdown": "Документы Markdown (*.md *.markdown)"
     }
 }

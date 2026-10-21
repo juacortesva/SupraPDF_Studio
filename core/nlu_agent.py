@@ -427,7 +427,8 @@ def apply_nlu_annotations(
 # ──────────────────────────────────────────────────────────────────────────────
 
 SUPPORTED_MULTIFORMAT_EXTS = {
-    ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".tif", ".gif",
+    ".pdf", ".md", ".markdown",
+    ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".tif", ".gif",
     ".docx", ".doc", ".odt", ".rtf",
     ".xlsx", ".xls", ".ods", ".csv",
     ".pptx", ".ppt", ".odp",
@@ -441,7 +442,7 @@ def consolidate_multiformat_to_pdf(
     status_callback: Optional[Callable] = None,
 ) -> str:
     """
-    Recibe una lista de archivos de formatos mixtos (.png, .jpg, .pptx, .pdf, .docx, .xlsx)
+    Recibe una lista de archivos de formatos mixtos (.md, .png, .jpg, .pptx, .pdf, .docx, .xlsx)
     y los consolida automáticamente en un único documento PDF unificado respetando
     márgenes, tamaño de hoja y directorio de salida de SettingsManager.
     """

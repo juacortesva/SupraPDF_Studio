@@ -33,7 +33,10 @@ import pymupdf as fitz
 
 from core.editor import apply_watermark_text
 from core.compressor import compress_pdf
-from core.converter import pdf_to_word, pdf_to_images, pdf_to_pptx, pdf_to_excel, convert_any_to_pdf
+from core.converter import (
+    pdf_to_word, pdf_to_images, pdf_to_pptx, pdf_to_excel,
+    pdf_to_md, md_to_pdf, convert_any_to_pdf
+)
 from core.security import encrypt_pdf
 from core.merger import merge_pdfs
 from core.splitter import split_by_ranges
@@ -452,14 +455,20 @@ class LocalNLUEngine:
         re.compile(r"\b(?:pdf\s*a\s*word|a\s*word)\b", re.IGNORECASE),
     ]
 
+    PATTERNS_CONVERT_MD = [
+        re.compile(r"\b(?:convertir|pasar|exportar|transformar|guardar|extraer).*?(?:a\s+|como\s+|hacia\s+|en\s+)?(?:markdown|\.md\b|md\b)(?!\s*(?:a\s*pdf|en\s*pdf|con\s*pdf))", re.IGNORECASE),
+        re.compile(r"\b(?:pdf\s*a\s*(?:markdown|\.md\b|md\b)|a\s*(?:markdown|\.md\b))(?!\s*(?:a\s*pdf|en\s*pdf))\b", re.IGNORECASE),
+    ]
+
     PATTERNS_CONVERT_IMAGES = [
         re.compile(r"\b(?:convertir|pasar|exportar).*?(?:im[aá]genes?|fotos?|png|jpg|jpeg)\b", re.IGNORECASE),
         re.compile(r"\b(?:pdf\s*a\s*(?:im[aá]genes?|png|jpg))\b", re.IGNORECASE),
     ]
 
     PATTERNS_CONSOLIDATE_PDF = [
-        re.compile(r"\b(?:convertir|pasar|consolidar|unificar|juntar|unir|combinar).*?(?:a\s*pdf|en\s*un\s*(?:solo\s*)?pdf|en\s*pdf)\b", re.IGNORECASE),
+        re.compile(r"\b(?:convertir|pasar|consolidar|unificar|juntar|unir|combinar).*?(?:a\s*pdf|en\s*un\s*(?:solo\s*)?pdf|en\s*pdf|con\s*(?:mis\s*)?pdfs?)\b", re.IGNORECASE),
         re.compile(r"\b(?:crear|generar|armar)\s*(?:un\s*(?:solo\s*)?)?pdf\b", re.IGNORECASE),
+        re.compile(r"\b(?:convertir|pasar|unir|juntar|combinar)\s+(?:notas?\s+|archivos?\s+|documentos?\s+)?(?:\.md|md|markdown)\s+(?:a|en|con)\s+(?:mis\s+)?pdfs?\b", re.IGNORECASE),
     ]
 
     # Nuevos patrones
@@ -689,6 +698,17 @@ class LocalNLUEngine:
                 action_label="Convertir a Word"
             )
 
+        if any(p.search(lower) for p in self.PATTERNS_CONVERT_MD) and not any(p.search(lower) for p in self.PATTERNS_CONSOLIDATE_PDF):
+            params = dict(common_params)
+            params["target"] = "md"
+            return NLUResult(
+                intent="CONVERT_MD",
+                confidence=0.95,
+                parameters=params,
+                explanation="Exportación a Markdown: Extraer contenido estructurado del PDF en formato Markdown (.md).",
+                action_label="Exportar a Markdown (.md)"
+            )
+
         if any(p.search(lower) for p in self.PATTERNS_CONVERT_IMAGES):
             params = dict(common_params)
             params["format"] = "jpg" if ("jpg" in lower or "jpeg" in lower) else "png"
@@ -710,7 +730,7 @@ class LocalNLUEngine:
                 intent="MERGE_ALL",
                 confidence=0.92,
                 parameters=params,
-                explanation=f"Consolidar en PDF: Unificar todos los archivos cargados (.pdf, .png, .jpg, .pptx, .docx, .xlsx) en un único PDF.",
+                explanation="Consolidar en PDF: Unificar todos los archivos cargados (.pdf, .md, .png, .jpg, .pptx, .docx, .xlsx) en un único PDF.",
                 action_label="Consolidar en PDF"
             )
 
@@ -887,6 +907,7 @@ def get_intent_output_suggestion(intent: str, stem: str = "Documento") -> tuple[
         "CONVERT_PPTX":       (f"{base}_Presentacion" if base else "Presentacion_Exportada", ".pptx"),
         "CONVERT_WORD":       (f"{base}_Editable" if base else "Documento_Editable", ".docx"),
         "CONVERT_EXCEL":      (f"{base}_Tablas" if base else "Tablas_Exportadas", ".xlsx"),
+        "CONVERT_MD":         (f"{base}_Markdown" if base else "Documento_Markdown", ".md"),
         "MERGE_ALL":          ("Documento_Unido", ".pdf"),
         "CONSOLIDATE_TO_PDF": ("Documento_Unido", ".pdf"),
         "COMPRESS":           (f"{base}_Comprimido" if base else "PDF_Comprimido", ".pdf"),
@@ -1161,6 +1182,17 @@ def execute_nlu_action(
             out_p = _resolve_output_path(primary_file, user_target, "Documento_Editable.docx", category="conversion")
             out_p = _ensure_extension(out_p, ".docx")
             return pdf_to_word(
+                input_path=working_pdf,
+                output_path=out_p,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
+
+        # 13.5 Conversión a Markdown (.md)
+        elif intent == "CONVERT_MD":
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_Markdown.md", category="conversion")
+            out_p = _ensure_extension(out_p, ".md")
+            return pdf_to_md(
                 input_path=working_pdf,
                 output_path=out_p,
                 progress_callback=progress_callback,

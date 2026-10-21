@@ -47,7 +47,7 @@ from core.editor import (
 )
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 import pymupdf as fitz
 
@@ -573,13 +573,25 @@ class PDFGraphicsView(QGraphicsView):
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
         self.setMinimumHeight(280)
-        self.setStyleSheet(f"""
-            QGraphicsView {{
-                background-color: #111113;
-                border: 1px solid {ACCENT}55;
-                border-radius: 12px;
-            }}
-        """)
+        self.update_theme(get_resolved_theme())
+
+    def update_theme(self, mode: str):
+        if mode == "light":
+            self.setStyleSheet(f"""
+                QGraphicsView {{
+                    background-color: #F1F5F9;
+                    border: 1px solid {ACCENT}55;
+                    border-radius: 12px;
+                }}
+            """)
+        else:
+            self.setStyleSheet(f"""
+                QGraphicsView {{
+                    background-color: #111113;
+                    border: 1px solid {ACCENT}55;
+                    border-radius: 12px;
+                }}
+            """)
 
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
@@ -616,8 +628,11 @@ class EditorPanel(QWidget):
         self._preview_timer.setSingleShot(True)
         self._preview_timer.timeout.connect(self._render_current_page_preview)
 
+        self._mini_buttons: list[QToolButton] = []
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del editor visual al cambiar de idioma."""
@@ -625,6 +640,117 @@ class EditorPanel(QWidget):
         self.lbl_subtitle.setText(tr("panels.editor.subtitle", "Anota, dibuja, resalta y firma tus documentos PDF."))
         self.btn_open_file.setText(tr("buttons.open_file", "Abrir PDF"))
         self.btn_save_all.setText(tr("buttons.save", "Guardar / Exportar PDF"))
+
+    def update_theme(self, mode: str):
+        """Actualiza el estilo visual del editor visual según el tema."""
+        if mode == "light":
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+            if hasattr(self, "lbl_current_page"):
+                self.lbl_current_page.setStyleSheet(
+                    "font-weight: 600; font-size: 9pt; color: #0F172A; background: transparent; border: none;"
+                )
+            if hasattr(self, "lbl_zoom"):
+                self.lbl_zoom.setStyleSheet("color: #64748B; font-size: 9pt; background: transparent; border: none;")
+            if hasattr(self, "lbl_mode_hint"):
+                self.lbl_mode_hint.setStyleSheet("color: #64748B; font-size: 8.5pt; background: transparent; border: none;")
+            if hasattr(self, "btn_refresh_preview"):
+                self.btn_refresh_preview.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: #F1F5F9;
+                        border: 1px solid {ACCENT};
+                        border-radius: 6px;
+                        color: #0F172A;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 5px 14px;
+                        min-height: 32px;
+                    }}
+                    QPushButton:hover {{
+                        background-color: #E2E8F0;
+                    }}
+                """)
+            if hasattr(self, "thumb_list"):
+                self.thumb_list.setStyleSheet(f"""
+                    QListWidget {{
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 10px;
+                        padding: 6px;
+                    }}
+                    QListWidget::item {{
+                        background-color: #F8FAFC;
+                        color: #0F172A;
+                        border-radius: 8px;
+                        padding: 6px;
+                        margin-bottom: 4px;
+                    }}
+                    QListWidget::item:selected {{
+                        background-color: #E0F2FE;
+                        color: #0284C7;
+                        border: 2px solid {ACCENT};
+                    }}
+                """)
+        else:
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "lbl_current_page"):
+                self.lbl_current_page.setStyleSheet(
+                    "font-weight: 600; font-size: 9pt; color: #FFFFFF; background: transparent; border: none;"
+                )
+            if hasattr(self, "lbl_zoom"):
+                self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 9pt; background: transparent; border: none;")
+            if hasattr(self, "lbl_mode_hint"):
+                self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
+            if hasattr(self, "btn_refresh_preview"):
+                self.btn_refresh_preview.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: #202023;
+                        border: 1px solid {ACCENT};
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 5px 14px;
+                        min-height: 32px;
+                    }}
+                    QPushButton:hover {{
+                        background-color: #27272A;
+                    }}
+                """)
+            if hasattr(self, "thumb_list"):
+                self.thumb_list.setStyleSheet(f"""
+                    QListWidget {{
+                        background-color: #161618;
+                        border: 1px solid #3D3D3F;
+                        border-radius: 10px;
+                        padding: 6px;
+                    }}
+                    QListWidget::item {{
+                        background-color: #242426;
+                        color: #FFFFFF;
+                        border-radius: 8px;
+                        padding: 6px;
+                        margin-bottom: 4px;
+                    }}
+                    QListWidget::item:selected {{
+                        background-color: #12353C;
+                        border: 2px solid {ACCENT};
+                    }}
+                """)
+        if hasattr(self, "canvas_view"):
+            self.canvas_view.update_theme(mode)
+        if hasattr(self, "_mini_buttons"):
+            for b in self._mini_buttons:
+                _apply_mini_btn_style(b)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -689,10 +815,10 @@ class EditorPanel(QWidget):
         header_row.addWidget(self.btn_save_all)
         main_layout.addLayout(header_row)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        main_layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        main_layout.addWidget(self.sep)
 
         # ── Contenedor central (Stack: Vista vacía / Vista de trabajo) ──
         self.view_stack = QStackedWidget()
@@ -1208,6 +1334,12 @@ class EditorPanel(QWidget):
 
         splitter.setSizes([185, 530, 295])
         layout.addWidget(splitter)
+
+        self._mini_buttons = [
+            self.btn_move_up, self.btn_move_down, self.btn_rotate_page, self.btn_delete_page,
+            self.btn_prev_page, self.btn_next_page, self.btn_toolbar_color, self.btn_undo_ann,
+            self.btn_clear_ann, self.btn_zoom_out, self.btn_zoom_in, self.btn_zoom_fit
+        ] + list(self._tool_buttons.values())
 
     # ──────────────────────────────────────────────────────────────────────────
     # GESTIÓN DE HERRAMIENTAS DE DIBUJO EN QGRAPHICSSCENE
@@ -1742,6 +1874,42 @@ class EditorPanel(QWidget):
 # HELPERS DE UI
 # ──────────────────────────────────────────────────────────────────────────────
 
+def _apply_mini_btn_style(btn: QToolButton):
+    mode = get_resolved_theme()
+    if mode == "light":
+        btn.setStyleSheet(f"""
+            QToolButton {{
+                background-color: #F1F5F9;
+                border: 1px solid #CBD5E1;
+                border-radius: 6px;
+            }}
+            QToolButton:hover {{
+                border-color: {ACCENT};
+                background-color: #E2E8F0;
+            }}
+            QToolButton:checked {{
+                background-color: #E0F2FE;
+                border: 1.5px solid {ACCENT};
+            }}
+        """)
+    else:
+        btn.setStyleSheet(f"""
+            QToolButton {{
+                background-color: #2C2C2E;
+                border: 1px solid #3D3D3F;
+                border-radius: 6px;
+            }}
+            QToolButton:hover {{
+                border-color: {ACCENT};
+                background-color: #3A3A3C;
+            }}
+            QToolButton:checked {{
+                background-color: #12353C;
+                border: 1.5px solid {ACCENT};
+            }}
+        """)
+
+
 def _mini_btn(icon_name: str, tooltip: str, slot, color: str = "#FFFFFF", checkable: bool = False) -> QToolButton:
     btn = QToolButton()
     btn.setIcon(qta.icon(icon_name, color=color))
@@ -1749,28 +1917,16 @@ def _mini_btn(icon_name: str, tooltip: str, slot, color: str = "#FFFFFF", checka
     btn.setFixedSize(30, 30)
     btn.setCheckable(checkable)
     btn.setCursor(Qt.CursorShape.PointingHandCursor)
-    btn.setStyleSheet(f"""
-        QToolButton {{
-            background-color: #2C2C2E;
-            border: 1px solid #3D3D3F;
-            border-radius: 6px;
-        }}
-        QToolButton:hover {{
-            border-color: {ACCENT};
-            background-color: #3A3A3C;
-        }}
-        QToolButton:checked {{
-            background-color: #12353C;
-            border: 1.5px solid {ACCENT};
-        }}
-    """)
+    _apply_mini_btn_style(btn)
     btn.clicked.connect(slot)
     return btn
 
 
 def _label(text: str) -> QLabel:
     lbl = QLabel(text)
+    mode = get_resolved_theme()
+    col = "#64748B" if mode == "light" else "#ABABAB"
     lbl.setStyleSheet(
-        "color: #ABABAB; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;"
+        f"color: {col}; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;"
     )
     return lbl

@@ -18,7 +18,7 @@ from ui.output_name_widget import SmartOutputNameWidget
 from core.splitter import split_by_ranges, split_every_page, extract_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 import pymupdf as fitz
 
@@ -35,12 +35,79 @@ class SplitPanel(QWidget):
         self._worker = None
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de división al cambiar el idioma."""
         self.lbl_title.setText(tr("panels.split.title", "Dividir PDF"))
         self.lbl_subtitle.setText(tr("panels.split.subtitle", "Extrae páginas individuales o rangos específicos de un PDF."))
         self.btn_split.setText(tr("buttons.split_document", "Dividir Documento"))
+
+    def update_theme(self, mode: str):
+        """Actualiza los estilos visuales del panel ante cambios de tema."""
+        if mode == "light":
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+            if hasattr(self, "mode_group"):
+                self.mode_group.setStyleSheet(f"""
+                    QGroupBox {{
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 12px;
+                        margin-top: 12px;
+                        padding-top: 10px;
+                        color: #0F172A;
+                    }}
+                    QGroupBox::title {{
+                        color: {ACCENT};
+                        subcontrol-origin: margin;
+                        left: 14px;
+                        top: -2px;
+                        font-weight: 600;
+                    }}
+                    QRadioButton {{
+                        color: #0F172A;
+                    }}
+                    QRadioButton::indicator:checked {{
+                        background-color: {ACCENT};
+                        border-color: {ACCENT};
+                    }}
+                """)
+        else:
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "mode_group"):
+                self.mode_group.setStyleSheet(f"""
+                    QGroupBox {{
+                        background-color: #242628;
+                        border: 1px solid #27272A;
+                        border-radius: 12px;
+                        margin-top: 12px;
+                        padding-top: 10px;
+                        color: #FFFFFF;
+                    }}
+                    QGroupBox::title {{
+                        color: {ACCENT};
+                        subcontrol-origin: margin;
+                        left: 14px;
+                        top: -2px;
+                        font-weight: 600;
+                    }}
+                    QRadioButton {{
+                        color: #F8FAFC;
+                    }}
+                    QRadioButton::indicator:checked {{
+                        background-color: {ACCENT};
+                        border-color: {ACCENT};
+                    }}
+                """)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -77,10 +144,10 @@ class SplitPanel(QWidget):
         layout.addLayout(header_row)
         layout.addWidget(self.lbl_subtitle)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        layout.addWidget(self.sep)
 
         # === Zona de Drop ===
         self.drop_zone = DropZone(self, single_file=True, accent_color=ACCENT)
@@ -95,8 +162,8 @@ class SplitPanel(QWidget):
         layout.addWidget(self.file_info_label)
 
         # === Modo de división ===
-        mode_group = QGroupBox("Modo de división")
-        mode_group.setStyleSheet(f"""
+        self.mode_group = QGroupBox("Modo de división")
+        self.mode_group.setStyleSheet(f"""
             QGroupBox {{
                 background-color: #242628;
                 border: 1px solid #27272A;
@@ -115,7 +182,7 @@ class SplitPanel(QWidget):
                 border-color: {ACCENT};
             }}
         """)
-        mode_layout = QVBoxLayout(mode_group)
+        mode_layout = QVBoxLayout(self.mode_group)
         mode_layout.setSpacing(12)
 
         self.btn_group = QButtonGroup(self)
@@ -163,7 +230,7 @@ class SplitPanel(QWidget):
         mode_layout.addLayout(row_equal)
         mode_layout.addWidget(self.radio_all)
 
-        layout.addWidget(mode_group)
+        layout.addWidget(self.mode_group)
 
         # === Nombramiento inteligente de archivo de salida ===
         self.output_name_bar = SmartOutputNameWidget(

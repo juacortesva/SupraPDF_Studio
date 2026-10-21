@@ -24,6 +24,14 @@ DARK_PALETTE = {
     "bg_input":         "#121215",
     "bg_hover":         "#27272A",
 
+    "surface_bg":       "#18181B",
+    "card_bg":          "#1E1E22",
+    "card_border":      "#27272A",
+    "menu_bg":          "#1E1E22",
+    "menu_border":      "#27272A",
+    "menu_item_selected_bg":   "#143D2A",
+    "menu_item_selected_text": "#22C55E",
+
     "accent_primary":   "#22C55E",
     "accent_hover":     "#16A34A",
     "accent_pressed":   "#15803D",
@@ -56,6 +64,14 @@ LIGHT_PALETTE = {
     "bg_tertiary":      "#F1F5F9",
     "bg_input":         "#FFFFFF",
     "bg_hover":         "#E2E8F0",
+
+    "surface_bg":       "#FFFFFF",
+    "card_bg":          "#FFFFFF",
+    "card_border":      "#E2E8F0",
+    "menu_bg":          "#FFFFFF",
+    "menu_border":      "#E2E8F0",
+    "menu_item_selected_bg":   "#DCFCE7",
+    "menu_item_selected_text": "#15803D",
 
     "accent_primary":   "#22C55E",
     "accent_hover":     "#16A34A",
@@ -109,6 +125,14 @@ TOOL_COLORS = {
 class ThemeManager(QObject):
     """Gestor reactivo de señales de tema."""
     theme_changed = Signal(str)  # Emite el modo resuelto ('dark' o 'light')
+
+    @property
+    def current_palette(self) -> dict:
+        return DARK_PALETTE if get_resolved_theme() == "dark" else LIGHT_PALETTE
+
+    @property
+    def is_dark(self) -> bool:
+        return get_resolved_theme() == "dark"
 
 
 theme_manager = ThemeManager()
@@ -167,6 +191,10 @@ def get_accent_button_style(color_hex: str = "#22C55E") -> str:
     """Genera el estilo QSS para un botón de acción principal (Primary)."""
     hover_col = "#16A34A" if color_hex.upper() in ("#22C55E", "#10B981") else "#0891B2"
     pressed_col = "#15803D" if color_hex.upper() in ("#22C55E", "#10B981") else "#0E7490"
+    is_dark = get_resolved_theme() == "dark"
+    disabled_bg = "#143D2A" if is_dark else "#E2E8F0"
+    disabled_border = "#143D2A" if is_dark else "#CBD5E1"
+    disabled_col = "#527A60" if is_dark else "#94A3B8"
     return f"""
         QPushButton {{
             background-color: {color_hex};
@@ -188,9 +216,9 @@ def get_accent_button_style(color_hex: str = "#22C55E") -> str:
             border-color: {pressed_col};
         }}
         QPushButton:disabled {{
-            background-color: #143D2A;
-            border-color: #143D2A;
-            color: #527A60;
+            background-color: {disabled_bg};
+            border-color: {disabled_border};
+            color: {disabled_col};
         }}
     """
 
@@ -391,12 +419,12 @@ QComboBox::drop-down {{
     background-color: {p['bg_secondary']};
 }}
 QComboBox QAbstractItemView {{
-    background-color: {p['bg_secondary']};
+    background-color: {p.get('menu_bg', p['bg_secondary'])};
     color: {p['text_primary']};
     border: 1px solid {p['border']};
     border-radius: 6px;
-    selection-background-color: #143D2A;
-    selection-color: {p['accent_primary']};
+    selection-background-color: {p.get('menu_item_selected_bg', '#143D2A')};
+    selection-color: {p.get('menu_item_selected_text', p['accent_primary'])};
     outline: none;
     padding: 4px;
 }}
@@ -470,8 +498,8 @@ QTableWidget, QTableView, QListWidget, QListView, QTreeWidget, QTreeView {{
     border: 1px solid {p['border']};
     border-radius: 8px;
     gridline-color: {p['border']};
-    selection-background-color: #143D2A;
-    selection-color: {p['accent_primary']};
+    selection-background-color: {p.get('menu_item_selected_bg', '#143D2A')};
+    selection-color: {p.get('menu_item_selected_text', p['accent_primary'])};
 }}
 QHeaderView::section {{
     background-color: {p['bg_tertiary']};
@@ -519,20 +547,21 @@ QSlider::handle:horizontal {{
 
 /* ===== MENÚS DESPLEGABLES ===== */
 QMenu {{
-    background-color: {p['bg_secondary']};
-    border: 1px solid {p['border']};
+    background-color: {p.get('menu_bg', p['bg_secondary'])};
+    border: 1px solid {p.get('menu_border', p['border'])};
     border-radius: 8px;
-    padding: 4px;
+    padding: 6px;
 }}
 QMenu::item {{
     background-color: transparent;
     color: {p['text_primary']};
     padding: 6px 20px 6px 12px;
-    border-radius: 4px;
+    border-radius: 6px;
+    margin: 1px 2px;
 }}
 QMenu::item:selected {{
-    background-color: #143D2A;
-    color: {p['accent_primary']};
+    background-color: {p.get('menu_item_selected_bg', '#143D2A')};
+    color: {p.get('menu_item_selected_text', p['accent_primary'])};
 }}
 QMenu::separator {{
     height: 1px;

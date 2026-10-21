@@ -38,7 +38,7 @@ from core.worker import PDFWorker
 from core.history_repository import HistoryRepository
 from core.pipeline_manager import pipeline_manager
 from utils.helpers import validate_pdf_file
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS.get("ai_assistant", "#22C55E")  # Verde Verdant
@@ -53,13 +53,7 @@ class UserMessageBubble(QFrame):
 
     def __init__(self, text: str, attached_file: Optional[str] = None, file_count: int = 1, parent=None):
         super().__init__(parent)
-        self.setStyleSheet("""
-            UserMessageBubble {
-                background-color: #143D2A;
-                border: 1px solid #22C55E;
-                border-radius: 14px;
-            }
-        """)
+        self.file_pill = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 10, 14, 10)
@@ -68,7 +62,7 @@ class UserMessageBubble(QFrame):
         header = QHBoxLayout()
         header.addStretch()
         lbl_user = QLabel("Tú")
-        lbl_user.setStyleSheet("color: #22C55E; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
+        lbl_user.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
         icon_user = QLabel()
         icon_user.setPixmap(get_icon("fa5s.user", color=ACCENT).pixmap(14, 14))
         icon_user.setStyleSheet("background: transparent; border: none;")
@@ -76,32 +70,61 @@ class UserMessageBubble(QFrame):
         header.addWidget(icon_user)
         layout.addLayout(header)
 
-        msg_lbl = QLabel(text)
-        msg_lbl.setWordWrap(True)
-        msg_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        msg_lbl.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; background: transparent; border: none;")
-        layout.addWidget(msg_lbl)
+        self.msg_lbl = QLabel(text)
+        self.msg_lbl.setWordWrap(True)
+        self.msg_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(self.msg_lbl)
 
         if attached_file:
-            file_pill = QFrame()
-            file_pill.setStyleSheet("""
-                background-color: #0F1F1A;
-                border: 1px solid #27272A;
-                border-radius: 6px;
-            """)
-            pill_layout = QHBoxLayout(file_pill)
+            self.file_pill = QFrame()
+            pill_layout = QHBoxLayout(self.file_pill)
             pill_layout.setContentsMargins(8, 4, 8, 4)
             pill_layout.setSpacing(6)
             pill_icon = QLabel()
             pill_icon.setPixmap(get_icon("fa5s.layer-group" if file_count > 1 else "fa5s.file-alt", color=ACCENT).pixmap(14, 14))
             pill_icon.setStyleSheet("background: transparent; border: none;")
             label_str = f"{Path(attached_file).name} (+{file_count - 1} más)" if file_count > 1 else Path(attached_file).name
-            pill_text = QLabel(label_str)
-            pill_text.setStyleSheet("color: #D1D5DB; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
+            self.pill_text = QLabel(label_str)
             pill_layout.addWidget(pill_icon)
-            pill_layout.addWidget(pill_text)
+            pill_layout.addWidget(self.pill_text)
             pill_layout.addStretch()
-            layout.addWidget(file_pill)
+            layout.addWidget(self.file_pill)
+
+        self.update_theme(get_resolved_theme())
+
+    def update_theme(self, mode: str):
+        if mode == "light":
+            self.setStyleSheet("""
+                UserMessageBubble {
+                    background-color: #DCFCE7;
+                    border: 1px solid #86EFAC;
+                    border-radius: 14px;
+                }
+            """)
+            self.msg_lbl.setStyleSheet("color: #064E3B; font-size: 9.5pt; background: transparent; border: none;")
+            if self.file_pill:
+                self.file_pill.setStyleSheet("""
+                    background-color: #F0FDF4;
+                    border: 1px solid #BBF7D0;
+                    border-radius: 6px;
+                """)
+                self.pill_text.setStyleSheet("color: #166534; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
+        else:
+            self.setStyleSheet("""
+                UserMessageBubble {
+                    background-color: #143D2A;
+                    border: 1px solid #22C55E;
+                    border-radius: 14px;
+                }
+            """)
+            self.msg_lbl.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; background: transparent; border: none;")
+            if self.file_pill:
+                self.file_pill.setStyleSheet("""
+                    background-color: #0F1F1A;
+                    border: 1px solid #27272A;
+                    border-radius: 6px;
+                """)
+                self.pill_text.setStyleSheet("color: #D1D5DB; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
 
 
 class AIMessageBubble(QFrame):
@@ -109,14 +132,6 @@ class AIMessageBubble(QFrame):
 
     def __init__(self, text: str, intent_badge: Optional[str] = None, parent=None):
         super().__init__(parent)
-        self.setStyleSheet("""
-            AIMessageBubble {
-                background-color: #16201D;
-                border: 1px solid #27272A;
-                border-radius: 14px;
-            }
-        """)
-
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setContentsMargins(14, 12, 14, 12)
         self.main_layout.setSpacing(8)
@@ -151,7 +166,6 @@ class AIMessageBubble(QFrame):
         self.msg_lbl = QLabel(text)
         self.msg_lbl.setWordWrap(True)
         self.msg_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.msg_lbl.setStyleSheet("color: #F3F4F6; font-size: 9.5pt; line-height: 1.4; background: transparent; border: none;")
         self.main_layout.addWidget(self.msg_lbl)
 
         # Contenedor para tarjeta de reporte de auditoría (oculto por defecto)
@@ -168,17 +182,6 @@ class AIMessageBubble(QFrame):
         self.prog_bar.setValue(0)
         self.prog_bar.setTextVisible(False)
         self.prog_bar.setFixedHeight(6)
-        self.prog_bar.setStyleSheet(f"""
-            QProgressBar {{
-                background-color: #242A27;
-                border: none;
-                border-radius: 3px;
-            }}
-            QProgressBar::chunk {{
-                background-color: {ACCENT};
-                border-radius: 3px;
-            }}
-        """)
         self.prog_bar.hide()
         self.main_layout.addWidget(self.prog_bar)
 
@@ -189,6 +192,50 @@ class AIMessageBubble(QFrame):
         self.actions_widget.setLayout(self.actions_row)
         self.actions_widget.hide()
         self.main_layout.addWidget(self.actions_widget)
+
+        self.update_theme(get_resolved_theme())
+
+    def update_theme(self, mode: str):
+        if mode == "light":
+            self.setStyleSheet("""
+                AIMessageBubble {
+                    background-color: #FFFFFF;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 14px;
+                }
+            """)
+            self.msg_lbl.setStyleSheet("color: #0F172A; font-size: 9.5pt; line-height: 1.4; background: transparent; border: none;")
+            self.prog_bar.setStyleSheet(f"""
+                QProgressBar {{
+                    background-color: #E2E8F0;
+                    border: none;
+                    border-radius: 3px;
+                }}
+                QProgressBar::chunk {{
+                    background-color: {ACCENT};
+                    border-radius: 3px;
+                }}
+            """)
+        else:
+            self.setStyleSheet("""
+                AIMessageBubble {
+                    background-color: #16201D;
+                    border: 1px solid #27272A;
+                    border-radius: 14px;
+                }
+            """)
+            self.msg_lbl.setStyleSheet("color: #F3F4F6; font-size: 9.5pt; line-height: 1.4; background: transparent; border: none;")
+            self.prog_bar.setStyleSheet(f"""
+                QProgressBar {{
+                    background-color: #242A27;
+                    border: none;
+                    border-radius: 3px;
+                }}
+                QProgressBar::chunk {{
+                    background-color: {ACCENT};
+                    border-radius: 3px;
+                }}
+            """)
 
     def show_progress(self, value: int):
         self.prog_bar.show()
@@ -461,10 +508,13 @@ class AIChatPanel(QWidget):
         self._nlu = LocalNLUEngine()
         self._worker: Optional[PDFWorker] = None
         self._active_ai_bubble: Optional[AIMessageBubble] = None
+        self._chip_buttons: list[QPushButton] = []
 
         self.setAcceptDrops(True)
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del asistente IA al cambiar de idioma."""
@@ -472,6 +522,188 @@ class AIChatPanel(QWidget):
         self.lbl_subtitle.setText(tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato. 100% offline."))
         self.btn_load_file.setText(tr("buttons.add_files", "Cargar Archivos"))
         self.btn_clear_chat.setText(tr("buttons.clear", "Limpiar Chat"))
+
+    def update_theme(self, mode: str):
+        """Actualiza los estilos del panel de asistente IA ante cambios de tema."""
+        if mode == "light":
+            self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #64748B; background: transparent; border: none;")
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+            if hasattr(self, "btn_clear_chat"):
+                self.btn_clear_chat.setStyleSheet("""
+                    QPushButton {
+                        background-color: #F1F5F9;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #0F172A;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 34px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #E2E8F0;
+                    }
+                """)
+            if hasattr(self, "file_banner"):
+                self.file_banner.setStyleSheet("""
+                    QFrame {
+                        background-color: #F8FAFC;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 8px;
+                    }
+                """)
+            if hasattr(self, "lbl_file_name"):
+                self.lbl_file_name.setStyleSheet("color: #0F172A; font-size: 9pt; font-weight: 600; background: transparent; border: none;")
+            if hasattr(self, "lbl_file_details"):
+                self.lbl_file_details.setStyleSheet("color: #64748B; font-size: 8.5pt; background: transparent; border: none;")
+            if hasattr(self, "txt_input"):
+                self.txt_input.setStyleSheet(f"""
+                    QLineEdit {{
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #0F172A;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        padding: 6px 14px;
+                        min-height: 38px;
+                    }}
+                    QLineEdit:focus {{
+                        border: 1.5px solid {ACCENT};
+                    }}
+                """)
+            if hasattr(self, "btn_send"):
+                self.btn_send.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: {ACCENT};
+                        border: none;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 600;
+                        padding: 6px 18px;
+                        min-height: 38px;
+                    }}
+                    QPushButton:hover {{
+                        background-color: #059669;
+                    }}
+                    QPushButton:disabled {{
+                        background-color: #E2E8F0;
+                        color: #94A3B8;
+                    }}
+                """)
+            for btn in getattr(self, "_chip_buttons", []):
+                btn.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 13px;
+                        color: #0F172A;
+                        font-size: 8pt;
+                        padding: 2px 10px;
+                    }}
+                    QPushButton:hover {{
+                        background-color: #F1F5F9;
+                        border-color: {ACCENT};
+                    }}
+                """)
+        else:
+            self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "btn_clear_chat"):
+                self.btn_clear_chat.setStyleSheet("""
+                    QPushButton {
+                        background-color: #202023;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 34px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #27272A;
+                    }
+                """)
+            if hasattr(self, "file_banner"):
+                self.file_banner.setStyleSheet("""
+                    QFrame {
+                        background-color: #16221E;
+                        border: 1px solid #27272A;
+                        border-radius: 8px;
+                    }
+                """)
+            if hasattr(self, "lbl_file_name"):
+                self.lbl_file_name.setStyleSheet("color: #FFFFFF; font-size: 9pt; font-weight: 600; background: transparent; border: none;")
+            if hasattr(self, "lbl_file_details"):
+                self.lbl_file_details.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
+            if hasattr(self, "txt_input"):
+                self.txt_input.setStyleSheet(f"""
+                    QLineEdit {{
+                        background-color: #242628;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        padding: 6px 14px;
+                        min-height: 38px;
+                    }}
+                    QLineEdit:focus {{
+                        border: 1.5px solid {ACCENT};
+                    }}
+                """)
+            if hasattr(self, "btn_send"):
+                self.btn_send.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: {ACCENT};
+                        border: none;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 600;
+                        padding: 6px 18px;
+                        min-height: 38px;
+                    }}
+                    QPushButton:hover {{
+                        background-color: #059669;
+                    }}
+                    QPushButton:disabled {{
+                        background-color: #2A2A2C;
+                        color: #555558;
+                    }}
+                """)
+            for btn in getattr(self, "_chip_buttons", []):
+                btn.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: #192622;
+                        border: 1px solid #27272A;
+                        border-radius: 13px;
+                        color: #FFFFFF;
+                        font-size: 8pt;
+                        padding: 2px 10px;
+                    }}
+                    QPushButton:hover {{
+                        background-color: #20362F;
+                        border-color: {ACCENT};
+                    }}
+                """)
+        if hasattr(self, "chat_layout"):
+            for i in range(self.chat_layout.count()):
+                item = self.chat_layout.itemAt(i)
+                if item:
+                    w = item.widget()
+                    if hasattr(w, "update_theme"):
+                        w.update_theme(mode)
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -540,10 +772,10 @@ class AIChatPanel(QWidget):
         header_row.addWidget(self.btn_clear_chat)
         main_layout.addLayout(header_row)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        main_layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        main_layout.addWidget(self.sep)
 
         # ── Barra de Archivos Activos ──
         self.file_banner = QFrame()
@@ -748,21 +980,39 @@ class AIChatPanel(QWidget):
         btn.setIcon(get_icon(icon_name, color=ACCENT))
         btn.setFixedHeight(26)
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: #192622;
-                border: 1px solid #27272A;
-                border-radius: 13px;
-                color: #FFFFFF;
-                font-size: 8pt;
-                padding: 2px 10px;
-            }}
-            QPushButton:hover {{
-                background-color: #20362F;
-                border-color: {ACCENT};
-            }}
-        """)
+        mode = get_resolved_theme()
+        if mode == "light":
+            btn.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #FFFFFF;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 13px;
+                    color: #0F172A;
+                    font-size: 8pt;
+                    padding: 2px 10px;
+                }}
+                QPushButton:hover {{
+                    background-color: #F1F5F9;
+                    border-color: {ACCENT};
+                }}
+            """)
+        else:
+            btn.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #192622;
+                    border: 1px solid #27272A;
+                    border-radius: 13px;
+                    color: #FFFFFF;
+                    font-size: 8pt;
+                    padding: 2px 10px;
+                }}
+                QPushButton:hover {{
+                    background-color: #20362F;
+                    border-color: {ACCENT};
+                }}
+            """)
         btn.clicked.connect(lambda _, p=prompt: self._on_chip_clicked(p))
+        self._chip_buttons.append(btn)
         return btn
 
     def _on_chat_text_changed(self, text: str):
@@ -986,7 +1236,7 @@ class AIChatPanel(QWidget):
         if not self._current_files:
             self._add_ai_message(
                 f"{result.explanation}\n\n"
-                "⚠️ Para ejecutar esta acción, primero carga uno o más archivos (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
+                "Para ejecutar esta acción, primero carga uno o más archivos (.PDF, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
                 "usando el botón 'Cargar Archivos' o arrastrándolos a esta ventana.",
                 intent_badge=result.intent if result.intent != "UNKNOWN" else "Atención"
             )

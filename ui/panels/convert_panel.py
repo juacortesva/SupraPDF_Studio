@@ -25,7 +25,7 @@ from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from core.i18n import tr, i18n
 from utils.helpers import format_file_size, validate_pdf_file
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 
 ACCENT = TOOL_COLORS["convert"]  # #22C55E Verde Verdant
 
@@ -78,34 +78,53 @@ class FlowSelectorButton(QPushButton):
         layout.addLayout(text_layout, 1)
 
     def _apply_style(self, active: bool):
+        mode = get_resolved_theme()
         if active:
+            bg_col = "#E8F5E9" if mode == "light" else "#133A2E"
+            txt_col = "#15803D" if mode == "light" else "#FFFFFF"
+            sub_col = "#334155" if mode == "light" else "#94A3B8"
             self.setStyleSheet(f"""
                 QPushButton {{
-                    background-color: #133A2E;
+                    background-color: {bg_col};
                     border: 2px solid {ACCENT};
                     border-radius: 10px;
                 }}
             """)
             self.title_lbl.setStyleSheet(
-                "background: transparent; border: none; font-size: 10.5pt; font-weight: 700; color: #FFFFFF;"
+                f"background: transparent; border: none; font-size: 10.5pt; font-weight: 700; color: {txt_col};"
+            )
+            self.sub_lbl.setStyleSheet(
+                f"background: transparent; border: none; font-size: 8.5pt; color: {sub_col};"
             )
             self.icon_lbl.setPixmap(qta.icon(self.icon_name, color=ACCENT).pixmap(24, 24))
         else:
-            self.setStyleSheet("""
-                QPushButton {
-                    background-color: #242628;
-                    border: 1px solid #27272A;
+            bg_col = "#FFFFFF" if mode == "light" else "#242628"
+            bdr_col = "#CBD5E1" if mode == "light" else "#27272A"
+            hov_bg = "#F1F5F9" if mode == "light" else "#2D3136"
+            txt_col = "#0F172A" if mode == "light" else "#94A3B8"
+            sub_col = "#64748B" if mode == "light" else "#94A3B8"
+            icon_col = "#64748B" if mode == "light" else "#94A3B8"
+            self.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {bg_col};
+                    border: 1px solid {bdr_col};
                     border-radius: 10px;
-                }
-                QPushButton:hover {
-                    background-color: #2D3136;
+                }}
+                QPushButton:hover {{
+                    background-color: {hov_bg};
                     border-color: #22C55E;
-                }
+                }}
             """)
             self.title_lbl.setStyleSheet(
-                "background: transparent; border: none; font-size: 10.5pt; font-weight: 600; color: #94A3B8;"
+                f"background: transparent; border: none; font-size: 10.5pt; font-weight: 600; color: {txt_col};"
             )
-            self.icon_lbl.setPixmap(qta.icon(self.icon_name, color="#94A3B8").pixmap(24, 24))
+            self.sub_lbl.setStyleSheet(
+                f"background: transparent; border: none; font-size: 8.5pt; color: {sub_col};"
+            )
+            self.icon_lbl.setPixmap(qta.icon(self.icon_name, color=icon_col).pixmap(24, 24))
+
+    def update_theme(self, mode: str):
+        self._apply_style(self.isChecked())
 
     def setChecked(self, checked: bool):
         super().setChecked(checked)
@@ -165,26 +184,42 @@ class TargetFormatCard(QWidget):
         self._apply_style(False)
 
     def _apply_style(self, checked: bool):
+        mode = get_resolved_theme()
         if checked:
+            bg_col = "#E8F5E9" if mode == "light" else "#133A2E"
+            name_col = "#0F172A" if mode == "light" else "#FFFFFF"
+            desc_col = "#334155" if mode == "light" else "#CBD5E1"
             self.setStyleSheet(f"""
                 QWidget {{
-                    background-color: #133A2E;
+                    background-color: {bg_col};
                     border: 1px solid {ACCENT};
                     border-radius: 8px;
                 }}
             """)
         else:
-            self.setStyleSheet("""
-                QWidget {
-                    background-color: #242628;
-                    border: 1px solid #27272A;
+            bg_col = "#FFFFFF" if mode == "light" else "#242628"
+            bdr_col = "#CBD5E1" if mode == "light" else "#27272A"
+            hov_bg = "#F8FAFC" if mode == "light" else "#2D3136"
+            name_col = "#0F172A" if mode == "light" else "#FFFFFF"
+            desc_col = "#64748B" if mode == "light" else "#94A3B8"
+            self.setStyleSheet(f"""
+                QWidget {{
+                    background-color: {bg_col};
+                    border: 1px solid {bdr_col};
                     border-radius: 8px;
-                }
-                QWidget:hover {
-                    background-color: #2D3136;
+                }}
+                QWidget:hover {{
+                    background-color: {hov_bg};
                     border-color: #22C55E;
-                }
+                }}
             """)
+        if hasattr(self, "name_lbl"):
+            self.name_lbl.setStyleSheet(f"font-size: 10pt; font-weight: 600; color: {name_col}; background: transparent;")
+        if hasattr(self, "desc_lbl"):
+            self.desc_lbl.setStyleSheet(f"font-size: 8.5pt; color: {desc_col}; background: transparent;")
+
+    def update_theme(self, mode: str):
+        self._apply_style(self.radio.isChecked())
 
     def mousePressEvent(self, event):
         self.radio.setChecked(True)
@@ -231,9 +266,9 @@ class AnyToPdfView(QWidget):
 
         # Lista de archivos a convertir
         list_header = QHBoxLayout()
-        list_title = QLabel("Archivos en cola para conversión:")
-        list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
-        list_header.addWidget(list_title)
+        self.list_title = QLabel("Archivos en cola para conversión:")
+        self.list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
+        list_header.addWidget(self.list_title)
         list_header.addStretch()
 
         self.btn_clear = QPushButton("Limpiar lista")
@@ -317,6 +352,97 @@ class AnyToPdfView(QWidget):
         footer.addWidget(self.btn_convert)
 
         layout.addLayout(footer)
+
+    def update_theme(self, mode: str):
+        if mode == "light":
+            if hasattr(self, "list_title"):
+                self.list_title.setStyleSheet("color: #475569; font-size: 9pt; font-weight: 600;")
+            if hasattr(self, "count_lbl"):
+                self.count_lbl.setStyleSheet("color: #64748B; font-size: 9pt;")
+            if hasattr(self, "btn_clear"):
+                self.btn_clear.setStyleSheet("""
+                    QPushButton {
+                        background-color: #F1F5F9;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #0F172A;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 28px;
+                    }
+                    QPushButton:hover {
+                        background-color: #FEE2E2;
+                        border-color: #EF4444;
+                        color: #EF4444;
+                    }
+                """)
+            if hasattr(self, "file_list"):
+                self.file_list.setStyleSheet(f"""
+                    QListWidget {{
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 8px;
+                        padding: 6px;
+                    }}
+                    QListWidget::item {{
+                        background-color: #F8FAFC;
+                        color: #0F172A;
+                        border-radius: 6px;
+                        padding: 8px 12px;
+                        margin-bottom: 3px;
+                    }}
+                    QListWidget::item:selected {{
+                        background-color: #E8F5E9;
+                        color: #15803D;
+                        border: 1px solid {ACCENT};
+                    }}
+                """)
+        else:
+            if hasattr(self, "list_title"):
+                self.list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
+            if hasattr(self, "count_lbl"):
+                self.count_lbl.setStyleSheet("color: #94A3B8; font-size: 9pt;")
+            if hasattr(self, "btn_clear"):
+                self.btn_clear.setStyleSheet("""
+                    QPushButton {
+                        background-color: #202023;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 28px;
+                    }
+                    QPushButton:hover {
+                        background-color: #27272A;
+                        border-color: #EF4444;
+                        color: #EF4444;
+                    }
+                """)
+            if hasattr(self, "file_list"):
+                self.file_list.setStyleSheet(f"""
+                    QListWidget {{
+                        background-color: #242628;
+                        border: 1px solid #27272A;
+                        border-radius: 8px;
+                        padding: 6px;
+                    }}
+                    QListWidget::item {{
+                        background-color: #1C1C1E;
+                        color: #FFFFFF;
+                        border-radius: 6px;
+                        padding: 8px 12px;
+                        margin-bottom: 3px;
+                    }}
+                    QListWidget::item:selected {{
+                        background-color: #133A2E;
+                        border: 1px solid {ACCENT};
+                    }}
+                """)
 
     def _add_files(self, paths: list):
         self.progress_panel.reset()
@@ -442,9 +568,9 @@ class PdfToAnyView(QWidget):
         self.file_info_lbl.setStyleSheet(f"color: {ACCENT}; font-size: 9pt; font-weight: 600;")
         layout.addWidget(self.file_info_lbl)
 
-        target_title = QLabel("Selecciona el formato de exportación deseado:")
-        target_title.setStyleSheet("color: #94A3B8; font-size: 9.5pt; font-weight: 600;")
-        layout.addWidget(target_title)
+        self.target_title = QLabel("Selecciona el formato de exportación deseado:")
+        self.target_title.setStyleSheet("color: #94A3B8; font-size: 9.5pt; font-weight: 600;")
+        layout.addWidget(self.target_title)
 
         targets = [
             ("docx", "fa5s.file-word", "Microsoft Word (.docx)", "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx", "#3B82F6"),
@@ -497,6 +623,16 @@ class PdfToAnyView(QWidget):
         footer.addWidget(self.btn_export)
 
         layout.addLayout(footer)
+
+    def update_theme(self, mode: str):
+        if mode == "light":
+            if hasattr(self, "target_title"):
+                self.target_title.setStyleSheet("color: #475569; font-size: 9.5pt; font-weight: 600;")
+        else:
+            if hasattr(self, "target_title"):
+                self.target_title.setStyleSheet("color: #94A3B8; font-size: 9.5pt; font-weight: 600;")
+        for c in self._cards:
+            c.update_theme(mode)
 
     def select_format(self, fmt_key: str):
         """Selecciona programáticamente una tarjeta de formato."""
@@ -609,11 +745,32 @@ class ConvertPanel(QWidget):
         super().__init__(parent)
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de conversión al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.convert.title", "Conversiones Bidireccionales"))
         self.lbl_subtitle.setText(tr("panels.convert.subtitle", "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint e Imágenes."))
+
+    def update_theme(self, mode: str):
+        """Actualiza los componentes del panel de conversiones según el tema activo."""
+        if mode == "light":
+            self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #64748B;")
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+        else:
+            self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8;")
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        if hasattr(self, "btn_flow_to_pdf"):
+            self.btn_flow_to_pdf.update_theme(mode)
+        if hasattr(self, "btn_flow_from_pdf"):
+            self.btn_flow_from_pdf.update_theme(mode)
+        if hasattr(self, "view_to_pdf"):
+            self.view_to_pdf.update_theme(mode)
+        if hasattr(self, "view_from_pdf"):
+            self.view_from_pdf.update_theme(mode)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -649,10 +806,10 @@ class ConvertPanel(QWidget):
         outer.addLayout(header_row)
         outer.addWidget(self.lbl_subtitle)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        outer.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        outer.addWidget(self.sep)
 
         # Selectores de Flujo superiores
         flow_row = QHBoxLayout()

@@ -17,7 +17,7 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QAction, QColor
 import qtawesome as qta
 
-from utils.theme import get_icon, TOOL_COLORS, COLORS
+from utils.theme import get_icon, TOOL_COLORS, COLORS, get_resolved_theme, theme_manager
 from utils.helpers import format_file_size
 from core.history_repository import history_repo
 from core.pipeline_manager import pipeline_manager
@@ -45,12 +45,117 @@ class HistoryPanel(QWidget):
         self._setup_ui()
         self.load_history()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del historial al cambiar el idioma."""
         self.lbl_title.setText(tr("panels.history.title", "Historial de Operaciones"))
         self.lbl_subtitle.setText(tr("panels.history.subtitle", "Registro local y privado de todas las operaciones realizadas."))
         self.btn_clear.setText(tr("buttons.clear", "Limpiar Historial"))
+
+    def update_theme(self, mode: str):
+        """Actualiza el estilo visual del historial según el tema."""
+        if mode == "light":
+            self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #64748B; background: transparent; border: none;")
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+            if hasattr(self, "lbl_stats"):
+                self.lbl_stats.setStyleSheet("color: #64748B; font-size: 9pt; font-weight: 600;")
+            if hasattr(self, "btn_refresh"):
+                self.btn_refresh.setStyleSheet("""
+                    QPushButton {
+                        background-color: #F1F5F9;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #0F172A;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 16px;
+                        min-height: 34px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #E2E8F0;
+                    }
+                """)
+            if hasattr(self, "table"):
+                self.table.setStyleSheet(f"""
+                    QTableWidget {{
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 10px;
+                        gridline-color: transparent;
+                    }}
+                    QHeaderView::section {{
+                        background-color: #F8FAFC;
+                        color: #475569;
+                        padding: 10px 8px;
+                        border: none;
+                        border-bottom: 1px solid #CBD5E1;
+                        font-size: 9pt;
+                        font-weight: 600;
+                    }}
+                    QTableWidget::item {{
+                        padding: 8px;
+                        color: #0F172A;
+                        border-bottom: 1px solid #F1F5F9;
+                    }}
+                    QTableWidget::item:selected {{
+                        background-color: {ACCENT}22;
+                    }}
+                """)
+        else:
+            self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "lbl_stats"):
+                self.lbl_stats.setStyleSheet("color: #ABABAB; font-size: 9pt; font-weight: 600;")
+            if hasattr(self, "btn_refresh"):
+                self.btn_refresh.setStyleSheet("""
+                    QPushButton {
+                        background-color: #202023;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 16px;
+                        min-height: 34px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #27272A;
+                    }
+                """)
+            if hasattr(self, "table"):
+                self.table.setStyleSheet(f"""
+                    QTableWidget {{
+                        background-color: #242426;
+                        border: 1px solid #38383B;
+                        border-radius: 10px;
+                        gridline-color: transparent;
+                    }}
+                    QHeaderView::section {{
+                        background-color: #1C1C1E;
+                        color: #ABABAB;
+                        padding: 10px 8px;
+                        border: none;
+                        border-bottom: 1px solid #38383B;
+                        font-size: 9pt;
+                        font-weight: 600;
+                    }}
+                    QTableWidget::item {{
+                        padding: 8px;
+                        color: #FFFFFF;
+                        border-bottom: 1px solid #2C2C2E;
+                    }}
+                    QTableWidget::item:selected {{
+                        background-color: {ACCENT}33;
+                    }}
+                """)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -137,10 +242,10 @@ class HistoryPanel(QWidget):
         self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
         layout.addWidget(self.lbl_subtitle)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        layout.addWidget(self.sep)
 
         # Contador de registros
         self.lbl_stats = QLabel("Cargando historial...")
@@ -262,23 +367,36 @@ class HistoryPanel(QWidget):
             actions_layout.setContentsMargins(4, 2, 4, 2)
             actions_layout.setSpacing(6)
 
+            mode = get_resolved_theme()
+            action_btn_qss = """
+                QPushButton {
+                    background-color: #F1F5F9;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 6px;
+                }
+                QPushButton:hover {
+                    border-color: #22C55E;
+                    background-color: #E2E8F0;
+                }
+            """ if mode == "light" else """
+                QPushButton {
+                    background-color: #2C2C2E;
+                    border: 1px solid #3D3D3F;
+                    border-radius: 6px;
+                }
+                QPushButton:hover {
+                    border-color: #22C55E;
+                    background-color: #38383B;
+                }
+            """
+
             if out_p and os.path.exists(out_p):
                 btn_open = QPushButton()
                 btn_open.setIcon(get_icon("fa5s.external-link-alt", color="#22C55E"))
                 btn_open.setToolTip("Abrir archivo o carpeta")
                 btn_open.setFixedSize(28, 28)
                 btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
-                btn_open.setStyleSheet("""
-                    QPushButton {
-                        background-color: #2C2C2E;
-                        border: 1px solid #3D3D3F;
-                        border-radius: 6px;
-                    }
-                    QPushButton:hover {
-                        border-color: #22C55E;
-                        background-color: #38383B;
-                    }
-                """)
+                btn_open.setStyleSheet(action_btn_qss)
                 btn_open.clicked.connect(lambda _, p=out_p: self._open_path(p))
                 actions_layout.addWidget(btn_open)
 
@@ -289,17 +407,7 @@ class HistoryPanel(QWidget):
                     btn_cont.setToolTip("Continuar procesando en otra herramienta...")
                     btn_cont.setFixedSize(28, 28)
                     btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
-                    btn_cont.setStyleSheet("""
-                        QPushButton {
-                            background-color: #2C2C2E;
-                            border: 1px solid #3D3D3F;
-                            border-radius: 6px;
-                        }
-                        QPushButton:hover {
-                            border-color: #22C55E;
-                            background-color: #38383B;
-                        }
-                    """)
+                    btn_cont.setStyleSheet(action_btn_qss)
                     self._attach_continuity_menu(btn_cont, out_p)
                     actions_layout.addWidget(btn_cont)
 
@@ -308,25 +416,6 @@ class HistoryPanel(QWidget):
     def _attach_continuity_menu(self, btn: QPushButton, file_path: str):
         """Asigna un menú contextual de continuidad para enviar el archivo a otra herramienta."""
         menu = QMenu(self)
-        menu.setStyleSheet("""
-            QMenu {
-                background-color: #242426;
-                border: 1px solid #3D3D3F;
-                border-radius: 8px;
-                padding: 4px;
-            }
-            QMenu::item {
-                background-color: transparent;
-                color: #FFFFFF;
-                padding: 6px 18px 6px 10px;
-                border-radius: 6px;
-                font-size: 9pt;
-            }
-            QMenu::item:selected {
-                background-color: #323236;
-                color: #22C55E;
-            }
-        """)
 
         targets = [
             ("editor",   "Editor Visual",     "fa5s.edit",                TOOL_COLORS.get("editor", "#06B6D4")),

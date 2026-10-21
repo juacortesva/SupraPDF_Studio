@@ -16,6 +16,7 @@ import qtawesome as qta
 from core.config import get_default_output_dir
 from core.settings_manager import settings_manager
 from core.i18n import tr, i18n
+from utils.theme import get_resolved_theme, theme_manager
 
 
 class SmartOutputNameWidget(QWidget):
@@ -52,12 +53,73 @@ class SmartOutputNameWidget(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._setup_ui(label_text)
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos de la barra de nombramiento de salida."""
         self.lbl_label.setText(tr("output_widget.label", "Archivo de salida:"))
         self.btn_folder.setText(tr("output_widget.btn_change_dir", "Carpeta destino"))
         self.btn_folder.setToolTip(tr("dialogs.select_output_folder", "Seleccionar carpeta de salida personalizada (opcional)"))
+
+    def update_theme(self, mode: str = None):
+        """Actualiza la apariencia y colores de la barra de nombramiento."""
+        is_dark = get_resolved_theme() == "dark"
+        bar_bg = "#18181B" if is_dark else "#FFFFFF"
+        bar_bdr = "#27272A" if is_dark else "#E2E8F0"
+        lbl_col = "#94A3B8" if is_dark else "#64748B"
+        inp_bg = "#121215" if is_dark else "#F8FAFC"
+        inp_bdr = "#27272A" if is_dark else "#CBD5E1"
+        inp_txt = "#FFFFFF" if is_dark else "#0F172A"
+        btn_bg = "#18181B" if is_dark else "#F1F5F9"
+        btn_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_txt = "#94A3B8" if is_dark else "#334155"
+
+        self.setStyleSheet(f"""
+            QWidget#smart_output_bar {{
+                background-color: {bar_bg};
+                border: 1px solid {bar_bdr};
+                border-radius: 8px;
+            }}
+        """)
+        if hasattr(self, "lbl_label"):
+            self.lbl_label.setStyleSheet(
+                f"color: {lbl_col}; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
+            )
+        if hasattr(self, "name_input"):
+            self.name_input.setStyleSheet(f"""
+                QLineEdit {{
+                    background-color: {inp_bg};
+                    border: 1px solid {inp_bdr};
+                    border-radius: 6px;
+                    color: {inp_txt};
+                    font-size: 9.5pt;
+                    font-weight: 500;
+                    padding: 4px 10px;
+                }}
+                QLineEdit:focus {{
+                    border: 1.5px solid {self._accent_color};
+                    background-color: {'#161619' if is_dark else '#FFFFFF'};
+                }}
+            """)
+        if hasattr(self, "btn_folder"):
+            self.btn_folder.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {btn_bg};
+                    border: 1px solid {btn_bdr};
+                    border-radius: 6px;
+                    color: {btn_txt};
+                    font-size: 8.5pt;
+                    font-weight: 600;
+                    padding: 4px 10px;
+                    min-height: 28px;
+                }}
+                QPushButton:hover {{
+                    border-color: {self._accent_color};
+                    color: {'#FFFFFF' if is_dark else '#0F172A'};
+                    background-color: {'#27272A' if is_dark else '#E2E8F0'};
+                }}
+            """)
 
     def _setup_ui(self, label_text: str):
         self.setObjectName("smart_output_bar")

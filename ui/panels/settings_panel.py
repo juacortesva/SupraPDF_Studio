@@ -24,7 +24,7 @@ import qtawesome as qta
 from core.settings_manager import settings_manager
 from core.config import get_default_output_dir, get_default_category_dirs
 from core.i18n import tr, i18n, SUPPORTED_LANGUAGES
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 
 ACCENT = TOOL_COLORS.get("settings", "#22C55E")
 
@@ -48,13 +48,14 @@ class FluentToggleSwitch(QCheckBox):
         rect = QRectF(1, 1, self.width() - 2, self.height() - 2)
         radius = rect.height() / 2.0
 
+        is_dark = get_resolved_theme() == "dark"
         if self.isChecked():
             track_color = QColor("#22C55E")
             border_color = QColor("#16A34A")
             knob_x = rect.right() - rect.height() + 2
         else:
-            track_color = QColor("#27272A")
-            border_color = QColor("#3F3F46")
+            track_color = QColor("#27272A") if is_dark else QColor("#CBD5E1")
+            border_color = QColor("#3F3F46") if is_dark else QColor("#94A3B8")
             knob_x = rect.left() + 2
 
         painter.setPen(QPen(border_color, 1.2))
@@ -80,9 +81,19 @@ class SettingsPanel(QWidget):
         self._toast_timer.setSingleShot(True)
         self._toast_timer.timeout.connect(self._hide_toast)
 
+        self._cards = []
+        self._dir_inputs = []
+        self._browse_buttons = []
+        self._section_titles = []
+        self._section_descs = []
+        self._section_seps = []
+        self._combos = []
+
         self._setup_ui()
         self.load_from_manager()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -93,7 +104,8 @@ class SettingsPanel(QWidget):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
-        container = QWidget()
+        self.container = QWidget()
+        container = self.container
         layout = QVBoxLayout(container)
         layout.setContentsMargins(28, 22, 28, 22)
         layout.setSpacing(16)
@@ -148,10 +160,10 @@ class SettingsPanel(QWidget):
         self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;")
         layout.addWidget(self.lbl_subtitle)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        layout.addWidget(sep)
+        self.sep_head = QFrame()
+        self.sep_head.setFrameShape(QFrame.Shape.HLine)
+        self.sep_head.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        layout.addWidget(self.sep_head)
 
         # === Notificación / Toast de Éxito (oculto por defecto) ===
         self.toast_banner = QFrame()
@@ -219,13 +231,14 @@ class SettingsPanel(QWidget):
 
         self.combo_language = QComboBox()
         self.combo_language.setStyleSheet(self.combo_style)
-        self.combo_language.addItem("🇪🇸 Español (Predeterminado)", "es")
-        self.combo_language.addItem("🇺🇸 English", "en")
-        self.combo_language.addItem("🇫🇷 Français", "fr")
-        self.combo_language.addItem("🇵🇹 Português", "pt")
-        self.combo_language.addItem("🇨🇳 简体中文", "zh")
-        self.combo_language.addItem("🇷🇺 Русский", "ru")
+        self.combo_language.addItem("Español (Predeterminado)", "es")
+        self.combo_language.addItem("English", "en")
+        self.combo_language.addItem("Français", "fr")
+        self.combo_language.addItem("Português", "pt")
+        self.combo_language.addItem("简体中文", "zh")
+        self.combo_language.addItem("Русский", "ru")
         self.combo_language.currentIndexChanged.connect(self._on_language_selection_changed)
+        self._combos.append(self.combo_language)
 
         row_lang.addWidget(self.lbl_language, 1)
         row_lang.addWidget(self.combo_language, 1)
@@ -249,16 +262,54 @@ class SettingsPanel(QWidget):
 
         self.combo_theme = QComboBox()
         self.combo_theme.setStyleSheet(self.combo_style)
-        self.combo_theme.addItem(tr("settings.theme_dark", "🌙 Oscuro (Predeterminado)"), "dark")
-        self.combo_theme.addItem(tr("settings.theme_light", "☀️ Claro (Light Clean)"), "light")
-        self.combo_theme.addItem(tr("settings.theme_system", "💻 Sistema (Automático Windows)"), "system")
+        self.combo_theme.addItem(tr("settings.theme_dark", "Oscuro (Predeterminado)"), "dark")
+        self.combo_theme.addItem(tr("settings.theme_light", "Claro (Light Clean)"), "light")
+        self.combo_theme.addItem(tr("settings.theme_system", "Sistema (Automático Windows)"), "system")
         self.combo_theme.currentIndexChanged.connect(self._on_theme_selection_changed)
+        self._combos.append(self.combo_theme)
 
         row_theme.addWidget(self.lbl_theme, 1)
         row_theme.addWidget(self.combo_theme, 1)
         sec_theme_layout.addLayout(row_theme)
 
         layout.addWidget(sec_theme)
+
+        # ══════════════════════════════════════════════════════════════════════
+        # SECCIÓN 0.8: PERFIL Y PERSONALIZACIÓN (NOMBRE / APODO)
+        # ══════════════════════════════════════════════════════════════════════
+        sec_user, self.lbl_sec_user_title, self.lbl_sec_user_desc = self._create_section_card(
+            "fa5s.user-circle",
+            tr("settings.sec_user_title", "Perfil y Personalización"),
+            tr("settings.sec_user_desc", "Personaliza tu nombre o apodo para el saludo de bienvenida en el panel de inicio.")
+        )
+        sec_user_layout = sec_user.layout()
+
+        row_user = QHBoxLayout()
+        self.lbl_user_nickname = QLabel(tr("settings.lbl_user_nickname", "Nombre o Apodo de Bienvenida:"))
+        self.lbl_user_nickname.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+
+        self.input_nickname = QLineEdit()
+        self.input_nickname.setPlaceholderText(tr("settings.placeholder_nickname", "Ej: Juan (dejar en blanco para usar el usuario del sistema)"))
+        self.input_nickname.setMinimumHeight(34)
+        self.input_nickname.setStyleSheet("""
+            QLineEdit {
+                background-color: #121215;
+                border: 1px solid #27272A;
+                border-radius: 6px;
+                color: #FFFFFF;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                padding: 6px 12px;
+            }
+            QLineEdit:focus {
+                border: 1.5px solid #22C55E;
+            }
+        """)
+        row_user.addWidget(self.lbl_user_nickname, 1)
+        row_user.addWidget(self.input_nickname, 1)
+        sec_user_layout.addLayout(row_user)
+
+        layout.addWidget(sec_user)
 
         # ══════════════════════════════════════════════════════════════════════
         # SECCIÓN 1: RUTAS Y GESTIÓN DE ARCHIVOS
@@ -437,6 +488,7 @@ class SettingsPanel(QWidget):
         row_comp.addWidget(self.lbl_comp, 1)
         row_comp.addWidget(self.combo_compression, 1)
         sec_conv_layout.addLayout(row_comp)
+        self._combos.extend([self.combo_margin, self.combo_page_size, self.combo_compression])
 
         layout.addWidget(sec_conv)
 
@@ -529,6 +581,11 @@ class SettingsPanel(QWidget):
         sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         card_layout.addWidget(sep)
 
+        self._cards.append(card)
+        self._section_titles.append(t_lbl)
+        self._section_descs.append(d_lbl)
+        self._section_seps.append(sep)
+
         return card, t_lbl, d_lbl
 
     def _create_dir_picker_row(self, placeholder: str, browse_slot):
@@ -581,6 +638,10 @@ class SettingsPanel(QWidget):
         btn_browse.clicked.connect(browse_slot)
         row.addWidget(line_edit, 1)
         row.addWidget(btn_browse)
+
+        self._dir_inputs.append(line_edit)
+        self._browse_buttons.append(btn_browse)
+
         return row, line_edit, btn_browse
 
     def _populate_margin_combo(self):
@@ -641,13 +702,19 @@ class SettingsPanel(QWidget):
         curr_theme = self.combo_theme.currentData() or "dark"
         self.combo_theme.blockSignals(True)
         self.combo_theme.clear()
-        self.combo_theme.addItem(tr("settings.theme_dark", "🌙 Oscuro (Predeterminado)"), "dark")
-        self.combo_theme.addItem(tr("settings.theme_light", "☀️ Claro (Light Clean)"), "light")
-        self.combo_theme.addItem(tr("settings.theme_system", "💻 Sistema (Automático Windows)"), "system")
+        self.combo_theme.addItem(tr("settings.theme_dark", "Oscuro (Predeterminado)"), "dark")
+        self.combo_theme.addItem(tr("settings.theme_light", "Claro (Light Clean)"), "light")
+        self.combo_theme.addItem(tr("settings.theme_system", "Sistema (Automático Windows)"), "system")
         idx_t = self.combo_theme.findData(curr_theme)
         if idx_t >= 0:
             self.combo_theme.setCurrentIndex(idx_t)
         self.combo_theme.blockSignals(False)
+
+        # Sección Perfil y Personalización
+        self.lbl_sec_user_title.setText(tr("settings.sec_user_title", "Perfil y Personalización"))
+        self.lbl_sec_user_desc.setText(tr("settings.sec_user_desc", "Personaliza tu nombre o apodo para el saludo de bienvenida en el panel de inicio."))
+        self.lbl_user_nickname.setText(tr("settings.lbl_user_nickname", "Nombre o Apodo de Bienvenida:"))
+        self.input_nickname.setPlaceholderText(tr("settings.placeholder_nickname", "Ej: Juan (dejar en blanco para usar el usuario del sistema)"))
 
         # Sección Rutas
         self.lbl_sec_paths_title.setText(tr("settings.sec_paths_title", "Rutas y Gestión de Archivos"))
@@ -696,7 +763,7 @@ class SettingsPanel(QWidget):
         # Emitir señal de configuración actualizada para MainWindow
         self.settings_saved.emit(settings_manager.get_all())
         # Notificación toast en tiempo real
-        self._show_toast(tr("settings.toast_lang_changed", "✓ Idioma actualizado correctamente"))
+        self._show_toast(tr("settings.toast_lang_changed", "Idioma actualizado correctamente"))
 
     def _on_theme_selection_changed(self, index: int):
         """Manejador reactivo para cambio en el combo de tema visual."""
@@ -707,7 +774,7 @@ class SettingsPanel(QWidget):
         from utils.theme import set_current_theme
         set_current_theme(selected_theme)
         self.settings_saved.emit(settings_manager.get_all())
-        self._show_toast(tr("settings.toast_theme_changed", "✓ Tema visual actualizado correctamente"))
+        self._show_toast(tr("settings.toast_theme_changed", "Tema visual actualizado correctamente"))
 
     def _on_output_mode_changed(self):
         is_single = self.radio_mode_single.isChecked()
@@ -783,6 +850,8 @@ class SettingsPanel(QWidget):
         self.input_cat_img.setText(data.get("category_image_dir", cat_defaults["image"]))
 
         self.switch_auto_open.setChecked(bool(data.get("auto_open_output", True)))
+        if hasattr(self, "input_nickname"):
+            self.input_nickname.setText(data.get("user_nickname", settings_manager.user_nickname))
 
         idx_m = self.combo_margin.findData(data.get("image_to_pdf_margin", "none"))
         if idx_m >= 0:
@@ -816,9 +885,13 @@ class SettingsPanel(QWidget):
 
         lang = self.combo_language.currentData() or "es"
         thm = self.combo_theme.currentData() or "dark"
+        nick = self.input_nickname.text().strip() if hasattr(self, "input_nickname") else ""
+        settings_manager.set_user_nickname(nick, save_now=False)
+
         updated = {
             "language": lang,
             "theme": thm,
+            "user_nickname": nick,
             "output_mode": out_mode,
             "output_directory": out_dir,
             "category_pdf_dir": cat_pdf,
@@ -835,7 +908,7 @@ class SettingsPanel(QWidget):
         from utils.theme import set_current_theme
         set_current_theme(thm)
         self.settings_saved.emit(updated)
-        self._show_toast(tr("settings.toast_saved", "✓ Preferencias guardadas correctamente en config/user_settings.json"))
+        self._show_toast(tr("settings.toast_saved", "Preferencias guardadas correctamente en config/user_settings.json"))
 
     def _on_restore_defaults(self):
         settings_manager.reset_defaults()
@@ -845,7 +918,7 @@ class SettingsPanel(QWidget):
         self.load_from_manager()
         self.retranslate_ui()
         self.settings_saved.emit(settings_manager.get_all())
-        self._show_toast(tr("settings.toast_restored", "✓ Valores predeterminados restaurados y guardados en config/user_settings.json"))
+        self._show_toast(tr("settings.toast_restored", "Valores predeterminados restaurados y guardados en config/user_settings.json"))
 
     def _show_toast(self, message: str):
         self.lbl_toast.setText(message)
@@ -854,3 +927,135 @@ class SettingsPanel(QWidget):
 
     def _hide_toast(self):
         self.toast_banner.hide()
+
+    def update_theme(self, mode: str):
+        """Actualiza exhaustivamente los estilos de todas las tarjetas y controles para Modo Claro/Oscuro."""
+        is_dark = mode == "dark"
+        bg_card = "#18181B" if is_dark else "#FFFFFF"
+        bdr_card = "#27272A" if is_dark else "#E2E8F0"
+        txt_title = "#FFFFFF" if is_dark else "#0F172A"
+        txt_sub = "#94A3B8" if is_dark else "#64748B"
+        inp_bg = "#121215" if is_dark else "#F8FAFC"
+        inp_bdr = "#27272A" if is_dark else "#CBD5E1"
+        inp_txt = "#FFFFFF" if is_dark else "#0F172A"
+        sep_col = "#27272A" if is_dark else "#E2E8F0"
+        btn_brw_bg = "#143D2A" if is_dark else "#DCFCE7"
+        btn_brw_txt = "#FFFFFF" if is_dark else "#15803D"
+
+        if hasattr(self, "sep_head"):
+            self.sep_head.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
+
+        for card in self._cards:
+            card.setStyleSheet(f"""
+                QFrame {{
+                    background-color: {bg_card};
+                    border: 1px solid {bdr_card};
+                    border-radius: 12px;
+                }}
+            """)
+
+        for t_lbl in self._section_titles:
+            t_lbl.setStyleSheet(f"color: {txt_title}; font-size: 11pt; font-weight: 700; background: transparent; border: none;")
+
+        for d_lbl in self._section_descs:
+            d_lbl.setStyleSheet(f"color: {txt_sub}; font-size: 8.5pt; background: transparent; border: none;")
+
+        for sep in self._section_seps:
+            sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
+
+        for inp in self._dir_inputs:
+            inp.setStyleSheet(f"""
+                QLineEdit {{
+                    background-color: {inp_bg};
+                    border: 1px solid {inp_bdr};
+                    border-radius: 6px;
+                    color: {inp_txt};
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    padding: 6px 12px;
+                }}
+                QLineEdit:focus {{
+                    border: 1.5px solid #22C55E;
+                }}
+            """)
+
+        if hasattr(self, "input_nickname"):
+            self.input_nickname.setStyleSheet(f"""
+                QLineEdit {{
+                    background-color: {inp_bg};
+                    border: 1px solid {inp_bdr};
+                    border-radius: 6px;
+                    color: {inp_txt};
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    padding: 6px 12px;
+                }}
+                QLineEdit:focus {{
+                    border: 1.5px solid #22C55E;
+                }}
+            """)
+
+        for btn in self._browse_buttons:
+            btn.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {btn_brw_bg};
+                    border: 1px solid #22C55E;
+                    border-radius: 6px;
+                    color: {btn_brw_txt};
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 600;
+                    padding: 6px 16px;
+                    min-height: 34px;
+                }}
+                QPushButton:hover {{
+                    background-color: #22C55E;
+                    border-color: #22C55E;
+                    color: #FFFFFF;
+                }}
+            """)
+
+        if hasattr(self, "btn_restore_defaults"):
+            rst_bg = "#202023" if is_dark else "#F1F5F9"
+            rst_bdr = "#27272A" if is_dark else "#CBD5E1"
+            rst_txt = "#E2E8F0" if is_dark else "#334155"
+            self.btn_restore_defaults.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {rst_bg};
+                    border: 1px solid {rst_bdr};
+                    border-radius: 6px;
+                    color: {rst_txt};
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 500;
+                    padding: 6px 16px;
+                    min-height: 34px;
+                }}
+                QPushButton:hover {{
+                    border-color: #22C55E;
+                    background-color: {'#27272A' if is_dark else '#E2E8F0'};
+                    color: {'#FFFFFF' if is_dark else '#0F172A'};
+                }}
+            """)
+
+        # Labels de sección
+        for lbl_name in ["lbl_language", "lbl_theme", "lbl_user_nickname", "lbl_mode", "lbl_margin", "lbl_psize", "lbl_comp"]:
+            if hasattr(self, lbl_name):
+                getattr(self, lbl_name).setStyleSheet(
+                    f"color: {txt_title}; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;"
+                )
+        for lbl_name in ["lbl_dir", "lbl_cat_pdf", "lbl_cat_conv", "lbl_cat_img", "lbl_auto_open_desc", "lbl_scrub_desc"]:
+            if hasattr(self, lbl_name):
+                getattr(self, lbl_name).setStyleSheet(
+                    f"color: {txt_sub}; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;"
+                )
+        for lbl_name in ["lbl_auto_open_title", "lbl_scrub_title"]:
+            if hasattr(self, lbl_name):
+                getattr(self, lbl_name).setStyleSheet(
+                    f"color: {txt_title}; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;"
+                )
+
+        if hasattr(self, "switch_auto_open"):
+            self.switch_auto_open.update()
+        if hasattr(self, "chk_scrub_metadata"):
+            self.chk_scrub_metadata.update()

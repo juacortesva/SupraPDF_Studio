@@ -157,6 +157,7 @@ class Sidebar(QWidget):
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
         theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -185,10 +186,10 @@ class Sidebar(QWidget):
         main_layout.addStretch()
 
         # === Footer ===
-        sep2 = QFrame()
-        sep2.setFrameShape(QFrame.Shape.HLine)
-        sep2.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        main_layout.addWidget(sep2)
+        self.sep2 = QFrame()
+        self.sep2.setFrameShape(QFrame.Shape.HLine)
+        self.sep2.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        main_layout.addWidget(self.sep2)
         main_layout.addSpacing(10)
 
         self.version_label = QLabel(
@@ -236,6 +237,18 @@ class Sidebar(QWidget):
                     border-right: 1px solid #E2E8F0;
                 }
             """)
+            if hasattr(self, "tools_label"):
+                self.tools_label.setStyleSheet(
+                    "background: transparent; border: none; "
+                    "color: #64748B; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
+                )
+            if hasattr(self, "version_label"):
+                self.version_label.setStyleSheet(
+                    "background: transparent; border: none; "
+                    "color: #64748B; font-size: 8pt; font-weight: 600;"
+                )
+            if hasattr(self, "sep2"):
+                self.sep2.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
         else:
             self.setStyleSheet("""
                 QWidget#sidebar {
@@ -243,5 +256,17 @@ class Sidebar(QWidget):
                     border-right: 1px solid #27272A;
                 }
             """)
+            if hasattr(self, "tools_label"):
+                self.tools_label.setStyleSheet(
+                    "background: transparent; border: none; "
+                    "color: #71717A; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
+                )
+            if hasattr(self, "version_label"):
+                self.version_label.setStyleSheet(
+                    "background: transparent; border: none; "
+                    "color: #71717A; font-size: 8pt; font-weight: 600;"
+                )
+            if hasattr(self, "sep2"):
+                self.sep2.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         for btn in self._buttons:
             btn._apply_style(btn.is_active())

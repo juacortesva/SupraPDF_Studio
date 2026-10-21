@@ -9,5 +9,7 @@
     "image_to_pdf_margin": "none",
     "default_page_size": "A4",
     "auto_scrub_metadata": false,
-    "default_compression_ratio": "medium"
+    "default_compression_ratio": "medium",
+    "theme": "dark",
+    "user_nickname": ""
 }

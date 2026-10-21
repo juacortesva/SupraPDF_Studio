@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 import qtawesome as qta
-
+from utils.theme import get_resolved_theme
 from core.i18n import tr
 from core.history_repository import get_db_path
 
@@ -37,20 +37,25 @@ class StarRatingWidget(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
 
+        is_dark = get_resolved_theme() == "dark"
+        btn_bg = "#202024" if is_dark else "#F1F5F9"
+        btn_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_hov = "#27272A" if is_dark else "#E2E8F0"
+
         for i in range(1, 6):
             btn = QPushButton()
             btn.setFixedSize(36, 36)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setStyleSheet("""
-                QPushButton {
-                    background-color: #202024;
-                    border: 1px solid #27272A;
+            btn.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {btn_bg};
+                    border: 1px solid {btn_bdr};
                     border-radius: 6px;
-                }
-                QPushButton:hover {
-                    background-color: #27272A;
+                }}
+                QPushButton:hover {{
+                    background-color: {btn_hov};
                     border-color: #22C55E;
-                }
+                }}
             """)
             btn.clicked.connect(lambda checked, star=i: self.set_rating(star))
             self._buttons.append(btn)
@@ -82,16 +87,26 @@ class FeedbackDialog(QDialog):
         self.setWindowTitle(tr("feedback.dialog_title", "Feedback & Sugerencias"))
         self.setFixedSize(540, 560)
         self.setModal(True)
-        self.setStyleSheet("""
-            QDialog {
-                background-color: #121215;
-                color: #FFFFFF;
+        is_dark = get_resolved_theme() == "dark"
+        bg_dlg = "#121215" if is_dark else "#FFFFFF"
+        txt_dlg = "#FFFFFF" if is_dark else "#0F172A"
+        self.setStyleSheet(f"""
+            QDialog {{
+                background-color: {bg_dlg};
+                color: {txt_dlg};
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-            }
+            }}
         """)
         self._setup_ui()
 
     def _setup_ui(self):
+        is_dark = get_resolved_theme() == "dark"
+        txt_col = "#FFFFFF" if is_dark else "#0F172A"
+        txt_sub = "#94A3B8" if is_dark else "#64748B"
+        inp_bg = "#18181B" if is_dark else "#F8FAFC"
+        inp_bdr = "#27272A" if is_dark else "#CBD5E1"
+        sep_col = "#27272A" if is_dark else "#E2E8F0"
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
@@ -107,12 +122,12 @@ class FeedbackDialog(QDialog):
         title_v = QVBoxLayout()
         title_v.setSpacing(3)
         self.lbl_title = QLabel(tr("feedback.dialog_title", "Feedback & Sugerencias"))
-        self.lbl_title.setStyleSheet("font-size: 14pt; font-weight: 700; color: #FFFFFF;")
+        self.lbl_title.setStyleSheet(f"font-size: 14pt; font-weight: 700; color: {txt_col};")
         self.lbl_subtitle = QLabel(
             tr("feedback.subtitle", "Tu opinión ayuda a hacer SupraPDF Studio aún mejor.")
         )
         self.lbl_subtitle.setWordWrap(True)
-        self.lbl_subtitle.setStyleSheet("font-size: 9pt; color: #94A3B8;")
+        self.lbl_subtitle.setStyleSheet(f"font-size: 9pt; color: {txt_sub};")
         title_v.addWidget(self.lbl_title)
         title_v.addWidget(self.lbl_subtitle)
         header_h.addLayout(title_v)
@@ -123,12 +138,12 @@ class FeedbackDialog(QDialog):
         # Separador
         sep1 = QFrame()
         sep1.setFrameShape(QFrame.Shape.HLine)
-        sep1.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        sep1.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
         layout.addWidget(sep1)
 
         # Calificación
         self.lbl_rating = QLabel(tr("feedback.rating_label", "¿Cómo calificarías tu experiencia?"))
-        self.lbl_rating.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #E2E8F0;")
+        self.lbl_rating.setStyleSheet(f"font-size: 9.5pt; font-weight: 600; color: {txt_col};")
         layout.addWidget(self.lbl_rating)
 
         self.rating_widget = StarRatingWidget()
@@ -136,35 +151,35 @@ class FeedbackDialog(QDialog):
 
         # Tipo de comentario
         self.lbl_cat = QLabel(tr("feedback.category_label", "Tipo de comentario:"))
-        self.lbl_cat.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #E2E8F0;")
+        self.lbl_cat.setStyleSheet(f"font-size: 9.5pt; font-weight: 600; color: {txt_col};")
         layout.addWidget(self.lbl_cat)
 
         self.cat_combo = QComboBox()
         self.cat_combo.setFixedHeight(34)
-        self.cat_combo.setStyleSheet("""
-            QComboBox {
-                background-color: #18181B;
-                border: 1px solid #27272A;
+        self.cat_combo.setStyleSheet(f"""
+            QComboBox {{
+                background-color: {inp_bg};
+                border: 1px solid {inp_bdr};
                 border-radius: 6px;
-                color: #FFFFFF;
+                color: {txt_col};
                 padding: 4px 12px;
                 font-size: 9pt;
-            }
-            QComboBox:hover {
-                border-color: #3F3F46;
-            }
-            QComboBox::drop-down {
+            }}
+            QComboBox:hover {{
+                border-color: #22C55E;
+            }}
+            QComboBox::drop-down {{
                 border: none;
                 width: 24px;
-            }
-            QComboBox QAbstractItemView {
-                background-color: #18181B;
-                border: 1px solid #27272A;
-                selection-background-color: #143D2A;
-                selection-color: #22C55E;
-                color: #FFFFFF;
+            }}
+            QComboBox QAbstractItemView {{
+                background-color: {inp_bg};
+                border: 1px solid {inp_bdr};
+                selection-background-color: {'#143D2A' if is_dark else '#DCFCE7'};
+                selection-color: {'#22C55E' if is_dark else '#15803D'};
+                color: {txt_col};
                 padding: 4px;
-            }
+            }}
         """)
         self.cat_combo.addItem(tr("feedback.cat_suggestion", "Sugerencia de nueva función"), "suggestion")
         self.cat_combo.addItem(tr("feedback.cat_bug", "Reporte de error o bug"), "bug")
@@ -174,25 +189,25 @@ class FeedbackDialog(QDialog):
 
         # Área de texto
         self.lbl_comment = QLabel(tr("feedback.comments_label", "Tus comentarios o sugerencias:"))
-        self.lbl_comment.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #E2E8F0;")
+        self.lbl_comment.setStyleSheet(f"font-size: 9.5pt; font-weight: 600; color: {txt_col};")
         layout.addWidget(self.lbl_comment)
 
         self.txt_comments = QTextEdit()
         self.txt_comments.setPlaceholderText(
             tr("feedback.placeholder", "Cuéntanos qué te gusta, qué podemos mejorar...")
         )
-        self.txt_comments.setStyleSheet("""
-            QTextEdit {
-                background-color: #18181B;
-                border: 1px solid #27272A;
+        self.txt_comments.setStyleSheet(f"""
+            QTextEdit {{
+                background-color: {inp_bg};
+                border: 1px solid {inp_bdr};
                 border-radius: 6px;
-                color: #FFFFFF;
+                color: {txt_col};
                 font-size: 9.5pt;
                 padding: 10px;
-            }
-            QTextEdit:focus {
+            }}
+            QTextEdit:focus {{
                 border-color: #22C55E;
-            }
+            }}
         """)
         layout.addWidget(self.txt_comments)
 
@@ -201,7 +216,7 @@ class FeedbackDialog(QDialog):
             tr("feedback.legal_note", "SupraPDF Studio es 100% offline. Este feedback se almacena de forma local y anónima.")
         )
         privacy_note.setWordWrap(True)
-        privacy_note.setStyleSheet("font-size: 8pt; color: #71717A;")
+        privacy_note.setStyleSheet(f"font-size: 8pt; color: {txt_sub};")
         layout.addWidget(privacy_note)
 
         # Botones de acción
@@ -213,21 +228,23 @@ class FeedbackDialog(QDialog):
         self.btn_web_github.setIcon(qta.icon("fa5b.github", color="#22C55E"))
         self.btn_web_github.setFixedHeight(34)
         self.btn_web_github.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_web_github.setStyleSheet("""
-            QPushButton {
-                background-color: #143D2A;
+        btn_gh_bg = "#143D2A" if is_dark else "#DCFCE7"
+        btn_gh_txt = "#FFFFFF" if is_dark else "#15803D"
+        self.btn_web_github.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {btn_gh_bg};
                 border: 1px solid #22C55E;
                 border-radius: 6px;
-                color: #FFFFFF;
+                color: {btn_gh_txt};
                 padding: 6px 14px;
                 font-size: 9pt;
                 font-weight: 600;
-            }
-            QPushButton:hover {
+            }}
+            QPushButton:hover {{
                 background-color: #22C55E;
                 border-color: #22C55E;
                 color: #FFFFFF;
-            }
+            }}
         """)
         self.btn_web_github.clicked.connect(self._open_web_github_issue)
         btn_layout.addWidget(self.btn_web_github)
@@ -237,18 +254,21 @@ class FeedbackDialog(QDialog):
         self.btn_cancel = QPushButton(tr("feedback.cancel_btn", "Cerrar"))
         self.btn_cancel.setFixedHeight(34)
         self.btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_cancel.setStyleSheet("""
-            QPushButton {
-                background-color: #202024;
-                border: 1px solid #27272A;
+        btn_c_bg = "#202024" if is_dark else "#F1F5F9"
+        btn_c_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_c_txt = "#E2E8F0" if is_dark else "#334155"
+        self.btn_cancel.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {btn_c_bg};
+                border: 1px solid {btn_c_bdr};
                 border-radius: 6px;
-                color: #E2E8F0;
+                color: {btn_c_txt};
                 padding: 6px 16px;
                 font-weight: 600;
-            }
-            QPushButton:hover {
-                background-color: #27272A;
-            }
+            }}
+            QPushButton:hover {{
+                background-color: {'#27272A' if is_dark else '#E2E8F0'};
+            }}
         """)
         self.btn_cancel.clicked.connect(self.reject)
         btn_layout.addWidget(self.btn_cancel)

@@ -12,7 +12,7 @@ from PySide6.QtGui import (
     QPainter, QColor, QPen, QLinearGradient, QDragEnterEvent, QDropEvent
 )
 import qtawesome as qta
-from utils.theme import COLORS
+from utils.theme import COLORS, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 
 
@@ -47,6 +47,8 @@ class DropZone(QWidget):
 
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
@@ -114,29 +116,46 @@ class DropZone(QWidget):
         except Exception:
             pass
 
+    def update_theme(self, mode: str = None):
+        """Actualiza la apariencia y colores de texto según el tema activo."""
+        is_dark = get_resolved_theme() == "dark"
+        main_col = "#ABABAB" if is_dark else "#1E293B"
+        sub_col = "#77777A" if is_dark else "#64748B"
+        self.main_label.setStyleSheet(
+            f"background: transparent; border: none; "
+            f"color: {main_col}; font-size: 11.5pt; font-weight: 600;"
+        )
+        self.sub_label.setStyleSheet(
+            f"background: transparent; border: none; "
+            f"color: {sub_col}; font-size: 9pt;"
+        )
+        self.update()
+
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         rect = self.rect().adjusted(2, 2, -2, -2)
         base_col = QColor(self.accent_color)
+        is_dark = get_resolved_theme() == "dark"
 
         # Fondo con gradiente sutil al interactuar
         if self._drag_active:
             grad = QLinearGradient(0, 0, 0, rect.height())
             c1 = QColor(base_col)
-            c1.setAlpha(45)
+            c1.setAlpha(45 if is_dark else 35)
             c2 = QColor(base_col)
-            c2.setAlpha(20)
+            c2.setAlpha(20 if is_dark else 15)
             grad.setColorAt(0, c1)
             grad.setColorAt(1, c2)
             painter.fillRect(rect, grad)
         elif self._hover:
             c_hover = QColor(base_col)
-            c_hover.setAlpha(22)
+            c_hover.setAlpha(22 if is_dark else 18)
             painter.fillRect(rect, c_hover)
         else:
-            painter.fillRect(rect, QColor(36, 36, 38, 200))
+            bg_col = QColor(36, 36, 38, 200) if is_dark else QColor(248, 250, 252, 240)
+            painter.fillRect(rect, bg_col)
 
         # Borde punteado
         pen = QPen()
@@ -145,26 +164,26 @@ class DropZone(QWidget):
         if self._drag_active or self._hover:
             pen.setColor(base_col)
         else:
-            pen.setColor(QColor("#4A4A4D"))
+            border_col = QColor("#4A4A4D") if is_dark else QColor("#CBD5E1")
+            pen.setColor(border_col)
 
         painter.setPen(pen)
         painter.drawRoundedRect(rect, 12, 12)
 
     def enterEvent(self, event):
         self._hover = True
+        is_dark = get_resolved_theme() == "dark"
+        hover_col = "#FFFFFF" if is_dark else "#0F172A"
         self.main_label.setStyleSheet(
-            "background: transparent; border: none; "
-            "color: #FFFFFF; font-size: 11.5pt; font-weight: 600;"
+            f"background: transparent; border: none; "
+            f"color: {hover_col}; font-size: 11.5pt; font-weight: 600;"
         )
         self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
         self.update()
 
     def leaveEvent(self, event):
         self._hover = False
-        self.main_label.setStyleSheet(
-            "background: transparent; border: none; "
-            "color: #ABABAB; font-size: 11.5pt; font-weight: 600;"
-        )
+        self.update_theme()
         self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
         self.update()
 

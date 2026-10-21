@@ -18,7 +18,7 @@ from core.merger import merge_pdfs
 from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS["merge"]  # #22C55E Verde Verdant
@@ -32,6 +32,45 @@ class MergePanel(QWidget):
         self._worker = None
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
+
+    def update_theme(self, mode: str = None):
+        """Actualiza la apariencia del panel de unión para tema claro y oscuro."""
+        is_dark = get_resolved_theme() == "dark"
+        list_bg = "#242628" if is_dark else "#FFFFFF"
+        list_bdr = "#27272A" if is_dark else "#E2E8F0"
+        list_txt = "#FFFFFF" if is_dark else "#0F172A"
+        sel_bg = "#133A2E" if is_dark else "#DCFCE7"
+        sel_txt = "#FFFFFF" if is_dark else "#15803D"
+        sep_col = "#27272A" if is_dark else "#E2E8F0"
+
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
+        if hasattr(self, "file_list"):
+            self.file_list.setStyleSheet(f"""
+                QListWidget {{
+                    background-color: {list_bg};
+                    border: 1px solid {list_bdr};
+                    border-radius: 10px;
+                    color: {list_txt};
+                    padding: 4px;
+                }}
+                QListWidget:focus {{
+                    border-color: {ACCENT};
+                }}
+                QListWidget::item:selected {{
+                    background-color: {sel_bg};
+                    border: 1px solid {ACCENT};
+                    color: {sel_txt};
+                }}
+            """)
+        if hasattr(self, "drop_zone") and hasattr(self.drop_zone, "update_theme"):
+            self.drop_zone.update_theme(mode)
+        if hasattr(self, "output_widget") and hasattr(self.output_widget, "update_theme"):
+            self.output_widget.update_theme(mode)
+        if hasattr(self, "progress_panel") and hasattr(self.progress_panel, "update_theme"):
+            self.progress_panel.update_theme(mode)
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de unión al cambiar de idioma."""
@@ -79,10 +118,10 @@ class MergePanel(QWidget):
         layout.addWidget(self.lbl_subtitle)
 
         # Separador neutro corporativo
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        layout.addWidget(self.sep)
 
         # === Zona de Drop ===
         self.drop_zone = DropZone(self, single_file=False, accent_color=ACCENT)

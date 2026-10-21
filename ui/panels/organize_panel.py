@@ -17,7 +17,7 @@ from ui.output_name_widget import SmartOutputNameWidget
 from core.organizer import rotate_pages, delete_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 import pymupdf as fitz
 
@@ -30,32 +30,59 @@ class RotationButton(QPushButton):
     def __init__(self, icon_name: str, label: str, degrees: int, parent=None):
         super().__init__(parent)
         self.degrees = degrees
+        self.icon_name = icon_name
+        self.label_str = label
         self.setIcon(get_icon(icon_name, color=ACCENT))
         self.setText(label)
         self.setMinimumSize(115, 56)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setStyleSheet(f"""
-            QPushButton {{
-                background-color: #242628;
-                border: 1px solid #27272A;
-                border-radius: 10px;
-                color: #94A3B8;
-                font-size: 9pt;
-                padding: 6px 10px;
-            }}
-            QPushButton:hover {{
-                border-color: {ACCENT};
-                color: #FFFFFF;
-            }}
-            QPushButton:checked {{
-                background-color: #133A2E;
-                border: 1.5px solid {ACCENT};
-                color: #FFFFFF;
-                font-weight: 600;
-            }}
-        """)
+        self.update_theme(get_resolved_theme())
+
+    def update_theme(self, mode: str):
+        if mode == "light":
+            self.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #FFFFFF;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 10px;
+                    color: #475569;
+                    font-size: 9pt;
+                    padding: 6px 10px;
+                }}
+                QPushButton:hover {{
+                    border-color: {ACCENT};
+                    color: #0F172A;
+                }}
+                QPushButton:checked {{
+                    background-color: #E8F5E9;
+                    border: 1.5px solid {ACCENT};
+                    color: #15803D;
+                    font-weight: 600;
+                }}
+            """)
+        else:
+            self.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #242628;
+                    border: 1px solid #27272A;
+                    border-radius: 10px;
+                    color: #94A3B8;
+                    font-size: 9pt;
+                    padding: 6px 10px;
+                }}
+                QPushButton:hover {{
+                    border-color: {ACCENT};
+                    color: #FFFFFF;
+                }}
+                QPushButton:checked {{
+                    background-color: #133A2E;
+                    border: 1.5px solid {ACCENT};
+                    color: #FFFFFF;
+                    font-weight: 600;
+                }}
+            """)
 
 
 class OrganizePanel(QWidget):
@@ -68,11 +95,42 @@ class OrganizePanel(QWidget):
         self._worker = None
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de organizar al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.organize.title", "Organizar Páginas"))
         self.lbl_subtitle.setText(tr("panels.organize.subtitle", "Reordena, rota o elimina páginas visualmente."))
+
+    def update_theme(self, mode: str):
+        """Actualiza el estilo visual del panel según el tema."""
+        if mode == "light":
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+            if hasattr(self, "delete_info"):
+                self.delete_info.setStyleSheet(
+                    "background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; "
+                    "padding: 12px; color: #334155; font-size: 9pt;"
+                )
+        else:
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "delete_info"):
+                self.delete_info.setStyleSheet(
+                    "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
+                    "padding: 12px; color: #94A3B8; font-size: 9pt;"
+                )
+        if hasattr(self, "rot_btn_group"):
+            for b in self.rot_btn_group.buttons():
+                if isinstance(b, RotationButton):
+                    b.update_theme(mode)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -109,10 +167,10 @@ class OrganizePanel(QWidget):
         layout.addLayout(header_row)
         layout.addWidget(self.lbl_subtitle)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        layout.addWidget(self.sep)
 
         # === Zona de Drop ===
         self.drop_zone = DropZone(self, single_file=True, accent_color=ACCENT)
@@ -205,12 +263,12 @@ class OrganizePanel(QWidget):
         delete_layout.setContentsMargins(16, 20, 16, 16)
         delete_layout.setSpacing(14)
 
-        delete_info = QLabel(
+        self.delete_info = QLabel(
             "Las páginas eliminadas no se pueden recuperar del archivo original. "
             "Se guardará una nueva copia del documento."
         )
-        delete_info.setWordWrap(True)
-        delete_info.setStyleSheet(
+        self.delete_info.setWordWrap(True)
+        self.delete_info.setStyleSheet(
             "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
             "padding: 12px; color: #94A3B8; font-size: 9pt;"
         )
@@ -238,7 +296,7 @@ class OrganizePanel(QWidget):
         self.btn_delete.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_delete.clicked.connect(self._start_delete)
 
-        delete_layout.addWidget(delete_info)
+        delete_layout.addWidget(self.delete_info)
         delete_layout.addSpacing(8)
         delete_layout.addWidget(del_pages_label)
         delete_layout.addWidget(self.del_pages_input)

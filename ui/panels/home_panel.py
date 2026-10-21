@@ -22,6 +22,26 @@ from core.history_repository import history_repo
 from core.config import APP_NAME, APP_AUTHOR
 
 
+def _get_display_user_name() -> str:
+    """Obtiene el nombre o apodo del usuario formateado con máxima prioridad para user_nickname."""
+    try:
+        from core.settings_manager import settings_manager
+        nick = settings_manager.user_nickname
+        if nick:
+            return nick
+    except Exception:
+        pass
+    try:
+        import getpass
+        u = getpass.getuser()
+    except Exception:
+        u = os.environ.get("USERNAME") or os.environ.get("USER") or "Usuario"
+    u = (u or "").strip()
+    if not u:
+        return "Usuario"
+    return u[0].upper() + u[1:]
+
+
 class QuickActionCard(QFrame):
     """Tarjeta interactiva para acceso rápido a una herramienta principal."""
 
@@ -114,10 +134,12 @@ class QuickActionCard(QFrame):
         self.lbl_desc.setText(tr(self.desc_key, self.default_desc))
 
     def _apply_style(self, hover: bool):
+        is_dark = get_resolved_theme() == "dark"
         if hover:
+            bg_col = "#1E1E22" if is_dark else "#F1F5F9"
             self.setStyleSheet(f"""
                 QuickActionCard {{
-                    background-color: #1E1E22;
+                    background-color: {bg_col};
                     border: 1.5px solid {self.accent_color};
                     border-radius: 12px;
                 }}
@@ -125,15 +147,18 @@ class QuickActionCard(QFrame):
             if hasattr(self, "arrow_lbl"):
                 self.arrow_lbl.setPixmap(qta.icon("fa5s.chevron-right", color=self.accent_color).pixmap(14, 14))
         else:
-            self.setStyleSheet("""
+            bg_col = "#18181B" if is_dark else "#FFFFFF"
+            bdr_col = "#27272A" if is_dark else "#E2E8F0"
+            self.setStyleSheet(f"""
                 QuickActionCard {{
-                    background-color: #18181B;
-                    border: 1px solid #27272A;
+                    background-color: {bg_col};
+                    border: 1px solid {bdr_col};
                     border-radius: 12px;
                 }}
             """)
             if hasattr(self, "arrow_lbl"):
-                self.arrow_lbl.setPixmap(qta.icon("fa5s.chevron-right", color="#3F3F46").pixmap(14, 14))
+                arrow_col = "#3F3F46" if is_dark else "#94A3B8"
+                self.arrow_lbl.setPixmap(qta.icon("fa5s.chevron-right", color=arrow_col).pixmap(14, 14))
 
     def enterEvent(self, event):
         self._apply_style(hover=True)
@@ -189,20 +214,58 @@ class RecentActivityItem(QFrame):
     def __init__(self, record: dict, parent=None):
         super().__init__(parent)
         self.record = record
+        self.action_buttons = []
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFixedHeight(48)
-        self.setStyleSheet("""
-            RecentActivityItem {
-                background-color: #141417;
-                border: 1px solid #222226;
-                border-radius: 8px;
-            }
-            RecentActivityItem:hover {
-                background-color: #1A1A1E;
-                border-color: #27272A;
-            }
-        """)
         self._setup_ui()
+        self.update_theme(get_resolved_theme())
+
+    def update_theme(self, mode: str = None):
+        is_dark = get_resolved_theme() == "dark"
+        bg_col = "#141417" if is_dark else "#FFFFFF"
+        bdr_col = "#222226" if is_dark else "#E2E8F0"
+        bg_hov = "#1A1A1E" if is_dark else "#F1F5F9"
+        bdr_hov = "#27272A" if is_dark else "#CBD5E1"
+        self.setStyleSheet(f"""
+            RecentActivityItem {{
+                background-color: {bg_col};
+                border: 1px solid {bdr_col};
+                border-radius: 8px;
+            }}
+            RecentActivityItem:hover {{
+                background-color: {bg_hov};
+                border-color: {bdr_hov};
+            }}
+        """)
+        if hasattr(self, "name_lbl"):
+            txt_col = "#FFFFFF" if is_dark else "#0F172A"
+            self.name_lbl.setStyleSheet(f"""
+                QLabel {{
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 9pt;
+                    font-weight: 600;
+                    color: {txt_col};
+                    background: transparent;
+                    border: none;
+                }}
+            """)
+        if hasattr(self, "action_buttons"):
+            btn_bg = "#202024" if is_dark else "#F1F5F9"
+            btn_bdr = "#27272A" if is_dark else "#CBD5E1"
+            btn_hov = "#27272A" if is_dark else "#E2E8F0"
+            for b in self.action_buttons:
+                b.setStyleSheet(f"""
+                    QPushButton {{
+                        background-color: {btn_bg};
+                        border: 1px solid {btn_bdr};
+                        border-radius: 5px;
+                        padding: 4px;
+                    }}
+                    QPushButton:hover {{
+                        background-color: {btn_hov};
+                        border-color: #22C55E;
+                    }}
+                """)
 
     def _setup_ui(self):
         layout = QHBoxLayout(self)
@@ -235,9 +298,9 @@ class RecentActivityItem(QFrame):
         target_path = out_path if out_path else in_path
         file_name = os.path.basename(target_path) if target_path else "Documento_Procesado.pdf"
 
-        name_lbl = QLabel(file_name)
-        name_lbl.setToolTip(target_path)
-        name_lbl.setStyleSheet("""
+        self.name_lbl = QLabel(file_name)
+        self.name_lbl.setToolTip(target_path)
+        self.name_lbl.setStyleSheet("""
             QLabel {
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 9pt;
@@ -247,7 +310,7 @@ class RecentActivityItem(QFrame):
                 border: none;
             }
         """)
-        layout.addWidget(name_lbl, 1)
+        layout.addWidget(self.name_lbl, 1)
 
         # Fecha y hora
         ts = self.record.get("timestamp", "")
@@ -278,38 +341,24 @@ class RecentActivityItem(QFrame):
         """)
         layout.addWidget(status_lbl)
 
-        # Botones de 1 clic: Abrir archivo / Abrir carpeta
-        action_btn_style = """
-            QToolButton, QPushButton {
-                background-color: #202024;
-                border: 1px solid #27272A;
-                border-radius: 5px;
-                padding: 4px;
-            }
-            QToolButton:hover, QPushButton:hover {
-                background-color: #27272A;
-                border-color: #22C55E;
-            }
-        """
-
         if target_path and os.path.exists(target_path):
             btn_open = QPushButton()
             btn_open.setIcon(qta.icon("fa5s.external-link-alt", color="#22C55E"))
             btn_open.setToolTip("Abrir archivo")
             btn_open.setFixedSize(28, 28)
             btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_open.setStyleSheet(action_btn_style)
             btn_open.clicked.connect(lambda: self._open_file(target_path))
             layout.addWidget(btn_open)
+            self.action_buttons.append(btn_open)
 
             btn_folder = QPushButton()
             btn_folder.setIcon(qta.icon("fa5s.folder-open", color="#94A3B8"))
             btn_folder.setToolTip("Abrir carpeta contenedora")
             btn_folder.setFixedSize(28, 28)
             btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_folder.setStyleSheet(action_btn_style)
             btn_folder.clicked.connect(lambda: self._open_folder(target_path))
             layout.addWidget(btn_folder)
+            self.action_buttons.append(btn_folder)
 
     def _open_file(self, path: str):
         try:
@@ -357,28 +406,11 @@ class HomePanel(QWidget):
         main_layout.setSpacing(0)
 
         # ScrollArea responsivo para adaptarse a cualquier tamaño de pantalla
-        scroll = QScrollArea()
+        self.scroll = QScrollArea()
+        scroll = self.scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setStyleSheet("""
-            QScrollArea {
-                background-color: #121215;
-                border: none;
-            }
-            QScrollBar:vertical {
-                background: #18181B;
-                width: 8px;
-                border-radius: 4px;
-            }
-            QScrollBar::handle:vertical {
-                background: #27272A;
-                border-radius: 4px;
-                min-height: 24px;
-            }
-            QScrollBar::handle:vertical:hover {
-                background: #22C55E;
-            }
-        """)
+        self._apply_scroll_style(get_resolved_theme())
 
         self.container = QWidget()
         container = self.container
@@ -451,10 +483,10 @@ class HomePanel(QWidget):
         c_layout.addWidget(welcome_box)
 
         # Separador tenue
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        c_layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        c_layout.addWidget(self.sep)
 
         # ══════════════════════════════════════════════════════════════════════
         # 2. GRILLA DE ACCESOS RÁPIDOS A HERRAMIENTAS
@@ -556,10 +588,35 @@ class HomePanel(QWidget):
         self._rotate_splash_quote()
         self.refresh_recent_activity()
 
+    def _apply_scroll_style(self, mode: str):
+        is_dark = mode == "dark"
+        bg = "#121215" if is_dark else "#F8FAFC"
+        track_bg = "#18181B" if is_dark else "#F1F5F9"
+        handle_bg = "#27272A" if is_dark else "#CBD5E1"
+        self.scroll.setStyleSheet(f"""
+            QScrollArea {{
+                background-color: {bg};
+                border: none;
+            }}
+            QScrollBar:vertical {{
+                background: {track_bg};
+                width: 8px;
+                border-radius: 4px;
+            }}
+            QScrollBar::handle:vertical {{
+                background: {handle_bg};
+                border-radius: 4px;
+                min-height: 24px;
+            }}
+            QScrollBar::handle:vertical:hover {{
+                background: #22C55E;
+            }}
+        """)
+
     def _update_greeting(self):
-        """Calcula el saludo según la hora actual del día."""
+        """Calcula el saludo según la hora actual del día y el apodo configurado o usuario del OS."""
         hour = datetime.now().hour
-        user_name = "Juan"
+        user_name = _get_display_user_name()
         if 5 <= hour < 12:
             text = tr("home.greeting_morning", "¡Buenos días, {user}!", user=user_name)
         elif 12 <= hour < 19:
@@ -569,17 +626,16 @@ class HomePanel(QWidget):
         self.lbl_greeting.setText(text)
 
     def _rotate_splash_quote(self):
-        """Selecciona una frase splash divertida aleatoria."""
+        """Selecciona una frase splash divertida aleatoria sin comillas dobles ni latinas."""
         quotes = tr_list("home.splash_quotes")
         if quotes:
             quote = random.choice(quotes)
         else:
-            quote = "100% Privado y Offline"
-        self.lbl_splash.setText(f"« {quote} »")
+            quote = "Productividad fluida y sin complicaciones"
+        self.lbl_splash.setText(quote)
 
     def refresh_recent_activity(self):
         """Carga y actualiza los últimos registros de actividad reciente."""
-        # Limpiar elementos previos
         while self.recent_list_layout.count():
             child = self.recent_list_layout.takeAt(0)
             if child.widget():
@@ -590,27 +646,31 @@ class HomePanel(QWidget):
         except Exception:
             records = []
 
+        is_dark = get_resolved_theme() == "dark"
         if not records:
             empty_frame = QFrame()
-            empty_frame.setStyleSheet("""
-                QFrame {
-                    background-color: #18181B;
-                    border: 1px dashed #27272A;
+            ef_bg = "#18181B" if is_dark else "#FFFFFF"
+            ef_bdr = "#27272A" if is_dark else "#E2E8F0"
+            ef_txt = "#71717A" if is_dark else "#64748B"
+            empty_frame.setStyleSheet(f"""
+                QFrame {{
+                    background-color: {ef_bg};
+                    border: 1px dashed {ef_bdr};
                     border-radius: 10px;
                     padding: 24px;
-                }
+                }}
             """)
             ef_layout = QVBoxLayout(empty_frame)
             ef_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
             ef_layout.setSpacing(8)
 
             inbox_icon = QLabel()
-            inbox_icon.setPixmap(qta.icon("fa5s.inbox", color="#71717A").pixmap(32, 32))
+            inbox_icon.setPixmap(qta.icon("fa5s.inbox", color=ef_txt).pixmap(32, 32))
             inbox_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
             ef_layout.addWidget(inbox_icon)
 
             lbl_empty = QLabel(tr("home.no_recent_activity", "No hay documentos procesados recientemente."))
-            lbl_empty.setStyleSheet("font-size: 9pt; color: #71717A; font-weight: 500;")
+            lbl_empty.setStyleSheet(f"font-size: 9pt; color: {ef_txt}; font-weight: 500;")
             lbl_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
             ef_layout.addWidget(lbl_empty)
 
@@ -639,10 +699,17 @@ class HomePanel(QWidget):
 
     def update_theme(self, mode: str):
         """Actualiza el esquema cromático del panel de inicio según el tema."""
-        bg_col = "#121215" if mode == "dark" else "#F8FAFC"
-        txt_col = "#FFFFFF" if mode == "dark" else "#0F172A"
+        is_dark = mode == "dark"
+        bg_col = "#121215" if is_dark else "#F8FAFC"
+        txt_col = "#FFFFFF" if is_dark else "#0F172A"
+        sep_col = "#27272A" if is_dark else "#E2E8F0"
+
+        if hasattr(self, "scroll"):
+            self._apply_scroll_style(mode)
         if hasattr(self, "container"):
             self.container.setStyleSheet(f"background-color: {bg_col};")
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
         if hasattr(self, "lbl_greeting"):
             self.lbl_greeting.setStyleSheet(f"""
                 QLabel {{
@@ -674,3 +741,4 @@ class HomePanel(QWidget):
             """)
         for card in self._cards:
             card.update_theme(mode)
+        self.refresh_recent_activity()

@@ -21,12 +21,12 @@ from core.config import get_locales_dir
 
 
 SUPPORTED_LANGUAGES: Dict[str, str] = {
-    "es": "🇪🇸 Español (Predeterminado)",
-    "en": "🇺🇸 English",
-    "fr": "🇫🇷 Français",
-    "pt": "🇵🇹 Português",
-    "zh": "🇨🇳 简体中文",
-    "ru": "🇷🇺 Русский",
+    "es": "Español (Predeterminado)",
+    "en": "English",
+    "fr": "Français",
+    "pt": "Português",
+    "zh": "简体中文",
+    "ru": "Русский",
 }
 
 DEFAULT_LANGUAGE = "es"

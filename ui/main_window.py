@@ -140,7 +140,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_logo_home = QPushButton()
         self.btn_logo_home.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_logo_home.setToolTip("Ir al Inicio (Dashboard)")
-        self.btn_logo_home.setMinimumWidth(185)
+        self.btn_logo_home.setMinimumWidth(195)
         self.btn_logo_home.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         self.btn_logo_home.setStyleSheet("""
             QPushButton {
@@ -159,12 +159,15 @@ class AntigravityDualHeader(QWidget):
         title_h.setSpacing(4)
 
         self.lbl_supra = QLabel("Supra")
+        self.lbl_supra.setWordWrap(False)
         lbl_supra = self.lbl_supra
         lbl_supra.setStyleSheet(
             "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
             "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
         )
-        lbl_pdfstudio = QLabel("PDF Studio")
+        self.lbl_pdfstudio = QLabel("PDF Studio")
+        self.lbl_pdfstudio.setWordWrap(False)
+        lbl_pdfstudio = self.lbl_pdfstudio
         lbl_pdfstudio.setStyleSheet(
             "color: #22C55E; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
             "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
@@ -175,7 +178,7 @@ class AntigravityDualHeader(QWidget):
         top_layout.addWidget(self.btn_logo_home)
 
         # Menú clásico de texto (Archivo, Ver, Herramientas, Ayuda)
-        menu_btn_style = """
+        self.menu_btn_style = """
             QPushButton {
                 background-color: transparent;
                 border: none;
@@ -196,37 +199,11 @@ class AntigravityDualHeader(QWidget):
                 width: 0px;
             }
         """
-        dropdown_menu_style = """
-            QMenu {
-                background-color: #18181B;
-                border: 1px solid #27272A;
-                border-radius: 8px;
-                padding: 4px;
-                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-            }
-            QMenu::item {
-                background-color: transparent;
-                color: #E2E8F0;
-                padding: 7px 24px 7px 12px;
-                border-radius: 5px;
-                font-size: 9pt;
-            }
-            QMenu::item:selected {
-                background-color: #143D2A;
-                color: #22C55E;
-            }
-            QMenu::separator {
-                height: 1px;
-                background: #27272A;
-                margin: 4px 6px;
-            }
-        """
 
         # 1. Menú Archivo
         self.btn_archivo = QPushButton(tr("header.menu_file", "Archivo"))
-        self.btn_archivo.setStyleSheet(menu_btn_style)
+        self.btn_archivo.setStyleSheet(self.menu_btn_style)
         self.menu_archivo = QMenu(self)
-        self.menu_archivo.setStyleSheet(dropdown_menu_style)
         self.act_open = QAction(qta.icon("fa5s.folder-open", color="#22C55E"), tr("header.action_load_doc", "Cargar documento en módulo activo..."), self)
         self.act_open.triggered.connect(self.win._quick_open_document)
         self.act_out_dir = QAction(qta.icon("fa5s.external-link-alt", color="#22C55E"), tr("header.action_open_outputs", "Abrir carpeta de salidas"), self)
@@ -242,9 +219,8 @@ class AntigravityDualHeader(QWidget):
 
         # 2. Menú Ver
         self.btn_ver = QPushButton(tr("header.menu_view", "Ver"))
-        self.btn_ver.setStyleSheet(menu_btn_style)
+        self.btn_ver.setStyleSheet(self.menu_btn_style)
         self.menu_ver = QMenu(self)
-        self.menu_ver.setStyleSheet(dropdown_menu_style)
         self.act_toggle_sb = QAction(qta.icon("fa5s.columns", color="#22C55E"), tr("header.action_toggle_sidebar", "Mostrar / Ocultar Barra Lateral"), self)
         self.act_toggle_sb.triggered.connect(self.win.toggle_sidebar)
         self.act_max = QAction(qta.icon("fa5s.expand", color="#22C55E"), tr("header.action_toggle_maximize", "Alternar Maximizar / Restaurar"), self)
@@ -260,9 +236,8 @@ class AntigravityDualHeader(QWidget):
 
         # 3. Menú Herramientas
         self.btn_tools = QPushButton(tr("header.menu_tools", "Herramientas"))
-        self.btn_tools.setStyleSheet(menu_btn_style)
+        self.btn_tools.setStyleSheet(self.menu_btn_style)
         self.menu_tools = QMenu(self)
-        self.menu_tools.setStyleSheet(dropdown_menu_style)
         self.tool_entries_meta = [
             (0, "sidebar.home", "Inicio", "fa5s.home"),
             (1, "sidebar.merge", "Unir PDFs", "fa5s.link"),
@@ -287,9 +262,8 @@ class AntigravityDualHeader(QWidget):
 
         # 4. Menú Ayuda
         self.btn_ayuda = QPushButton(tr("header.menu_help", "Ayuda"))
-        self.btn_ayuda.setStyleSheet(menu_btn_style)
+        self.btn_ayuda.setStyleSheet(self.menu_btn_style)
         self.menu_ayuda = QMenu(self)
-        self.menu_ayuda.setStyleSheet(dropdown_menu_style)
         self.act_website = QAction(qta.icon("fa5s.globe", color="#22C55E"), tr("header.btn_website", "Sitio Web Oficial"), self)
         self.act_website.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://suprapdf.studio")))
         self.act_feedback = QAction(qta.icon("fa5s.comment-dots", color="#22C55E"), tr("header.btn_feedback", "Feedback & Sugerencias"), self)
@@ -305,6 +279,7 @@ class AntigravityDualHeader(QWidget):
         self.menu_ayuda.addSeparator()
         self.menu_ayuda.addAction(self.act_about)
         self.btn_ayuda.setMenu(self.menu_ayuda)
+        top_layout.addWidget(self.btn_ayuda)
         top_layout.addWidget(self.btn_ayuda)
 
         top_layout.addStretch(1)
@@ -648,6 +623,64 @@ class AntigravityDualHeader(QWidget):
                     background-color: #FFFFFF;
                 }
             """)
+            nav_light = """
+                QToolButton, QPushButton {
+                    background-color: #F1F5F9;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 6px;
+                    padding: 4px;
+                }
+                QToolButton:hover, QPushButton:hover {
+                    background-color: #E2E8F0;
+                    border-color: #22C55E;
+                }
+                QToolButton:disabled, QPushButton:disabled {
+                    background-color: #F8FAFC;
+                    border-color: #E2E8F0;
+                }
+            """
+            self.btn_floating_icon.setStyleSheet(nav_light)
+            self.btn_toggle_sidebar.setStyleSheet(nav_light)
+            self.btn_nav_back.setStyleSheet(nav_light)
+            self.btn_nav_forward.setStyleSheet(nav_light)
+
+            menu_light = """
+                QPushButton {
+                    background-color: transparent;
+                    border: none;
+                    border-radius: 5px;
+                    color: #475569;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 9pt;
+                    font-weight: 500;
+                    padding: 4px 10px;
+                    min-height: 24px;
+                }
+                QPushButton:hover {
+                    background-color: #E2E8F0;
+                    color: #0F172A;
+                }
+                QPushButton::menu-indicator {
+                    image: none;
+                    width: 0px;
+                }
+            """
+            for mb in (self.btn_archivo, self.btn_ver, self.btn_tools, self.btn_ayuda):
+                mb.setStyleSheet(menu_light)
+
+            ctrl_light = """
+                QToolButton {
+                    background-color: transparent;
+                    border: none;
+                    border-radius: 4px;
+                    padding: 4px;
+                }
+                QToolButton:hover {
+                    background-color: #E2E8F0;
+                }
+            """
+            self.btn_min.setStyleSheet(ctrl_light)
+            self.btn_max.setStyleSheet(ctrl_light)
         else:
             self.setStyleSheet("""
                 QWidget#antigravity_header {
@@ -695,6 +728,64 @@ class AntigravityDualHeader(QWidget):
                     background-color: #161619;
                 }
             """)
+            nav_dark = """
+                QToolButton, QPushButton {
+                    background-color: #202023;
+                    border: 1px solid #27272A;
+                    border-radius: 6px;
+                    padding: 4px;
+                }
+                QToolButton:hover, QPushButton:hover {
+                    background-color: #27272A;
+                    border-color: #22C55E;
+                }
+                QToolButton:disabled, QPushButton:disabled {
+                    background-color: #141416;
+                    border-color: #27272A;
+                }
+            """
+            self.btn_floating_icon.setStyleSheet(nav_dark)
+            self.btn_toggle_sidebar.setStyleSheet(nav_dark)
+            self.btn_nav_back.setStyleSheet(nav_dark)
+            self.btn_nav_forward.setStyleSheet(nav_dark)
+
+            menu_dark = """
+                QPushButton {
+                    background-color: transparent;
+                    border: none;
+                    border-radius: 5px;
+                    color: #94A3B8;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 9pt;
+                    font-weight: 500;
+                    padding: 4px 10px;
+                    min-height: 24px;
+                }
+                QPushButton:hover {
+                    background-color: #27272A;
+                    color: #FFFFFF;
+                }
+                QPushButton::menu-indicator {
+                    image: none;
+                    width: 0px;
+                }
+            """
+            for mb in (self.btn_archivo, self.btn_ver, self.btn_tools, self.btn_ayuda):
+                mb.setStyleSheet(menu_dark)
+
+            ctrl_dark = """
+                QToolButton {
+                    background-color: transparent;
+                    border: none;
+                    border-radius: 4px;
+                    padding: 4px;
+                }
+                QToolButton:hover {
+                    background-color: #27272A;
+                }
+            """
+            self.btn_min.setStyleSheet(ctrl_dark)
+            self.btn_max.setStyleSheet(ctrl_dark)
 
     def _execute_search_query(self, text: str):
         q = text.strip().lower()
@@ -881,6 +972,7 @@ class MainWindow(QMainWindow):
         # Conectar señal de continuidad entre herramientas
         pipeline_manager.file_transferred.connect(self._handle_pipeline_transfer)
         theme_manager.theme_changed.connect(self._on_theme_changed)
+        self._on_theme_changed(get_resolved_theme())
 
         # Registrar JumpList nativo con tareas rápidas en Windows
         if sys.platform == "win32":
@@ -1059,15 +1151,23 @@ class MainWindow(QMainWindow):
         self._apply_rounded_frame_style(self.isMaximized())
         if hasattr(self, "header") and hasattr(self.header, "update_theme"):
             self.header.update_theme(mode)
+        if hasattr(self, "sidebar") and hasattr(self.sidebar, "update_theme"):
+            self.sidebar.update_theme(mode)
         if hasattr(self, "stack"):
             bg_col = "#18181B" if mode == "dark" else "#F8FAFC"
             self.stack.setStyleSheet(f"background-color: {bg_col}; border: none;")
+        if hasattr(self, "panels"):
+            for p in self.panels:
+                if hasattr(p, "update_theme"):
+                    p.update_theme(mode)
 
     def _on_settings_saved(self, new_settings: dict):
         """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""
         comp_panel = self.panels[3]
         if hasattr(comp_panel, "apply_user_settings"):
             comp_panel.apply_user_settings()
+        if hasattr(self, "home_panel") and hasattr(self.home_panel, "_update_greeting"):
+            self.home_panel._update_greeting()
         self.retranslate_ui()
 
     def retranslate_ui(self, lang_code: str = None):

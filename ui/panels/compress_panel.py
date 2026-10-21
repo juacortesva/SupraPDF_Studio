@@ -18,7 +18,7 @@ from core.compressor import compress_pdf, COMPRESSION_PROFILES
 from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS["compress"]  # #22C55E Verde Verdant
@@ -69,44 +69,63 @@ class ProfileCard(QWidget):
         text_col = QVBoxLayout()
         text_col.setSpacing(3)
 
-        name_label = QLabel(profile["label"])
-        name_label.setStyleSheet(
+        self.name_label = QLabel(profile["label"])
+        self.name_label.setStyleSheet(
             "background: transparent; border: none; font-size: 11pt; font-weight: 600; color: #FFFFFF;"
         )
 
-        desc_label = QLabel(profile["description"])
-        desc_label.setWordWrap(True)
-        desc_label.setStyleSheet(
+        self.desc_label = QLabel(profile["description"])
+        self.desc_label.setWordWrap(True)
+        self.desc_label.setStyleSheet(
             "background: transparent; border: none; font-size: 9pt; color: #94A3B8;"
         )
 
-        text_col.addWidget(name_label)
-        text_col.addWidget(desc_label)
+        text_col.addWidget(self.name_label)
+        text_col.addWidget(self.desc_label)
 
         layout.addWidget(self.radio)
         layout.addWidget(icon_label)
         layout.addLayout(text_col, 1)
 
     def _apply_style(self, selected: bool):
+        mode = get_resolved_theme()
         if selected:
+            bg_col = "#E8F5E9" if mode == "light" else "#143D2A"
+            txt_col = "#0F172A" if mode == "light" else "#FFFFFF"
+            desc_col = "#334155" if mode == "light" else "#CBD5E1"
             self.setStyleSheet(f"""
                 QWidget {{
-                    background-color: #143D2A;
+                    background-color: {bg_col};
                     border: 1px solid {ACCENT};
                     border-radius: 12px;
                 }}
             """)
         else:
-            self.setStyleSheet("""
-                QWidget {
-                    background-color: #242628;
-                    border: 1px solid #27272A;
+            bg_col = "#FFFFFF" if mode == "light" else "#242628"
+            bdr_col = "#CBD5E1" if mode == "light" else "#27272A"
+            txt_col = "#0F172A" if mode == "light" else "#FFFFFF"
+            desc_col = "#64748B" if mode == "light" else "#94A3B8"
+            self.setStyleSheet(f"""
+                QWidget {{
+                    background-color: {bg_col};
+                    border: 1px solid {bdr_col};
                     border-radius: 12px;
-                }
-                QWidget:hover {
+                }}
+                QWidget:hover {{
                     border-color: #22C55E;
-                }
+                }}
             """)
+        if hasattr(self, "name_label"):
+            self.name_label.setStyleSheet(
+                f"background: transparent; border: none; font-size: 11pt; font-weight: 600; color: {txt_col};"
+            )
+        if hasattr(self, "desc_label"):
+            self.desc_label.setStyleSheet(
+                f"background: transparent; border: none; font-size: 9pt; color: {desc_col};"
+            )
+
+    def update_theme(self, mode: str):
+        self._apply_style(self.radio.isChecked())
 
     def set_selected(self, selected: bool):
         self._selected = selected
@@ -130,12 +149,39 @@ class CompressPanel(QWidget):
         self._profile_cards: list[ProfileCard] = []
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de compresión al cambiar el idioma."""
         self.lbl_title.setText(tr("panels.compress.title", "Comprimir PDF"))
         self.lbl_subtitle.setText(tr("panels.compress.subtitle", "Reduce el tamaño de tus PDFs manteniendo la máxima calidad posible."))
         self.btn_compress.setText(tr("buttons.compress_document", "Comprimir Documento"))
+
+    def update_theme(self, mode: str):
+        """Actualiza estilos visuales según el tema activo."""
+        if mode == "light":
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+            if hasattr(self, "profiles_label"):
+                self.profiles_label.setStyleSheet(
+                    "color: #475569; font-weight: 600; font-size: 9pt; background: transparent; border: none;"
+                )
+        else:
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "profiles_label"):
+                self.profiles_label.setStyleSheet(
+                    "color: #94A3B8; font-weight: 600; font-size: 9pt; background: transparent; border: none;"
+                )
+        for card in self._profile_cards:
+            card.update_theme(mode)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -172,10 +218,10 @@ class CompressPanel(QWidget):
         layout.addLayout(header_row)
         layout.addWidget(self.lbl_subtitle)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        layout.addWidget(self.sep)
 
         # === Zona de Drop ===
         self.drop_zone = DropZone(self, single_file=True, accent_color=ACCENT)
@@ -190,11 +236,11 @@ class CompressPanel(QWidget):
         layout.addWidget(self.file_info_label)
 
         # === Perfiles de compresión ===
-        profiles_label = QLabel("Nivel de compresión:")
-        profiles_label.setStyleSheet(
+        self.profiles_label = QLabel("Nivel de compresión:")
+        self.profiles_label.setStyleSheet(
             "color: #94A3B8; font-weight: 600; font-size: 9pt; background: transparent; border: none;"
         )
-        layout.addWidget(profiles_label)
+        layout.addWidget(self.profiles_label)
 
         self.radio_group = QButtonGroup(self)
 

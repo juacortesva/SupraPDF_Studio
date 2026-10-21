@@ -68,6 +68,7 @@ class SettingsManager:
             "auto_scrub_metadata": False,           # Limpiar metadatos personales al exportar
             "default_compression_ratio": "medium",  # 'medium', 'high', 'lossless'
             "theme": "dark",                        # 'dark', 'light', 'system'
+            "user_nickname": "",                    # Nombre o apodo para saludo personalizado
         }
 
     @property
@@ -109,6 +110,7 @@ class SettingsManager:
             defaults["default_compression_ratio"] = "medium"
         if defaults.get("theme") not in self.VALID_THEMES:
             defaults["theme"] = "dark"
+        defaults["user_nickname"] = str(defaults.get("user_nickname", "")).strip()
         defaults["auto_open_output"] = bool(defaults.get("auto_open_output", True))
         defaults["auto_scrub_metadata"] = bool(defaults.get("auto_scrub_metadata", False))
 
@@ -259,6 +261,15 @@ class SettingsManager:
             self._settings["theme"] = theme_val
             if save_now:
                 self.save()
+
+    @property
+    def user_nickname(self) -> str:
+        return str(self._settings.get("user_nickname", "")).strip()
+
+    def set_user_nickname(self, name: str, save_now: bool = True) -> None:
+        self._settings["user_nickname"] = str(name).strip()
+        if save_now:
+            self.save()
 
     # ── Helpers de traducción para motores de conversión y compresión ──
 

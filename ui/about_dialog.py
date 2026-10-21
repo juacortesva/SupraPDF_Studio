@@ -18,6 +18,7 @@ from core.config import (
     GITHUB_REPO_URL, get_asset_path, get_root_dir
 )
 from core.i18n import tr
+from utils.theme import get_resolved_theme
 
 
 class AboutDialog(QDialog):
@@ -28,16 +29,31 @@ class AboutDialog(QDialog):
         self.setWindowTitle(tr("dialogs.about_title", f"Acerca de {APP_NAME}", name=APP_NAME))
         self.setFixedSize(580, 520)
         self.setModal(True)
-        self.setStyleSheet("""
-            QDialog {
-                background-color: #121215;
-                color: #FFFFFF;
+        is_dark = get_resolved_theme() == "dark"
+        bg_dlg = "#121215" if is_dark else "#FFFFFF"
+        txt_dlg = "#FFFFFF" if is_dark else "#0F172A"
+        self.setStyleSheet(f"""
+            QDialog {{
+                background-color: {bg_dlg};
+                color: {txt_dlg};
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-            }
+            }}
         """)
         self._setup_ui()
 
     def _setup_ui(self):
+        is_dark = get_resolved_theme() == "dark"
+        txt_col = "#FFFFFF" if is_dark else "#0F172A"
+        txt_sub = "#94A3B8" if is_dark else "#64748B"
+        brw_bg = "#18181B" if is_dark else "#F8FAFC"
+        brw_bdr = "#27272A" if is_dark else "#E2E8F0"
+        brw_txt = "#CBD5E1" if is_dark else "#334155"
+        sep_col = "#27272A" if is_dark else "#E2E8F0"
+        btn_bg = "#202024" if is_dark else "#F1F5F9"
+        btn_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_txt = "#E2E8F0" if is_dark else "#334155"
+        btn_hov = "#27272A" if is_dark else "#E2E8F0"
+
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(24, 24, 24, 20)
         main_layout.setSpacing(14)
@@ -61,13 +77,13 @@ class AboutDialog(QDialog):
         v_info.setSpacing(3)
 
         title_lbl = QLabel(f"{APP_NAME}")
-        title_lbl.setStyleSheet("font-size: 16pt; font-weight: 800; color: #FFFFFF;")
+        title_lbl.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {txt_col};")
 
         ver_lbl = QLabel(f"Versión {APP_VERSION} \"{RELEASE_CODENAME}\"  •  100% Offline & Private")
         ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E;")
 
         author_lbl = QLabel(f"Autor: {APP_AUTHOR}  •  Licencia MIT")
-        author_lbl.setStyleSheet("font-size: 8.5pt; color: #94A3B8;")
+        author_lbl.setStyleSheet(f"font-size: 8.5pt; color: {txt_sub};")
 
         v_info.addWidget(title_lbl)
         v_info.addWidget(ver_lbl)
@@ -80,23 +96,23 @@ class AboutDialog(QDialog):
         # Separador
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
         main_layout.addWidget(sep)
 
         # Visor de texto / Documentación
         self.browser = QTextBrowser()
         self.browser.setOpenExternalLinks(True)
-        self.browser.setStyleSheet("""
-            QTextBrowser {
-                background-color: #18181B;
-                border: 1px solid #27272A;
+        self.browser.setStyleSheet(f"""
+            QTextBrowser {{
+                background-color: {brw_bg};
+                border: 1px solid {brw_bdr};
                 border-radius: 8px;
-                color: #CBD5E1;
+                color: {brw_txt};
                 font-family: 'Segoe UI', 'Inter', monospace, system-ui;
                 font-size: 9pt;
                 padding: 12px;
                 line-height: 1.4;
-            }
+            }}
         """)
         self._show_general_info()
         main_layout.addWidget(self.browser, 1)
@@ -105,21 +121,21 @@ class AboutDialog(QDialog):
         nav_h = QHBoxLayout()
         nav_h.setSpacing(8)
 
-        btn_style = """
-            QPushButton {
-                background-color: #202024;
-                border: 1px solid #27272A;
+        btn_style = f"""
+            QPushButton {{
+                background-color: {btn_bg};
+                border: 1px solid {btn_bdr};
                 border-radius: 6px;
-                color: #E2E8F0;
+                color: {btn_txt};
                 font-size: 8.5pt;
                 font-weight: 600;
                 padding: 6px 12px;
-            }
-            QPushButton:hover {
-                background-color: #27272A;
+            }}
+            QPushButton:hover {{
+                background-color: {btn_hov};
                 border-color: #22C55E;
-                color: #FFFFFF;
-            }
+                color: {'#FFFFFF' if is_dark else '#0F172A'};
+            }}
         """
 
         self.btn_info = QPushButton(f"Acerca de")

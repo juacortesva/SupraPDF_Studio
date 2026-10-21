@@ -17,7 +17,7 @@ from ui.output_name_widget import SmartOutputNameWidget
 from core.security import encrypt_pdf, decrypt_pdf, is_encrypted
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
+from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS["security"]  # #22C55E Verde Verdant
@@ -32,11 +32,38 @@ class SecurityPanel(QWidget):
         self._worker = None
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de seguridad al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.security.title", "Seguridad AES-256"))
         self.lbl_subtitle.setText(tr("panels.security.subtitle", "Protege con contraseña o remueve restricciones de seguridad."))
+
+    def update_theme(self, mode: str):
+        """Actualiza el estilo visual del panel de seguridad según el tema activo."""
+        if mode == "light":
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+            if hasattr(self, "decrypt_info"):
+                self.decrypt_info.setStyleSheet(
+                    "background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; "
+                    "padding: 12px; color: #334155; font-size: 9pt;"
+                )
+        else:
+            self.lbl_subtitle.setStyleSheet(
+                "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
+            )
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "decrypt_info"):
+                self.decrypt_info.setStyleSheet(
+                    "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
+                    "padding: 12px; color: #94A3B8; font-size: 9pt;"
+                )
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -73,10 +100,10 @@ class SecurityPanel(QWidget):
         layout.addLayout(header_row)
         layout.addWidget(self.lbl_subtitle)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        layout.addWidget(self.sep)
 
         # === Zona de Drop ===
         self.drop_zone = DropZone(self, single_file=True, accent_color=ACCENT)
@@ -163,11 +190,11 @@ class SecurityPanel(QWidget):
         decrypt_layout.setContentsMargins(16, 20, 16, 16)
         decrypt_layout.setSpacing(12)
 
-        decrypt_info = QLabel(
+        self.decrypt_info = QLabel(
             "Introduce la contraseña del PDF protegido para eliminar la protección permanentemente."
         )
-        decrypt_info.setWordWrap(True)
-        decrypt_info.setStyleSheet(
+        self.decrypt_info.setWordWrap(True)
+        self.decrypt_info.setStyleSheet(
             "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
             "padding: 12px; color: #94A3B8; font-size: 9pt;"
         )
@@ -194,7 +221,7 @@ class SecurityPanel(QWidget):
         self.btn_decrypt.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_decrypt.clicked.connect(self._start_decrypt)
 
-        decrypt_layout.addWidget(decrypt_info)
+        decrypt_layout.addWidget(self.decrypt_info)
         decrypt_layout.addSpacing(6)
         decrypt_layout.addWidget(pw_label)
         decrypt_layout.addWidget(self.decrypt_pw_input)

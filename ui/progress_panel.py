@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal, QUrl
 from PySide6.QtGui import QDesktopServices, QAction
 import qtawesome as qta
-from utils.theme import COLORS, TOOL_COLORS
+from utils.theme import COLORS, TOOL_COLORS, get_resolved_theme, theme_manager
 from core.history_repository import history_repo
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
@@ -34,6 +34,8 @@ class ProgressPanel(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
+        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de progreso al cambiar el idioma."""
@@ -41,6 +43,63 @@ class ProgressPanel(QWidget):
         self.btn_open_file.setText(tr("buttons.open_file", "Abrir Archivo"))
         self.btn_open_folder.setText(tr("buttons.open_folder", "Abrir Carpeta"))
         self.btn_continue.setText(tr("buttons.continue_flow", "Continuar procesando en..."))
+
+    def update_theme(self, mode: str = None):
+        """Actualiza el esquema cromático de la barra de progreso."""
+        is_dark = get_resolved_theme() == "dark"
+        bg_card = "#242426" if is_dark else "#FFFFFF"
+        bdr_card = "#38383B" if is_dark else "#E2E8F0"
+        txt_title = "#FFFFFF" if is_dark else "#0F172A"
+        txt_sub = "#ABABAB" if is_dark else "#64748B"
+        pb_bg = "#333336" if is_dark else "#E2E8F0"
+        btn_fld_bg = "#2C2C2E" if is_dark else "#F1F5F9"
+        btn_fld_bdr = "#3D3D3F" if is_dark else "#CBD5E1"
+        btn_fld_txt = "#FFFFFF" if is_dark else "#0F172A"
+
+        self.setStyleSheet(f"""
+            QWidget#progress_container {{
+                background-color: {bg_card};
+                border: 1px solid {bdr_card};
+                border-radius: 10px;
+            }}
+        """)
+        if hasattr(self, "title_label"):
+            self.title_label.setStyleSheet(
+                f"background: transparent; border: none; font-size: 10.5pt; font-weight: 600; color: {txt_title};"
+            )
+        if hasattr(self, "status_label"):
+            self.status_label.setStyleSheet(
+                f"background: transparent; border: none; color: {txt_sub}; font-size: 9pt;"
+            )
+        if hasattr(self, "progress_bar"):
+            self.progress_bar.setStyleSheet(f"""
+                QProgressBar {{
+                    background-color: {pb_bg};
+                    border: none;
+                    border-radius: 3px;
+                }}
+                QProgressBar::chunk {{
+                    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                        stop:0 {self.accent_color}, stop:1 #06B6D4);
+                    border-radius: 3px;
+                }}
+            """)
+        if hasattr(self, "btn_open_folder"):
+            self.btn_open_folder.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {btn_fld_bg};
+                    border: 1px solid {btn_fld_bdr};
+                    border-radius: 7px;
+                    color: {btn_fld_txt};
+                    font-weight: 600;
+                    font-size: 9pt;
+                    padding: 6px 14px;
+                }}
+                QPushButton:hover {{
+                    background-color: {'#3A3A3C' if is_dark else '#E2E8F0'};
+                    border-color: #22C55E;
+                }}
+            """)
 
     def _setup_ui(self):
         self.setStyleSheet("""

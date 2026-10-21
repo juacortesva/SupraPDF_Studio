@@ -645,25 +645,25 @@ class EditorPanel(QWidget):
         """Actualiza el estilo visual del editor visual según el tema."""
         if mode == "light":
             self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
+                "font-size: 9.5pt; color: #4B5563; background: transparent; border: none;"
             )
             if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+                self.sep.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
             if hasattr(self, "lbl_current_page"):
                 self.lbl_current_page.setStyleSheet(
-                    "font-weight: 600; font-size: 9pt; color: #0F172A; background: transparent; border: none;"
+                    "font-weight: 600; font-size: 9pt; color: #111827; background: transparent; border: none;"
                 )
             if hasattr(self, "lbl_zoom"):
-                self.lbl_zoom.setStyleSheet("color: #64748B; font-size: 9pt; background: transparent; border: none;")
+                self.lbl_zoom.setStyleSheet("color: #4B5563; font-size: 9pt; background: transparent; border: none;")
             if hasattr(self, "lbl_mode_hint"):
-                self.lbl_mode_hint.setStyleSheet("color: #64748B; font-size: 8.5pt; background: transparent; border: none;")
+                self.lbl_mode_hint.setStyleSheet("color: #4B5563; font-size: 8.5pt; background: transparent; border: none;")
             if hasattr(self, "btn_refresh_preview"):
                 self.btn_refresh_preview.setStyleSheet(f"""
                     QPushButton {{
                         background-color: #F1F5F9;
                         border: 1px solid {ACCENT};
                         border-radius: 6px;
-                        color: #0F172A;
+                        color: #111827;
                         font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                         font-size: 13px;
                         font-weight: 500;
@@ -684,7 +684,7 @@ class EditorPanel(QWidget):
                     }}
                     QListWidget::item {{
                         background-color: #F8FAFC;
-                        color: #0F172A;
+                        color: #111827;
                         border-radius: 8px;
                         padding: 6px;
                         margin-bottom: 4px;
@@ -751,6 +751,16 @@ class EditorPanel(QWidget):
         if hasattr(self, "_mini_buttons"):
             for b in self._mini_buttons:
                 _apply_mini_btn_style(b)
+        mode_icon_col = "#334155" if mode == "light" else "#ABABAB"
+        if hasattr(self, "btn_zoom_out"):
+            self.btn_zoom_out.setIcon(qta.icon("fa5s.search-minus", color=mode_icon_col))
+        if hasattr(self, "btn_zoom_in"):
+            self.btn_zoom_in.setIcon(qta.icon("fa5s.search-plus", color=mode_icon_col))
+        if hasattr(self, "btn_zoom_fit"):
+            self.btn_zoom_fit.setIcon(qta.icon("fa5s.compress", color=mode_icon_col))
+        if hasattr(self, "btn_undo_ann"):
+            undo_col = "#334155" if mode == "light" else "#94A3B8"
+            self.btn_undo_ann.setIcon(qta.icon("fa5s.undo", color=undo_col))
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)

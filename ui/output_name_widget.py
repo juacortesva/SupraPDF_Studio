@@ -66,14 +66,14 @@ class SmartOutputNameWidget(QWidget):
         """Actualiza la apariencia y colores de la barra de nombramiento."""
         is_dark = get_resolved_theme() == "dark"
         bar_bg = "#18181B" if is_dark else "#FFFFFF"
-        bar_bdr = "#27272A" if is_dark else "#E2E8F0"
-        lbl_col = "#94A3B8" if is_dark else "#64748B"
+        bar_bdr = "#27272A" if is_dark else "#CBD5E1"
+        lbl_col = "#94A3B8" if is_dark else "#374151"
         inp_bg = "#121215" if is_dark else "#F8FAFC"
         inp_bdr = "#27272A" if is_dark else "#CBD5E1"
-        inp_txt = "#FFFFFF" if is_dark else "#0F172A"
+        inp_txt = "#FFFFFF" if is_dark else "#111827"
         btn_bg = "#18181B" if is_dark else "#F1F5F9"
         btn_bdr = "#27272A" if is_dark else "#CBD5E1"
-        btn_txt = "#94A3B8" if is_dark else "#334155"
+        btn_txt = "#94A3B8" if is_dark else "#1F2937"
 
         self.setStyleSheet(f"""
             QWidget#smart_output_bar {{

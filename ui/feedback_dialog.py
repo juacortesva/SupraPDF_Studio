@@ -72,11 +72,13 @@ class StarRatingWidget(QWidget):
         return self._rating
 
     def _update_icons(self):
+        is_dark = get_resolved_theme() == "dark"
+        star_inact = "#71717A" if is_dark else "#9CA3AF"
         for i, btn in enumerate(self._buttons, 1):
             if i <= self._rating:
                 btn.setIcon(qta.icon("fa5s.star", color="#22C55E"))
             else:
-                btn.setIcon(qta.icon("fa5r.star", color="#71717A"))
+                btn.setIcon(qta.icon("fa5r.star", color=star_inact))
 
 
 class FeedbackDialog(QDialog):
@@ -89,7 +91,7 @@ class FeedbackDialog(QDialog):
         self.setModal(True)
         is_dark = get_resolved_theme() == "dark"
         bg_dlg = "#121215" if is_dark else "#FFFFFF"
-        txt_dlg = "#FFFFFF" if is_dark else "#0F172A"
+        txt_dlg = "#FFFFFF" if is_dark else "#111827"
         self.setStyleSheet(f"""
             QDialog {{
                 background-color: {bg_dlg};
@@ -101,11 +103,11 @@ class FeedbackDialog(QDialog):
 
     def _setup_ui(self):
         is_dark = get_resolved_theme() == "dark"
-        txt_col = "#FFFFFF" if is_dark else "#0F172A"
-        txt_sub = "#94A3B8" if is_dark else "#64748B"
-        inp_bg = "#18181B" if is_dark else "#F8FAFC"
-        inp_bdr = "#27272A" if is_dark else "#CBD5E1"
-        sep_col = "#27272A" if is_dark else "#E2E8F0"
+        txt_col = "#FFFFFF" if is_dark else "#111827"
+        txt_sub = "#94A3B8" if is_dark else "#4B5563"
+        inp_bg = "#18181B" if is_dark else "#FFFFFF"
+        inp_bdr = "#27272A" if is_dark else "#D1D5DB"
+        sep_col = "#27272A" if is_dark else "#D1D5DB"
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
@@ -254,9 +256,9 @@ class FeedbackDialog(QDialog):
         self.btn_cancel = QPushButton(tr("feedback.cancel_btn", "Cerrar"))
         self.btn_cancel.setFixedHeight(34)
         self.btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_c_bg = "#202024" if is_dark else "#F1F5F9"
-        btn_c_bdr = "#27272A" if is_dark else "#CBD5E1"
-        btn_c_txt = "#E2E8F0" if is_dark else "#334155"
+        btn_c_bg = "#202024" if is_dark else "#F3F4F6"
+        btn_c_bdr = "#27272A" if is_dark else "#D1D5DB"
+        btn_c_txt = "#E2E8F0" if is_dark else "#111827"
         self.btn_cancel.setStyleSheet(f"""
             QPushButton {{
                 background-color: {btn_c_bg};
@@ -267,7 +269,7 @@ class FeedbackDialog(QDialog):
                 font-weight: 600;
             }}
             QPushButton:hover {{
-                background-color: {'#27272A' if is_dark else '#E2E8F0'};
+                background-color: {'#27272A' if is_dark else '#E5E7EB'};
             }}
         """)
         self.btn_cancel.clicked.connect(self.reject)

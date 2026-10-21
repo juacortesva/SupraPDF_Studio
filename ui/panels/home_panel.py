@@ -148,7 +148,7 @@ class QuickActionCard(QFrame):
                 self.arrow_lbl.setPixmap(qta.icon("fa5s.chevron-right", color=self.accent_color).pixmap(14, 14))
         else:
             bg_col = "#18181B" if is_dark else "#FFFFFF"
-            bdr_col = "#27272A" if is_dark else "#E2E8F0"
+            bdr_col = "#27272A" if is_dark else "#CBD5E1"
             self.setStyleSheet(f"""
                 QuickActionCard {{
                     background-color: {bg_col};
@@ -168,8 +168,8 @@ class QuickActionCard(QFrame):
         self._apply_style(hover=False)
         super().leaveEvent(event)
     def update_theme(self, mode: str):
-        txt_col = "#0F172A" if mode == "light" else "#FFFFFF"
-        desc_col = "#64748B" if mode == "light" else "#94A3B8"
+        txt_col = "#111827" if mode == "light" else "#FFFFFF"
+        desc_col = "#4B5563" if mode == "light" else "#94A3B8"
         ib_bg = "#F1F5F9" if mode == "light" else "#121215"
         self.lbl_title.setStyleSheet(f"""
             QLabel {{
@@ -223,9 +223,9 @@ class RecentActivityItem(QFrame):
     def update_theme(self, mode: str = None):
         is_dark = get_resolved_theme() == "dark"
         bg_col = "#141417" if is_dark else "#FFFFFF"
-        bdr_col = "#222226" if is_dark else "#E2E8F0"
+        bdr_col = "#222226" if is_dark else "#CBD5E1"
         bg_hov = "#1A1A1E" if is_dark else "#F1F5F9"
-        bdr_hov = "#27272A" if is_dark else "#CBD5E1"
+        bdr_hov = "#27272A" if is_dark else "#94A3B8"
         self.setStyleSheet(f"""
             RecentActivityItem {{
                 background-color: {bg_col};
@@ -238,7 +238,7 @@ class RecentActivityItem(QFrame):
             }}
         """)
         if hasattr(self, "name_lbl"):
-            txt_col = "#FFFFFF" if is_dark else "#0F172A"
+            txt_col = "#FFFFFF" if is_dark else "#111827"
             self.name_lbl.setStyleSheet(f"""
                 QLabel {{
                     font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
@@ -247,6 +247,35 @@ class RecentActivityItem(QFrame):
                     color: {txt_col};
                     background: transparent;
                     border: none;
+                }}
+            """)
+        if hasattr(self, "ts_lbl"):
+            ts_col = "#71717A" if is_dark else "#4B5563"
+            self.ts_lbl.setStyleSheet(f"""
+                QLabel {{
+                    font-size: 8pt;
+                    color: {ts_col};
+                    background: transparent;
+                    border: none;
+                }}
+            """)
+        if hasattr(self, "status_lbl"):
+            status = str(self.record.get("status", "SUCCESS")).upper()
+            is_success = "SUCCESS" in status or "COMPLET" in status
+            if is_dark:
+                scolor = "#22C55E" if is_success else "#EF4444"
+                sbg = "#143D2A" if is_success else "#3A1414"
+            else:
+                scolor = "#15803D" if is_success else "#DC2626"
+                sbg = "#DCFCE7" if is_success else "#FEE2E2"
+            self.status_lbl.setStyleSheet(f"""
+                QLabel {{
+                    font-size: 7.5pt;
+                    font-weight: 700;
+                    color: {scolor};
+                    background-color: {sbg};
+                    border-radius: 4px;
+                    padding: 2px 6px;
                 }}
             """)
         if hasattr(self, "action_buttons"):
@@ -314,8 +343,8 @@ class RecentActivityItem(QFrame):
 
         # Fecha y hora
         ts = self.record.get("timestamp", "")
-        ts_lbl = QLabel(ts)
-        ts_lbl.setStyleSheet("""
+        self.ts_lbl = QLabel(ts)
+        self.ts_lbl.setStyleSheet("""
             QLabel {
                 font-size: 8pt;
                 color: #71717A;
@@ -323,13 +352,13 @@ class RecentActivityItem(QFrame):
                 border: none;
             }
         """)
-        layout.addWidget(ts_lbl)
+        layout.addWidget(self.ts_lbl)
 
         # Estado pill
         status = str(self.record.get("status", "SUCCESS")).upper()
-        status_lbl = QLabel(status)
+        self.status_lbl = QLabel(status)
         is_success = "SUCCESS" in status or "COMPLET" in status
-        status_lbl.setStyleSheet(f"""
+        self.status_lbl.setStyleSheet(f"""
             QLabel {{
                 font-size: 7.5pt;
                 font-weight: 700;
@@ -339,7 +368,7 @@ class RecentActivityItem(QFrame):
                 padding: 2px 6px;
             }}
         """)
-        layout.addWidget(status_lbl)
+        layout.addWidget(self.status_lbl)
 
         if target_path and os.path.exists(target_path):
             btn_open = QPushButton()
@@ -650,8 +679,8 @@ class HomePanel(QWidget):
         if not records:
             empty_frame = QFrame()
             ef_bg = "#18181B" if is_dark else "#FFFFFF"
-            ef_bdr = "#27272A" if is_dark else "#E2E8F0"
-            ef_txt = "#71717A" if is_dark else "#64748B"
+            ef_bdr = "#27272A" if is_dark else "#CBD5E1"
+            ef_txt = "#71717A" if is_dark else "#4B5563"
             empty_frame.setStyleSheet(f"""
                 QFrame {{
                     background-color: {ef_bg};
@@ -701,8 +730,8 @@ class HomePanel(QWidget):
         """Actualiza el esquema cromático del panel de inicio según el tema."""
         is_dark = mode == "dark"
         bg_col = "#121215" if is_dark else "#F8FAFC"
-        txt_col = "#FFFFFF" if is_dark else "#0F172A"
-        sep_col = "#27272A" if is_dark else "#E2E8F0"
+        txt_col = "#FFFFFF" if is_dark else "#111827"
+        sep_col = "#27272A" if is_dark else "#CBD5E1"
 
         if hasattr(self, "scroll"):
             self._apply_scroll_style(mode)

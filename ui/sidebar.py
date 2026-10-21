@@ -92,7 +92,7 @@ class SidebarButton(QPushButton):
             self.active_indicator.setStyleSheet("background: transparent; border-radius: 2px;")
             bg_hov = "#F1F5F9" if mode == "light" else "#27272A"
             bdr_hov = "#CBD5E1" if mode == "light" else "#3F3F46"
-            txt_inact = "#64748B" if mode == "light" else "#94A3B8"
+            txt_inact = "#475569" if mode == "light" else "#94A3B8"
             self.setStyleSheet(f"""
                 QPushButton {{
                     background-color: transparent;
@@ -234,21 +234,21 @@ class Sidebar(QWidget):
             self.setStyleSheet("""
                 QWidget#sidebar {
                     background-color: #FFFFFF;
-                    border-right: 1px solid #E2E8F0;
+                    border-right: 1px solid #CBD5E1;
                 }
             """)
             if hasattr(self, "tools_label"):
                 self.tools_label.setStyleSheet(
                     "background: transparent; border: none; "
-                    "color: #64748B; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
+                    "color: #475569; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
                 )
             if hasattr(self, "version_label"):
                 self.version_label.setStyleSheet(
                     "background: transparent; border: none; "
-                    "color: #64748B; font-size: 8pt; font-weight: 600;"
+                    "color: #475569; font-size: 8pt; font-weight: 600;"
                 )
             if hasattr(self, "sep2"):
-                self.sep2.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
+                self.sep2.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
         else:
             self.setStyleSheet("""
                 QWidget#sidebar {

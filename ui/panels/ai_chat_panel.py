@@ -147,9 +147,10 @@ class AIMessageBubble(QFrame):
         header.addWidget(icon_ai)
         header.addWidget(lbl_ai)
 
+        self.badge = None
         if intent_badge:
-            badge = QLabel(f"  {intent_badge}  ")
-            badge.setStyleSheet(f"""
+            self.badge = QLabel(f"  {intent_badge}  ")
+            self.badge.setStyleSheet(f"""
                 background-color: #122B24;
                 border: 1px solid {ACCENT};
                 border-radius: 8px;
@@ -157,7 +158,7 @@ class AIMessageBubble(QFrame):
                 font-size: 7.5pt;
                 font-weight: 600;
             """)
-            header.addWidget(badge)
+            header.addWidget(self.badge)
 
         header.addStretch()
         self.main_layout.addLayout(header)
@@ -204,7 +205,7 @@ class AIMessageBubble(QFrame):
                     border-radius: 14px;
                 }
             """)
-            self.msg_lbl.setStyleSheet("color: #0F172A; font-size: 9.5pt; line-height: 1.4; background: transparent; border: none;")
+            self.msg_lbl.setStyleSheet("color: #111827; font-size: 9.5pt; line-height: 1.4; background: transparent; border: none;")
             self.prog_bar.setStyleSheet(f"""
                 QProgressBar {{
                     background-color: #E2E8F0;
@@ -216,6 +217,15 @@ class AIMessageBubble(QFrame):
                     border-radius: 3px;
                 }}
             """)
+            if hasattr(self, "badge") and self.badge:
+                self.badge.setStyleSheet(f"""
+                    background-color: #DCFCE7;
+                    border: 1px solid {ACCENT};
+                    border-radius: 8px;
+                    color: #15803D;
+                    font-size: 7.5pt;
+                    font-weight: 600;
+                """)
         else:
             self.setStyleSheet("""
                 AIMessageBubble {
@@ -236,6 +246,15 @@ class AIMessageBubble(QFrame):
                     border-radius: 3px;
                 }}
             """)
+            if hasattr(self, "badge") and self.badge:
+                self.badge.setStyleSheet(f"""
+                    background-color: #122B24;
+                    border: 1px solid {ACCENT};
+                    border-radius: 8px;
+                    color: #FFFFFF;
+                    font-size: 7.5pt;
+                    font-weight: 600;
+                """)
 
     def show_progress(self, value: int):
         self.prog_bar.show()
@@ -253,13 +272,22 @@ class AIMessageBubble(QFrame):
             if it.widget():
                 it.widget().deleteLater()
 
+        is_dark = get_resolved_theme() == "dark"
+        card_bg = "#111A16" if is_dark else "#F8FAFC"
+        card_bdr = "#27272A" if is_dark else "#CBD5E1"
+        card_title_col = "#FFFFFF" if is_dark else "#111827"
+        badge_bg = "#162226" if is_dark else "#F1F5F9"
+        sep_col = "#27272A" if is_dark else "#CBD5E1"
+        summary_col = "#D1D5DB" if is_dark else "#4B5563"
+        txt_meta_col = "#E5E7EB" if is_dark else "#111827"
+
         card = QFrame()
-        card.setStyleSheet("""
-            QFrame {
-                background-color: #111A16;
-                border: 1px solid #27272A;
+        card.setStyleSheet(f"""
+            QFrame {{
+                background-color: {card_bg};
+                border: 1px solid {card_bdr};
                 border-radius: 10px;
-            }
+            }}
         """)
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(14, 12, 14, 12)
@@ -271,7 +299,7 @@ class AIMessageBubble(QFrame):
         icon_shield.setPixmap(get_icon("fa5s.shield-alt", color=ACCENT).pixmap(20, 20))
         icon_shield.setStyleSheet("background: transparent; border: none;")
         card_title = QLabel("Informe de Integridad y Análisis de Copy-Paste")
-        card_title.setStyleSheet("color: #FFFFFF; font-size: 10pt; font-weight: 700; background: transparent; border: none;")
+        card_title.setStyleSheet(f"color: {card_title_col}; font-size: 10pt; font-weight: 700; background: transparent; border: none;")
         header_row.addWidget(icon_shield)
         header_row.addWidget(card_title)
         header_row.addStretch()
@@ -292,7 +320,7 @@ class AIMessageBubble(QFrame):
 
         badge_risk = QFrame()
         badge_risk.setStyleSheet(f"""
-            background-color: #162226;
+            background-color: {badge_bg};
             border: 1.5px solid {risk_color};
             border-radius: 8px;
         """)
@@ -311,12 +339,12 @@ class AIMessageBubble(QFrame):
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
         card_layout.addWidget(sep)
 
         lbl_summary = QLabel(report.get("risk_desc", ""))
         lbl_summary.setWordWrap(True)
-        lbl_summary.setStyleSheet("color: #D1D5DB; font-size: 9pt; font-style: italic; background: transparent; border: none;")
+        lbl_summary.setStyleSheet(f"color: {summary_col}; font-size: 9pt; font-style: italic; background: transparent; border: none;")
         card_layout.addWidget(lbl_summary)
 
         meta = report.get("metadata", {})
@@ -331,7 +359,7 @@ class AIMessageBubble(QFrame):
             ic.setPixmap(get_icon(icon_name, color=ACCENT).pixmap(14, 14))
             ic.setStyleSheet("background: transparent; border: none;")
             tx = QLabel(f"<b>{label_key}:</b> {val}")
-            tx.setStyleSheet("color: #E5E7EB; font-size: 8.5pt; background: transparent; border: none;")
+            tx.setStyleSheet(f"color: {txt_meta_col}; font-size: 8.5pt; background: transparent; border: none;")
             box.addWidget(ic)
             box.addWidget(tx)
             box.addStretch()
@@ -352,7 +380,7 @@ class AIMessageBubble(QFrame):
         ic_font.setStyleSheet("background: transparent; border: none;")
         lbl_fonts = QLabel(f"<b>Tipografías detectadas:</b> {total_f} fuentes ({font_samples})")
         lbl_fonts.setWordWrap(True)
-        lbl_fonts.setStyleSheet("color: #E5E7EB; font-size: 8.5pt; background: transparent; border: none;")
+        lbl_fonts.setStyleSheet(f"color: {txt_meta_col}; font-size: 8.5pt; background: transparent; border: none;")
         row_fonts.addWidget(ic_font)
         row_fonts.addWidget(lbl_fonts, 1)
         card_layout.addLayout(row_fonts)
@@ -397,17 +425,30 @@ class AIMessageBubble(QFrame):
                 it.widget().deleteLater()
 
         is_folder = os.path.isdir(output_path)
+        is_dark = get_resolved_theme() == "dark"
+        btn_open_bg = "#133A2E" if is_dark else "#DCFCE7"
+        btn_open_txt = "#FFFFFF" if is_dark else "#15803D"
+        btn_open_hov = "#1B4D3E" if is_dark else "#BBF7D0"
+        btn_folder_bg = "#242628" if is_dark else "#F1F5F9"
+        btn_folder_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_folder_txt = "#FFFFFF" if is_dark else "#111827"
+        btn_folder_hov = "#33363A" if is_dark else "#E2E8F0"
+        btn_cont_bg = "#242628" if is_dark else "#F1F5F9"
+        btn_cont_bdr = "#27272A" if is_dark else "#CBD5E1"
+        btn_cont_txt = "#FFFFFF" if is_dark else "#111827"
+        btn_cont_hov = "#33363A" if is_dark else "#E2E8F0"
 
         btn_open = QPushButton("Abrir Carpeta" if is_folder else "Abrir Archivo")
-        btn_open.setIcon(get_icon("fa5s.folder-open" if is_folder else "fa5s.file-alt", color="#FFFFFF"))
+        open_icon_col = "#FFFFFF" if is_dark else "#15803D"
+        btn_open.setIcon(get_icon("fa5s.folder-open" if is_folder else "fa5s.file-alt", color=open_icon_col))
         btn_open.setMinimumHeight(32)
         btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_open.setStyleSheet(f"""
             QPushButton {{
-                background-color: #133A2E;
+                background-color: {btn_open_bg};
                 border: 1px solid {ACCENT};
                 border-radius: 6px;
-                color: #FFFFFF;
+                color: {btn_open_txt};
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 13px;
                 font-weight: 500;
@@ -415,7 +456,7 @@ class AIMessageBubble(QFrame):
                 min-height: 32px;
             }}
             QPushButton:hover {{
-                background-color: #1B4D3E;
+                background-color: {btn_open_hov};
             }}
         """)
         btn_open.clicked.connect(lambda: self._open_file_or_dir(output_path))
@@ -425,22 +466,22 @@ class AIMessageBubble(QFrame):
         btn_folder.setIcon(get_icon("fa5s.search-location", color=ACCENT))
         btn_folder.setMinimumHeight(32)
         btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_folder.setStyleSheet("""
-            QPushButton {
-                background-color: #242628;
-                border: 1px solid #27272A;
+        btn_folder.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {btn_folder_bg};
+                border: 1px solid {btn_folder_bdr};
                 border-radius: 6px;
-                color: #FFFFFF;
+                color: {btn_folder_txt};
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 13px;
                 font-weight: 500;
                 padding: 5px 12px;
                 min-height: 32px;
-            }
-            QPushButton:hover {
-                background-color: #33363A;
+            }}
+            QPushButton:hover {{
+                background-color: {btn_folder_hov};
                 border-color: #22C55E;
-            }
+            }}
         """)
         btn_folder.clicked.connect(lambda: self._open_folder(output_path))
         self.actions_row.addWidget(btn_folder)
@@ -451,10 +492,10 @@ class AIMessageBubble(QFrame):
         btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cont.setStyleSheet(f"""
             QPushButton {{
-                background-color: #242628;
-                border: 1px solid #27272A;
+                background-color: {btn_cont_bg};
+                border: 1px solid {btn_cont_bdr};
                 border-radius: 6px;
-                color: #FFFFFF;
+                color: {btn_cont_txt};
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 13px;
                 font-weight: 500;
@@ -462,7 +503,8 @@ class AIMessageBubble(QFrame):
                 min-height: 32px;
             }}
             QPushButton:hover {{
-                border-color: {ACCENT};
+                background-color: {btn_cont_hov};
+                border-color: #22C55E;
             }}
         """)
         menu = QMenu(self)

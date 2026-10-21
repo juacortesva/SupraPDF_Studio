@@ -681,6 +681,70 @@ class AntigravityDualHeader(QWidget):
             """
             self.btn_min.setStyleSheet(ctrl_light)
             self.btn_max.setStyleSheet(ctrl_light)
+            self.btn_min.setIcon(qta.icon("fa5s.window-minimize", color="#334155"))
+            self.btn_max.setIcon(qta.icon("fa5s.expand", color="#334155"))
+            self.btn_close.setIcon(qta.icon("fa5s.times", color="#334155"))
+
+            if hasattr(self, "btn_logo_home"):
+                self.btn_logo_home.setStyleSheet("""
+                    QPushButton {
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        padding: 1px 4px;
+                    }
+                    QPushButton:hover {
+                        background-color: #F1F5F9;
+                        border-color: #22C55E;
+                    }
+                """)
+
+            action_btn_light = """
+                QPushButton {
+                    background-color: #DCFCE7;
+                    border: 1px solid #22C55E;
+                    border-top-left-radius: 6px;
+                    border-top-right-radius: 6px;
+                    border-bottom-left-radius: 0px;
+                    border-bottom-right-radius: 0px;
+                    color: #15803D;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 600;
+                    padding: 5px 14px;
+                    min-height: 28px;
+                }
+                QPushButton:hover {
+                    background-color: #22C55E;
+                    color: #FFFFFF;
+                }
+            """
+            for btn in (getattr(self, "btn_website", None),
+                        getattr(self, "btn_feedback", None),
+                        getattr(self, "btn_open_outputs", None),
+                        getattr(self, "btn_github", None)):
+                if btn:
+                    btn.setStyleSheet(action_btn_light)
+
+            if hasattr(self, "search_input") and self.search_input.completer():
+                self.search_input.completer().popup().setStyleSheet("""
+                    QListView {
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #111827;
+                        font-size: 9pt;
+                        padding: 4px;
+                    }
+                    QListView::item {
+                        padding: 6px 10px;
+                        border-radius: 4px;
+                    }
+                    QListView::item:selected {
+                        background-color: #DCFCE7;
+                        color: #15803D;
+                    }
+                """)
         else:
             self.setStyleSheet("""
                 QWidget#antigravity_header {
@@ -786,6 +850,70 @@ class AntigravityDualHeader(QWidget):
             """
             self.btn_min.setStyleSheet(ctrl_dark)
             self.btn_max.setStyleSheet(ctrl_dark)
+            self.btn_min.setIcon(qta.icon("fa5s.window-minimize", color="#94A3B8"))
+            self.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
+            self.btn_close.setIcon(qta.icon("fa5s.times", color="#94A3B8"))
+
+            if hasattr(self, "btn_logo_home"):
+                self.btn_logo_home.setStyleSheet("""
+                    QPushButton {
+                        background-color: #141416;
+                        border: 1px solid #222226;
+                        border-radius: 6px;
+                        padding: 1px 4px;
+                    }
+                    QPushButton:hover {
+                        background-color: #1A1A1E;
+                        border-color: #27272A;
+                    }
+                """)
+
+            action_btn_dark = """
+                QPushButton {
+                    background-color: #143D2A;
+                    border: 1px solid #22C55E;
+                    border-top-left-radius: 6px;
+                    border-top-right-radius: 6px;
+                    border-bottom-left-radius: 0px;
+                    border-bottom-right-radius: 0px;
+                    color: #FFFFFF;
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 500;
+                    padding: 5px 14px;
+                    min-height: 28px;
+                }
+                QPushButton:hover {
+                    background-color: #22C55E;
+                    color: #0B0F19;
+                }
+            """
+            for btn in (getattr(self, "btn_website", None),
+                        getattr(self, "btn_feedback", None),
+                        getattr(self, "btn_open_outputs", None),
+                        getattr(self, "btn_github", None)):
+                if btn:
+                    btn.setStyleSheet(action_btn_dark)
+
+            if hasattr(self, "search_input") and self.search_input.completer():
+                self.search_input.completer().popup().setStyleSheet("""
+                    QListView {
+                        background-color: #18181B;
+                        border: 1px solid #22C55E;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-size: 9pt;
+                        padding: 4px;
+                    }
+                    QListView::item {
+                        padding: 6px 10px;
+                        border-radius: 4px;
+                    }
+                    QListView::item:selected {
+                        background-color: #143D2A;
+                        color: #22C55E;
+                    }
+                """)
 
     def _execute_search_query(self, text: str):
         q = text.strip().lower()

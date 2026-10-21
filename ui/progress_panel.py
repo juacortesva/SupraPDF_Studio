@@ -48,13 +48,13 @@ class ProgressPanel(QWidget):
         """Actualiza el esquema cromático de la barra de progreso."""
         is_dark = get_resolved_theme() == "dark"
         bg_card = "#242426" if is_dark else "#FFFFFF"
-        bdr_card = "#38383B" if is_dark else "#E2E8F0"
-        txt_title = "#FFFFFF" if is_dark else "#0F172A"
-        txt_sub = "#ABABAB" if is_dark else "#64748B"
+        bdr_card = "#38383B" if is_dark else "#CBD5E1"
+        txt_title = "#FFFFFF" if is_dark else "#111827"
+        txt_sub = "#ABABAB" if is_dark else "#4B5563"
         pb_bg = "#333336" if is_dark else "#E2E8F0"
         btn_fld_bg = "#2C2C2E" if is_dark else "#F1F5F9"
         btn_fld_bdr = "#3D3D3F" if is_dark else "#CBD5E1"
-        btn_fld_txt = "#FFFFFF" if is_dark else "#0F172A"
+        btn_fld_txt = "#FFFFFF" if is_dark else "#111827"
 
         self.setStyleSheet(f"""
             QWidget#progress_container {{
@@ -85,6 +85,8 @@ class ProgressPanel(QWidget):
                 }}
             """)
         if hasattr(self, "btn_open_folder"):
+            fld_icon_col = "#FFFFFF" if is_dark else "#1E293B"
+            self.btn_open_folder.setIcon(qta.icon("fa5s.folder-open", color=fld_icon_col))
             self.btn_open_folder.setStyleSheet(f"""
                 QPushButton {{
                     background-color: {btn_fld_bg};
@@ -97,6 +99,25 @@ class ProgressPanel(QWidget):
                 }}
                 QPushButton:hover {{
                     background-color: {'#3A3A3C' if is_dark else '#E2E8F0'};
+                    border-color: #22C55E;
+                }}
+            """)
+        if hasattr(self, "btn_continue"):
+            btn_cnt_bg = "#143D2A" if is_dark else "#DCFCE7"
+            btn_cnt_txt = "#FFFFFF" if is_dark else "#15803D"
+            btn_cnt_hov = "#16A34A" if is_dark else "#BBF7D0"
+            self.btn_continue.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {btn_cnt_bg};
+                    border: 1px solid #22C55E;
+                    border-radius: 7px;
+                    color: {btn_cnt_txt};
+                    font-weight: 600;
+                    font-size: 9pt;
+                    padding: 6px 14px;
+                }}
+                QPushButton:hover {{
+                    background-color: {btn_cnt_hov};
                     border-color: #22C55E;
                 }}
             """)

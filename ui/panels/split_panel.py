@@ -46,68 +46,74 @@ class SplitPanel(QWidget):
 
     def update_theme(self, mode: str):
         """Actualiza los estilos visuales del panel ante cambios de tema."""
-        if mode == "light":
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
-            )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
-            if hasattr(self, "mode_group"):
-                self.mode_group.setStyleSheet(f"""
-                    QGroupBox {{
-                        background-color: #FFFFFF;
-                        border: 1px solid #CBD5E1;
-                        border-radius: 12px;
-                        margin-top: 12px;
-                        padding-top: 10px;
-                        color: #0F172A;
-                    }}
-                    QGroupBox::title {{
-                        color: {ACCENT};
-                        subcontrol-origin: margin;
-                        left: 14px;
-                        top: -2px;
-                        font-weight: 600;
-                    }}
-                    QRadioButton {{
-                        color: #0F172A;
-                    }}
-                    QRadioButton::indicator:checked {{
-                        background-color: {ACCENT};
-                        border-color: {ACCENT};
-                    }}
-                """)
-        else:
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
-            )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-            if hasattr(self, "mode_group"):
-                self.mode_group.setStyleSheet(f"""
-                    QGroupBox {{
-                        background-color: #242628;
-                        border: 1px solid #27272A;
-                        border-radius: 12px;
-                        margin-top: 12px;
-                        padding-top: 10px;
-                        color: #FFFFFF;
-                    }}
-                    QGroupBox::title {{
-                        color: {ACCENT};
-                        subcontrol-origin: margin;
-                        left: 14px;
-                        top: -2px;
-                        font-weight: 600;
-                    }}
-                    QRadioButton {{
-                        color: #F8FAFC;
-                    }}
-                    QRadioButton::indicator:checked {{
-                        background-color: {ACCENT};
-                        border-color: {ACCENT};
-                    }}
-                """)
+        is_light = mode == "light"
+        sub_col = "#4B5563" if is_light else "#94A3B8"
+        sep_col = "#CBD5E1" if is_light else "#27272A"
+        self.lbl_subtitle.setStyleSheet(
+            f"font-size: 9.5pt; color: {sub_col}; background: transparent; border: none;"
+        )
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
+        if hasattr(self, "mode_group"):
+            bg_grp = "#FFFFFF" if is_light else "#242628"
+            bdr_grp = "#CBD5E1" if is_light else "#27272A"
+            txt_grp = "#111827" if is_light else "#FFFFFF"
+            self.mode_group.setStyleSheet(f"""
+                QGroupBox {{
+                    background-color: {bg_grp};
+                    border: 1px solid {bdr_grp};
+                    border-radius: 12px;
+                    margin-top: 12px;
+                    padding-top: 10px;
+                    color: {txt_grp};
+                }}
+                QGroupBox::title {{
+                    color: {ACCENT};
+                    subcontrol-origin: margin;
+                    left: 14px;
+                    top: -2px;
+                    font-weight: 600;
+                }}
+                QRadioButton {{
+                    color: {txt_grp};
+                }}
+                QRadioButton::indicator:checked {{
+                    background-color: {ACCENT};
+                    border-color: {ACCENT};
+                }}
+            """)
+        if hasattr(self, "pages_input"):
+            inp_bg = "#FFFFFF" if is_light else "#18181B"
+            inp_bdr = "#CBD5E1" if is_light else "#27272A"
+            inp_txt = "#111827" if is_light else "#FFFFFF"
+            self.pages_input.setStyleSheet(f"""
+                QLineEdit {{
+                    background-color: {inp_bg};
+                    border: 1px solid {inp_bdr};
+                    border-radius: 6px;
+                    color: {inp_txt};
+                    padding: 4px 8px;
+                }}
+                QLineEdit:focus {{
+                    border: 1.5px solid {ACCENT};
+                }}
+            """)
+        if hasattr(self, "pages_per_part"):
+            sp_bg = "#FFFFFF" if is_light else "#18181B"
+            sp_bdr = "#CBD5E1" if is_light else "#27272A"
+            sp_txt = "#111827" if is_light else "#FFFFFF"
+            self.pages_per_part.setStyleSheet(f"""
+                QSpinBox {{
+                    background-color: {sp_bg};
+                    border: 1px solid {sp_bdr};
+                    border-radius: 6px;
+                    color: {sp_txt};
+                    padding: 4px 8px;
+                }}
+                QSpinBox:focus {{
+                    border: 1.5px solid {ACCENT};
+                }}
+            """)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)

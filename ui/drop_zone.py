@@ -119,8 +119,8 @@ class DropZone(QWidget):
     def update_theme(self, mode: str = None):
         """Actualiza la apariencia y colores de texto según el tema activo."""
         is_dark = get_resolved_theme() == "dark"
-        main_col = "#ABABAB" if is_dark else "#1E293B"
-        sub_col = "#77777A" if is_dark else "#64748B"
+        main_col = "#ABABAB" if is_dark else "#0F172A"
+        sub_col = "#77777A" if is_dark else "#4B5563"
         self.main_label.setStyleSheet(
             f"background: transparent; border: none; "
             f"color: {main_col}; font-size: 11.5pt; font-weight: 600;"
@@ -164,7 +164,7 @@ class DropZone(QWidget):
         if self._drag_active or self._hover:
             pen.setColor(base_col)
         else:
-            border_col = QColor("#4A4A4D") if is_dark else QColor("#CBD5E1")
+            border_col = QColor("#4A4A4D") if is_dark else QColor("#94A3B8")
             pen.setColor(border_col)
 
         painter.setPen(pen)

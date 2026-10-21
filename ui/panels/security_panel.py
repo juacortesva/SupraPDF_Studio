@@ -42,28 +42,46 @@ class SecurityPanel(QWidget):
 
     def update_theme(self, mode: str):
         """Actualiza el estilo visual del panel de seguridad según el tema activo."""
-        if mode == "light":
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
+        is_light = mode == "light"
+        sub_col = "#4B5563" if is_light else "#94A3B8"
+        sep_col = "#CBD5E1" if is_light else "#27272A"
+        lbl_col = "#374151" if is_light else "#94A3B8"
+        inp_bg = "#FFFFFF" if is_light else "#18181B"
+        inp_bdr = "#CBD5E1" if is_light else "#27272A"
+        inp_txt = "#111827" if is_light else "#FFFFFF"
+
+        self.lbl_subtitle.setStyleSheet(
+            f"font-size: 9.5pt; color: {sub_col}; background: transparent; border: none;"
+        )
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
+        if hasattr(self, "decrypt_info"):
+            bg_dec = "#F8FAFC" if is_light else "#242628"
+            bdr_dec = "#CBD5E1" if is_light else "#27272A"
+            txt_dec = "#111827" if is_light else "#94A3B8"
+            self.decrypt_info.setStyleSheet(
+                f"background: {bg_dec}; border: 1px solid {bdr_dec}; border-radius: 8px; "
+                f"padding: 12px; color: {txt_dec}; font-size: 9pt;"
             )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
-            if hasattr(self, "decrypt_info"):
-                self.decrypt_info.setStyleSheet(
-                    "background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; "
-                    "padding: 12px; color: #334155; font-size: 9pt;"
+        for lbl_attr in ("user_pw_label", "owner_pw_label", "pw_label"):
+            if hasattr(self, lbl_attr):
+                getattr(self, lbl_attr).setStyleSheet(
+                    f"background: transparent; border: none; color: {lbl_col}; font-size: 9pt;"
                 )
-        else:
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
-            )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-            if hasattr(self, "decrypt_info"):
-                self.decrypt_info.setStyleSheet(
-                    "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
-                    "padding: 12px; color: #94A3B8; font-size: 9pt;"
-                )
+        for inp_attr in ("user_pw_input", "owner_pw_input", "decrypt_pw_input"):
+            if hasattr(self, inp_attr):
+                getattr(self, inp_attr).setStyleSheet(f"""
+                    QLineEdit {{
+                        background-color: {inp_bg};
+                        border: 1px solid {inp_bdr};
+                        border-radius: 6px;
+                        color: {inp_txt};
+                        padding: 6px 10px;
+                    }}
+                    QLineEdit:focus {{
+                        border: 1.5px solid {ACCENT};
+                    }}
+                """)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -147,6 +165,7 @@ class SecurityPanel(QWidget):
 
         user_pw_label = QLabel("Contraseña de usuario (para abrir el PDF):")
         user_pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.user_pw_label = user_pw_label
 
         self.user_pw_input = QLineEdit()
         self.user_pw_input.setPlaceholderText("Contraseña para abrir el documento...")
@@ -155,6 +174,7 @@ class SecurityPanel(QWidget):
 
         owner_pw_label = QLabel("Contraseña de propietario (opcional, para permisos):")
         owner_pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.owner_pw_label = owner_pw_label
 
         self.owner_pw_input = QLineEdit()
         self.owner_pw_input.setPlaceholderText("Dejar vacío para usar la misma contraseña de usuario...")
@@ -201,6 +221,7 @@ class SecurityPanel(QWidget):
 
         pw_label = QLabel("Contraseña del PDF:")
         pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.pw_label = pw_label
 
         self.decrypt_pw_input = QLineEdit()
         self.decrypt_pw_input.setPlaceholderText("Introduce la contraseña para desbloquear...")

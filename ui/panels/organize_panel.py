@@ -105,28 +105,50 @@ class OrganizePanel(QWidget):
 
     def update_theme(self, mode: str):
         """Actualiza el estilo visual del panel según el tema."""
-        if mode == "light":
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #64748B; background: transparent; border: none;"
+        is_light = mode == "light"
+        sub_col = "#4B5563" if is_light else "#94A3B8"
+        sep_col = "#CBD5E1" if is_light else "#27272A"
+        lbl_col = "#374151" if is_light else "#94A3B8"
+        inp_bg = "#FFFFFF" if is_light else "#18181B"
+        inp_bdr = "#CBD5E1" if is_light else "#27272A"
+        inp_txt = "#111827" if is_light else "#FFFFFF"
+
+        self.lbl_subtitle.setStyleSheet(
+            f"font-size: 9.5pt; color: {sub_col}; background: transparent; border: none;"
+        )
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
+        if hasattr(self, "delete_info"):
+            bg_del = "#F8FAFC" if is_light else "#242628"
+            bdr_del = "#CBD5E1" if is_light else "#27272A"
+            txt_del = "#111827" if is_light else "#94A3B8"
+            self.delete_info.setStyleSheet(
+                f"background: {bg_del}; border: 1px solid {bdr_del}; border-radius: 8px; "
+                f"padding: 12px; color: {txt_del}; font-size: 9pt;"
             )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
-            if hasattr(self, "delete_info"):
-                self.delete_info.setStyleSheet(
-                    "background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; "
-                    "padding: 12px; color: #334155; font-size: 9pt;"
+        for lbl_attr in ("rot_label", "pages_rot_label", "del_pages_label"):
+            if hasattr(self, lbl_attr):
+                getattr(self, lbl_attr).setStyleSheet(
+                    f"background: transparent; border: none; color: {lbl_col}; font-size: 9pt;"
                 )
-        else:
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;"
+        for inp_attr in ("rot_pages_input", "del_pages_input"):
+            if hasattr(self, inp_attr):
+                getattr(self, inp_attr).setStyleSheet(f"""
+                    QLineEdit {{
+                        background-color: {inp_bg};
+                        border: 1px solid {inp_bdr};
+                        border-radius: 6px;
+                        color: {inp_txt};
+                        padding: 6px 10px;
+                    }}
+                    QLineEdit:focus {{
+                        border: 1.5px solid {ACCENT};
+                    }}
+                """)
+        if hasattr(self, "page_count_label"):
+            self.page_count_label.setStyleSheet(
+                f"background: transparent; border: none; color: {sub_col}; font-size: 9pt;"
             )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-            if hasattr(self, "delete_info"):
-                self.delete_info.setStyleSheet(
-                    "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
-                    "padding: 12px; color: #94A3B8; font-size: 9pt;"
-                )
         if hasattr(self, "rot_btn_group"):
             for b in self.rot_btn_group.buttons():
                 if isinstance(b, RotationButton):
@@ -214,6 +236,7 @@ class OrganizePanel(QWidget):
 
         rot_label = QLabel("Selecciona la rotación:")
         rot_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
+        self.rot_label = rot_label
 
         rot_buttons_row = QHBoxLayout()
         rot_buttons_row.setSpacing(10)
@@ -236,6 +259,7 @@ class OrganizePanel(QWidget):
         pages_rot_label.setStyleSheet(
             "background: transparent; border: none; color: #94A3B8; font-size: 9pt;"
         )
+        self.pages_rot_label = pages_rot_label
 
         self.rot_pages_input = QLineEdit()
         self.rot_pages_input.setPlaceholderText("Ej: 1, 3-5, 7  —  o vacío para rotar todas")
@@ -277,6 +301,7 @@ class OrganizePanel(QWidget):
         del_pages_label.setStyleSheet(
             "background: transparent; border: none; color: #94A3B8; font-size: 9pt;"
         )
+        self.del_pages_label = del_pages_label
 
         self.del_pages_input = QLineEdit()
         self.del_pages_input.setPlaceholderText("Ej: 2, 4-6, 8  (números de página del documento)")

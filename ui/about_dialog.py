@@ -43,16 +43,16 @@ class AboutDialog(QDialog):
 
     def _setup_ui(self):
         is_dark = get_resolved_theme() == "dark"
-        txt_col = "#FFFFFF" if is_dark else "#0F172A"
-        txt_sub = "#94A3B8" if is_dark else "#64748B"
-        brw_bg = "#18181B" if is_dark else "#F8FAFC"
-        brw_bdr = "#27272A" if is_dark else "#E2E8F0"
-        brw_txt = "#CBD5E1" if is_dark else "#334155"
-        sep_col = "#27272A" if is_dark else "#E2E8F0"
-        btn_bg = "#202024" if is_dark else "#F1F5F9"
-        btn_bdr = "#27272A" if is_dark else "#CBD5E1"
-        btn_txt = "#E2E8F0" if is_dark else "#334155"
-        btn_hov = "#27272A" if is_dark else "#E2E8F0"
+        txt_col = "#FFFFFF" if is_dark else "#111827"
+        txt_sub = "#94A3B8" if is_dark else "#4B5563"
+        brw_bg = "#18181B" if is_dark else "#FFFFFF"
+        brw_bdr = "#27272A" if is_dark else "#D1D5DB"
+        brw_txt = "#CBD5E1" if is_dark else "#111827"
+        sep_col = "#27272A" if is_dark else "#D1D5DB"
+        btn_bg = "#202024" if is_dark else "#F3F4F6"
+        btn_bdr = "#27272A" if is_dark else "#D1D5DB"
+        btn_txt = "#E2E8F0" if is_dark else "#111827"
+        btn_hov = "#27272A" if is_dark else "#E5E7EB"
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(24, 24, 24, 20)
@@ -203,21 +203,26 @@ class AboutDialog(QDialog):
         main_layout.addLayout(bottom_h)
 
     def _show_general_info(self):
+        is_dark = get_resolved_theme() == "dark"
+        body_txt = "#E2E8F0" if is_dark else "#1F2937"
+        list_txt = "#94A3B8" if is_dark else "#374151"
+        sub_h_col = "#38BDF8" if is_dark else "#0284C7"
+        foot_txt = "#71717A" if is_dark else "#4B5563"
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
             <h3 style="color: #22C55E; margin-top: 0;">SupraPDF Studio v{APP_VERSION} "{RELEASE_CODENAME}"</h3>
-            <p style="color: #E2E8F0;">
+            <p style="color: {body_txt}; line-height: 1.5;">
                 <b>SupraPDF Studio</b> es una suite profesional de ingeniería documental y gestión de archivos PDF, 
                 diseñada para profesionales, empresas y organizaciones que exigen <b>máxima privacidad, rendimiento ultrarrápido y cero telemetría</b>.
             </p>
-            <h4 style="color: #38BDF8; margin-bottom: 6px;">Principios Clave de la Arquitectura:</h4>
-            <ul style="color: #94A3B8; margin-top: 0;">
+            <h4 style="color: {sub_h_col}; margin-bottom: 6px;">Principios Clave de la Arquitectura:</h4>
+            <ul style="color: {list_txt}; margin-top: 0; line-height: 1.5;">
                 <li><b>100% Desconectada (Offline-First):</b> Cero llamadas a APIs en la nube, cero telemetría externa. Tus archivos nunca salen de tu ordenador.</li>
                 <li><b>Rendimiento Nativo en C++:</b> Motores PyMuPDF y pikepdf de ultra alta velocidad.</li>
                 <li><b>Soporte Multi-Idioma Permanente:</b> Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.</li>
                 <li><b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual y Asistente IA offline.</li>
             </ul>
-            <p style="color: #71717A; font-size: 8pt; margin-top: 14px;">
+            <p style="color: {foot_txt}; font-size: 8.5pt; margin-top: 14px;">
                 Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Licencia MIT.
             </p>
         </div>
@@ -251,10 +256,12 @@ class AboutDialog(QDialog):
         self.browser.setPlainText(content)
 
     def _show_whats_new(self):
+        is_dark = get_resolved_theme() == "dark"
+        body_txt = "#E2E8F0" if is_dark else "#1F2937"
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
             <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.0 "Verdant"</h3>
-            <ul style="color: #E2E8F0; line-height: 1.5;">
+            <ul style="color: {body_txt}; line-height: 1.5;">
                 <li><b>Nuevo Panel de Inicio (Home Dashboard):</b> Saludo dinámico según la hora del día, frases splash inspiradoras, accesos rápidos interactivos a cada herramienta y sección de actividad reciente.</li>
                 <li><b>Infraestructura Multi-Idioma (i18n):</b> Soporte integral para 6 idiomas: Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.</li>
                 <li><b>Nuevo Instalador Oficial Inno Setup:</b> Icono multi-resolución de 256x256, selector de idioma en instalación y términos de privacidad incorporados.</li>

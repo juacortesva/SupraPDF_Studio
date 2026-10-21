@@ -932,13 +932,13 @@ class SettingsPanel(QWidget):
         """Actualiza exhaustivamente los estilos de todas las tarjetas y controles para Modo Claro/Oscuro."""
         is_dark = mode == "dark"
         bg_card = "#18181B" if is_dark else "#FFFFFF"
-        bdr_card = "#27272A" if is_dark else "#E2E8F0"
-        txt_title = "#FFFFFF" if is_dark else "#0F172A"
-        txt_sub = "#94A3B8" if is_dark else "#64748B"
+        bdr_card = "#27272A" if is_dark else "#CBD5E1"
+        txt_title = "#FFFFFF" if is_dark else "#111827"
+        txt_sub = "#94A3B8" if is_dark else "#4B5563"
         inp_bg = "#121215" if is_dark else "#F8FAFC"
         inp_bdr = "#27272A" if is_dark else "#CBD5E1"
-        inp_txt = "#FFFFFF" if is_dark else "#0F172A"
-        sep_col = "#27272A" if is_dark else "#E2E8F0"
+        inp_txt = "#FFFFFF" if is_dark else "#111827"
+        sep_col = "#27272A" if is_dark else "#CBD5E1"
         btn_brw_bg = "#143D2A" if is_dark else "#DCFCE7"
         btn_brw_txt = "#FFFFFF" if is_dark else "#15803D"
 
@@ -995,6 +995,36 @@ class SettingsPanel(QWidget):
                 }}
             """)
 
+        for cmb in self._combos:
+            cmb_bg = "#18181B" if is_dark else "#FFFFFF"
+            cmb_bdr = "#27272A" if is_dark else "#CBD5E1"
+            cmb_txt = "#FFFFFF" if is_dark else "#111827"
+            cmb.setStyleSheet(f"""
+                QComboBox {{
+                    background-color: {cmb_bg};
+                    border: 1px solid {cmb_bdr};
+                    border-radius: 6px;
+                    color: {cmb_txt};
+                    padding: 5px 12px;
+                    font-size: 9pt;
+                    font-weight: 500;
+                }}
+                QComboBox:hover {{
+                    border-color: #22C55E;
+                }}
+                QComboBox::drop-down {{
+                    border: none;
+                    width: 24px;
+                }}
+                QComboBox QAbstractItemView {{
+                    background-color: {cmb_bg};
+                    border: 1px solid {cmb_bdr};
+                    color: {cmb_txt};
+                    selection-background-color: {'#27272A' if is_dark else '#DCFCE7'};
+                    selection-color: {'#FFFFFF' if is_dark else '#15803D'};
+                }}
+            """)
+
         for btn in self._browse_buttons:
             btn.setStyleSheet(f"""
                 QPushButton {{
@@ -1018,7 +1048,7 @@ class SettingsPanel(QWidget):
         if hasattr(self, "btn_restore_defaults"):
             rst_bg = "#202023" if is_dark else "#F1F5F9"
             rst_bdr = "#27272A" if is_dark else "#CBD5E1"
-            rst_txt = "#E2E8F0" if is_dark else "#334155"
+            rst_txt = "#E2E8F0" if is_dark else "#1F2937"
             self.btn_restore_defaults.setStyleSheet(f"""
                 QPushButton {{
                     background-color: {rst_bg};
@@ -1034,7 +1064,7 @@ class SettingsPanel(QWidget):
                 QPushButton:hover {{
                     border-color: #22C55E;
                     background-color: {'#27272A' if is_dark else '#E2E8F0'};
-                    color: {'#FFFFFF' if is_dark else '#0F172A'};
+                    color: {'#FFFFFF' if is_dark else '#111827'};
                 }}
             """)
 

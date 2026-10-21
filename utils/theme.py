@@ -67,9 +67,9 @@ LIGHT_PALETTE = {
 
     "surface_bg":       "#FFFFFF",
     "card_bg":          "#FFFFFF",
-    "card_border":      "#E2E8F0",
+    "card_border":      "#D1D5DB",
     "menu_bg":          "#FFFFFF",
-    "menu_border":      "#E2E8F0",
+    "menu_border":      "#D1D5DB",
     "menu_item_selected_bg":   "#DCFCE7",
     "menu_item_selected_text": "#15803D",
 
@@ -78,13 +78,13 @@ LIGHT_PALETTE = {
     "accent_pressed":   "#15803D",
     "accent_secondary": "#0891B2",
 
-    "text_primary":     "#0F172A",
-    "text_secondary":   "#64748B",
-    "text_disabled":    "#94A3B8",
+    "text_primary":     "#111827",
+    "text_secondary":   "#4B5563",
+    "text_disabled":    "#9CA3AF",
 
-    "border":           "#E2E8F0",
+    "border":           "#D1D5DB",
     "border_focus":     "#22C55E",
-    "divider":          "#E2E8F0",
+    "divider":          "#D1D5DB",
 
     "success":          "#22C55E",
     "warning":          "#0284C7",

@@ -1,6 +1,6 @@
 """
 Panel de Seguridad: Cifrar y Descifrar PDFs — v0.5.0-dev.
-Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
+Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
 from pathlib import Path
@@ -19,7 +19,7 @@ from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS["security"]  # #10B981 Verde Ejecutivo
+ACCENT = TOOL_COLORS["security"]  # #22C55E Verde Verdant
 
 
 class SecurityPanel(QWidget):
@@ -268,8 +268,8 @@ class SecurityPanel(QWidget):
             (1, "Muy débil", "#EF4444"),
             (2, "Débil", "#EF4444"),
             (3, "Moderada", "#06B6D4"),
-            (4, "Fuerte", "#10B981"),
-            (5, "Muy fuerte", "#10B981"),
+            (4, "Fuerte", "#22C55E"),
+            (5, "Muy fuerte", "#22C55E"),
         ]
         for min_score, label, color in levels:
             if score <= min_score:

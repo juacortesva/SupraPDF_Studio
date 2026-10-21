@@ -1,50 +1,50 @@
 # C4 Architecture Model
-## PrivatePDF Pro — Architecture & Structural Blueprint
+## SupraPDF Studio — Architecture & Structural Blueprint
 
 **Document Version:** 1.0.0  
-**Target Release:** v0.9.0-dev  
+**Target Release:** v1.0.0 "Verdant"  
 **Author / Chief Architect:** Juan Cortés  
 **Status:** Architecture Baseline  
 
 ---
 
 ### Introduction to the C4 Model
-The C4 model (Context, Containers, Components, and Code) is an industry-standard framework for visualizing software architecture at multiple levels of abstraction. This document models **PrivatePDF Pro** across Level 1 (System Context), Level 2 (Container Architecture), and Level 3 (Component Architecture), demonstrating its completely offline, decoupled, and high-performance design.
+The C4 model (Context, Containers, Components, and Code) is an industry-standard framework for visualizing software architecture at multiple levels of abstraction. This document models **SupraPDF Studio** across Level 1 (System Context), Level 2 (Container Architecture), and Level 3 (Component Architecture), demonstrating its completely offline, decoupled, and high-performance design.
 
 ---
 
 ### Level 1: System Context Diagram
 
-The System Context diagram illustrates how PrivatePDF Pro interacts with the human user, the operating system host, and the local file system. It explicitly highlights the complete absence of external cloud dependencies or telemetry networks.
+The System Context diagram illustrates how SupraPDF Studio interacts with the human user, the operating system host, and the local file system. It explicitly highlights the complete absence of external cloud dependencies or telemetry networks.
 
 ```mermaid
 flowchart TD
     User(["👤 Enterprise User / Legal & Corporate Analyst\n[Person]"])
     
     subgraph HostOS ["Host Machine (Windows 10 / 11 x64)"]
-        PrivatePDFApp["🔒 PrivatePDF Pro Suite\nv0.9.0-dev [Desktop Application]\nExecutes all document manipulation, conversion, encryption, and NLU in-situ."]
+        SupraPDFApp["🔒 SupraPDF Studio Suite\nv1.0.0 Verdant [Desktop Application]\nExecutes all document manipulation, conversion, encryption, and NLU in-situ."]
         LocalFS[("📁 Local File System\n[NTFS / ReFS]\nInput documents, temporary workfiles, user settings, and destination exports.")]
-        WinSubsystem["🖥️ Windows Shell & Desktop Manager\n[OS Subsystem]\nTaskbar, Aero Snap, WM_NCHITTEST, Explorer integration."]
+        WinSubsystem["🖥️ Windows Shell & Desktop Manager\n[OS Subsystem]\nTaskbar, JumpList COM API, Aero Snap, WM_NCHITTEST, Explorer integration."]
     end
 
-    User -->|"Interacts via Frameless UI\nand Natural Language prompts"| PrivatePDFApp
-    PrivatePDFApp -->|"Reads input documents & writes transformed outputs"| LocalFS
-    PrivatePDFApp -->|"Integrates with Aero Snap, native dragging & window icon"| WinSubsystem
+    User -->|"Interacts via Frameless UI\nand Natural Language prompts"| SupraPDFApp
+    SupraPDFApp -->|"Reads input documents & writes transformed outputs"| LocalFS
+    SupraPDFApp -->|"Integrates with JumpList, Aero Snap, native dragging & icon"| WinSubsystem
 
     %% Zero Network Footprint Boundary
     CloudBoundary[/"🚫 External Internet / Cloud APIs\n(OpenAI, Anthropic, AWS, Telemetry Sockets)\n[STRICTLY BLOCKED / ZERO NETWORK FOOTPRINT]"/]
-    PrivatePDFApp -.->|NO NETWORK CALLS| CloudBoundary
+    SupraPDFApp -.->|NO NETWORK CALLS| CloudBoundary
 ```
 
 ---
 
 ### Level 2: Container Diagram (Logical Containers)
 
-The Container diagram shows the high-level software containers comprising the PrivatePDF Pro desktop architecture: the Presentation Container (PySide6 UI), the Core Orchestration Engine, the Offline NLU Agent, and the Persistent Configuration Store.
+The Container diagram shows the high-level software containers comprising the SupraPDF Studio desktop architecture: the Presentation Container (PySide6 UI), the Core Orchestration Engine, the Offline NLU Agent, and the Persistent Configuration Store.
 
 ```mermaid
 flowchart TD
-    subgraph PrivatePDFSuite ["PrivatePDF Pro Suite [Desktop Process]"]
+    subgraph SupraPDFSuite ["SupraPDF Studio Suite [Desktop Process]"]
         subgraph UIContainer ["1. Presentation Container (PySide6 / Qt6)"]
             FramelessWindow["MainWindow\n(Frameless Fluent Antigravity)"]
             Sidebar["Sidebar Navigation\n(10 Specialized Tools)"]

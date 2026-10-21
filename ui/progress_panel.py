@@ -128,8 +128,8 @@ class ProgressPanel(QWidget):
         self.btn_open_file.setMinimumHeight(34)
         self.btn_open_file.setStyleSheet("""
             QPushButton {
-                background-color: #10B981;
-                border: 1px solid #10B981;
+                background-color: #22C55E;
+                border: 1px solid #22C55E;
                 border-radius: 7px;
                 color: #FFFFFF;
                 font-weight: 600;
@@ -137,11 +137,11 @@ class ProgressPanel(QWidget):
                 padding: 6px 14px;
             }
             QPushButton:hover {
-                background-color: #059669;
-                border-color: #059669;
+                background-color: #16A34A;
+                border-color: #16A34A;
             }
             QPushButton:pressed {
-                background-color: #047857;
+                background-color: #15803D;
             }
         """)
         self.btn_open_file.clicked.connect(self._open_output_file)
@@ -163,20 +163,20 @@ class ProgressPanel(QWidget):
             }
             QPushButton:hover {
                 background-color: #3A3A3C;
-                border-color: #10B981;
+                border-color: #22C55E;
             }
         """)
         self.btn_open_folder.clicked.connect(self._open_output_folder)
 
         # Botón de Continuidad: "Continuar procesando en..."
         self.btn_continue = QPushButton("Continuar procesando en...")
-        self.btn_continue.setIcon(qta.icon("fa5s.arrow-right", color="#10B981"))
+        self.btn_continue.setIcon(qta.icon("fa5s.arrow-right", color="#22C55E"))
         self.btn_continue.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_continue.setMinimumHeight(34)
         self.btn_continue.setStyleSheet("""
             QPushButton {
-                background-color: #133A2E;
-                border: 1px solid #10B981;
+                background-color: #143D2A;
+                border: 1px solid #22C55E;
                 border-radius: 7px;
                 color: #FFFFFF;
                 font-weight: 600;
@@ -184,8 +184,8 @@ class ProgressPanel(QWidget):
                 padding: 6px 14px;
             }
             QPushButton:hover {
-                background-color: #065F46;
-                border-color: #10B981;
+                background-color: #16A34A;
+                border-color: #22C55E;
             }
         """)
         self._setup_continue_menu()
@@ -220,18 +220,18 @@ class ProgressPanel(QWidget):
             }
             QMenu::item:selected {
                 background-color: #323236;
-                color: #10B981;
+                color: #22C55E;
             }
         """)
 
         targets = [
             ("editor",       "Editor Visual",     "fa5s.edit",                "#06B6D4"),
-            ("organize",     "Organizar Páginas", "fa5s.th-large",            "#10B981"),
-            ("compress",     "Comprimir PDF",     "fa5s.compress-arrows-alt", "#10B981"),
-            ("split",        "Dividir PDF",       "fa5s.cut",                 "#10B981"),
-            ("security",     "Seguridad",         "fa5s.lock",                "#10B981"),
-            ("convert",      "Conversiones",      "fa5s.exchange-alt",        "#10B981"),
-            ("ai_assistant", "Asistente IA",      "fa5s.robot",               "#10B981"),
+            ("organize",     "Organizar Páginas", "fa5s.th-large",            "#22C55E"),
+            ("compress",     "Comprimir PDF",     "fa5s.compress-arrows-alt", "#22C55E"),
+            ("split",        "Dividir PDF",       "fa5s.cut",                 "#22C55E"),
+            ("security",     "Seguridad",         "fa5s.lock",                "#22C55E"),
+            ("convert",      "Conversiones",      "fa5s.exchange-alt",        "#22C55E"),
+            ("ai_assistant", "Asistente IA",      "fa5s.robot",               "#22C55E"),
         ]
 
         for tool_id, label, icon_name, color in targets:
@@ -318,11 +318,11 @@ class ProgressPanel(QWidget):
         if success:
             if self._output_path and os.path.isfile(self._output_path):
                 settings_manager.scrub_metadata_if_enabled(self._output_path)
-            self._set_icon("fa5s.check-circle", "#10B981")
+            self._set_icon("fa5s.check-circle", "#22C55E")
             self.title_label.setText("Completado con éxito")
             self.title_label.setStyleSheet(
                 "background: transparent; border: none; "
-                "font-size: 10.5pt; font-weight: 600; color: #10B981;"
+                "font-size: 10.5pt; font-weight: 600; color: #22C55E;"
             )
             if self._output_path and os.path.exists(self._output_path):
                 is_dir = os.path.isdir(self._output_path)

@@ -327,7 +327,7 @@ def _word_to_pdf_python(input_path, output_path, progress_callback, status_callb
             )
             y += fs * 1.5
             if bold:
-                # subrayado de encabezado en Verde Ejecutivo (#10B981)
+                # subrayado de encabezado en Verde Verdant (#22C55E)
                 page.draw_line((MARGIN, y - 2), (PAGE_W - MARGIN, y - 2),
                                color=(0.06, 0.72, 0.50), width=0.5)
 
@@ -816,7 +816,7 @@ def pdf_to_excel(
     default_sheet = wb.active
 
     header_font = Font(name="Segoe UI", size=10, bold=True, color="FFFFFF")
-    header_fill = PatternFill(start_color="10B981", end_color="10B981", fill_type="solid")
+    header_fill = PatternFill(start_color="22C55E", end_color="22C55E", fill_type="solid")
     cell_font = Font(name="Segoe UI", size=9)
 
     sheets_created = 0

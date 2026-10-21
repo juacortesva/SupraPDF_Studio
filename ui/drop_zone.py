@@ -228,7 +228,7 @@ class DropZone(QWidget):
     def set_status_text(self, text: str, success: bool = True):
         """Actualiza el texto y el icono de estado de la DropZone."""
         icon_name = "fa5s.check-circle" if success else "fa5s.times-circle"
-        icon_color = "#10B981" if success else "#EF4444"
+        icon_color = "#22C55E" if success else "#EF4444"
         self._update_icon(icon_name, icon_color, size=34)
         self.main_label.setText(text)
         self.sub_label.setText("Arrastra más archivos o haz clic para cambiar")

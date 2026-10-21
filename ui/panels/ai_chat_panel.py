@@ -1,6 +1,6 @@
 """
-Panel de Asistente IA Local Offline para PrivatePDF Pro — v0.5.0-dev.
-Color de herramienta: Verde Ejecutivo (#10B981).
+Panel de Asistente IA Local Offline para SupraPDF Studio — v1.0.0 "Verdant".
+Color de herramienta: Verde Verdant (#22C55E).
 
 Características:
   - Motor NLU local 100% offline (sin llamadas a API externa ni consumo de GPU)
@@ -40,7 +40,7 @@ from core.pipeline_manager import pipeline_manager
 from utils.helpers import validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS.get("ai_assistant", "#10B981")  # Verde Ejecutivo
+ACCENT = TOOL_COLORS.get("ai_assistant", "#22C55E")  # Verde Verdant
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -54,8 +54,8 @@ class UserMessageBubble(QFrame):
         super().__init__(parent)
         self.setStyleSheet("""
             UserMessageBubble {
-                background-color: #132A23;
-                border: 1px solid #10B981;
+                background-color: #143D2A;
+                border: 1px solid #22C55E;
                 border-radius: 14px;
             }
         """)
@@ -67,7 +67,7 @@ class UserMessageBubble(QFrame):
         header = QHBoxLayout()
         header.addStretch()
         lbl_user = QLabel("Tú")
-        lbl_user.setStyleSheet("color: #10B981; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
+        lbl_user.setStyleSheet("color: #22C55E; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
         icon_user = QLabel()
         icon_user.setPixmap(get_icon("fa5s.user", color=ACCENT).pixmap(14, 14))
         icon_user.setStyleSheet("background: transparent; border: none;")
@@ -230,7 +230,7 @@ class AIMessageBubble(QFrame):
 
         risk_lvl = report.get("risk_level", "Bajo")
         if risk_lvl == "Bajo":
-            risk_color = "#10B981"
+            risk_color = "#22C55E"
             risk_icon = "fa5s.check-circle"
             risk_text = "Riesgo Bajo • Documento Íntegro"
         elif risk_lvl == "Medio":
@@ -314,18 +314,18 @@ class AIMessageBubble(QFrame):
         dup_count = report.get("duplicate_count", 0)
 
         ic_eye = QLabel()
-        ic_eye.setPixmap(get_icon("fa5s.eye-slash" if has_hidden else "fa5s.eye", color="#EF4444" if has_hidden else "#10B981").pixmap(14, 14))
+        ic_eye.setPixmap(get_icon("fa5s.eye-slash" if has_hidden else "fa5s.eye", color="#EF4444" if has_hidden else "#22C55E").pixmap(14, 14))
         ic_eye.setStyleSheet("background: transparent; border: none;")
         txt_hidden = f"Alerta: micro-texto oculto detectado ({len(report.get('hidden_text_samples', []))})" if has_hidden else "Sin micro-texto oculto"
         lbl_hidden = QLabel(f"<b>Texto Oculto:</b> {txt_hidden}")
-        lbl_hidden.setStyleSheet(f"color: {'#EF4444' if has_hidden else '#10B981'}; font-size: 8.5pt; background: transparent; border: none;")
+        lbl_hidden.setStyleSheet(f"color: {'#EF4444' if has_hidden else '#22C55E'}; font-size: 8.5pt; background: transparent; border: none;")
 
         ic_clone = QLabel()
-        ic_clone.setPixmap(get_icon("fa5s.clone", color="#0EA5E9" if dup_count > 0 else "#10B981").pixmap(14, 14))
+        ic_clone.setPixmap(get_icon("fa5s.clone", color="#0EA5E9" if dup_count > 0 else "#22C55E").pixmap(14, 14))
         ic_clone.setStyleSheet("background: transparent; border: none;")
         txt_dup = f"{dup_count} párrafos idénticos repetidos" if dup_count > 0 else "Sin duplicados anómalos"
         lbl_dup = QLabel(f"<b>Duplicados:</b> {txt_dup}")
-        lbl_dup.setStyleSheet(f"color: {'#0EA5E9' if dup_count > 0 else '#10B981'}; font-size: 8.5pt; background: transparent; border: none;")
+        lbl_dup.setStyleSheet(f"color: {'#0EA5E9' if dup_count > 0 else '#22C55E'}; font-size: 8.5pt; background: transparent; border: none;")
 
         row_anom.addWidget(ic_eye)
         row_anom.addWidget(lbl_hidden)
@@ -391,7 +391,7 @@ class AIMessageBubble(QFrame):
             }
             QPushButton:hover {
                 background-color: #33363A;
-                border-color: #10B981;
+                border-color: #22C55E;
             }
         """)
         btn_folder.clicked.connect(lambda: self._open_folder(output_path))
@@ -420,10 +420,10 @@ class AIMessageBubble(QFrame):
         menu = QMenu(self)
         tools = [
             ("editor",   "fa5s.edit",                "Editor Visual", TOOL_COLORS.get("editor", "#06B6D4")),
-            ("compress", "fa5s.compress-arrows-alt", "Comprimir PDF", TOOL_COLORS.get("compress", "#EF4444")),
-            ("security", "fa5s.lock",                "Seguridad",     TOOL_COLORS.get("security", "#14B8A6")),
-            ("convert",  "fa5s.exchange-alt",        "Conversiones",  TOOL_COLORS.get("convert", "#10B981")),
-            ("organize", "fa5s.th-large",            "Organizar",     TOOL_COLORS.get("organize", "#2563EB")),
+            ("compress", "fa5s.compress-arrows-alt", "Comprimir PDF", TOOL_COLORS.get("compress", "#22C55E")),
+            ("security", "fa5s.lock",                "Seguridad",     TOOL_COLORS.get("security", "#22C55E")),
+            ("convert",  "fa5s.exchange-alt",        "Conversiones",  TOOL_COLORS.get("convert", "#22C55E")),
+            ("organize", "fa5s.th-large",            "Organizar",     TOOL_COLORS.get("organize", "#22C55E")),
         ]
         for tid, ticon, tlabel, tcolor in tools:
             act = menu.addAction(get_icon(ticon, color=tcolor), tlabel)
@@ -521,7 +521,7 @@ class AIChatPanel(QWidget):
                 min-height: 34px;
             }
             QPushButton:hover {
-                border-color: #10B981;
+                border-color: #22C55E;
                 background-color: #27272A;
             }
         """)
@@ -564,15 +564,15 @@ class AIChatPanel(QWidget):
         self.btn_add_more_files.setStyleSheet("""
             QPushButton {
                 background-color: #1C2E28;
-                border: 1px solid #10B981;
+                border: 1px solid #22C55E;
                 border-radius: 5px;
-                color: #10B981;
+                color: #22C55E;
                 font-size: 8pt;
                 font-weight: 600;
                 padding: 2px 8px;
             }
             QPushButton:hover {
-                background-color: #10B981;
+                background-color: #22C55E;
                 color: #0B0F19;
             }
         """)

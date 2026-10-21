@@ -1,12 +1,12 @@
 """
-Panel de Configuración Centralizado para PrivatePDF Pro (v0.6.0-dev).
+Panel de Configuración Centralizado para SupraPDF Studio (v1.0.0 "Verdant").
 Permite personalizar y persistir preferencias del usuario en 'config/user_settings.json':
   - Sección Rutas y Archivos: Directorio predeterminado de salida ('Examinar...') y switch estilo iOS/Fluent
     para abrir automáticamente la carpeta/archivo al terminar.
   - Sección Conversión e Imágenes: Menús desplegables (QComboBox) para márgenes de Imagen a PDF
     (Sin Margen, Estándar, Amplio), tamaño de hoja predeterminado (A4, Letter, Fit_Image) y nivel de compresión.
   - Sección Seguridad y Privacidad: Switch/Checkbox estilizado para autodestrucción de metadatos personales.
-  - Botón 'Guardar Preferencias': Guarda cambios en JSON e integra notificación/toast de éxito en verde #10B981.
+  - Botón 'Guardar Preferencias': Guarda cambios en JSON e integra notificación/toast de éxito en verde Verdant (#22C55E).
 """
 
 import os
@@ -24,11 +24,11 @@ from core.settings_manager import settings_manager
 from core.config import get_default_output_dir, get_default_category_dirs
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS.get("settings", "#10B981")
+ACCENT = TOOL_COLORS.get("settings", "#22C55E")
 
 
 class FluentToggleSwitch(QCheckBox):
-    """Switch interactivo estilo iOS / Windows 11 Fluent con renderizado vectorial suave en #10B981."""
+    """Switch interactivo estilo iOS / Windows 11 Fluent con renderizado vectorial suave en #22C55E."""
 
     def __init__(self, parent=None, checked: bool = False):
         super().__init__(parent)
@@ -47,8 +47,8 @@ class FluentToggleSwitch(QCheckBox):
         radius = rect.height() / 2.0
 
         if self.isChecked():
-            track_color = QColor("#10B981")
-            border_color = QColor("#059669")
+            track_color = QColor("#22C55E")
+            border_color = QColor("#16A34A")
             knob_x = rect.right() - rect.height() + 2
         else:
             track_color = QColor("#27272A")
@@ -126,7 +126,7 @@ class SettingsPanel(QWidget):
                 min-height: 34px;
             }
             QPushButton:hover {
-                border-color: #10B981;
+                border-color: #22C55E;
                 background-color: #27272A;
                 color: #FFFFFF;
             }
@@ -154,8 +154,8 @@ class SettingsPanel(QWidget):
         self.toast_banner.setObjectName("toast_success")
         self.toast_banner.setStyleSheet("""
             QFrame#toast_success {
-                background-color: #0F2E24;
-                border: 1.5px solid #10B981;
+                background-color: #143D2A;
+                border: 1.5px solid #22C55E;
                 border-radius: 10px;
             }
         """)
@@ -164,11 +164,11 @@ class SettingsPanel(QWidget):
         toast_layout.setSpacing(10)
 
         toast_icon = QLabel()
-        toast_icon.setPixmap(get_icon("fa5s.check-circle", color="#10B981").pixmap(18, 18))
+        toast_icon.setPixmap(get_icon("fa5s.check-circle", color="#22C55E").pixmap(18, 18))
         toast_icon.setStyleSheet("background: transparent; border: none;")
         self.lbl_toast = QLabel("Preferencias guardadas exitosamente en config/user_settings.json")
         self.lbl_toast.setStyleSheet(
-            "color: #10B981; font-size: 9.5pt; font-weight: 700; background: transparent; border: none;"
+            "color: #22C55E; font-size: 9.5pt; font-weight: 700; background: transparent; border: none;"
         )
         toast_layout.addWidget(toast_icon)
         toast_layout.addWidget(self.lbl_toast, 1)
@@ -212,11 +212,11 @@ class SettingsPanel(QWidget):
                 background-color: #161920;
             }
             QRadioButton::indicator:hover {
-                border-color: #10B981;
+                border-color: #22C55E;
             }
             QRadioButton::indicator:checked {
-                border-color: #10B981;
-                background-color: #10B981;
+                border-color: #22C55E;
+                background-color: #22C55E;
             }
         """
 
@@ -331,14 +331,14 @@ class SettingsPanel(QWidget):
                 min-height: 24px;
             }
             QComboBox:hover, QComboBox:focus {
-                border-color: #10B981;
+                border-color: #22C55E;
             }
             QComboBox QAbstractItemView {
                 background-color: #18181B;
-                border: 1px solid #10B981;
+                border: 1px solid #22C55E;
                 color: #FFFFFF;
-                selection-background-color: #133A2E;
-                selection-color: #10B981;
+                selection-background-color: #143D2A;
+                selection-color: #22C55E;
             }
         """
 
@@ -494,18 +494,18 @@ class SettingsPanel(QWidget):
                 padding: 6px 12px;
             }
             QLineEdit:focus {
-                border: 1.5px solid #10B981;
+                border: 1.5px solid #22C55E;
             }
         """)
         btn_browse = QPushButton("Examinar...")
-        btn_browse.setIcon(get_icon("fa5s.folder-open", color="#10B981"))
+        btn_browse.setIcon(get_icon("fa5s.folder-open", color="#22C55E"))
         btn_browse.setMinimumHeight(36)
         btn_browse.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         btn_browse.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_browse.setStyleSheet("""
             QPushButton {
-                background-color: #133A2E;
-                border: 1px solid #10B981;
+                background-color: #143D2A;
+                border: 1px solid #22C55E;
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
@@ -515,8 +515,8 @@ class SettingsPanel(QWidget):
                 min-height: 34px;
             }
             QPushButton:hover {
-                background-color: #10B981;
-                border-color: #10B981;
+                background-color: #22C55E;
+                border-color: #22C55E;
                 color: #121215;
             }
         """)
@@ -599,7 +599,7 @@ class SettingsPanel(QWidget):
         self.chk_scrub_metadata.setChecked(bool(data.get("auto_scrub_metadata", False)))
 
     def save_preferences(self):
-        """Guarda las preferencias en config/user_settings.json y muestra notificación verde #10B981."""
+        """Guarda las preferencias en config/user_settings.json y muestra notificación verde Verdant (#22C55E)."""
         cat_defaults = get_default_category_dirs()
         out_mode = "by_category" if self.radio_mode_category.isChecked() else "single"
 

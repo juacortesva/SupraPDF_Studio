@@ -1,7 +1,7 @@
-# PrivatePDF Pro — Especificación de Arquitectura Empresarial (v1.2.0-dev)
+# SupraPDF Studio — Especificación de Arquitectura Empresarial (v1.0.0 "Verdant")
 
 ## 1. Visión General del Proyecto
-**PrivatePDF Pro** es una suite de escritorio nativa para Windows 11, 100% offline y de alto rendimiento para la manipulación, conversión, seguridad y edición interactiva de documentos PDF. Diseñada como una alternativa empresarial privada a plataformas en la nube (como iLovePDF), garantiza que ningún documento sensible abandone el equipo local.
+**SupraPDF Studio** es una suite de escritorio nativa para Windows 11, 100% offline y de alto rendimiento para la manipulación, conversión, seguridad y edición interactiva de documentos PDF. Diseñada como una alternativa empresarial privada a plataformas en la nube (como iLovePDF), garantiza que ningún documento sensible abandone el equipo local.
 
 ---
 
@@ -10,10 +10,10 @@
 El sistema sigue un patrón de arquitectura modular por capas con separación estricta entre la interfaz gráfica (UI) y la lógica de negocio / procesamiento documental (Core):
 
 ```
-PrivatePDF_Pro/
+SupraPDF_Studio/
 ├── main.py                     # Punto de entrada, configuración High-DPI y bootstrap Qt6
 ├── requirements.txt            # Dependencias congeladas del entorno
-├── PrivatePDF_Pro.spec         # Configuración de empaquetado PyInstaller
+├── SupraPDF_Studio.spec        # Configuración de empaquetado PyInstaller
 ├── docs/
 │   └── ENTERPRISE_SPEC.md      # Especificación técnica y arquitectura (este documento)
 ├── core/                       # Capa de Dominio y Motores de Procesamiento

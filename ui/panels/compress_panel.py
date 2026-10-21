@@ -1,6 +1,6 @@
 """
 Panel de Compresión de PDFs — v0.5.0-dev.
-Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
+Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
 from pathlib import Path
@@ -20,7 +20,7 @@ from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS["compress"]  # #10B981 Verde Ejecutivo
+ACCENT = TOOL_COLORS["compress"]  # #22C55E Verde Verdant
 
 
 class ProfileCard(QWidget):
@@ -54,9 +54,9 @@ class ProfileCard(QWidget):
 
         # Icono vectorial
         icons = {
-            "max": ("fa5s.compress", "#10B981"),
+            "max": ("fa5s.compress", "#22C55E"),
             "balanced": ("fa5s.balance-scale", "#06B6D4"),
-            "quality": ("fa5s.gem", "#10B981")
+            "quality": ("fa5s.gem", "#22C55E")
         }
         icon_name, icon_color = icons.get(self.key, ("fa5s.file-pdf", ACCENT))
         icon_label = QLabel()
@@ -90,7 +90,7 @@ class ProfileCard(QWidget):
         if selected:
             self.setStyleSheet(f"""
                 QWidget {{
-                    background-color: #133A2E;
+                    background-color: #143D2A;
                     border: 1px solid {ACCENT};
                     border-radius: 12px;
                 }}
@@ -103,7 +103,7 @@ class ProfileCard(QWidget):
                     border-radius: 12px;
                 }
                 QWidget:hover {
-                    border-color: #10B981;
+                    border-color: #22C55E;
                 }
             """)
 

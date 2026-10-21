@@ -32,7 +32,7 @@ jobs:
 
       - name: Build executable with PyInstaller
         run: |
-          pyinstaller PrivatePDF_Pro.spec --noconfirm --clean
+          pyinstaller SupraPDF_Studio.spec --noconfirm --clean
 
       - name: Install Inno Setup
         run: |
@@ -45,15 +45,15 @@ jobs:
 
       - name: Compress distribution package
         run: |
-          powershell Compress-Archive -Path dist/PrivatePDF_Pro/* -DestinationPath dist/PrivatePDF_Pro_Windows_x64.zip
+          powershell Compress-Archive -Path dist/SupraPDF_Studio/* -DestinationPath dist/SupraPDF_Studio_Windows_x64.zip
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PrivatePDF_Pro_Windows_x64
+          name: SupraPDF_Studio_Windows_x64
           path: |
-            dist/PrivatePDF_Pro_Windows_x64.zip
-            installer/Output/PrivatePDF_Pro_Setup_v0.9.1.exe
+            dist/SupraPDF_Studio_Windows_x64.zip
+            installer/Output/SupraPDF_Studio_Setup_v1.0.0.exe
           retention-days: 14
 
       - name: Create GitHub Release
@@ -61,9 +61,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            installer/Output/PrivatePDF_Pro_Setup_v0.9.1.exe
-            dist/PrivatePDF_Pro_Windows_x64.zip
-            dist/PrivatePDF_Pro/PrivatePDF_Pro.exe
+            installer/Output/SupraPDF_Studio_Setup_v1.0.0.exe
+            dist/SupraPDF_Studio_Windows_x64.zip
+            dist/SupraPDF_Studio/SupraPDF_Studio.exe
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

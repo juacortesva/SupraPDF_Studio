@@ -18,11 +18,11 @@ La distribución de aplicaciones Python a usuarios finales en entornos Windows p
 ### Decisión de Arquitectura
 Adoptar una cadena de empaquetado de dos fases: **PyInstaller (`onedir`) + Inno Setup Compiler (`iscc`)**:
 1. **Fase 1 (PyInstaller `onedir`):**
-   - Compilación del código fuente y dependencias C/C++ en un directorio autocontenido (`dist/PrivatePDF_Pro/`).
-   - Inclusión de metadatos de versión, iconos `.ico` y recursos de tipografía/iconos (`qtawesome`).
+   - Compilación del código fuente y dependencias C/C++ en un directorio autocontenido (`dist/SupraPDF_Studio/`).
+   - Inclusión de metadatos de versión, iconos `.ico` (incluyendo la suite de tareas JumpList) y recursos de tipografía/iconos (`qtawesome`).
 2. **Fase 2 (Inno Setup Installer):**
    - Creación del script `installer/setup.iss` parametrizado con metadatos oficiales del autor (Juan Cortés), compresión sólida `lzma2/ultra64` y directiva `PrivilegesRequired=lowest`.
-   - Generación de un único ejecutable `PrivatePDF_Pro_Setup_vX.X.X.exe`.
+   - Generación de un único ejecutable `SupraPDF_Studio_Setup_vX.X.X.exe`.
    - Creación automática de accesos directos en el Menú Inicio, opción de icono en el Escritorio y desinstalador limpio en el Panel de Control de Windows.
 3. **Automatización en CI/CD:**
    - Integración directa en el flujo de GitHub Actions (`.github/workflows/build.yml`) en ejecutores `windows-latest` con subida automática de artefactos y publicación de Releases.

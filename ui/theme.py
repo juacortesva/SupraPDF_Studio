@@ -2,6 +2,8 @@
 Re-exportación del Design System centralizado desde utils.theme para compatibilidad modular.
 """
 from utils.theme import (
+    COLOR_ACCENT,
+    ACCENT_COLOR,
     COLORS,
     TOOL_COLORS,
     STYLESHEET,
@@ -12,6 +14,8 @@ from utils.theme import (
 )
 
 __all__ = [
+    "COLOR_ACCENT",
+    "ACCENT_COLOR",
     "COLORS",
     "TOOL_COLORS",
     "STYLESHEET",

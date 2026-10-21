@@ -1,20 +1,20 @@
-# PrivatePDF Pro
+# SupraPDF Studio
 
 <p align="center">
-  <img src="assets/icon.png" alt="PrivatePDF Pro Logo" width="128" height="128">
+  <img src="assets/icon.png" alt="SupraPDF Studio Logo" width="128" height="128">
 </p>
 
 <p align="center">
   <strong>Suite Empresarial de Ingeniería Documental y Manipulación PDF de Alta Fidelidad</strong><br>
-  100% Offline • Cero Fuga de Datos (Zero-Exfiltration) • Motor C++ Nativo • Asistente NLU Local
+  v1.0.0 "Verdant" • 100% Offline • Cero Fuga de Datos (Zero-Exfiltration) • Motor C++ Nativo • Windows JumpList Nativo
 </p>
 
 <p align="center">
-  <a href="https://github.com/juacortesva/pdf-suite/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-v0.9.1--dev-10B981?style=for-the-badge&logo=git" alt="Versión"></a>
+  <a href="https://github.com/juacortesva/pdf-suite/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-v1.0.0--Verdant-22C55E?style=for-the-badge&logo=git" alt="Versión"></a>
   <a href="https://github.com/juacortesva/pdf-suite/actions"><img src="https://img.shields.io/github/actions/workflow/status/juacortesva/pdf-suite/build.yml?branch=master&style=for-the-badge&logo=github-actions&label=CI%2FCD" alt="Build Status"></a>
   <img src="https://img.shields.io/badge/Licencia-MIT-06B6D4?style=for-the-badge&logo=open-source-initiative" alt="Licencia MIT">
   <img src="https://img.shields.io/badge/Python-3.11%2B-3B82F6?style=for-the-badge&logo=python" alt="Python 3.11+">
-  <img src="https://img.shields.io/badge/Arquitectura-100%25%20Offline-10B981?style=for-the-badge&logo=shield" alt="100% Offline / Privado">
+  <img src="https://img.shields.io/badge/Arquitectura-100%25%20Offline-22C55E?style=for-the-badge&logo=shield" alt="100% Offline / Privado">
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20x64-64748B?style=for-the-badge&logo=windows" alt="Windows Platform">
 </p>
 
@@ -28,19 +28,20 @@
 
 ## 1. Visión General y Propuesta de Valor
 
-**PrivatePDF Pro** es una plataforma de software de escritorio concebida para firmas legales, entidades bancarias, instituciones gubernamentales, consultoras y analistas que gestionan información de alta confidencialidad y requieren manipular documentos PDF sin exponer datos a internet.
+**SupraPDF Studio** (Nombre clave: *Verdant*) es una plataforma de software de escritorio concebida para firmas legales, entidades bancarias, instituciones gubernamentales, consultoras y analistas que gestionan información de alta confidencialidad y requieren manipular documentos PDF sin exponer datos a internet.
 
-A diferencia de las herramientas en línea que transfieren archivos a servidores remotos o nubes públicas, PrivatePDF Pro garantiza una política estricta de **Soberanía y Privacidad de Datos (Zero-Exfiltration)**:
+A diferencia de las herramientas en línea que transfieren archivos a servidores remotos o nubes públicas, SupraPDF Studio garantiza una política estricta de **Soberanía y Privacidad de Datos (Zero-Exfiltration)**:
 - **100% Offline / Zero Network Footprint:** La aplicación no abre sockets de red, no utiliza endpoints HTTP/HTTPS ni envía telemetría. Puede ejecutarse con total confianza en estaciones de trabajo aisladas de la red (*air-gapped*).
 - **Rendimiento Nativo en C++:** Procesamiento de alta velocidad mediante motores nativos compilados (**MuPDF** y **QPDF**), permitiendo fusionar, dividir, renderizar y reorganizar pliegos documentales en milisegundos.
+- **Integración Nativa con Windows (JumpList & Aero Snap):** Menú contextual nativo en la barra de tareas de Windows con iconos de alta resolución (`.ico`) y navegación directa mediante argumentos de línea de comandos (`--panel=<herramienta>`). Registro explícito de `AppUserModelID = "SupraPDFStudio.App.1.0"`.
 - **Inteligencia NLU Local Desconectada:** Motor de procesamiento de lenguaje natural integrado que interpreta solicitudes en español e inglés sin recurrir a LLMs remotos ni incurrir en costos de suscripción.
-- **Interfaz Frameless Fluent Antigravity:** Experiencia de usuario pulida con paleta gris slate (`#121215`, `#18181B`, `#27272A`), bordes redondeados Fluent de 14px y soporte nativo completo para Windows Aero Snap y redimensionamiento dinámico.
+- **Interfaz Frameless Fluent Antigravity:** Experiencia de usuario pulida con paleta gris slate (`#121215`, `#18181B`, `#27272A`), acento Verde Verdant (`#22C55E`, calibrado 1:1 con el icono oficial), bordes redondeados Fluent de 14px y soporte nativo completo para Windows Aero Snap y redimensionamiento dinámico.
 
 ---
 
 ## 2. Arquitectura y Tecnologías
 
-PrivatePDF Pro combina una interfaz moderna en Qt con un núcleo modular de ingeniería documental:
+SupraPDF Studio combina una interfaz moderna en Qt con un núcleo modular de ingeniería documental:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -108,7 +109,7 @@ La suite incluye 10 herramientas especializadas accesibles desde la barra latera
 
 ### Opción A: Instalador Oficial para Windows (Recomendado)
 Descarga la última versión empaquetada lista para instalar desde la sección de **Releases**:
-1. Descarga el archivo instalador: `PrivatePDF_Pro_Setup_v0.9.1.exe`.
+1. Descarga el archivo instalador: `SupraPDF_Studio_Setup_v1.0.0.exe`.
 2. Ejecuta el asistente de instalación. No requiere permisos de administrador obligatorios (`PrivilegesRequired=lowest`).
 3. El instalador creará automáticamente accesos directos en el Menú Inicio y en el Escritorio.
 
@@ -131,6 +132,11 @@ Descarga la última versión empaquetada lista para instalar desde la sección d
    ```powershell
    python main.py
    ```
+   *Para saltar directamente a una herramienta desde la consola:*
+   ```powershell
+   python main.py --panel=merge
+   python main.py --panel=compress
+   ```
 
 ---
 
@@ -140,24 +146,28 @@ Para compilar el binario ejecutable y el instalador Setup oficial de forma local
 
 1. **Compilación limpia con PyInstaller:**
    ```powershell
-   pyinstaller PrivatePDF_Pro.spec --noconfirm --clean
+   pyinstaller SupraPDF_Studio.spec --noconfirm --clean
    ```
 2. **Generación del Instalador Inno Setup:**
    ```powershell
    iscc installer/setup.iss
    ```
-   El instalador se generará en `installer/Output/PrivatePDF_Pro_Setup_v0.9.1.exe`.
+   El instalador se generará en `installer/Output/SupraPDF_Studio_Setup_v1.0.0.exe`.
 
 ---
 
 ## 6. Estructura del Proyecto
 
 ```
-PrivatePDF_Pro/
-├── assets/                     # Iconos multicapa (.ico, .png) y logotipos oficiales
+SupraPDF_Studio/
+├── assets/                     # Iconos multicapa (.ico, .png), logotipos y JumpList icons
+│   ├── icons/                  # Iconos nativos (.ico) para tareas de Windows JumpList
+│   ├── icon.ico                # Icono principal de aplicación y setup
+│   └── icon.png                # Logotipo maestro de alta fidelidad
 ├── config/                     # Configuraciones persistentes del usuario (user_settings.json)
 ├── core/                       # Núcleo de lógica de negocio y motores documentales
 │   ├── config.py               # Metadatos, versión y rutas del sistema
+│   ├── jumplist.py             # Integración COM nativa de JumpList en Windows
 │   ├── nlu_agent.py            # Motor NLU offline determinista
 │   ├── pipeline_manager.py     # Encadenamiento y continuidad entre herramientas
 │   ├── settings_manager.py     # Gestor singleton de preferencias y rutas
@@ -169,12 +179,12 @@ PrivatePDF_Pro/
 │   └── adr/                    # Architecture Decision Records (ADR-001 a ADR-004)
 ├── installer/                  # Script oficial de compilación Inno Setup (setup.iss)
 ├── ui/                         # Capa de presentación gráfica PySide6 / Qt6
-│   ├── main_window.py          # Ventana Frameless Fluent, WM_NCHITTEST y Header Dual
+│   ├── main_window.py          # Ventana Frameless Fluent, WM_NCHITTEST, Header Dual y JumpList
 │   ├── sidebar.py              # Barra de navegación lateral de 10 herramientas
-│   ├── theme.py                # Paleta corporativa Gris Slate y estilos QSS
+│   ├── theme.py                # Paleta corporativa Gris Slate y Verde Verdant (#22C55E)
 │   └── panels/                 # Paneles especializados (Merge, Split, Convert, etc.)
 ├── main.py                     # Punto de entrada de la aplicación y AppUserModelID
-├── PrivatePDF_Pro.spec         # Especificación de compilación congelada de PyInstaller
+├── SupraPDF_Studio.spec        # Especificación de compilación congelada de PyInstaller
 └── requirements.txt            # Dependencias del ecosistema Python
 ```
 
@@ -198,4 +208,4 @@ Consulte la carpeta [`docs/`](docs/) para acceder a la especificación técnica 
 
 Distribuido bajo la Licencia **MIT**. Consulte el archivo `LICENSE` para más información.
 
-**Privacidad por Diseño (Privacy by Design):** Ningún dato, archivo o fragmento de texto procesado por PrivatePDF Pro sale de su equipo.
+**Privacidad por Diseño (Privacy by Design):** Ningún dato, archivo o fragmento de texto procesado por SupraPDF Studio sale de su equipo.

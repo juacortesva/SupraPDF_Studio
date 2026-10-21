@@ -1,6 +1,6 @@
 """
-Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v0.5.0-dev).
-Iconos vectoriales profesionales usando qtawesome con acento Verde Ejecutivo (#10B981).
+Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v1.0.0 "Verdant").
+Iconos vectoriales profesionales usando qtawesome con acento Verde Verdant (#22C55E).
 """
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
@@ -9,13 +9,13 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
 from utils.theme import COLORS, TOOL_COLORS
-from core.config import APP_VERSION
+from core.config import APP_NAME, APP_VERSION, RELEASE_CODENAME
 
 
 class SidebarButton(QPushButton):
     """Botón de navegación lateral con icono vectorial qtawesome, etiqueta y acento corporativo."""
 
-    def __init__(self, icon_name: str, text: str, accent_color: str = "#10B981", parent=None):
+    def __init__(self, icon_name: str, text: str, accent_color: str = "#22C55E", parent=None):
         super().__init__(parent)
         self.icon_name = icon_name
         self.label_text = text
@@ -65,7 +65,7 @@ class SidebarButton(QPushButton):
             )
             self.setStyleSheet(f"""
                 QPushButton {{
-                    background-color: #133A2E;
+                    background-color: #143D2A;
                     border: 1px solid {self.accent_color};
                     border-radius: 8px;
                     text-align: left;
@@ -175,7 +175,7 @@ class Sidebar(QWidget):
         main_layout.addWidget(sep2)
         main_layout.addSpacing(10)
 
-        version_label = QLabel(f"v{APP_VERSION} • 100% Offline")
+        version_label = QLabel(f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\" • 100% Offline")
         version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version_label.setStyleSheet(
             "background: transparent; border: none; "

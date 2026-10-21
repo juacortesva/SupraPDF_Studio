@@ -1,12 +1,12 @@
-; Script de Inno Setup para PrivatePDF Pro (v0.9.1)
+; Script de Inno Setup para SupraPDF Studio (v1.0.0 "Verdant")
 ; Generador oficial de instalador profesional para Windows (100% Offline)
 ; Autor: Juan Cortés
 
-#define MyAppName "PrivatePDF Pro"
-#define MyAppVersion "0.9.1"
+#define MyAppName "SupraPDF Studio"
+#define MyAppVersion "1.0.0"
 #define MyAppPublisher "Juan Cortés"
 #define MyAppURL "https://github.com/juacortesva/pdf-suite"
-#define MyAppExeName "PrivatePDF_Pro.exe"
+#define MyAppExeName "SupraPDF_Studio.exe"
 
 [Setup]
 ; Identificador de aplicación único para upgrades y desinstalaciones limpias
@@ -29,7 +29,7 @@ UninstallDisplayIcon={app}\icon.ico
 
 ; Parámetros de salida y compresión ultra
 OutputDir=Output
-OutputBaseFilename=PrivatePDF_Pro_Setup_v0.9.1
+OutputBaseFilename=SupraPDF_Studio_Setup_v1.0.0
 Compression=lzma2/ultra64
 SolidCompression=yes
 
@@ -50,9 +50,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 ; Archivos empaquetados de la distribución compilada por PyInstaller
-Source: "..\dist\PrivatePDF_Pro\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\SupraPDF_Studio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Icono de la aplicación para el desinstalador y accesos directos
 Source: "..\assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+; Iconos individuales para tareas JumpList nativas
+Source: "..\assets\icons\*"; DestDir: "{app}\assets\icons"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 ; Acceso directo en el Menú Inicio

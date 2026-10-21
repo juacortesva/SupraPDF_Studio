@@ -1,13 +1,15 @@
 """
-Configuración global y metadatos de la aplicación para PrivatePDF Pro.
-Centraliza información de versión, nombre del proyecto, repositorio y activos del sistema.
+Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.0.0 "Verdant").
+Centraliza información de versión, nombre del proyecto, repositorio, AppUserModelID y activos del sistema.
 """
 import os
 import sys
 from pathlib import Path
 
-APP_NAME = "PrivatePDF Pro"
-APP_VERSION = "0.9.1-dev"
+APP_NAME = "SupraPDF Studio"
+APP_VERSION = "1.0.0"
+RELEASE_CODENAME = "Verdant"
+APP_USER_MODEL_ID = "SupraPDFStudio.App.1.0"
 APP_AUTHOR = "Juan Cortés"
 GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
 
@@ -64,6 +66,6 @@ def get_config_file_path() -> str:
         return str(target)
     except Exception:
         appdata = os.environ.get("APPDATA") or str(Path.home())
-        fallback_dir = Path(appdata) / "PrivatePDF_Pro" / "config"
+        fallback_dir = Path(appdata) / "SupraPDF_Studio" / "config"
         fallback_dir.mkdir(parents=True, exist_ok=True)
         return str(fallback_dir / "user_settings.json")

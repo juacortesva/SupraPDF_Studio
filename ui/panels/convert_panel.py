@@ -1,6 +1,6 @@
 """
 Panel de Conversiones Avanzado para PrivatePDF Pro — v0.5.0-dev.
-Color de herramienta: Verde Ejecutivo (#10B981).
+Color de herramienta: Verde Verdant (#22C55E).
 Incluye nombramiento inteligente con extensión dinámica (.docx, .xlsx, .pptx, .pdf) y pipeline continuo.
 """
 import os
@@ -26,7 +26,7 @@ from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS["convert"]  # #10B981 Verde Ejecutivo
+ACCENT = TOOL_COLORS["convert"]  # #22C55E Verde Verdant
 
 
 class FlowSelectorButton(QPushButton):
@@ -98,7 +98,7 @@ class FlowSelectorButton(QPushButton):
                 }
                 QPushButton:hover {
                     background-color: #2D3136;
-                    border-color: #10B981;
+                    border-color: #22C55E;
                 }
             """)
             self.title_lbl.setStyleSheet(
@@ -181,7 +181,7 @@ class TargetFormatCard(QWidget):
                 }
                 QWidget:hover {
                     background-color: #2D3136;
-                    border-color: #10B981;
+                    border-color: #22C55E;
                 }
             """)
 
@@ -324,7 +324,7 @@ class AnyToPdfView(QWidget):
         for p in paths:
             ext = Path(p).suffix.lower()
             icon_name = "fa5s.file"
-            icon_color = "#10B981"
+            icon_color = "#22C55E"
 
             if ext in IMAGE_EXTENSIONS:
                 icon_name = "fa5s.file-image"
@@ -334,13 +334,13 @@ class AnyToPdfView(QWidget):
                 icon_color = "#3B82F6"
             elif ext in OFFICE_FORMATS["excel"]:
                 icon_name = "fa5s.file-excel"
-                icon_color = "#10B981"
+                icon_color = "#22C55E"
             elif ext in OFFICE_FORMATS["pptx"]:
                 icon_name = "fa5s.file-powerpoint"
                 icon_color = "#06B6D4"
             elif ext == ".pdf":
                 icon_name = "fa5s.file-pdf"
-                icon_color = "#10B981"
+                icon_color = "#22C55E"
 
             sz = format_file_size(os.path.getsize(p))
             item = QListWidgetItem(f"{Path(p).name}  —  {sz}")
@@ -447,9 +447,9 @@ class PdfToAnyView(QWidget):
 
         targets = [
             ("docx", "fa5s.file-word", "Microsoft Word (.docx)", "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx", "#3B82F6"),
-            ("xlsx", "fa5s.file-excel", "Microsoft Excel (.xlsx)", "Detecta y extrae tablas y datos estructurados hacia celdas de Excel", "#10B981"),
+            ("xlsx", "fa5s.file-excel", "Microsoft Excel (.xlsx)", "Detecta y extrae tablas y datos estructurados hacia celdas de Excel", "#22C55E"),
             ("pptx", "fa5s.file-powerpoint", "Microsoft PowerPoint (.pptx)", "Transforma cada página en una diapositiva en alta resolución", "#06B6D4"),
-            ("images_png", "fa5s.file-image", "Imágenes PNG en Alta Resolución", "Exporta cada página como imagen nítida sin pérdida de calidad", "#10B981"),
+            ("images_png", "fa5s.file-image", "Imágenes PNG en Alta Resolución", "Exporta cada página como imagen nítida sin pérdida de calidad", "#22C55E"),
             ("images_jpg", "fa5s.file-image", "Imágenes JPG Compactas", "Exporta imágenes comprimidas óptimas para compartir o enviar", "#06B6D4"),
         ]
 

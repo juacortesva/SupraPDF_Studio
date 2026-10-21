@@ -1,14 +1,17 @@
 """
-Tema oscuro corporativo para PrivatePDF Pro (v0.5.0-dev).
-Design System con Verde Ejecutivo (#10B981 Emerald), purga cromática de colores disonantes
+Tema oscuro corporativo para SupraPDF Studio (v1.0.0 "Verdant").
+Design System con Verde Verdant (#22C55E, calibrado 1:1 con assets/icon.png), purga cromática de colores disonantes
 y tipografía Sans-Serif limpia ('Segoe UI', 'Inter', system-ui, sans-serif).
 """
 from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QPalette, QColor
 from PySide6.QtCore import Qt
 
+COLOR_ACCENT = "#22C55E"
+ACCENT_COLOR = "#22C55E"
+RELEASE_CODENAME = "Verdant"
 
-# Paleta de colores principal (Gris Slate / Zinc neutro corporativo y Verde Ejecutivo #10B981)
+# Paleta de colores principal (Gris Slate / Zinc neutro corporativo y Verde Verdant #22C55E)
 COLORS = {
     # Fondos (Paleta Slate / Zinc)
     "bg_root":          "#121215",   # Fondo raíz exterior
@@ -17,10 +20,10 @@ COLORS = {
     "bg_tertiary":      "#27272A",   # Hover / elevación neutra
     "bg_input":         "#121215",   # Inputs y campos de edición
 
-    # Acentos (Verde Ejecutivo Emerald)
-    "accent_primary":   "#10B981",   # Verde Ejecutivo principal
-    "accent_hover":     "#059669",   # Hover del acento (Verde Ejecutivo profundo)
-    "accent_pressed":   "#047857",   # Pressed del acento
+    # Acentos (Verde Verdant oficial calib. 1:1)
+    "accent_primary":   "#22C55E",   # Verde Verdant principal
+    "accent_hover":     "#16A34A",   # Hover del acento (Verde Verdant medio)
+    "accent_pressed":   "#15803D",   # Pressed del acento (Verde Verdant profundo)
     "accent_secondary": "#06B6D4",   # Turquesa secundario
 
     # Texto
@@ -30,32 +33,32 @@ COLORS = {
 
     # Bordes y divisores neutros
     "border":           "#27272A",
-    "border_focus":     "#10B981",
+    "border_focus":     "#22C55E",
     "divider":          "#27272A",
 
     # Estados
-    "success":          "#10B981",
+    "success":          "#22C55E",
     "warning":          "#06B6D4",
     "error":            "#EF4444",
 
     "sidebar_bg":       "#18181B",
-    "sidebar_active":   "#10B981",
+    "sidebar_active":   "#22C55E",
     "sidebar_hover":    "#27272A",
 }
 
 # Paleta corporativa unificada por herramienta (sin morados, amarillos, cafés ni verde lima)
 TOOL_COLORS = {
-    "merge":        "#10B981",  # Unir: Verde Ejecutivo
-    "split":        "#10B981",  # Dividir: Verde Ejecutivo
-    "compress":     "#10B981",  # Comprimir: Verde Ejecutivo
-    "security":     "#10B981",  # Seguridad: Verde Ejecutivo
-    "organize":     "#10B981",  # Organizar: Verde Ejecutivo
-    "convert":      "#10B981",  # Conversiones: Verde Ejecutivo
+    "merge":        "#22C55E",  # Unir: Verde Verdant
+    "split":        "#22C55E",  # Dividir: Verde Verdant
+    "compress":     "#22C55E",  # Comprimir: Verde Verdant
+    "security":     "#22C55E",  # Seguridad: Verde Verdant
+    "organize":     "#22C55E",  # Organizar: Verde Verdant
+    "convert":      "#22C55E",  # Conversiones: Verde Verdant
     "editor":       "#06B6D4",  # Editor: Turquesa Ejecutivo
     "history":      "#64748B",  # Historial: Gris Slate
-    "ai_assistant": "#10B981",  # Asistente IA: Verde Ejecutivo
-    "ai":           "#10B981",  # Alias Asistente IA
-    "settings":     "#10B981",  # Configuración: Verde Ejecutivo
+    "ai_assistant": "#22C55E",  # Asistente IA: Verde Verdant
+    "ai":           "#22C55E",  # Alias Asistente IA
+    "settings":     "#22C55E",  # Configuración: Verde Verdant
 }
 
 
@@ -72,10 +75,10 @@ def get_icon(name: str, color: str = None, **kwargs):
     return qta.icon(name, color=color, **kwargs)
 
 
-def get_accent_button_style(color_hex: str = "#10B981") -> str:
-    """Genera el estilo QSS para un botón de acción principal (Primary) con acabado Verde Esmeralda limpio."""
-    hover_col = "#059669" if color_hex.upper() == "#10B981" else "#0891B2"
-    pressed_col = "#047857" if color_hex.upper() == "#10B981" else "#0E7490"
+def get_accent_button_style(color_hex: str = "#22C55E") -> str:
+    """Genera el estilo QSS para un botón de acción principal (Primary) con acabado Verde Verdant limpio."""
+    hover_col = "#16A34A" if color_hex.upper() in ("#22C55E", "#10B981") else "#0891B2"
+    pressed_col = "#15803D" if color_hex.upper() in ("#22C55E", "#10B981") else "#0E7490"
     return f"""
         QPushButton {{
             background-color: {color_hex};
@@ -97,9 +100,9 @@ def get_accent_button_style(color_hex: str = "#10B981") -> str:
             border-color: {pressed_col};
         }}
         QPushButton:disabled {{
-            background-color: #1E3A34;
-            border-color: #1E3A34;
-            color: #6B8E85;
+            background-color: #143D2A;
+            border-color: #143D2A;
+            color: #527A60;
         }}
     """
 
@@ -200,7 +203,7 @@ QScrollBar::handle:vertical {
     min-height: 24px;
 }
 QScrollBar::handle:vertical:hover {
-    background: #10B981;
+    background: #22C55E;
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
@@ -217,7 +220,7 @@ QScrollBar::handle:horizontal {
     min-width: 24px;
 }
 QScrollBar::handle:horizontal:hover {
-    background: #10B981;
+    background: #22C55E;
 }
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
     width: 0px;
@@ -237,7 +240,7 @@ QPushButton {
 }
 QPushButton:hover {
     background-color: #27272A;
-    border-color: #10B981;
+    border-color: #22C55E;
 }
 QPushButton:pressed {
     background-color: #121215;
@@ -248,10 +251,10 @@ QPushButton:disabled {
     border-color: #27272A;
 }
 
-/* Variante Primaria (Verde Esmeralda #10B981) */
+/* Variante Primaria (Verde Verdant #22C55E) */
 QPushButton#btn_primary, QPushButton.btn-primary, QPushButton[btnStyle="primary"] {
-    background-color: #10B981;
-    border: 1px solid #10B981;
+    background-color: #22C55E;
+    border: 1px solid #22C55E;
     border-radius: 6px;
     color: #FFFFFF;
     font-weight: 600;
@@ -260,17 +263,17 @@ QPushButton#btn_primary, QPushButton.btn-primary, QPushButton[btnStyle="primary"
     min-height: 34px;
 }
 QPushButton#btn_primary:hover, QPushButton.btn-primary:hover, QPushButton[btnStyle="primary"]:hover {
-    background-color: #059669;
-    border-color: #059669;
+    background-color: #16A34A;
+    border-color: #16A34A;
 }
 QPushButton#btn_primary:pressed, QPushButton.btn-primary:pressed, QPushButton[btnStyle="primary"]:pressed {
-    background-color: #047857;
-    border-color: #047857;
+    background-color: #15803D;
+    border-color: #15803D;
 }
 QPushButton#btn_primary:disabled, QPushButton.btn-primary:disabled, QPushButton[btnStyle="primary"]:disabled {
-    background-color: #1E3A34;
-    border-color: #1E3A34;
-    color: #6B8E85;
+    background-color: #143D2A;
+    border-color: #143D2A;
+    color: #527A60;
 }
 
 /* Variante Secundaria / Contorno (Secondary / Outline) */
@@ -342,8 +345,8 @@ QPushButton#btn_danger:pressed, QPushButton.btn-danger:pressed, QPushButton[btnS
 }
 
 QPushButton#btn_success {
-    background-color: #10B981;
-    border: 1px solid #10B981;
+    background-color: #22C55E;
+    border: 1px solid #22C55E;
     border-radius: 6px;
     color: #FFFFFF;
     font-weight: 600;
@@ -352,12 +355,12 @@ QPushButton#btn_success {
     min-height: 34px;
 }
 QPushButton#btn_success:hover {
-    background-color: #059669;
-    border-color: #059669;
+    background-color: #16A34A;
+    border-color: #16A34A;
 }
 QPushButton#btn_success:pressed {
-    background-color: #047857;
-    border-color: #047857;
+    background-color: #15803D;
+    border-color: #15803D;
 }
 
 /* ===== INPUTS ===== */
@@ -369,10 +372,10 @@ QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox {
     padding: 8px 12px;
     font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
     font-size: 10pt;
-    selection-background-color: #10B981;
+    selection-background-color: #22C55E;
 }
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {
-    border: 1.5px solid #10B981;
+    border: 1.5px solid #22C55E;
     background-color: #161619;
 }
 QLineEdit::placeholder {
@@ -385,7 +388,7 @@ QSpinBox::up-button, QSpinBox::down-button {
     border-radius: 4px;
 }
 QSpinBox::up-button:hover, QSpinBox::down-button:hover {
-    background-color: #10B981;
+    background-color: #22C55E;
 }
 
 /* ===== COMBOBOX ===== */
@@ -400,10 +403,10 @@ QComboBox {
     min-height: 34px;
 }
 QComboBox:hover {
-    border-color: #10B981;
+    border-color: #22C55E;
 }
 QComboBox:focus {
-    border: 1.5px solid #10B981;
+    border: 1.5px solid #22C55E;
 }
 QComboBox::drop-down {
     border: none;
@@ -417,7 +420,7 @@ QComboBox QAbstractItemView {
     background-color: #18181B;
     border: 1px solid #27272A;
     border-radius: 8px;
-    selection-background-color: #134E3A;
+    selection-background-color: #143D2A;
     color: #FFFFFF;
     padding: 4px;
 }
@@ -449,12 +452,12 @@ QLabel#label_subtitle {
 QLabel#module_title {
     font-size: 18pt;
     font-weight: 700;
-    color: #10B981;
+    color: #22C55E;
 }
 QLabel#badge_status_active {
-    background-color: #064E3B;
-    color: #10B981;
-    border: 1px solid #10B981;
+    background-color: #143D2A;
+    color: #22C55E;
+    border: 1px solid #22C55E;
     border-radius: 10px;
     padding: 2px 8px;
     font-size: 8pt;
@@ -480,7 +483,7 @@ QProgressBar {
 }
 QProgressBar::chunk {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #10B981, stop:1 #059669);
+        stop:0 #22C55E, stop:1 #16A34A);
     border-radius: 6px;
 }
 
@@ -503,7 +506,7 @@ QListWidget::item:hover {
     background-color: #27272A;
 }
 QListWidget::item:selected {
-    background-color: #134E3A;
+    background-color: #143D2A;
     color: #FFFFFF;
 }
 
@@ -519,7 +522,7 @@ QTableWidget::item {
     border: none;
 }
 QTableWidget::item:selected {
-    background-color: #134E3A;
+    background-color: #143D2A;
 }
 QHeaderView::section {
     background-color: #18181B;
@@ -546,8 +549,8 @@ QTabBar::tab {
     font-size: 10pt;
 }
 QTabBar::tab:selected {
-    color: #10B981;
-    border-bottom: 2px solid #10B981;
+    color: #22C55E;
+    border-bottom: 2px solid #22C55E;
 }
 QTabBar::tab:hover {
     color: #FFFFFF;
@@ -560,7 +563,7 @@ QSlider::groove:horizontal {
     border-radius: 3px;
 }
 QSlider::handle:horizontal {
-    background: #10B981;
+    background: #22C55E;
     width: 18px;
     height: 18px;
     border-radius: 9px;
@@ -568,7 +571,7 @@ QSlider::handle:horizontal {
 }
 QSlider::sub-page:horizontal {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-        stop:0 #10B981, stop:1 #059669);
+        stop:0 #22C55E, stop:1 #16A34A);
     border-radius: 3px;
 }
 
@@ -585,11 +588,11 @@ QCheckBox::indicator {
     background-color: #121215;
 }
 QCheckBox::indicator:hover {
-    border-color: #10B981;
+    border-color: #22C55E;
 }
 QCheckBox::indicator:checked {
-    background-color: #10B981;
-    border-color: #10B981;
+    background-color: #22C55E;
+    border-color: #22C55E;
 }
 
 QRadioButton {
@@ -604,11 +607,11 @@ QRadioButton::indicator {
     background-color: #121215;
 }
 QRadioButton::indicator:hover {
-    border-color: #10B981;
+    border-color: #22C55E;
 }
 QRadioButton::indicator:checked {
-    background-color: #10B981;
-    border-color: #10B981;
+    background-color: #22C55E;
+    border-color: #22C55E;
 }
 
 /* ===== GROUP BOX ===== */
@@ -625,7 +628,7 @@ QGroupBox::title {
     subcontrol-position: top left;
     left: 12px;
     top: -1px;
-    color: #10B981;
+    color: #22C55E;
     background-color: transparent;
     font-size: 9pt;
     text-transform: uppercase;
@@ -660,7 +663,7 @@ QMessageBox QLabel {
 
 
 def apply_dark_theme(app: QApplication):
-    """Aplica el tema oscuro estilo Windows 11 Fluent con paleta Gris Slate y acento Verde Ejecutivo."""
+    """Aplica el tema oscuro estilo Windows 11 Fluent con paleta Gris Slate y acento Verde Verdant."""
     app.setStyle("Fusion")
 
     # Paleta de colores Qt
@@ -675,10 +678,10 @@ def apply_dark_theme(app: QApplication):
     palette.setColor(QPalette.ColorRole.Button,          QColor("#18181B"))
     palette.setColor(QPalette.ColorRole.ButtonText,      QColor("#FFFFFF"))
     palette.setColor(QPalette.ColorRole.BrightText,      QColor("#FFFFFF"))
-    palette.setColor(QPalette.ColorRole.Highlight,       QColor("#10B981"))
+    palette.setColor(QPalette.ColorRole.Highlight,       QColor("#22C55E"))
     palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#FFFFFF"))
-    palette.setColor(QPalette.ColorRole.Link,            QColor("#10B981"))
-    palette.setColor(QPalette.ColorRole.LinkVisited,     QColor("#059669"))
+    palette.setColor(QPalette.ColorRole.Link,            QColor("#22C55E"))
+    palette.setColor(QPalette.ColorRole.LinkVisited,     QColor("#16A34A"))
     palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text,       QColor("#71717A"))
     palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, QColor("#71717A"))
     palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, QColor("#71717A"))

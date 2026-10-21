@@ -29,14 +29,14 @@ class HistoryPanel(QWidget):
     """Panel para visualizar y gestionar el historial local de operaciones."""
 
     TOOL_NAMES = {
-        "merge":    ("Unir PDFs",      "fa5s.link",                TOOL_COLORS.get("merge", "#3B82F6")),
-        "split":    ("Dividir PDF",    "fa5s.cut",                 TOOL_COLORS.get("split", "#0EA5E9")),
-        "compress": ("Comprimir PDF",  "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#EF4444")),
-        "security": ("Seguridad",      "fa5s.lock",                TOOL_COLORS.get("security", "#14B8A6")),
-        "organize": ("Organizar",      "fa5s.th-large",            TOOL_COLORS.get("organize", "#2563EB")),
-        "convert":  ("Conversiones",   "fa5s.exchange-alt",        TOOL_COLORS.get("convert", "#10B981")),
+        "merge":    ("Unir PDFs",      "fa5s.link",                TOOL_COLORS.get("merge", "#22C55E")),
+        "split":    ("Dividir PDF",    "fa5s.cut",                 TOOL_COLORS.get("split", "#22C55E")),
+        "compress": ("Comprimir PDF",  "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#22C55E")),
+        "security": ("Seguridad",      "fa5s.lock",                TOOL_COLORS.get("security", "#22C55E")),
+        "organize": ("Organizar",      "fa5s.th-large",            TOOL_COLORS.get("organize", "#22C55E")),
+        "convert":  ("Conversiones",   "fa5s.exchange-alt",        TOOL_COLORS.get("convert", "#22C55E")),
         "editor":   ("Editor Visual",  "fa5s.edit",                TOOL_COLORS.get("editor", "#06B6D4")),
-        "ai_chat":  ("Agente IA",      "fa5s.robot",               TOOL_COLORS.get("ai_chat", "#10B981")),
+        "ai_chat":  ("Agente IA",      "fa5s.robot",               TOOL_COLORS.get("ai_chat", "#22C55E")),
     }
 
     def __init__(self, parent=None):
@@ -90,7 +90,7 @@ class HistoryPanel(QWidget):
                 min-height: 34px;
             }
             QPushButton:hover {
-                border-color: #10B981;
+                border-color: #22C55E;
                 background-color: #27272A;
             }
         """)
@@ -243,7 +243,7 @@ class HistoryPanel(QWidget):
             item_status = QTableWidgetItem("Completado" if status == "SUCCESS" else "Fallo")
             item_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             if status == "SUCCESS":
-                item_status.setForeground(QColor("#10B981"))
+                item_status.setForeground(QColor("#22C55E"))
             else:
                 item_status.setForeground(QColor("#EF4444"))
             self.table.setItem(row_idx, 4, item_status)
@@ -256,7 +256,7 @@ class HistoryPanel(QWidget):
 
             if out_p and os.path.exists(out_p):
                 btn_open = QPushButton()
-                btn_open.setIcon(get_icon("fa5s.external-link-alt", color="#10B981"))
+                btn_open.setIcon(get_icon("fa5s.external-link-alt", color="#22C55E"))
                 btn_open.setToolTip("Abrir archivo o carpeta")
                 btn_open.setFixedSize(28, 28)
                 btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -267,7 +267,7 @@ class HistoryPanel(QWidget):
                         border-radius: 6px;
                     }
                     QPushButton:hover {
-                        border-color: #10B981;
+                        border-color: #22C55E;
                         background-color: #38383B;
                     }
                 """)
@@ -277,7 +277,7 @@ class HistoryPanel(QWidget):
                 # Si es un PDF, botón de continuidad
                 if out_p.lower().endswith(".pdf"):
                     btn_cont = QPushButton()
-                    btn_cont.setIcon(get_icon("fa5s.share", color="#10B981"))
+                    btn_cont.setIcon(get_icon("fa5s.share", color="#22C55E"))
                     btn_cont.setToolTip("Continuar procesando en otra herramienta...")
                     btn_cont.setFixedSize(28, 28)
                     btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -288,7 +288,7 @@ class HistoryPanel(QWidget):
                             border-radius: 6px;
                         }
                         QPushButton:hover {
-                            border-color: #10B981;
+                            border-color: #22C55E;
                             background-color: #38383B;
                         }
                     """)
@@ -316,17 +316,17 @@ class HistoryPanel(QWidget):
             }
             QMenu::item:selected {
                 background-color: #323236;
-                color: #10B981;
+                color: #22C55E;
             }
         """)
 
         targets = [
             ("editor",   "Editor Visual",     "fa5s.edit",                TOOL_COLORS.get("editor", "#06B6D4")),
-            ("organize", "Organizar Páginas", "fa5s.th-large",            TOOL_COLORS.get("organize", "#2563EB")),
-            ("compress", "Comprimir PDF",     "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#EF4444")),
-            ("split",    "Dividir PDF",       "fa5s.cut",                 TOOL_COLORS.get("split", "#0EA5E9")),
-            ("security", "Seguridad",         "fa5s.lock",                TOOL_COLORS.get("security", "#14B8A6")),
-            ("ai_chat",  "Agente IA",         "fa5s.robot",               TOOL_COLORS.get("ai_chat", "#10B981")),
+            ("organize", "Organizar Páginas", "fa5s.th-large",            TOOL_COLORS.get("organize", "#22C55E")),
+            ("compress", "Comprimir PDF",     "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#22C55E")),
+            ("split",    "Dividir PDF",       "fa5s.cut",                 TOOL_COLORS.get("split", "#22C55E")),
+            ("security", "Seguridad",         "fa5s.lock",                TOOL_COLORS.get("security", "#22C55E")),
+            ("ai_chat",  "Agente IA",         "fa5s.robot",               TOOL_COLORS.get("ai_chat", "#22C55E")),
         ]
 
         for tool_id, label, icon_name, color in targets:

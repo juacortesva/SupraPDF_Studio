@@ -22,7 +22,7 @@ from core.settings_manager import settings_manager
 # ──────────────────────────────────────────────────────────────────────────────
 
 SPANISH_COLORS = {
-    "verde":    (0.063, 0.725, 0.506),  # #10B981 Emerald
+    "verde":    (0.133, 0.773, 0.369),  # #22C55E Verdant Green
     "azul":     (0.231, 0.510, 0.965),  # #3B82F6 Blue
     "rojo":     (0.937, 0.267, 0.267),  # #EF4444 Red
     "amarillo": (0.918, 0.702, 0.031),  # #EAB308 Amber / Yellow

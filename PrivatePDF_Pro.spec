@@ -1,7 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-Especificación PyInstaller para PrivatePDF Pro v1.2.0 Enterprise.
+Especificación PyInstaller para SupraPDF Studio v1.0.0 "Verdant".
 Empaquetado profesional en modo directorio / standalone para Windows (100% Offline).
+Autor: Juan Cortés
 """
 
 import sys
@@ -48,7 +49,7 @@ hiddenimports = [
     'PIL.ImageFont',
     'img2pdf',
 
-    # Conversión y automatización Office
+    # Conversión y automatización Office y Windows COM
     'pdf2docx',
     'docx',
     'comtypes',
@@ -62,6 +63,7 @@ hiddenimports = [
 
     # Módulos internos
     'core.config',
+    'core.jumplist',
     'core.nlu_engine',
     'core.nlu_agent',
     'core.history_repository',
@@ -99,7 +101,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='PrivatePDF_Pro',
+    name='SupraPDF_Studio',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -121,5 +123,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='PrivatePDF_Pro',
+    name='SupraPDF_Studio',
 )

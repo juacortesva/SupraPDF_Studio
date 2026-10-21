@@ -1,6 +1,6 @@
 """
 Panel de Unión de PDFs (Merge) — v0.5.0-dev.
-Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
+Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
 from pathlib import Path
@@ -20,7 +20,7 @@ from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 
-ACCENT = TOOL_COLORS["merge"]  # #10B981 Verde Ejecutivo
+ACCENT = TOOL_COLORS["merge"]  # #22C55E Verde Verdant
 
 
 class MergePanel(QWidget):

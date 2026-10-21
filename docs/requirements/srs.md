@@ -1,8 +1,8 @@
 # Software Requirements Specification (SRS)
-## PrivatePDF Pro — Enterprise Document Intelligence & PDF Manipulation Suite
+## SupraPDF Studio — Enterprise Document Intelligence & PDF Manipulation Suite
 
 **Document Version:** 1.0.0  
-**Target Release:** v0.9.0-dev  
+**Target Release:** v1.0.0 "Verdant"  
 **Author / Chief Architect:** Juan Cortés  
 **Status:** Approved / Architecture Baseline  
 **Classification:** Enterprise Engineering Documentation  
@@ -12,10 +12,10 @@
 ### 1. Introduction
 
 #### 1.1 Purpose
-This document specifies the software requirements for **PrivatePDF Pro**, an enterprise-grade desktop application for advanced PDF manipulation, multiformat document conversion, cryptographic document protection, forensic metadata auditing, and local natural language command orchestration (NLU).
+This document specifies the software requirements for **SupraPDF Studio**, an enterprise-grade desktop application for advanced PDF manipulation, multiformat document conversion, cryptographic document protection, forensic metadata auditing, local natural language command orchestration (NLU), and native Windows JumpList integration.
 
 #### 1.2 Scope of the System
-PrivatePDF Pro runs entirely on the host operating system with a **Zero-Exfiltration / Zero-Network-Footprint** architectural guarantee. No document contents, metadata, keystrokes, or telemetry ever traverse a computer network. All conversions, parsing, optical rendering, cryptographic operations, and natural language intent parsing occur strictly within local CPU and memory resources.
+SupraPDF Studio runs entirely on the host operating system with a **Zero-Exfiltration / Zero-Network-Footprint** architectural guarantee. No document contents, metadata, keystrokes, or telemetry ever traverse a computer network. All conversions, parsing, optical rendering, cryptographic operations, and natural language intent parsing occur strictly within local CPU and memory resources.
 
 #### 1.3 Definitions, Acronyms, and Abbreviations
 - **NLU:** Natural Language Understanding.
@@ -93,12 +93,13 @@ PrivatePDF Pro runs entirely on the host operating system with a **Zero-Exfiltra
   - Fondo raíz contenedor: `#121215`
   - Paneles, barra lateral y tarjetas: `#18181B`
   - Bordes, líneas de separación y divisores: `#27272A`
-  - Acentos interactivos corporativos: Verde Ejecutivo `#10B981` (hover `#059669`, active `#047857`)
+  - Acentos interactivos corporativos: Verde Verdant `#22C55E` (hover `#16A34A`, active `#15803D`)
 - **RNF03.3:** La ventana debe soportar interacción nativa con Windows 10/11 vía `WM_NCHITTEST`:
-  - Detección de márgenes de redimensionamiento de 10px en todos los bordes y esquinas.
+  - Detección de márgenes de redimensionamiento en todos los bordes y esquinas.
   - Soporte de Windows Aero Snap (rebotar hacia el borde superior para maximizar, doble clic en la barra de título, arrastrar para desmaximizar).
 
 #### RNF04: Compatibilidad y Portabilidad en Windows
 - **RNF04.1:** Compatible con arquitecturas Windows 10 y Windows 11 de 64 bits (x86_64).
-- **RNF04.2:** Distribución empaquetada mediante instalador estándar compilado con Inno Setup (`Setup.exe`) con permisos mínimos requeridos (`PrivilegesRequired=lowest`), permitiendo instalación limpia sin requerir elevación de administrador obligatoria.
+- **RNF04.2:** Distribución empaquetada mediante instalador estándar compilado con Inno Setup (`SupraPDF_Studio_Setup_v1.0.0.exe`) con permisos mínimos requeridos (`PrivilegesRequired=lowest`), permitiendo instalación limpia sin requerir elevación de administrador obligatoria.
 - **RNF04.3:** Soporte para escalado automático de pantallas High-DPI (`Qt.ApplicationAttribute.AA_EnableHighDpiScaling`).
+- **RNF04.4:** Integración nativa con la barra de tareas de Windows vía JumpList API (`comtypes`) registrando `AppUserModelID = "SupraPDFStudio.App.1.0"` y tareas rápidas con iconos de alta resolución (`.ico`).

@@ -31,7 +31,7 @@ class SmartOutputNameWidget(QWidget):
         *,
         default_stem: Optional[str] = None,
         extension: Optional[str] = None,
-        accent_color: str = "#10B981",
+        accent_color: str = "#22C55E",
         category: Optional[str] = None,
     ):
         super().__init__(parent)
@@ -42,7 +42,7 @@ class SmartOutputNameWidget(QWidget):
             self._default_filename = f"{stem_clean}{self._default_ext}"
         else:
             self._default_filename = default_filename
-        self._accent_color = accent_color or "#10B981"
+        self._accent_color = accent_color or "#22C55E"
         self._category: Optional[str] = category
         self._custom_dir: Optional[str] = None
         self._user_edited = False
@@ -66,7 +66,7 @@ class SmartOutputNameWidget(QWidget):
         layout.setSpacing(10)
 
         icon_lbl = QLabel()
-        icon_lbl.setPixmap(qta.icon("fa5s.file-signature", color="#10B981").pixmap(16, 16))
+        icon_lbl.setPixmap(qta.icon("fa5s.file-signature", color="#22C55E").pixmap(16, 16))
         icon_lbl.setStyleSheet("background: transparent; border: none;")
         layout.addWidget(icon_lbl)
 
@@ -95,7 +95,7 @@ class SmartOutputNameWidget(QWidget):
                 padding: 4px 10px;
             }
             QLineEdit:focus {
-                border: 1.5px solid #10B981;
+                border: 1.5px solid #22C55E;
                 background-color: #161619;
             }
         """)
@@ -104,7 +104,7 @@ class SmartOutputNameWidget(QWidget):
         layout.addWidget(self.name_input, 1)
 
         self.btn_folder = QPushButton("Carpeta destino")
-        self.btn_folder.setIcon(qta.icon("fa5s.folder-open", color="#10B981"))
+        self.btn_folder.setIcon(qta.icon("fa5s.folder-open", color="#22C55E"))
         self.btn_folder.setToolTip("Seleccionar carpeta de salida personalizada (opcional)")
         self.btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_folder.setFixedHeight(32)
@@ -120,7 +120,7 @@ class SmartOutputNameWidget(QWidget):
                 min-height: 28px;
             }
             QPushButton:hover {
-                border-color: #10B981;
+                border-color: #22C55E;
                 color: #FFFFFF;
                 background-color: #27272A;
             }

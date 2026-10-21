@@ -1,8 +1,9 @@
 """
-Ventana principal de PrivatePDF Pro (v0.7.0-dev).
+Ventana principal de SupraPDF Studio (v1.0.0 "Verdant").
 Incluye Barra de Título Dual Frameless estilo Antigravity, buscador rápido (Ctrl+K),
 historial de navegación (Atrás/Adelante), toggle de Sidebar y pipeline continuo.
 Soporte nativo de Windows (WM_NCHITTEST) para Aero Snap, dragging suave y redimensionamiento en 8px.
+Integración con Windows JumpList y argumentos de línea de comandos (--panel=<nombre>).
 """
 import sys
 import os
@@ -76,7 +77,7 @@ from ui.panels.settings_panel import SettingsPanel
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
 from core.config import (
-    APP_NAME, APP_VERSION, GITHUB_REPO_URL,
+    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL,
     get_asset_path, get_default_output_dir
 )
 
@@ -84,10 +85,10 @@ from core.config import (
 class AntigravityDualHeader(QWidget):
     """
     Contenedor de encabezado de 2 filas estilo Antigravity (Frameless):
-      - Fila Superior: Título Sans-Serif ("Private" #FFFFFF bold + "PDF Pro" #10B981 bold),
+      - Fila Superior: Título Sans-Serif ("Supra" #FFFFFF bold + "PDF Studio" #22C55E bold),
         menú clásico (Archivo, Ver, Herramientas, Ayuda) y controles de ventana (Min, Max, Close).
       - Fila Inferior: Icono oficial flotante (icon.png), toggle de Sidebar, flechas Atrás/Adelante,
-        buscador rápido centrado estilo Ctrl+K y botones con acento verde #10B981 (Salidas / GitHub).
+        buscador rápido centrado estilo Ctrl+K y botones con acento verde #22C55E (Salidas / GitHub).
     """
 
     def __init__(self, main_window: "MainWindow"):
@@ -129,25 +130,25 @@ class AntigravityDualHeader(QWidget):
         top_layout.setContentsMargins(14, 0, 6, 0)
         top_layout.setSpacing(4)
 
-        # Título tipográfico Sans-Serif: "Private" (#FFFFFF bold) + "PDF Pro" (#10B981 bold)
+        # Título tipográfico Sans-Serif: "Supra" (#FFFFFF bold) + "PDF Studio" (#22C55E bold)
         title_container = QWidget()
         title_container.setStyleSheet("background: transparent; border: none;")
         title_h = QHBoxLayout(title_container)
         title_h.setContentsMargins(0, 0, 10, 0)
         title_h.setSpacing(4)
 
-        lbl_private = QLabel("Private")
-        lbl_private.setStyleSheet(
+        lbl_supra = QLabel("Supra")
+        lbl_supra.setStyleSheet(
             "color: #FFFFFF; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
             "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
         )
-        lbl_pdfpro = QLabel("PDF Pro")
-        lbl_pdfpro.setStyleSheet(
-            "color: #10B981; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
+        lbl_pdfstudio = QLabel("PDF Studio")
+        lbl_pdfstudio.setStyleSheet(
+            "color: #22C55E; font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
             "font-size: 10.5pt; font-weight: 800; background: transparent; border: none;"
         )
-        title_h.addWidget(lbl_private)
-        title_h.addWidget(lbl_pdfpro)
+        title_h.addWidget(lbl_supra)
+        title_h.addWidget(lbl_pdfstudio)
         top_layout.addWidget(title_container)
 
         # Menú clásico de texto (Archivo, Ver, Herramientas, Ayuda)
@@ -188,8 +189,8 @@ class AntigravityDualHeader(QWidget):
                 font-size: 9pt;
             }
             QMenu::item:selected {
-                background-color: #133A2E;
-                color: #10B981;
+                background-color: #143D2A;
+                color: #22C55E;
             }
             QMenu::separator {
                 height: 1px;
@@ -203,11 +204,11 @@ class AntigravityDualHeader(QWidget):
         btn_archivo.setStyleSheet(menu_btn_style)
         menu_archivo = QMenu(self)
         menu_archivo.setStyleSheet(dropdown_menu_style)
-        act_open = QAction(qta.icon("fa5s.folder-open", color="#10B981"), "Cargar documento en módulo activo...", self)
+        act_open = QAction(qta.icon("fa5s.folder-open", color="#22C55E"), "Cargar documento en módulo activo...", self)
         act_open.triggered.connect(self.win._quick_open_document)
-        act_out_dir = QAction(qta.icon("fa5s.external-link-alt", color="#10B981"), "Abrir carpeta de salidas", self)
+        act_out_dir = QAction(qta.icon("fa5s.external-link-alt", color="#22C55E"), "Abrir carpeta de salidas", self)
         act_out_dir.triggered.connect(self.win._open_outputs_folder)
-        act_exit = QAction(qta.icon("fa5s.power-off", color="#EF4444"), "Salir de PrivatePDF Pro", self)
+        act_exit = QAction(qta.icon("fa5s.power-off", color="#EF4444"), f"Salir de {APP_NAME}", self)
         act_exit.triggered.connect(self.win.close)
         menu_archivo.addAction(act_open)
         menu_archivo.addAction(act_out_dir)
@@ -221,11 +222,11 @@ class AntigravityDualHeader(QWidget):
         btn_ver.setStyleSheet(menu_btn_style)
         menu_ver = QMenu(self)
         menu_ver.setStyleSheet(dropdown_menu_style)
-        act_toggle_sb = QAction(qta.icon("fa5s.columns", color="#10B981"), "Mostrar / Ocultar Barra Lateral", self)
+        act_toggle_sb = QAction(qta.icon("fa5s.columns", color="#22C55E"), "Mostrar / Ocultar Barra Lateral", self)
         act_toggle_sb.triggered.connect(self.win.toggle_sidebar)
-        act_max = QAction(qta.icon("fa5s.expand", color="#10B981"), "Alternar Maximizar / Restaurar", self)
+        act_max = QAction(qta.icon("fa5s.expand", color="#22C55E"), "Alternar Maximizar / Restaurar", self)
         act_max.triggered.connect(self.win.toggle_maximize)
-        act_hist = QAction(qta.icon("fa5s.history", color="#10B981"), "Ver Historial de Operaciones", self)
+        act_hist = QAction(qta.icon("fa5s.history", color="#22C55E"), "Ver Historial de Operaciones", self)
         act_hist.triggered.connect(lambda: self.win.navigate_to_tool(7))
         menu_ver.addAction(act_toggle_sb)
         menu_ver.addAction(act_max)
@@ -252,7 +253,7 @@ class AntigravityDualHeader(QWidget):
             (9, "Configuración y Preferencias", "fa5s.sliders-h"),
         ]
         for idx, tname, ticon in tool_entries:
-            act = QAction(qta.icon(ticon, color="#10B981"), tname, self)
+            act = QAction(qta.icon(ticon, color="#22C55E"), tname, self)
             act.triggered.connect(lambda _, i=idx: self.win.navigate_to_tool(i))
             menu_tools.addAction(act)
         btn_tools.setMenu(menu_tools)
@@ -263,9 +264,9 @@ class AntigravityDualHeader(QWidget):
         btn_ayuda.setStyleSheet(menu_btn_style)
         menu_ayuda = QMenu(self)
         menu_ayuda.setStyleSheet(dropdown_menu_style)
-        act_repo = QAction(qta.icon("fa5b.github", color="#10B981"), "Repositorio Oficial en GitHub", self)
+        act_repo = QAction(qta.icon("fa5b.github", color="#22C55E"), "Repositorio Oficial en GitHub", self)
         act_repo.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
-        act_about = QAction(qta.icon("fa5s.info-circle", color="#10B981"), f"Acerca de {APP_NAME} v{APP_VERSION}", self)
+        act_about = QAction(qta.icon("fa5s.info-circle", color="#22C55E"), f"Acerca de {APP_NAME} v{APP_VERSION}", self)
         act_about.triggered.connect(self.win._show_about_dialog)
         menu_ayuda.addAction(act_repo)
         menu_ayuda.addSeparator()
@@ -356,7 +357,7 @@ class AntigravityDualHeader(QWidget):
                 )
             )
         else:
-            self.floating_icon_lbl.setPixmap(qta.icon("fa5s.shield-alt", color="#10B981").pixmap(22, 22))
+            self.floating_icon_lbl.setPixmap(qta.icon("fa5s.shield-alt", color="#22C55E").pixmap(22, 22))
         bot_layout.addWidget(self.floating_icon_lbl)
         bot_layout.addSpacing(4)
 
@@ -369,7 +370,7 @@ class AntigravityDualHeader(QWidget):
             }
             QToolButton:hover {
                 background-color: #27272A;
-                border-color: #10B981;
+                border-color: #22C55E;
             }
             QToolButton:disabled {
                 background-color: #141416;
@@ -378,7 +379,7 @@ class AntigravityDualHeader(QWidget):
         """
 
         self.btn_toggle_sidebar = QToolButton()
-        self.btn_toggle_sidebar.setIcon(qta.icon("fa5s.columns", color="#10B981"))
+        self.btn_toggle_sidebar.setIcon(qta.icon("fa5s.columns", color="#22C55E"))
         self.btn_toggle_sidebar.setFixedSize(32, 32)
         self.btn_toggle_sidebar.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_toggle_sidebar.setToolTip("Ocultar / Mostrar Barra Lateral (Ctrl+B)")
@@ -414,7 +415,7 @@ class AntigravityDualHeader(QWidget):
         self.search_input.setFixedWidth(400)
         self.search_input.setFixedHeight(34)
         self.search_input.addAction(
-            qta.icon("fa5s.search", color="#10B981"),
+            qta.icon("fa5s.search", color="#22C55E"),
             QLineEdit.ActionPosition.LeadingPosition
         )
         self.search_input.setStyleSheet("""
@@ -431,7 +432,7 @@ class AntigravityDualHeader(QWidget):
                 border-color: #3F3F46;
             }
             QLineEdit:focus {
-                border: 1.5px solid #10B981;
+                border: 1.5px solid #22C55E;
                 background-color: #161619;
             }
         """)
@@ -440,11 +441,11 @@ class AntigravityDualHeader(QWidget):
 
         bot_layout.addStretch(1)
 
-        # Derecha: Botones con acento verde #10B981 para abrir carpeta de salidas y GitHub
+        # Derecha: Botones con acento verde #22C55E para abrir carpeta de salidas y GitHub
         action_green_style = """
             QPushButton {
-                background-color: #133A2E;
-                border: 1px solid #10B981;
+                background-color: #143D2A;
+                border: 1px solid #22C55E;
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
@@ -454,18 +455,18 @@ class AntigravityDualHeader(QWidget):
                 min-height: 32px;
             }
             QPushButton:hover {
-                background-color: #10B981;
-                border-color: #10B981;
+                background-color: #22C55E;
+                border-color: #22C55E;
                 color: #FFFFFF;
             }
             QPushButton:pressed {
-                background-color: #059669;
-                border-color: #059669;
+                background-color: #16A34A;
+                border-color: #16A34A;
             }
         """
 
         self.btn_open_outputs = QPushButton("Carpeta Salidas")
-        self.btn_open_outputs.setIcon(qta.icon("fa5s.folder-open", color="#10B981"))
+        self.btn_open_outputs.setIcon(qta.icon("fa5s.folder-open", color="#22C55E"))
         self.btn_open_outputs.setMinimumHeight(32)
         self.btn_open_outputs.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.btn_open_outputs.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -475,7 +476,7 @@ class AntigravityDualHeader(QWidget):
         bot_layout.addWidget(self.btn_open_outputs)
 
         self.btn_github = QPushButton("GitHub")
-        self.btn_github.setIcon(qta.icon("fa5b.github", color="#10B981"))
+        self.btn_github.setIcon(qta.icon("fa5b.github", color="#22C55E"))
         self.btn_github.setMinimumHeight(32)
         self.btn_github.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.btn_github.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -511,7 +512,7 @@ class AntigravityDualHeader(QWidget):
         completer.popup().setStyleSheet("""
             QListView {
                 background-color: #18181B;
-                border: 1px solid #10B981;
+                border: 1px solid #22C55E;
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-size: 9pt;
@@ -522,8 +523,8 @@ class AntigravityDualHeader(QWidget):
                 border-radius: 4px;
             }
             QListView::item:selected {
-                background-color: #133A2E;
-                color: #10B981;
+                background-color: #143D2A;
+                color: #22C55E;
             }
         """)
         completer.activated.connect(self._execute_search_query)
@@ -578,10 +579,10 @@ class AntigravityDualHeader(QWidget):
         self.btn_nav_back.setEnabled(can_back)
         self.btn_nav_forward.setEnabled(can_forward)
         self.btn_nav_back.setIcon(
-            qta.icon("fa5s.arrow-left", color="#10B981" if can_back else "#475569")
+            qta.icon("fa5s.arrow-left", color="#22C55E" if can_back else "#475569")
         )
         self.btn_nav_forward.setIcon(
-            qta.icon("fa5s.arrow-right", color="#10B981" if can_forward else "#475569")
+            qta.icon("fa5s.arrow-right", color="#22C55E" if can_forward else "#475569")
         )
 
     # ── Eventos de ratón para arrastre fluido de la ventana frameless ──
@@ -614,7 +615,7 @@ class AntigravityDualHeader(QWidget):
 
 
 class MainWindow(QMainWindow):
-    """Ventana principal de PrivatePDF Pro con encabezado dual Frameless estilo Antigravity."""
+    """Ventana principal de SupraPDF Studio con encabezado dual Frameless estilo Antigravity."""
 
     TOOL_INDEX_MAP = {
         "merge": 0,
@@ -632,7 +633,14 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}  —  100% Offline")
+        # Registro explícito del AppUserModelID en el proceso nativo de Windows
+        if sys.platform == "win32":
+            try:
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+            except Exception:
+                pass
+
+        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\" — 100% Offline")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.WindowSystemMenuHint
@@ -661,6 +669,36 @@ class MainWindow(QMainWindow):
 
         # Conectar señal de continuidad entre herramientas
         pipeline_manager.file_transferred.connect(self._handle_pipeline_transfer)
+
+        # Registrar JumpList nativo con tareas rápidas en Windows
+        if sys.platform == "win32":
+            try:
+                from core.jumplist import init_jumplist
+                init_jumplist(APP_USER_MODEL_ID)
+            except Exception:
+                pass
+
+        # Procesar argumentos de línea de comandos para abrir herramientas específicas (--panel=<nombre>)
+        self._handle_cli_args()
+
+    def _handle_cli_args(self):
+        """Procesa argumentos de línea de comandos (ej: --panel=<nombre>) para saltar directo a una herramienta."""
+        from PySide6.QtWidgets import QApplication
+        raw_args = QApplication.arguments() if QApplication.instance() else sys.argv
+        # Combinar con sys.argv para máxima robustez
+        all_args = list(raw_args) + [a for a in sys.argv if a not in raw_args]
+        panel_arg = None
+        for i, arg in enumerate(all_args[1:], 1):
+            if arg.startswith("--panel="):
+                panel_arg = arg.split("=", 1)[1].strip().lower()
+                break
+            elif arg == "--panel" and i < len(all_args) - 1:
+                panel_arg = all_args[i + 1].strip().lower()
+                break
+
+        if panel_arg and panel_arg in self.TOOL_INDEX_MAP:
+            target_idx = self.TOOL_INDEX_MAP[panel_arg]
+            self.navigate_to_tool(target_idx)
 
     def _apply_win32_native_styles(self):
         """Aplica estilos nativos Win32 (WS_THICKFRAME | WS_CAPTION...) para habilitar Aero Snap y DWM."""
@@ -834,7 +872,7 @@ class MainWindow(QMainWindow):
         else:
             self._apply_rounded_frame_style(maximized=True)
             self.showMaximized()
-            self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#10B981"))
+            self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#22C55E"))
 
     def navigate_to_tool(self, index: int):
         """Navega programáticamente a una herramienta actualizando el Sidebar."""
@@ -924,10 +962,12 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self,
             f"Acerca de {APP_NAME}",
-            f"{APP_NAME} v{APP_VERSION}\n\n"
+            f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\"\n\n"
             "Suite Empresarial de Ingeniería Documental y Manipulación PDF.\n"
+            "• Desarrollado por: Juan Cortés\n"
             "• Arquitectura 100% Offline (Zero-Exfiltration)\n"
             "• Motor C++ Nativo (PyMuPDF & pikepdf)\n"
+            "• JumpList e Integración Nativa con Windows\n"
             "• Agente NLU Local Multiformato"
         )
 
@@ -968,7 +1008,7 @@ class MainWindow(QMainWindow):
             self._apply_rounded_frame_style(maximized=is_max)
             if hasattr(self, "header") and hasattr(self.header, "btn_max"):
                 if is_max:
-                    self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#10B981"))
+                    self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#22C55E"))
                 else:
                     self.header.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
         super().changeEvent(event)

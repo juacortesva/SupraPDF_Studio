@@ -1,8 +1,8 @@
 # Offline NLU Engine & Pipeline Specification
-## PrivatePDF Pro — Local Natural Language Processing & Orchestration
+## SupraPDF Studio — Local Natural Language Processing & Orchestration
 
 **Document Version:** 1.0.0  
-**Target Release:** v0.9.0-dev  
+**Target Release:** v1.0.0 "Verdant"  
 **Author / Chief Architect:** Juan Cortés  
 **Status:** Architecture Specification  
 
@@ -11,7 +11,7 @@
 ### 1. Architectural Philosophy: The Zero-Exfiltration NLU
 Traditional AI assistants and natural language frontends rely on remote Large Language Model APIs (e.g., OpenAI ChatGPT, Anthropic Claude, Google Gemini). For enterprise legal, financial, and confidential document workflows, transmitting prompt contents, file names, or extracted text across public cloud endpoints introduces severe compliance, GDPR, and data confidentiality risks.
 
-**PrivatePDF Pro solves this by implementing a 100% offline, deterministic, multi-stage Natural Language Understanding (NLU) pipeline.** The engine operates with **zero network footprint**, running in under **10 milliseconds** on commodity CPU architectures without requiring GPU hardware or multi-gigabyte neural weight downloads.
+**SupraPDF Studio solves this by implementing a 100% offline, deterministic, multi-stage Natural Language Understanding (NLU) pipeline.** The engine operates with **zero network footprint**, running in under **10 milliseconds** on commodity CPU architectures without requiring GPU hardware or multi-gigabyte neural weight downloads.
 
 ---
 

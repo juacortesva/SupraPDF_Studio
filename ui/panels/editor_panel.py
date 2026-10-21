@@ -963,7 +963,7 @@ class EditorPanel(QWidget):
         tab_ann_layout.addWidget(_label("Color de trazo y texto:"))
         swatches_row = QHBoxLayout()
         swatches_row.setSpacing(6)
-        quick_colors = ["#06B6D4", "#EF4444", "#10B981", "#F59E0B", "#3B82F6", "#FFFFFF"]
+        quick_colors = ["#06B6D4", "#EF4444", "#22C55E", "#F59E0B", "#3B82F6", "#FFFFFF"]
         for hex_col in quick_colors:
             cbtn = QPushButton()
             cbtn.setFixedSize(24, 24)

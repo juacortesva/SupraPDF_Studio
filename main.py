@@ -1,5 +1,5 @@
 """
-PrivatePDF Pro - Punto de entrada principal (v0.8.0-dev)
+SupraPDF Studio - Punto de entrada principal (v1.0.0 "Verdant")
 """
 import sys
 import os
@@ -14,7 +14,7 @@ from PySide6.QtGui import QIcon, QFont, QPixmap
 
 from ui.main_window import MainWindow
 from utils.theme import apply_dark_theme
-from core.config import APP_NAME, APP_VERSION, get_asset_path
+from core.config import APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, get_asset_path
 
 
 def _force_windows_taskbar_icon(window: MainWindow, ico_path: str):
@@ -57,8 +57,8 @@ def _force_windows_taskbar_icon(window: MainWindow, ico_path: str):
 
 
 def main():
-    # Registrar AppUserModelID en Windows antes de instanciar QApplication
-    myappid = 'juacortesva.privatepdfpro.suite.0.8'
+    # Registrar AppUserModelID nativo en Windows antes de instanciar QApplication
+    myappid = APP_USER_MODEL_ID
     if sys.platform == "win32":
         try:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
@@ -68,7 +68,8 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
-    app.setOrganizationName("PrivatePDF")
+    app.setOrganizationName("SupraPDF Studio")
+    app.setApplicationDisplayName(f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\"")
 
     # Construir QIcon multicapa desde icon.png e icon.ico
     png_path = get_asset_path("icon.png")
@@ -95,7 +96,7 @@ def main():
     font.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
     app.setFont(font)
 
-    # Aplicar Design System oscuro con acento Verde Ejecutivo (#10B981)
+    # Aplicar Design System oscuro con acento Verde Verdant (#22C55E)
     apply_dark_theme(app)
 
     window = MainWindow()

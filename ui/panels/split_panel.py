@@ -1,6 +1,6 @@
 """
 Panel de División de PDFs (Split) — v0.5.0-dev.
-Color de herramienta: Verde Ejecutivo (#10B981). Incluye nombramiento inteligente de salida y pipeline continuo.
+Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
 """
 import os
 from pathlib import Path
@@ -21,7 +21,7 @@ from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style
 import pymupdf as fitz
 
-ACCENT = TOOL_COLORS["split"]  # #10B981 Verde Ejecutivo
+ACCENT = TOOL_COLORS["split"]  # #22C55E Verde Verdant
 
 
 class SplitPanel(QWidget):

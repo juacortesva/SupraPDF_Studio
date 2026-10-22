@@ -1,5 +1,5 @@
 CONDITIONS D'UTILISATION ET POLITIQUE DE CONFIDENTIALITÉ — SUPRAPDF STUDIO
-Version : 1.0.0 "Verdant" (2026)
+Version : 1.0.2 Verdant (2026)
 Auteur et Titulaire des Droits : Juan Cortés
 Licence Logicielle : Licence MIT (Open Source et Distribution Libre)
 
@@ -55,5 +55,5 @@ L'AUTEUR NE POURRA ÊTRE TENU RESPONSABLE DE TOUTE RÉCLAMATION OU DE DOMMAGES.
 4. SUPPORT ET DÉPÔT OFFICIEL
 ==============================================================================
 
-- Dépôt Officiel : https://github.com/juacortesva/pdf-suite
-- Suivi des Anomalies : https://github.com/juacortesva/pdf-suite/issues
+- Dépôt Officiel : https://github.com/juacortesva/suprapdf-studio-releases
+- Suivi des Anomalies : https://github.com/juacortesva/suprapdf-studio-releases/issues

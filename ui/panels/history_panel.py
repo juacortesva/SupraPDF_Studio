@@ -1,5 +1,5 @@
 """
-Panel de Historial y Auditoría Local para SupraPDF Studio (v1.0.1 Verdant).
+Panel de Historial y Auditoría Local para SupraPDF Studio (v1.0.2 Verdant).
 Color de herramienta: Gris Slate (#64748B).
 Muestra registros de base de datos SQLite con tamaño ahorrado, accesos directos y continuidad de pipeline.
 """

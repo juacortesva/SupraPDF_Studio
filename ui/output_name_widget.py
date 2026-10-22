@@ -1,5 +1,5 @@
 """
-Componente de Nombramiento Inteligente de Archivos de Salida para SupraPDF Studio (v1.0.1 Verdant).
+Componente de Nombramiento Inteligente de Archivos de Salida para SupraPDF Studio (v1.0.2 Verdant).
 Proporciona un campo de entrada estilizado (QLineEdit) con sugerencia automática de nombre
 y extensión correcta según el tipo de operación, permitiendo ejecución directa con Enter
 o respaldo al nombre genérico si se deja en blanco.

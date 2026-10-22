@@ -1,5 +1,5 @@
 """
-Motor de Foliado y Numeración de Páginas para SupraPDF Studio — v1.0.1 Verdant.
+Motor de Foliado y Numeración de Páginas para SupraPDF Studio — v1.0.2 Verdant.
 Utiliza PyMuPDF (fitz) para calcular posiciones tipográficas y estampar números de página
 personalizados en cuadrantes superiores o inferiores con formato dinámico ({page}, {total}).
 """

@@ -1,5 +1,5 @@
 TÉRMINOS DE USO Y POLÍTICA DE PRIVACIDAD — SUPRAPDF STUDIO
-Versión: 1.0.0 "Verdant" (2026)
+Versión: 1.0.2 Verdant (2026)
 Autor y Titular de Derechos: Juan Cortés
 Licencia de Software: Licencia MIT (Código Abierto y Libre Distribución)
 
@@ -57,6 +57,6 @@ O DAÑOS DERIVADOS DEL USO DE ESTE SOFTWARE.
 4. SOPORTE Y REPOSITORIO OFICIAL
 ==============================================================================
 
-- Repositorio Oficial: https://github.com/juacortesva/pdf-suite
+- Repositorio Oficial: https://github.com/juacortesva/suprapdf-studio-releases
 - Sitio Web Oficial:   https://suprapdf.studio
 - Desarrollador:       Juan Cortés

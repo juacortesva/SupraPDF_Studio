@@ -22,7 +22,7 @@ Para compilar, depurar y generar los instaladores oficiales de **SupraPDF Studio
 Abre PowerShell o Windows Terminal y clona el código fuente:
 
 ```powershell
-git clone https://github.com/juacortesva/pdf-suite.git
+git clone https://github.com/juacortesva/suprapdf-studio-releases.git
 cd SupraPDF_Studio
 ```
 

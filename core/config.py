@@ -1,5 +1,5 @@
 """
-Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.0.1 Verdant).
+Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.0.2 Verdant).
 Centraliza información de versión, nombre del proyecto, repositorio, AppUserModelID y activos del sistema.
 """
 import os
@@ -8,14 +8,14 @@ import ctypes
 from pathlib import Path
 
 APP_NAME = "SupraPDF Studio"
-VERSION = "1.0.1"
-APP_VERSION = "1.0.1"
+VERSION = "1.0.2"
+APP_VERSION = "1.0.2"
 RELEASE_CODENAME = "Verdant"
 APP_USER_MODEL_ID = "SupraPDFStudio.App.1.0"
 APP_AUTHOR = "Juan Cortés"
 APP_EMAIL = "juacortesva@unal.edu.co"
 APP_SUPPORT_EMAIL = "juacortesva@unal.edu.co"
-GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
+GITHUB_REPO_URL = "https://github.com/juacortesva/suprapdf-studio-releases"
 
 
 def get_windows_display_name(first_names_only: bool = True) -> str:

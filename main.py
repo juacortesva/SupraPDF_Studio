@@ -1,5 +1,5 @@
 """
-SupraPDF Studio - Punto de entrada principal (v1.0.1 Verdant)
+SupraPDF Studio - Punto de entrada principal (v1.0.2 Verdant)
 """
 import sys
 import os

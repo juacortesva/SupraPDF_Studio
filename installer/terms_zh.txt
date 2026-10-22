@@ -1,5 +1,5 @@
 使用条款与隐私政策 — SUPRAPDF STUDIO
-版本：1.0.0 "Verdant" (2026)
+版本：1.0.2 Verdant (2026)
 作者与版权所有者：Juan Cortés
 软件许可证：MIT 许可证（开源与免费分发）
 
@@ -47,5 +47,5 @@ SupraPDF Studio 基于严格的“从设计着手保护隐私”（Privacy by De
 4. 技术支持与官方代码库
 ==============================================================================
 
-- 官方代码库：https://github.com/juacortesva/pdf-suite
-- 问题反馈：https://github.com/juacortesva/pdf-suite/issues
+- 官方代码库：https://github.com/juacortesva/suprapdf-studio-releases
+- 问题反馈：https://github.com/juacortesva/suprapdf-studio-releases/issues

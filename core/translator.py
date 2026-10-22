@@ -1,5 +1,5 @@
 """
-Servicio de Traducción 100% Offline para SupraPDF Studio (v1.0.1 Verdant).
+Servicio de Traducción 100% Offline para SupraPDF Studio (v1.0.2 Verdant).
 Proporciona traducción documental y detección de idioma completamente local:
   1. Detección automática de motores neuronales offline instalados (Argos Translate / CTranslate2 en data/models/).
   2. Motor léxico y fraseológico determinista de respaldo (Fallback estructurado) para es, en, ru, fr, pt, zh.

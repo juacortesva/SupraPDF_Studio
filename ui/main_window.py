@@ -1,5 +1,5 @@
 """
-Ventana principal de SupraPDF Studio (v1.0.1 Verdant).
+Ventana principal de SupraPDF Studio (v1.0.2 Verdant).
 Incluye Barra de Título Dual Frameless estilo Antigravity, buscador rápido (Ctrl+K),
 historial de navegación (Atrás/Adelante), toggle de Sidebar y pipeline continuo.
 Soporte nativo de Windows (WM_NCHITTEST) para Aero Snap, dragging suave y redimensionamiento en 8px.
@@ -1119,7 +1119,7 @@ class MainWindow(QMainWindow):
             except Exception:
                 pass
 
-        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\" — 100% Offline")
+        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION} {RELEASE_CODENAME} — 100% Offline")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.WindowSystemMenuHint
@@ -1356,7 +1356,7 @@ class MainWindow(QMainWindow):
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos de toda la interfaz en tiempo real al cambiar el idioma."""
-        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\"")
+        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION} {RELEASE_CODENAME}")
         if hasattr(self, "header") and hasattr(self.header, "retranslate_ui"):
             self.header.retranslate_ui()
         if hasattr(self, "sidebar") and hasattr(self.sidebar, "retranslate_ui"):

@@ -1,5 +1,5 @@
 """
-Repositorio thread-safe de historial y auditoría local para SupraPDF Studio (v1.0.1 Verdant).
+Repositorio thread-safe de historial y auditoría local para SupraPDF Studio (v1.0.2 Verdant).
 Gestiona la persistencia de operaciones en una base de datos SQLite en %APPDATA%/SupraPDF_Studio/history.db.
 """
 

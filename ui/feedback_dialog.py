@@ -1,5 +1,5 @@
 """
-Diálogo de Feedback & Sugerencias para SupraPDF Studio (v1.0.1 Verdant).
+Diálogo de Feedback & Sugerencias para SupraPDF Studio (v1.0.2 Verdant).
 Permite a los usuarios calificar la app, enviar sugerencias o reportar incidencias.
 100% Offline: los datos se persisten en local (%APPDATA%/SupraPDF_Studio/feedback.json).
 """
@@ -348,7 +348,7 @@ class FeedbackDialog(QDialog):
             "title": title,
             "body": body,
         }
-        url = f"https://github.com/juacortesva/pdf-suite/issues/new?{urllib.parse.urlencode(params)}"
+        url = f"https://github.com/juacortesva/suprapdf-studio-releases/issues/new?{urllib.parse.urlencode(params)}"
         QDesktopServices.openUrl(QUrl(url))
         self.accept()
 

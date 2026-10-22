@@ -29,12 +29,12 @@ Cualquier cambio o contribución al código fuente debe respetar estrictamente e
 
 ### Reporte de Errores (Bug Reports)
 Si encuentras un fallo o comportamiento inesperado:
-1. Comprueba si el error ya ha sido reportado en los [Issues de GitHub](https://github.com/juacortesva/pdf-suite/issues).
+1. Comprueba si el error ya ha sido reportado en los [Issues de GitHub](https://github.com/juacortesva/suprapdf-studio-releases/issues).
 2. Si es un problema nuevo, abre un issue detallando:
    - **Descripción clara del problema**.
    - **Pasos exactos para reproducirlo**.
    - **Comportamiento esperado vs. obtenido**.
-   - **Versión de Windows** (ej: Windows 11 Pro 23H2 x64) y versión de SupraPDF Studio (ej: `v1.0.1 Verdant`).
+   - **Versión de Windows** (ej: Windows 11 Pro 23H2 x64) y versión de SupraPDF Studio (ej: `v1.0.2 Verdant`).
    - *Nota de privacidad:* Nunca adjuntes documentos PDF confidenciales o con datos personales en un reporte público.
 
 ### Sugerencias de Nuevas Funciones
@@ -49,7 +49,7 @@ Consulta la guía completa paso a paso en [`docs/DEVELOPMENT.md`](docs/DEVELOPME
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/juacortesva/pdf-suite.git
+git clone https://github.com/juacortesva/suprapdf-studio-releases.git
 cd SupraPDF_Studio
 
 # 2. Crear y activar entorno virtual

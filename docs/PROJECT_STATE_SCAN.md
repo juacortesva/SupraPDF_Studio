@@ -1,23 +1,23 @@
 # Dossier de Estado del Proyecto y Radiografía Técnica (PROJECT_STATE_SCAN)
-**SupraPDF Studio — v1.0.1 "Verdant Mainline"**  
+**SupraPDF Studio — v1.0.2 "Verdant Mainline"**  
 *Fecha de auditoría:* 21-22 de Octubre de 2026  
 *Autor y Líder de Desarrollo:* Juan David Cortés (`juacortesva`)  
 *Contacto Oficial:* `juacortesva@unal.edu.co`  
 *Entorno de referencia:* Windows 11 / Windows 10 (Arquitectura x86_64)  
-*Versión de Producción:* `v1.0.1 Verdant Mainline` (Desktop) / `v0.1.0` (Web i18n)
+*Versión de Producción:* `v1.0.2 Verdant Mainline` (Desktop) / `v0.1.0` (Web i18n)
 
 ---
 
 ## 1. Estado del Proyecto y Ficha Técnica
 
-SupraPDF Studio se encuentra en su versión de producción estable **v1.0.1 "Verdant Mainline"**, con su código fuente blindado y sincronizado en el repositorio privado de GitHub (`juacortesva/SupraPDF_Studio`). La suite ha sido concebida, estructurada y empaquetada como una aplicación de escritorio nativa orientada a la **privacidad absoluta, soberanía de datos y ejecución local desacoplada**, operando bajo un modelo **100% Offline (Air-Gapped)** sin telemetría, sin dependencias de APIs en la nube y sin modelos de suscripción periódica.
+SupraPDF Studio se encuentra en su versión de producción estable **v1.0.2 "Verdant Mainline"**, con su código fuente blindado y sincronizado en el repositorio privado de GitHub (`juacortesva/SupraPDF_Studio`). La suite ha sido concebida, estructurada y empaquetada como una aplicación de escritorio nativa orientada a la **privacidad absoluta, soberanía de datos y ejecución local desacoplada**, operando bajo un modelo **100% Offline (Air-Gapped)** sin telemetría, sin dependencias de APIs en la nube y sin modelos de suscripción periódica.
 
 ### Ficha Técnica del Sistema
 
 | Parámetro | Especificación Técnica |
 | :--- | :--- |
 | **Nombre Oficial** | SupraPDF Studio |
-| **Versión Oficial** | v1.0.1 |
+| **Versión Oficial** | v1.0.2 |
 | **Nombre Clave** | Verdant Mainline |
 | **Volumen de Código** | ~20.500 LOC (Líneas de código Python estructuradas en `core/`, `ui/`, `utils/`, `locales/`) |
 | **Filosofía de Aislamiento** | 100% Offline, Cero Nube, Procesamiento en RAM Volátil, Licencia Personal Gratuita (EULA) |
@@ -33,7 +33,7 @@ SupraPDF Studio se encuentra en su versión de producción estable **v1.0.1 "Ver
 
 ---
 
-## 2. Resumen de Implementaciones y Mejoras de la v1.0.1
+## 2. Resumen de Implementaciones y Mejoras de la v1.0.2
 
 ### 2.1 Desacople de Ajustes y Refinamiento Estético de Interfaz
 1. **Desacople del Botón de Configuración (`ui/sidebar.py`)**:
@@ -213,13 +213,13 @@ La plataforma web oficial (`C:\Projects\suprapdf-studio-web`) complementa el eco
   - Canje de dominio anual gratuito: candidato `.me` en Namecheap (`suprapdf.me`) o `.tech` en Radix (`suprapdf.tech`).
   - Vinculación mediante DNS en el panel de Cloudflare Workers CI para sustituir la URL provisional `.workers.dev`.
 
-### 6.2 Binarios de Producción Oficiales (`v1.0.1`)
+### 6.2 Binarios de Producción Oficiales (`v1.0.2`)
 Los artefactos binarios finales de la suite de escritorio fueron empaquetados y validados criptográficamente:
 
 | Archivo Binario | Tamaño | Hash SHA-256 |
 | :--- | :--- | :--- |
-| `SupraPDF_Studio_Setup_v1.0.1.exe` | 103.26 MiB | `fc773f60de3da9377d0d744c5044014972b7bae572331acd6c3794ef474e6de8` |
-| `SupraPDF_Studio_v1.0.1_Windows_x64.zip` | 102.80 MiB | `afaa119937212539bad56ade7072785d617d37ab806b8cc29661fcd97a...` |
+| `SupraPDF_Studio_Setup_v1.0.2.exe` | 103.32 MiB (108.34 MB) | `3098733d13e77fdc26f101f99bdb7283329369332b74add9dff5598f25a1ba9a` |
+| `SupraPDF_Studio_v1.0.2_Windows_x64.zip` | 147.85 MiB (155.04 MB) | `cc5205d221aad484b0d30898c3df1bfd8425cbccdc8fa5b832a3d321d9ca13fb` |
 
 ---
 

@@ -27,7 +27,7 @@ El sistema DEBE empaquetarse en una distribución binaria autocontenida de arqui
      - Accesos directos limpios en el Menú Inicio (`{autoprograms}\SupraPDF Studio.lnk`) y Escritorio opcional.
      - Soporte multilingüe en el asistente de instalación para los 6 idiomas.
 * **Salidas y Postcondiciones:**
-  * Instalador ejecutable único `SupraPDF_Studio_Setup_v1.0.1.exe` con peso contenido (~103 MB).
+  * Instalador ejecutable único `SupraPDF_Studio_Setup_v1.0.2.exe` con peso contenido (~103 MB).
 
 ## 3. Manejo de Excepciones y Casos Borde
 * **Instalación sobre una versión previa (Upgrade):** Se declara un identificador único `AppId={{C6B5E86E-A2E8-49A4-BD8C-8D4C868C697F}` que detecta instalaciones previas y actualiza los binarios limpiamente sin corromper la configuración del usuario.
@@ -35,7 +35,7 @@ El sistema DEBE empaquetarse en una distribución binaria autocontenida de arqui
 ## 4. Criterios de Aceptación (Formato BDD)
 * **Escenario 1 (Instalación limpia en cuenta de usuario estándar):**
   * **GIVEN:** Un usuario sin privilegios de administrador en Windows 11.
-  * **WHEN:** Ejecuta `SupraPDF_Studio_Setup_v1.0.1.exe`.
+  * **WHEN:** Ejecuta `SupraPDF_Studio_Setup_v1.0.2.exe`.
   * **THEN:** La instalación culmina sin solicitar contraseña de UAC y crea los accesos directos funcionales.
 * **Escenario 2 (Ejecución standalone de arranque rápido):**
   * **GIVEN:** La aplicación instalada en disco.

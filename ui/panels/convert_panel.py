@@ -1,5 +1,5 @@
 """
-Panel de Conversiones Avanzado para SupraPDF Studio (v1.0.1 Verdant).
+Panel de Conversiones Avanzado para SupraPDF Studio (v1.0.2 Verdant).
 Color de herramienta: Verde Verdant (#22C55E).
 Incluye nombramiento inteligente con extensión dinámica (.docx, .xlsx, .pptx, .pdf) y pipeline continuo.
 """

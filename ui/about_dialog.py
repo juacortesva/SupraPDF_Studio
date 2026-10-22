@@ -1,5 +1,5 @@
 """
-Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.1 Verdant).
+Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.2 Verdant).
 Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
 y accesos directos para consultar la Licencia Propietaria / EULA, Términos y Privacidad, y Novedades.
 """
@@ -260,7 +260,7 @@ class AboutDialog(QDialog):
         body_txt = "#E2E8F0" if is_dark else "#1F2937"
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
-            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.1 Verdant Mainline</h3>
+            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.2 Verdant Mainline</h3>
             <ul style="color: {body_txt}; line-height: 1.5;">
                 <li><b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con los nombres de pila de la cuenta de Windows / Microsoft.</li>
                 <li><b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.</li>

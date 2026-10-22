@@ -1,5 +1,5 @@
 """
-Motor de Temas Multi-Paleta para SupraPDF Studio (v1.0.1 Verdant).
+Motor de Temas Multi-Paleta para SupraPDF Studio (v1.0.2 Verdant).
 Soporte completo para temas:
   - Dark (Predeterminado - Verdant Slate)
   - Light (Limpio - Light Clean con acento Verde Verdant #22C55E)

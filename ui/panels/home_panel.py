@@ -1,5 +1,5 @@
 """
-Panel de Inicio (Home Dashboard) para SupraPDF Studio (v1.0.1 Verdant).
+Panel de Inicio (Home Dashboard) para SupraPDF Studio (v1.0.2 Verdant).
 Ofrece saludo dinámico por hora del día, splash quotes estilo Minecraft,
 grilla interactiva de accesos rápidos, actividad reciente con acceso de 1 clic
 e indicador de seguridad y privacidad 100% local.

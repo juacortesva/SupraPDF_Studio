@@ -1,5 +1,5 @@
 """
-Panel de Asistente IA Local Offline para SupraPDF Studio — v1.0.1 Verdant.
+Panel de Asistente IA Local Offline para SupraPDF Studio — v1.0.2 Verdant.
 Color de herramienta: Verde Verdant (#22C55E).
 
 Características:

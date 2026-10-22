@@ -1,5 +1,5 @@
 """
-Módulo de Internacionalización y Localización (i18n) para SupraPDF Studio (v1.0.1 Verdant).
+Módulo de Internacionalización y Localización (i18n) para SupraPDF Studio (v1.0.2 Verdant).
 Proporciona soporte permanente para 6 idiomas:
   - Español (es) [Predeterminado]
   - Inglés (en)

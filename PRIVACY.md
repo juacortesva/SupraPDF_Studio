@@ -1,6 +1,6 @@
 # Declaración de Privacidad y Soberanía Local — SupraPDF Studio
 
-**Versión:** 1.0.1 Verdant  
+**Versión:** 1.0.2 Verdant  
 **Estado:** Activa y Vigente  
 **Entidad Responsable:** SupraPDF Studio Core Team  
 **Canal de Contacto:** juacortesva@unal.edu.co  
@@ -54,4 +54,4 @@ SupraPDF Studio únicamente almacena información en el almacenamiento persisten
 Si tiene preguntas sobre las garantías de privacidad de SupraPDF Studio o requiere certificaciones de cumplimiento de soberanía de datos (GDPR, HIPAA, ISO 27001):
 
 - **Contacto Oficial y Soporte:** `juacortesva@unal.edu.co`
-- **Repositorio Oficial:** `https://github.com/juacortesva/pdf-suite`
+- **Repositorio Oficial:** `https://github.com/juacortesva/suprapdf-studio-releases`

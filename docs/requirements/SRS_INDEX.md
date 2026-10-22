@@ -1,7 +1,7 @@
 # Matriz de Trazabilidad y Especificación Global de Requerimientos (ISO/IEC/IEEE 29148)
 
 **Producto:** SupraPDF Studio  
-**Versión de Línea Base:** 1.0.1 Verdant  
+**Versión de Línea Base:** 1.0.2 Verdant  
 **Estándar Aplicado:** ISO/IEC/IEEE 29148:2018 (Systems and software engineering — Life cycle processes — Requirements engineering)  
 **Alcance:** Suite de Escritorio Windows x64 (100% Offline / Air-Gapped)  
 **Fecha de Publicación:** Octubre 2026  
@@ -128,5 +128,5 @@ Este índice consolida la **Matriz de Trazabilidad Global** de SupraPDF Studio, 
   - **Must Have:** 30 (73.2%) — Núcleo fundamental y de seguridad.
   - **Should Have:** 10 (24.4%) — Productividad avanzada y ergonomía.
   - **Could Have:** 1 (2.4%) — Ajustes manuales hiperparamétricos.
-- **Estado de Implementación:** 100% Implementado y Verificado en la versión 1.0.1 Verdant.
+- **Estado de Implementación:** 100% Implementado y Verificado en la versión 1.0.2 Verdant.
 - **Plantilla Oficial Aplicada:** [TEMPLATE.md](TEMPLATE.md) (ISO/IEC/IEEE 29148).

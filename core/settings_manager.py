@@ -1,5 +1,5 @@
 """
-Gestor de Configuración Persistente (Singleton) para SupraPDF Studio (v1.0.1 Verdant).
+Gestor de Configuración Persistente (Singleton) para SupraPDF Studio (v1.0.2 Verdant).
 Carga y almacena las preferencias del usuario en 'config/user_settings.json':
   - output_directory: Ruta general de salida (por defecto Downloads)
   - output_mode: Modo de guardado ('single' o 'by_category')

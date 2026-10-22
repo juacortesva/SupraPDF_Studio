@@ -1,5 +1,5 @@
 """
-Motor de Reparación y Rescate de PDFs Dañados para SupraPDF Studio — v1.0.1 Verdant.
+Motor de Reparación y Rescate de PDFs Dañados para SupraPDF Studio — v1.0.2 Verdant.
 Utiliza pikepdf con modo de recuperación profunda (recover=True) para sanear tablas XRef corruptas,
 reconstruir árboles de objetos rotos y guardar documentos desfragmentados.
 """

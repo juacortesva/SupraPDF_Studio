@@ -23,7 +23,7 @@ VSVersionInfo(
             StringStruct('FileDescription', 'SupraPDF Studio'),
             StringStruct('FileVersion', '1.0.2.0'),
             StringStruct('InternalName', 'SupraPDF Studio'),
-            StringStruct('LegalCopyright', 'Copyright © 2026 Juan David Cortés Vaca. All rights reserved.'),
+            StringStruct('LegalCopyright', 'Copyright © 2026 Juan Cortés. All rights reserved.'),
             StringStruct('OriginalFilename', 'SupraPDF_Studio.exe'),
             StringStruct('ProductName', 'SupraPDF Studio'),
             StringStruct('ProductVersion', '1.0.2.0')
@@ -36,7 +36,7 @@ VSVersionInfo(
             StringStruct('FileDescription', 'SupraPDF Studio'),
             StringStruct('FileVersion', '1.0.2.0'),
             StringStruct('InternalName', 'SupraPDF Studio'),
-            StringStruct('LegalCopyright', 'Copyright © 2026 Juan David Cortés Vaca. All rights reserved.'),
+            StringStruct('LegalCopyright', 'Copyright © 2026 Juan Cortés. All rights reserved.'),
             StringStruct('OriginalFilename', 'SupraPDF_Studio.exe'),
             StringStruct('ProductName', 'SupraPDF Studio'),
             StringStruct('ProductVersion', '1.0.2.0')

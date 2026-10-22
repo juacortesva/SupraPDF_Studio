@@ -42,4 +42,4 @@ Para consultas técnicas, auditorías de seguridad, reporte de incidencias o lic
 - **Sitio Web Oficial:** [https://suprapdf-studio-web.juacortesva.workers.dev/](https://suprapdf-studio-web.juacortesva.workers.dev/)
 - **Repositorio Oficial:** [https://github.com/juacortesva/suprapdf-studio-releases](https://github.com/juacortesva/suprapdf-studio-releases)
 - **Contacto Oficial y Soporte:** juacortesva@unal.edu.co
-- **Titular:** Juan David Cortés Vaca / SupraPDF Studio Core Team
+- **Titular:** Juan Cortés / SupraPDF Studio Core Team

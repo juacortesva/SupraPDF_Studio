@@ -4,7 +4,7 @@
 
 #define MyAppName "SupraPDF Studio"
 #define MyAppVersion "1.0.2"
-#define MyAppPublisher "Juan David Cortés Vaca"
+#define MyAppPublisher "Juan Cortés"
 #define MyAppURL "https://github.com/juacortesva/suprapdf-studio-releases"
 #define MyAppExeName "SupraPDF_Studio.exe"
 
@@ -15,6 +15,7 @@ AppName=SupraPDF Studio
 AppVerName=SupraPDF Studio
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+AppCopyright=Copyright © 2026 Juan Cortés
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
@@ -75,7 +76,7 @@ Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; 
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v102"
 
 [Registry]
-Root: HKCR; Subkey: "Applications\SupraPDF_Studio.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "SupraPDF Studio"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\SupraPDF_Studio.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "SupraPDF Studio"; Flags: uninsdeletekey
 
 [Run]
 ; Casilla opcional para iniciar la suite inmediatamente tras finalizar la instalación

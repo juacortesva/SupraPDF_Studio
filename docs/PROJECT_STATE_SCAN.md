@@ -218,8 +218,8 @@ Los artefactos binarios finales de la suite de escritorio fueron empaquetados y 
 
 | Archivo Binario | Tamaño | Hash SHA-256 |
 | :--- | :--- | :--- |
-| `SupraPDF_Studio_Setup_v1.0.2.exe` | 103.33 MiB (108.35 MB) | `232c9f7691953e2d03bf1285833df263c95f6c73438812e62a732879e95382c6` |
-| `SupraPDF_Studio_v1.0.2_Windows_x64.zip` | 147.86 MiB (155.04 MB) | `d1abfd196ad2c29907578a2e019c6f546560d4753d7896181b0efee9d7e246a0` |
+| `SupraPDF_Studio_Setup_v1.0.2.exe` | 103.33 MiB (108.35 MB) | `c697a82cc2ebc342683a82867208e2e215016be36896ec17eb807bb66876c7b0` |
+| `SupraPDF_Studio_v1.0.2_Windows_x64.zip` | 147.86 MiB (155.04 MB) | `9567617c7cb8e4c9e5b54b623b8cf1e3f03e0904f0a1f76525bc16c3e78b84e2` |
 
 ---
 

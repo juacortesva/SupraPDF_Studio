@@ -1,6 +1,6 @@
 TERMS OF USE AND PROPRIETARY LICENSE (EULA) — SUPRAPDF STUDIO
 Version: 1.0.2 Verdant (2026)
-Author and Copyright Holder: Juan David Cortés Vaca / SupraPDF Studio Core Team
+Author and Copyright Holder: Juan Cortés / SupraPDF Studio Core Team
 Software License: Proprietary End User License Agreement (Closed Commercial EULA)
 
 ==============================================================================
@@ -73,4 +73,4 @@ and is protected by international copyright laws and treaties.
 - Official Releases: https://github.com/juacortesva/suprapdf-studio-releases
 - Official Website:  https://suprapdf-studio-web.juacortesva.workers.dev/
 - Contact & Support: juacortesva@unal.edu.co
-- Developer:         Juan David Cortés Vaca
+- Developer:         Juan Cortés

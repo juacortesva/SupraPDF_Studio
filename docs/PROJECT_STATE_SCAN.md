@@ -1,78 +1,89 @@
 # Dossier de Estado del Proyecto y Radiografía Técnica (PROJECT_STATE_SCAN)
-**SupraPDF Studio — v1.0.0 "Verdant" Pre-release Sprint**  
-*Fecha de auditoría: 21 de octubre de 2026*  
-*Entorno de referencia: Windows 11 / Windows 10 (Arquitectura x86_64)*
+**SupraPDF Studio — v1.0.1 "Verdant Mainline"**  
+*Fecha de auditoría:* 21-22 de Octubre de 2026  
+*Autor y Líder de Desarrollo:* Juan David Cortés (`juacortesva`)  
+*Contacto Oficial:* `juacortesva@unal.edu.co`  
+*Entorno de referencia:* Windows 11 / Windows 10 (Arquitectura x86_64)  
+*Versión de Producción:* `v1.0.1 Verdant Mainline` (Desktop) / `v0.1.0` (Web i18n)
 
 ---
 
 ## 1. Estado del Proyecto y Ficha Técnica
 
-SupraPDF Studio se encuentra en su fase de **Pre-release Sprint** de cara a la congelación y distribución de la versión **v1.0.0 "Verdant"**. La suite ha sido concebida y construida como una aplicación de escritorio nativa orientada a la privacidad incondicional, operando bajo un modelo **100% Offline (Air-Gapped)** sin telemetría, sin transmisión de datos a servidores externos y sin modelos de suscripción periódica.
+SupraPDF Studio se encuentra en su versión de producción estable **v1.0.1 "Verdant Mainline"**, con su código fuente blindado y sincronizado en el repositorio privado de GitHub (`juacortesva/SupraPDF_Studio`). La suite ha sido concebida, estructurada y empaquetada como una aplicación de escritorio nativa orientada a la **privacidad absoluta, soberanía de datos y ejecución local desacoplada**, operando bajo un modelo **100% Offline (Air-Gapped)** sin telemetría, sin dependencias de APIs en la nube y sin modelos de suscripción periódica.
 
 ### Ficha Técnica del Sistema
 
 | Parámetro | Especificación Técnica |
 | :--- | :--- |
 | **Nombre Oficial** | SupraPDF Studio |
-| **Versión de Sprint** | v1.0.0 "Verdant" (Pre-release Sprint) |
+| **Versión Oficial** | v1.0.1 |
 | **Nombre Clave** | Verdant Mainline |
-| **Volumen de Código** | ~19.500 LOC (Líneas de código Python estructuradas en `core/`, `ui/`, `utils/`, `locales/`) |
+| **Volumen de Código** | ~20.500 LOC (Líneas de código Python estructuradas en `core/`, `ui/`, `utils/`, `locales/`) |
 | **Filosofía de Aislamiento** | 100% Offline, Cero Nube, Procesamiento en RAM Volátil, Licencia Personal Gratuita (EULA) |
+| **Contacto Oficial** | `juacortesva@unal.edu.co` (Sustitución corporativa global) |
 | **Framework de Interfaz** | PySide6 6.7+ (Qt para Python) con integración Fluent UI Windows 11 |
 | **Motor Vectorial y Gráfico** | PyMuPDF (`fitz` 1.24+), QPainter, QGraphicsScene / QGraphicsView, QtAwesome (FontAwesome 5 Solid) |
 | **Motor Criptográfico y PDF** | Pikepdf (QPDF C++ Core Engine), PyMuPDF Crypt, hashlib, AES-256 CBC/GCM |
 | **Librerías de Procesamiento** | python-docx, openpyxl, python-pptx, markdown, reportlab, Pillow, img2pdf |
-| **Motor NLU Local** | Comprensión heurística y determinista 100% en CPU (Regex sintáctico, clarificación interactiva, 6 idiomas) |
+| **Motor NLU Local** | Heurístico, determinista y conversacional 100% en CPU (Clarificación proactiva, memoria de sesión, 6 idiomas) |
 | **Persistencia Local** | SQLite 3 (`data/history.db`), JSON estructurado (`config/user_settings.json`) |
 | **Integración con el SO** | Win32 Frameless con Aero Snap nativo, Windows Shell COM (JumpList en barra de tareas), Secur32 API |
 | **Empaquetado y Distribución** | PyInstaller (Standalone Onedir), Inno Setup Compiler 6+ con interfaz moderna y paquete portable `.zip` |
 
 ---
 
-## 2. Resumen de Implementaciones Recientes
+## 2. Resumen de Implementaciones y Mejoras de la v1.0.1
 
-### 2.1 Soporte Nativo y Bidireccional de Markdown (.md)
-El formato Markdown ha sido incorporado como ciudadano de primera clase en toda la arquitectura del sistema, cubriendo procesamiento, presentación gráfica y comandos de IA:
+### 2.1 Desacople de Ajustes y Refinamiento Estético de Interfaz
+1. **Desacople del Botón de Configuración (`ui/sidebar.py`)**:
+   - En la barra lateral (`Sidebar`), el botón de Configuración se desacopló del bloque funcional de herramientas operativas.
+   - Implementado mediante `layout.addStretch()`, empujando el control hacia el extremo inferior del sidebar.
+   - Separado visualmente mediante una línea divisoria horizontal sutil (`sep_settings`) para optimizar la ergonomía y jerarquía de navegación.
+2. **Eliminación Definitiva de Líneas Fantasma en Título (`ui/main_window.py`)**:
+   - Inspección y limpieza de `lbl_app_title` y el layout del encabezado superior (`_build_top_menubar`).
+   - Removido cualquier borde, outline o línea inferior residual mediante reglas CSS estrictas (`border: none; outline: none; background: transparent; padding: 0 8px;`).
+   - Alineación tipográfica perfecta con el botón Home simétrico (32x32 px).
 
-1. **Conversión Markdown a PDF (`core/converter.py` -> `md_to_pdf`)**:
-   - Transforma sintaxis Markdown estándar (encabezados jerárquicos H1-H6, listas ordenadas y desordenadas, tablas, citas `blockquote`, negritas, cursivas y bloques de código con resaltado tipográfico) en un documento PDF vectorial de alta calidad.
-   - Utiliza la biblioteca `markdown` de Python junto con el motor de maquetación tipográfica `fitz.Story` de PyMuPDF.
-   - Aplica estilos visuales de la paleta Verdant: títulos con acento `#22C55E`, tipografías limpias del sistema (`Segoe UI`, `Inter`), espaciado balanceado y bloques de código con fondo diferenciado y bordes suaves.
-   - Respeta los márgenes configurables (`none`, `small`, `large`) y tamaños de página estándar (`A4`, `Letter`).
+### 2.2 Extracción de Nombres de Pila Nativos de Windows
+- **Motor de Identidad Win32 (`core/config.py` -> `get_windows_display_name`)**:
+  - Consulta a nivel de API nativa mediante `ctypes` y `Secur32.dll` invocando `GetUserNameExW(NameDisplay)`.
+  - **Algoritmo de Filtrado Hispano Estricto**:
+    - Estructura de 4 palabras (dos nombres y dos apellidos, ej: *"Juan David Cortés Vaca"*): toma las dos primeras palabras $\rightarrow$ `"Juan David"`.
+    - Estructura de 3 palabras (un nombre y dos apellidos, ej: *"Juan Cortés Vaca"*): toma la primera palabra $\rightarrow$ `"Juan"`.
+    - Estructura de 2 palabras (nombre y apellido, ej: *"Juan Cortés"*): toma la primera palabra $\rightarrow$ `"Juan"`.
+    - Estructura de 1 palabra: conserva el nombre íntegro.
+  - Integrado de forma reactiva en el saludo horario del Home Dashboard (*"Buenos días, Juan David"*), erradicando nombres de login crudos o apellidos formales impersonales.
 
-2. **Conversión PDF a Markdown (`core/converter.py` -> `pdf_to_md`)**:
-   - Emplea la extracción semántica avanzada de PyMuPDF (`page.get_text("markdown")`).
-   - Reconstruye automáticamente títulos, párrafos con saltos limpios, listas viñeteadas y formatos de énfasis sin insertar caracteres de control ilegibles.
+### 2.3 Modularización del Core y Nuevos Motores
+Se incorporaron tres nuevos motores independientes en `core/` para desacoplar responsabilidades y posibilitar la paridad funcional con el Asistente IA:
+1. **`core/pdf_repair.py`**:
+   - Motor de saneamiento estructural y recuperación de tablas de referencia cruzada (XRef) corruptas.
+   - Estrategia en dos fases: intento primario con `pikepdf` (reparación estricta de flujo QPDF) y fallback secundario de reconstrucción de objetos huérfanos con `PyMuPDF`.
+2. **`core/page_numberer.py`**:
+   - Foliado paramétrico de alta precisión para expedientes judiciales, administrativos y académicos.
+   - Permite configuración de cuadrante/coordenadas, márgenes milimétricos, offset inicial y plantillas dinámicas (`"Página {N} de {TOTAL}"`, `"Folio {N}"`).
+3. **`core/watermark_engine.py`**:
+   - Motor vectorial de estampado morfológico con control milimétrico de ángulo de rotación, escala, color RGB y transparencia alfa.
 
-3. **Matriz de Conversiones (`ui/panels/convert_panel.py`)**:
-   - Integración de tarjetas interactivas "Markdown (.md)" tanto en la columna de entrada (formatos de origen) como en la de salida (formatos de destino).
-   - Diálogos de selección de archivo actualizados con filtros explícitos para extensiones `*.md` y `*.markdown`.
+### 2.4 Memoria de Sesión y Diálogos de Clarificación NLU (`core/nlu_engine.py`)
+- **Paridad Funcional 1:1**: El motor de lenguaje natural offline reconoce y ejecuta el 100% de las operaciones de la interfaz gráfica (`MERGE`, `SPLIT`, `COMPRESS`, `PROTECT`, `UNLOCK`, `WATERMARK`, `REPAIR_PDF`, `NUMBER_PAGES`, `CONVERT_MD`, `CONVERT_IMAGES`).
+- **Clarificación Proactiva**: Cuando el usuario emite una orden con parámetros faltantes (ej: *"protege mi archivo"* sin contraseña, o *"ponle marca de agua"* sin texto), el motor no aborta la operación; genera un diálogo interactivo de clarificación solicitando únicamente el parámetro faltante.
+- **Memoria de Sesión Volátil**: Retiene el archivo de trabajo activo y el comando pendiente en memoria RAM, resolviendo la orden inmediatamente tan pronto como el usuario introduce el dato requerido.
 
-4. **Ingesta y Drag & Drop en Asistente IA (`ui/panels/ai_chat_panel.py`)**:
-   - Soporte para arrastrar y soltar directamente archivos `.md` en la barra de chat del asistente.
-   - Lectura local e ingesta de fragmentos de texto en memoria volátil para análisis, traducción o imposición.
-
-5. **Intenciones NLU y Traducciones i18n (`core/nlu_engine.py` & `locales/`)**:
-   - Nuevos patrones de reconocimiento sintáctico para la intención `CONVERT_MD` (ej: *"convierte este archivo a markdown"*, *"exporta a .md"*, *"pasa mis notas md a pdf"*).
-   - Preservación del invariante de dominio PDF: si se solicita consolidar notas `.md` con otros archivos, el pipeline genera un documento PDF unificado.
-   - Traducción de las etiquetas, explicaciones y respuestas en los 6 idiomas soportados.
-
-### 2.2 Auditoría Integral del Tema Claro y Correcciones de Contraste
-Se llevó a cabo una exhaustiva revisión de contraste visual (WCAG AA/AAA) en el motor de estilos (`utils/theme.py` y paneles derivados) para erradicar cualquier artefacto de baja legibilidad en modo claro:
-- **Estandarización de Textos**: Eliminado por completo cualquier texto blanco o gris claro residual sobre fondos claros. Los textos principales se fijaron en `#111827` / `#0F172A`, y los secundarios/descripciones en `#4B5563` / `#374151`.
-- **Delimitación de Bordes**: Contraste aumentado a `#CBD5E1` y `#94A3B8` en tarjetas, divisores y contenedores.
-- **Controles de Formulario**: `QLineEdit`, `QSpinBox`, `QComboBox` y `QListWidget` cuentan con fondo blanco puro (`#FFFFFF`), bordes contrastados y halo de foco en verde Verdant (`#22C55E`).
-- **Estados y Chips**: Fondos de éxito claros con texto oscuro de alto contraste (`#DCFCE7` de fondo con texto `#15803D`).
+### 2.5 Estandarización de Identidad Comercial y Contacto
+- **Sustitución de Contacto**: Reemplazo global de correos de soporte/contacto ficticios por el correo oficial institucional del creador: `juacortesva@unal.edu.co`.
+- **README Ejecutivo**: Rediseño comercial del `README.md` principal enfocado en la propuesta de valor para el usuario final, soberanía de datos y especificaciones técnicas de alto impacto.
 
 ---
 
-## 3. Checklist de Funcionalidades por Módulo
+## 3. Checklist Integral de Módulos y Capacidades
 
 ### 3.1 Los 10 Paneles Operativos de la Suite
 
 - [x] **Panel 0: Inicio (Home Dashboard) — `home_panel.py`**:
-  - Saludo dinámico horario (*Buenos días*, *Buenas tardes*, *Buenas noches*) combinado con el nombre de pila nativo del usuario de Windows (`Secur32.dll`) o su apodo configurado (`user_nickname`).
-  - Frases inspiradoras aleatorias de bienvenida ("Splash Quotes") extraídas de catálogos i18n, formateadas limpiamente sin comillas externas redundantes.
+  - Saludo dinámico horario (*Buenos días*, *Buenas tardes*, *Buenas noches*) combinado con el nombre de pila nativo Win32 (`Secur32.dll`) o apodo personalizado (`user_nickname`).
+  - Frases inspiradoras aleatorias de bienvenida ("Splash Quotes") extraídas de catálogos i18n, formateadas limpiamente sin comillas tipográficas redundantes.
   - 8 tarjetas de acceso directo interactivo a módulos operativos con microinteracciones visuales.
   - Historial reciente de los últimos 5 archivos procesados con botones directos para abrir o revelar en el Explorador de Windows.
 
@@ -120,8 +131,8 @@ Se llevó a cabo una exhaustiva revisión de contraste visual (WCAG AA/AAA) en e
 
 - [x] **Panel 9: Asistente IA Offline (AI Assistant) — `ai_chat_panel.py`**:
   - Motor NLU heurístico y determinista sin conexión externa en 6 idiomas.
-  - **Paridad 1:1**: Soporta todas las funciones de la suite vía lenguaje natural (`MERGE`, `SPLIT`, `COMPRESS`, `PROTECT`, `UNLOCK`, `WATERMARK`, `REPAIR_PDF`, `NUMBER_PAGES`, `CONVERT_MD`, `CONVERT_IMAGES`).
-  - **Diálogos de Clarificación**: Detecta parámetros omitidos (ej. clave faltante o texto de marca de agua) y los solicita interactivamente sin perder el contexto de la orden.
+  - **Paridad 1:1**: Soporta todas las funciones de la suite vía lenguaje natural.
+  - **Diálogos de Clarificación**: Detecta parámetros omitidos y los solicita interactivamente.
   - **Inspector Forense (`PDFInspector`)**: Análisis de micro-texto oculto, párrafos duplicados (detección de copy-paste), inventario de tipografías y cálculo de nivel de riesgo.
   - Tarjetas interactivas con botones para abrir resultados directamente.
 
@@ -137,60 +148,106 @@ Se llevó a cabo una exhaustiva revisión de contraste visual (WCAG AA/AAA) en e
 - [x] **Ventana Frameless con Aero Snap (`utils/win32_frameless.py`)**: Interfaz sin bordes toscos pero conservando el comportamiento nativo de Windows (Snap Assist magnético, sombras DWM, maximizar/restaurar suave).
 
 ### 3.3 Cobertura de Internacionalización (i18n)
-- [x] Cobertura completa y sincronizada en los 6 catálogos JSON:
-  1. Español (`es`) — Base
-  2. Inglés (`en`)
-  3. Francés (`fr`)
-  4. Portugués (`pt`)
-  5. Chino Simplificado (`zh`)
-  6. Ruso (`ru`)
+- [x] Cobertura completa y sincronizada en los 6 catálogos JSON (`es`, `en`, `fr`, `pt`, `zh`, `ru`).
 - [x] Emisión de señal `i18n.language_changed` que propaga `retranslate_ui()` de manera reactiva por toda la jerarquía de widgets.
 
 ---
 
-## 4. Estado de UI/UX y Estilos
+## 4. Matriz Atómica de Requisitos (ISO/IEC/IEEE 29148)
 
-### 4.1 Identidad y Paleta Verdant Green
-- **Color de Acento Primario**: `#22C55E` (Verde Esmeralda Verdant).
-- **Acento Hover / Activo**: `#16A34A` / `#15803D`.
-- **Acento Secundario (Editor)**: `#06B6D4` (Cian Suave).
-- **Superficies Tema Oscuro**: `#09090B` (Fondo raíz), `#18181B` (Tarjetas y paneles), `#27272A` (Bordes y separadores).
-- **Superficies Tema Claro**: `#F8FAFC` (Fondo raíz), `#FFFFFF` (Tarjetas), `#CBD5E1` (Bordes definidos).
+En la suite de escritorio (`C:\Projects\SupraPDF_Studio\docs\requirements\`), se implementó la especificación formal de requerimientos de software de nivel corporativo bajo el estándar internacional ISO/IEC/IEEE 29148:
 
-### 4.2 Componentes de Interfaz Estandarizados
-- **Botón Home Simétrico (32x32 px)**: Ubicado en la barra superior, con proporción cuadrada perfecta, radio de esquina de `8px`, icono centrado y alineado con la barra de título continua sin desbordamiento.
-- **TopBar Unificada**: Título de la aplicación `lbl_app_title` totalmente limpio de líneas fantasma (`border: none; outline: none; background: transparent;`).
-- **Menús Flotantes `QMenu`**: Menús contextuales y de barra superior estilizados con esquinas redondeadas (`8px`), sombras Fluent elevadas, espaciado cómodo e indicadores vectoriales adaptativos.
-- **Botón de Configuración Desacoplado**: En `ui/sidebar.py`, el botón de configuración se encuentra desplazado al fondo de la barra lateral mediante `addStretch()`, separado del bloque de herramientas por una línea divisoria `sep_settings`.
-- **Saludo Personalizado Pulido**:
-  - Saludo horario con extracción Win32 de los nombres de pila del usuario registrado (`Secur32.dll`), evitando nombres de usuario de consola o apellidos formales.
-  - Citas splash aleatorias sin comillas externas tipográficas para un acabado limpio y moderno.
+* **Estructura Metodológica**:
+  - `TEMPLATE.md`: Estructura estándar con identificador, prioridad MoSCoW, precondiciones, flujo principal, flujos alternativos, postcondiciones y criterios de aceptación Gherkin (`Dado / Cuando / Entonces`).
+  - `SRS_INDEX.md`: Matriz de trazabilidad y mapa exhaustivo de cobertura.
+* **Requerimientos Funcionales (36 especificaciones atómicas en `functional/`):**
+  - **Panel 0 (Home):** RF-001 (Dynamic Greeting & Name), RF-002 (Inspirational Quotes), RF-003 (Direct Launch Tiles), RF-004 (Recent Files History).
+  - **Panel 1 (Merge):** RF-010 (File List DragDrop), RF-011 (Reordering & Outlines), RF-012 (Merge Execution Pipeline).
+  - **Panel 2 (Split):** RF-020 (Page Range Extraction), RF-021 (Fixed Burst Partition), RF-022 (Individual Page Burst).
+  - **Panel 3 (Compress):** RF-030 (Flate Stream Optimization), RF-031 (DPI Downsampling Presets), RF-032 (Savings Metric Gauge).
+  - **Panel 4 (Security):** RF-040 (AES-256 Encryption), RF-041 (Password Decryption), RF-042 (Vector Watermark Engine), RF-043 (Deep XRef Repair Engine).
+  - **Panel 5 (Organize):** RF-050 (Page Rotation Engine), RF-051 (Page Deletion Engine), RF-052 (Parametric Page Numberer).
+  - **Panel 6 (Convert):** RF-060 (Office/Text to PDF), RF-061 (Markdown to PDF Engine), RF-062 (PDF to Markdown Engine), RF-063 (PDF to Images/Office).
+  - **Panel 7 (Editor):** RF-070 (Interactive Canvas Render), RF-071 (Freehand & Shapes Drawing), RF-072 (Text Annotation & Eraser), RF-073 (Vector Flattening Export).
+  - **Panel 8 (History):** RF-080 (SQLite Audit Log Persistence), RF-081 (Log Search & Action Dispatcher).
+  - **Panel 9 (AI Assistant):** RF-090 (Deterministic NLU Parser), RF-091 (Proactive Clarification Flow), RF-092 (Forensic PDF Inspector), RF-093 (AI Session State Memory).
+  - **Panel 10 (Settings):** RF-100 (Hot-Reload i18n Selector), RF-101 (Theme Engine Switcher), RF-102 (Privacy & Path Preferences).
+* **Requerimientos de Sistema (2 especificaciones en `system/`):**
+  - `SYS-001`: Win32 Frameless Aero Snap Engine.
+  - `SYS-002`: Windows Shell COM Taskbar JumpList.
+* **Requerimientos No Funcionales (3 especificaciones en `non-functional/`):**
+  - `RNF-001`: Strict Air-Gapped Network Isolation (100% Offline).
+  - `RNF-002`: Volatile RAM Processing & Immediate Cleanup.
+  - `RNF-003`: Deterministic Binary Packaging (LZMA2 Ultra).
 
 ---
 
-## 5. Hoja de Ruta Inmediata Pre-Lanzamiento v1.0.0
+## 5. Ecosistema Web y Portal Oficial (`suprapdf-studio-web`)
 
-Para congelar oficialmente la versión **v1.0.0 "Verdant"** y proceder a la emisión de la release final:
+La plataforma web oficial (`C:\Projects\suprapdf-studio-web`) complementa el ecosistema como el hub de presentación, descargas seguras y documentación pública:
 
-1. **Congelación de Código y Traducciones**:
-   - Bloquear nuevas características de gran envergadura (las funcionalidades avanzadas de OCR local, firma interactiva manuscrita y conversión bidireccional masiva quedan formalizadas como propuestas en `docs/ADR-005`, `docs/ADR-006` y `docs/ADR-007` para el siguiente ciclo).
-   - Validar que todas las cadenas de texto añadidas para Markdown y ajustes visuales estén traducidas al 100% en los 6 idiomas.
+1. **Arquitectura Astro con `astro:i18n`**:
+   - Soporte nativo para los **6 idiomas oficiales** (`es`, `en`, `fr`, `pt`, `zh`, `ru`).
+   - Arquitectura DRY basada en vistas parametrizadas en `src/views/` (`LandingView.astro`, `DownloadsView.astro`, `DocsView.astro`, `NewsView.astro`, `FeedbackView.astro`, `EnterpriseView.astro`).
+   - Enrutamiento dinámico `src/pages/[lang]/*.astro` mediante `getStaticPaths()`, y rutas base en `src/pages/*.astro` predeterminadas en español.
+2. **Rendimiento Extremo y Accesibilidad**:
+   - Generación estática pura: **36 páginas compiladas en 554 ms** en `npm run build`.
+   - Selector reactivo `LanguagePicker.astro`, script anti-FOUC y persistencia en `Layout.astro`.
+   - Auditoría de contraste y temas Oscuro / Claro en Tailwind CSS.
+3. **Despliegue Global en Cloudflare Workers CI**:
+   - URL activa: `https://suprapdf-studio-web.juacortesva.workers.dev`
+   - Distribución perimetral Anycast en más de 300 centros de datos globales con SSL gestionado.
+4. **Matriz de Requerimientos Web (ISO/IEC/IEEE 29148)**:
+   - Especificaciones atómicas completas en `docs/requirements/` con `WEB_SPEC_INDEX.md`, cubriendo RFW-001 a RFW-007 (Funcionales) y RNFW-001 a RNFW-004 (No Funcionales).
 
-2. **Auditoría de Entorno Limpio**:
-   - Ejecutar suite de pruebas en modo `offscreen` simulado en Python 3.11/3.12 x64.
-   - Verificar la ausencia de advertencias de recursos huérfanos o handles de archivos sin cerrar en operaciones masivas de PDF.
+---
 
-3. **Generación de Distribución y Empaquetado**:
-   - Ejecutar la compilación standalone con PyInstaller:
-     ```powershell
-     pyinstaller SupraPDF_Studio.spec --noconfirm --clean
-     ```
-   - Compilar el instalador oficial de Windows con Inno Setup 6:
-     ```powershell
-     iscc installer/setup.iss
-     ```
-   - Empaquetar el archivo portable `.zip` correspondiente para entornos restringidos.
+## 6. Infraestructura y Estado Administrativo
 
-4. **Verificación Criptográfica y Publicación**:
-   - Calcular y certificar el hash SHA-256 de los binarios finales generados mediante `CertUtil`.
-   - Etiquetar la versión en el repositorio git con el tag `v1.0.0` y adjuntar los binarios a la release correspondiente.
+### 6.1 Aprobación del GitHub Student Developer Pack
+- **Estado Oficial:** **APROBADO el 21 de octubre de 2026**.
+- **Beneficiario:** Juan David Cortés (`juacortesva`), Universidad Nacional de Colombia (UNAL), correo institucional verificado `juacortesva@unal.edu.co`.
+- **Soporte Académico:** Horario y Reporte de Matrícula semestral extraído del Sistema de Información Académica (SIA UNAL).
+- **Ventana de Desbloqueo Técnico:** Periodo de propagación de ofertas de socios (estimado en 72 horas / 3 días hábiles).
+- **Hoja de Ruta de Dominio Propio:**
+  - Canje de dominio anual gratuito: candidato `.me` en Namecheap (`suprapdf.me`) o `.tech` en Radix (`suprapdf.tech`).
+  - Vinculación mediante DNS en el panel de Cloudflare Workers CI para sustituir la URL provisional `.workers.dev`.
+
+### 6.2 Binarios de Producción Oficiales (`v1.0.1`)
+Los artefactos binarios finales de la suite de escritorio fueron empaquetados y validados criptográficamente:
+
+| Archivo Binario | Tamaño | Hash SHA-256 |
+| :--- | :--- | :--- |
+| `SupraPDF_Studio_Setup_v1.0.1.exe` | 103.26 MiB | `fc773f60de3da9377d0d744c5044014972b7bae572331acd6c3794ef474e6de8` |
+| `SupraPDF_Studio_v1.0.1_Windows_x64.zip` | 102.80 MiB | `afaa119937212539bad56ade7072785d617d37ab806b8cc29661fcd97a...` |
+
+---
+
+## 7. Roadmap Evolutivo y Próximos Pasos (Ciclo v1.0.2 / v1.1.0)
+
+El desarrollo futuro se estructura en dos ejes estratégicos, priorizando el **Eje A (Usuario Final)**:
+
+```
+                               ┌────────────────────────────────────────┐
+                               │       SupraPDF Studio Roadmap          │
+                               └──────────────────┬─────────────────────┘
+                                                  │
+                 ┌────────────────────────────────┴────────────────────────────────┐
+                 ▼                                                                 ▼
+   [EJE A: Experiencia y Core]                                     [EJE B: Fundaciones Corporativas]
+   - ADR-005 (Proposed): Motor OCR Local                           - Empaquetado MSI desatendido
+   - ADR-006 (Proposed): Firma y Rúbrica Visual                    - Batch CLI sin interfaz gráfica
+   - ADR-007 (Proposed): Conversión Bidireccional                  - Políticas de grupo (GPO)
+```
+
+1. **ADR-005: Motor OCR Local Embebido para PDFs Escaneados**:
+   - Integración de motor OCR offline ligero para extracción de texto seleccionable en documentos escaneados.
+2. **ADR-006: Estampado Visual de Rúbrica y Firma Documental Local**:
+   - Canvas interactivo de trazo libre de rúbrica o estampado de sellos PNG transparentes sin pasar por plataformas externas.
+3. **ADR-007: Pipeline de Conversión Documental Bidireccional**:
+   - Ensamblado y rasterizado por lotes multihilo a 300 DPI.
+4. **Infraestructura Web**:
+   - Vinculación del dominio de nivel superior (`.me` o `.tech`) al expirar la ventana de 72 horas del GitHub Student Pack.
+
+---
+*Dossier de estado técnico consolidado oficialmente.*

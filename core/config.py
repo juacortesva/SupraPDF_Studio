@@ -13,8 +13,8 @@ APP_VERSION = "1.0.1"
 RELEASE_CODENAME = "Verdant"
 APP_USER_MODEL_ID = "SupraPDFStudio.App.1.0"
 APP_AUTHOR = "Juan Cortés"
-APP_EMAIL = "contact@suprapdf.studio"
-APP_SUPPORT_EMAIL = "support@suprapdf.studio"
+APP_EMAIL = "juacortesva@unal.edu.co"
+APP_SUPPORT_EMAIL = "juacortesva@unal.edu.co"
 GITHUB_REPO_URL = "https://github.com/juacortesva/pdf-suite.git"
 
 

@@ -2,7 +2,7 @@
 
 **Estado:** Aceptado  
 **Fecha:** Octubre 2026  
-**Autor:** SupraPDF Studio Core Team (`core@suprapdf.studio`)  
+**Autor:** SupraPDF Studio Core Team (`juacortesva@unal.edu.co`)  
 **Contexto Técnico:** Tubería Documental y Pipeline Manager (`core/pipeline_manager.py` y `core/converter.py`)  
 
 ---

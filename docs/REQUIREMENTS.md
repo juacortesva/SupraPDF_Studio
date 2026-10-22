@@ -4,7 +4,7 @@
 **Versión del Producto:** 1.0.1 Verdant  
 **Fecha de Consolidación:** Octubre 2026  
 **Clasificación:** Ingeniería de Software & Auditoría Técnica  
-**Autor:** SupraPDF Studio Core Team (`core@suprapdf.studio`)  
+**Autor:** SupraPDF Studio Core Team (`juacortesva@unal.edu.co`)  
 
 ---
 

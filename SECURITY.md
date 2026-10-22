@@ -3,7 +3,7 @@
 **Versión:** 1.0.1 Verdant  
 **Estado:** Activa  
 **Equipo de Respuesta:** SupraPDF Studio Security Team  
-**Contacto Seguro:** security@suprapdf.studio  
+**Contacto Seguro:** juacortesva@unal.edu.co  
 
 ---
 
@@ -41,7 +41,7 @@ SupraPDF Studio se compromete con la comunidad de investigadores de seguridad y 
 ### 3.1. Procedimiento de Reporte
 1. **No abra un issue público en GitHub** para informar sobre vulnerabilidades de seguridad críticas o exploits potenciales.
 2. Envíe un reporte detallado y cifrado por correo electrónico a:  
-   **`security@suprapdf.studio`**
+   **`juacortesva@unal.edu.co`**
 3. Incluya en su comunicación:
    - Descripción detallada de la vulnerabilidad o falla de seguridad.
    - Pasos reproducibles o prueba de concepto (PoC) mínima sin código destructivo.

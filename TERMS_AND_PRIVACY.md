@@ -40,6 +40,5 @@ SupraPDF Studio se distribuye bajo los términos del **Contrato de Licencia de U
 Para consultas técnicas, auditorías de seguridad, reporte de incidencias o licenciamiento corporativo:
 
 - **Repositorio Oficial:** [https://github.com/juacortesva/pdf-suite](https://github.com/juacortesva/pdf-suite)
-- **Contacto Oficial:** contact@suprapdf.studio
-- **Soporte Técnico:** support@suprapdf.studio
+- **Contacto Oficial y Soporte:** juacortesva@unal.edu.co
 - **Titular:** Juan Cortés / SupraPDF Studio Core Team

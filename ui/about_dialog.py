@@ -1,7 +1,7 @@
 """
 Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.1 Verdant).
 Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
-y accesos directos para consultar la Licencia MIT, Términos y Privacidad, y Novedades.
+y accesos directos para consultar la Licencia Propietaria / EULA, Términos y Privacidad, y Novedades.
 """
 import os
 from pathlib import Path
@@ -14,7 +14,7 @@ from PySide6.QtGui import QPixmap, QDesktopServices
 import qtawesome as qta
 
 from core.config import (
-    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_AUTHOR,
+    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_AUTHOR, APP_EMAIL,
     GITHUB_REPO_URL, get_asset_path, get_root_dir
 )
 from core.i18n import tr
@@ -223,7 +223,7 @@ class AboutDialog(QDialog):
                 <li><b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual y Asistente IA offline.</li>
             </ul>
             <p style="color: {foot_txt}; font-size: 8.5pt; margin-top: 14px;">
-                Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Licencia Propietaria / EULA.
+                Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Contacto: <b>{APP_EMAIL}</b> • Licencia Propietaria / EULA.
             </p>
         </div>
         """

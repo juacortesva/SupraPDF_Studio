@@ -2,7 +2,7 @@
 
 **Estado:** Aceptado  
 **Fecha:** Octubre 2026  
-**Autor:** SupraPDF Studio Core Team (`core@suprapdf.studio`)  
+**Autor:** SupraPDF Studio Core Team (`juacortesva@unal.edu.co`)  
 **Contexto Técnico:** Módulo de Asistente IA (`core/nlu_engine.py` y `core/nlu_agent.py`)  
 
 ---

@@ -1,281 +1,196 @@
-# Escaneo del Estado del Proyecto y Radiografía Técnica
-**SupraPDF Studio — Versión 1.0.1 Verdant**  
+# Dossier de Estado del Proyecto y Radiografía Técnica (PROJECT_STATE_SCAN)
+**SupraPDF Studio — v1.0.0 "Verdant" Pre-release Sprint**  
 *Fecha de auditoría: 21 de octubre de 2026*  
-*Entorno de ejecución: Windows 11 / Windows 10 (x86_64)*
+*Entorno de referencia: Windows 11 / Windows 10 (Arquitectura x86_64)*
 
 ---
 
-## 1. Ficha Técnica y Visión General
+## 1. Estado del Proyecto y Ficha Técnica
 
-| Parámetro | Especificación |
+SupraPDF Studio se encuentra en su fase de **Pre-release Sprint** de cara a la congelación y distribución de la versión **v1.0.0 "Verdant"**. La suite ha sido concebida y construida como una aplicación de escritorio nativa orientada a la privacidad incondicional, operando bajo un modelo **100% Offline (Air-Gapped)** sin telemetría, sin transmisión de datos a servidores externos y sin modelos de suscripción periódica.
+
+### Ficha Técnica del Sistema
+
+| Parámetro | Especificación Técnica |
 | :--- | :--- |
-| **Nombre del Producto** | SupraPDF Studio |
-| **Versión Oficial** | 1.0.1 Verdant |
-| **Nombre Clave** | Verdant |
-| **Volumen de Código Auditado** | ~18.800 LOC (Líneas de código Python en `core/`, `ui/`, `utils/`) |
-| **Filosofía de Arquitectura** | 100% Offline, Cero Telemetría, Privacidad Criptográfica Encapsulada, Sin Suscripciones |
-| **Framework de Interfaz** | PySide6 6.7+ (Qt para Python) con renderizado Windows 11 Fluent UI |
-| **Motor Gráfico y Vectorial** | PyMuPDF (fitz 1.24+), QPainter, QGraphicsScene, QtAwesome (FontAwesome 5 Solid) |
+| **Nombre Oficial** | SupraPDF Studio |
+| **Versión de Sprint** | v1.0.0 "Verdant" (Pre-release Sprint) |
+| **Nombre Clave** | Verdant Mainline |
+| **Volumen de Código** | ~19.500 LOC (Líneas de código Python estructuradas en `core/`, `ui/`, `utils/`, `locales/`) |
+| **Filosofía de Aislamiento** | 100% Offline, Cero Nube, Procesamiento en RAM Volátil, Licencia Personal Gratuita (EULA) |
+| **Framework de Interfaz** | PySide6 6.7+ (Qt para Python) con integración Fluent UI Windows 11 |
+| **Motor Vectorial y Gráfico** | PyMuPDF (`fitz` 1.24+), QPainter, QGraphicsScene / QGraphicsView, QtAwesome (FontAwesome 5 Solid) |
 | **Motor Criptográfico y PDF** | Pikepdf (QPDF C++ Core Engine), PyMuPDF Crypt, hashlib, AES-256 CBC/GCM |
-| **Procesamiento de Documentos** | python-docx, openpyxl, python-pptx, markdown, reportlab, Pillow |
-| **Motor de Lenguaje Natural** | NLU Heurístico y Determinista 100% Offline (Regex, Diálogos de Clarificación, 6 Idiomas) |
+| **Librerías de Procesamiento** | python-docx, openpyxl, python-pptx, markdown, reportlab, Pillow, img2pdf |
+| **Motor NLU Local** | Comprensión heurística y determinista 100% en CPU (Regex sintáctico, clarificación interactiva, 6 idiomas) |
 | **Persistencia Local** | SQLite 3 (`data/history.db`), JSON estructurado (`config/user_settings.json`) |
-| **Empaquetado y Distribución** | PyInstaller (Standalone Onedir), Inno Setup Compiler 6+ con estética Fluent |
-| **Instalador Oficial Compilado**| `SupraPDF_Studio_Setup_v1.0.1.exe` (~103.2 MB, compresión ultra LZMA2) |
+| **Integración con el SO** | Win32 Frameless con Aero Snap nativo, Windows Shell COM (JumpList en barra de tareas), Secur32 API |
+| **Empaquetado y Distribución** | PyInstaller (Standalone Onedir), Inno Setup Compiler 6+ con interfaz moderna y paquete portable `.zip` |
 
 ---
 
-## 2. Estructura y Arquitectura de Archivos
+## 2. Resumen de Implementaciones Recientes
 
-```
-SupraPDF_Studio/
-├── app.py                      # Punto de entrada principal y bootstrap de la aplicación
-├── SupraPDF_Studio.spec        # Especificación de compilación binaria con PyInstaller
-├── requirements.txt            # Dependencias fijadas para el entorno de producción
-├── core/                       # Núcleo de lógica documental, pipelines y persistencia
-│   ├── config.py               # Identidad, versiones, nombre nativo de Windows (Secur32) y rutas
-│   ├── converter.py            # Motor multiformato bidireccional (PDF, Office, Imágenes, MD)
-│   ├── history_repository.py   # Repositorio SQLite para auditoría y actividad reciente
-│   ├── i18n.py                 # Motor de internacionalización en tiempo real (6 idiomas)
-│   ├── merger.py               # Algoritmo de unión de PDFs con conservación de marcadores
-│   ├── nlu_engine.py           # Analizador semántico, clarificación interactiva y 6 idiomas
-│   ├── optimizer.py            # Compresor de PDFs por DPI, calidad JPEG y limpieza de flujos
-│   ├── organizer.py            # Reordenamiento, rotación diferencial y eliminación de páginas
-│   ├── page_numberer.py        # Foliado y numeración paramétrica de páginas con PyMuPDF
-│   ├── pdf_inspector.py        # Inspector forense de integridad, micro-texto y duplicados
-│   ├── pdf_repair.py           # Motor de saneamiento XRef y reconstrucción pikepdf/PyMuPDF
-│   ├── pipeline_manager.py     # Gestor de continuidad y transferencia de archivos entre paneles
-│   ├── security.py             # Cifrado y descifrado AES-256 con gestión de permisos
-│   ├── settings_manager.py     # Gestor reactivo de configuración de usuario en JSON
-│   ├── splitter.py             # Algoritmos de particionado por rango, partes iguales o páginas
-│   └── watermark_engine.py     # Motor de marcas de agua vectoriales rotadas con opacidad alfa
-├── ui/                         # Capa de presentación visual e interacción de usuario
-│   ├── main_window.py          # Ventana principal frameless, Aero Snap, TopBar y enrutador
-│   ├── sidebar.py              # Barra de navegación vertical Fluent con iconos vectoriales
-│   ├── drop_zone.py            # Componente de arrastrar y soltar interactivo y animado
-│   ├── output_name_widget.py   # Selector de nombre y carpeta de salida con validación
-│   ├── progress_panel.py       # Barra de progreso flotante, cancelación y acciones de flujo
-│   ├── about_dialog.py         # Modal "Acerca de" con información técnica y novedades
-│   ├── feedback_dialog.py      # Modal de evaluación de satisfacción y soporte offline
-│   ├── theme.py                # Adaptador de estilos heredados y alias temáticos
-│   └── panels/                 # Paneles de trabajo especializados (Vistas del QStackedWidget)
-│       ├── home_panel.py       # Dashboard con saludo horario, citas splash y accesos rápidos
-│       ├── merge_panel.py      # Interfaz para combinar múltiples documentos PDF
-│       ├── split_panel.py      # Interfaz de división por intervalos o partes individuales
-│       ├── compress_panel.py   # Interfaz de optimización y reducción de peso con presets
-│       ├── security_panel.py   # Interfaz para cifrado y desbloqueo de contraseñas AES
-│       ├── organize_panel.py   # Interfaz para rotación angular y supresión de páginas
-│       ├── convert_panel.py    # Interfaz matricial para conversión multiformato bidireccional
-│       ├── editor_panel.py     # Editor y visor visual con lienzo gráfico y herramientas vectoriales
-│       ├── history_panel.py    # Visor y buscador de auditoría de documentos procesados
-│       ├── ai_chat_panel.py    # Terminal conversacional del Asistente IA con análisis forense
-│       └── settings_panel.py   # Panel de control de idiomas, rutas, temas y opciones de usuario
-├── utils/                      # Utilidades de sistema, estilos y wrappers de Windows
-│   ├── theme.py                # Motor centralizado de temas (Dark, Light, System) y generador QSS
-│   ├── jumplist.py             # Integración con Windows Shell COM para JumpList en barra de tareas
-│   └── win32_frameless.py      # Control nativo de bordes Win32, sombras y Aero Snap
-├── locales/                    # Catálogos de cadenas traducidas en formato JSON
-│   ├── es.json                 # Español (Idioma base del sistema)
-│   ├── en.json                 # Inglés (Internacional)
-│   ├── fr.json                 # Francés
-│   ├── pt.json                 # Portugués
-│   ├── zh.json                 # Chino Simplificado
-│   └── ru.json                 # Ruso
-├── installer/                  # Recursos y scripts para empaquetado final
-│   ├── setup.iss               # Script de compilación de instalador profesional Inno Setup
-│   └── assets/                 # Iconos oficiales, banners y bitmaps del asistente de instalación
-└── docs/                       # Especificaciones técnicas, arquitectura y requerimientos
-    ├── PROJECT_STATE_SCAN.md   # Radiografía técnica completa del sistema (este documento)
-    ├── ENTERPRISE_SPEC.md      # Especificación técnica corporativa
-    ├── DEVELOPMENT.md          # Guía para desarrolladores y entorno local
-    ├── requirements/srs.md     # Especificación de Requisitos de Software (IEEE 29148)
-    ├── architecture/           # Modelos de arquitectura C4, flujo de datos y pipeline NLU
-    └── adr/                    # Registros de Decisiones de Arquitectura (ADR-001 a ADR-007)
-```
+### 2.1 Soporte Nativo y Bidireccional de Markdown (.md)
+El formato Markdown ha sido incorporado como ciudadano de primera clase en toda la arquitectura del sistema, cubriendo procesamiento, presentación gráfica y comandos de IA:
+
+1. **Conversión Markdown a PDF (`core/converter.py` -> `md_to_pdf`)**:
+   - Transforma sintaxis Markdown estándar (encabezados jerárquicos H1-H6, listas ordenadas y desordenadas, tablas, citas `blockquote`, negritas, cursivas y bloques de código con resaltado tipográfico) en un documento PDF vectorial de alta calidad.
+   - Utiliza la biblioteca `markdown` de Python junto con el motor de maquetación tipográfica `fitz.Story` de PyMuPDF.
+   - Aplica estilos visuales de la paleta Verdant: títulos con acento `#22C55E`, tipografías limpias del sistema (`Segoe UI`, `Inter`), espaciado balanceado y bloques de código con fondo diferenciado y bordes suaves.
+   - Respeta los márgenes configurables (`none`, `small`, `large`) y tamaños de página estándar (`A4`, `Letter`).
+
+2. **Conversión PDF a Markdown (`core/converter.py` -> `pdf_to_md`)**:
+   - Emplea la extracción semántica avanzada de PyMuPDF (`page.get_text("markdown")`).
+   - Reconstruye automáticamente títulos, párrafos con saltos limpios, listas viñeteadas y formatos de énfasis sin insertar caracteres de control ilegibles.
+
+3. **Matriz de Conversiones (`ui/panels/convert_panel.py`)**:
+   - Integración de tarjetas interactivas "Markdown (.md)" tanto en la columna de entrada (formatos de origen) como en la de salida (formatos de destino).
+   - Diálogos de selección de archivo actualizados con filtros explícitos para extensiones `*.md` y `*.markdown`.
+
+4. **Ingesta y Drag & Drop en Asistente IA (`ui/panels/ai_chat_panel.py`)**:
+   - Soporte para arrastrar y soltar directamente archivos `.md` en la barra de chat del asistente.
+   - Lectura local e ingesta de fragmentos de texto en memoria volátil para análisis, traducción o imposición.
+
+5. **Intenciones NLU y Traducciones i18n (`core/nlu_engine.py` & `locales/`)**:
+   - Nuevos patrones de reconocimiento sintáctico para la intención `CONVERT_MD` (ej: *"convierte este archivo a markdown"*, *"exporta a .md"*, *"pasa mis notas md a pdf"*).
+   - Preservación del invariante de dominio PDF: si se solicita consolidar notas `.md` con otros archivos, el pipeline genera un documento PDF unificado.
+   - Traducción de las etiquetas, explicaciones y respuestas en los 6 idiomas soportados.
+
+### 2.2 Auditoría Integral del Tema Claro y Correcciones de Contraste
+Se llevó a cabo una exhaustiva revisión de contraste visual (WCAG AA/AAA) en el motor de estilos (`utils/theme.py` y paneles derivados) para erradicar cualquier artefacto de baja legibilidad en modo claro:
+- **Estandarización de Textos**: Eliminado por completo cualquier texto blanco o gris claro residual sobre fondos claros. Los textos principales se fijaron en `#111827` / `#0F172A`, y los secundarios/descripciones en `#4B5563` / `#374151`.
+- **Delimitación de Bordes**: Contraste aumentado a `#CBD5E1` y `#94A3B8` en tarjetas, divisores y contenedores.
+- **Controles de Formulario**: `QLineEdit`, `QSpinBox`, `QComboBox` y `QListWidget` cuentan con fondo blanco puro (`#FFFFFF`), bordes contrastados y halo de foco en verde Verdant (`#22C55E`).
+- **Estados y Chips**: Fondos de éxito claros con texto oscuro de alto contraste (`#DCFCE7` de fondo con texto `#15803D`).
 
 ---
 
-## 3. Estado de la Interfaz y Motor de Estilos
+## 3. Checklist de Funcionalidades por Módulo
 
-### 3.1 Motor de Temas (`utils/theme.py`)
-- **Modos Soportados**: `dark` (Predeterminado corporativo), `light` (Modo claro de alto contraste) y `system` (Sincronización en tiempo real con el registro de Windows `AppsUseLightTheme`).
-- **Paleta Verdant**:
-  - Acento Primario: `#22C55E` (Verde Esmeralda Verdant).
-  - Acento Hover: `#16A34A` / `#15803D`.
-  - Acento Editor: `#06B6D4` (Cian Suave).
-  - Fondo Oscuro Primario: `#121215` / `#18181B`.
-  - Fondo Claro Primario: `#F8FAFC` / `#FFFFFF`.
-- **Auditoría de Contraste en Modo Claro**:
-  - Todos los textos primarios han sido estandarizados a `#111827` o `#0F172A` (eliminando texto blanco o gris claro sobre fondos luminosos).
-  - Todos los textos secundarios, descripciones y placeholders han sido ajustados a `#4B5563` o `#374151`.
-  - Todos los bordes y separadores han sido contrastados a `#CBD5E1` o `#94A3B8`, garantizando delimitación visual sin saturación.
-  - Los campos de texto (`QLineEdit`), números (`QSpinBox`), listas (`QListWidget`) y desplegables (`QComboBox`) presentan fondos blancos puros (`#FFFFFF`) con bordes definidos y acento verde en foco.
-  - Los botones secundarios y chips de estado utilizan combinaciones de alto contraste (fondo `#DCFCE7` con texto `#15803D` para estados de éxito).
+### 3.1 Los 10 Paneles Operativos de la Suite
 
-### 3.2 Componentes Visuales Exclusivos
-- **Botón Home Integrado**: Cuadrado perfecto con esquinas redondeadas estándar (`8px`), alineado con el encabezado continuo de la ventana.
-- **TopBar Unificada y Sin Líneas Fantasma**: Encabezado continuo con `lbl_app_title` totalmente limpio de bordes (`border: none; border-bottom: none; outline: none; margin: 0px; padding: 0px 8px; background: transparent;`) y tipografía alineada al centro vertical.
-- **Desacople de Configuración en Barra Lateral**: El botón de Configuración (`btn_settings`) se encuentra desacoplado del grupo operativo principal en `ui/sidebar.py`, empujado hacia el fondo mediante `addStretch()` y separado visualmente por una línea divisoria horizontal `sep_settings` (`#CBD5E1` en Claro / `#27272A` en Oscuro) inmediatamente encima del pie de versión.
-- **Menús Flotantes QMenu**: Menús contextuales con bordes curvos (`8px`), sombras de elevación, indicadores vectoriales y espaciado Fluent, totalmente reactivos al tema.
-- **Saludo Dinámico con Nombres de Pila Nativos de Windows**: El panel de inicio extrae el nombre registrado en la cuenta de Windows mediante la API Win32 `Secur32.dll` (`GetUserNameExW(NameDisplay=3)`), filtrando inteligentemente únicamente los nombres de pila del usuario (ej: *"Juan David"* en lugar del nombre completo con apellidos o el nombre de usuario de consola) con fallback reactivo a `user_nickname` de preferencias.
+- [x] **Panel 0: Inicio (Home Dashboard) — `home_panel.py`**:
+  - Saludo dinámico horario (*Buenos días*, *Buenas tardes*, *Buenas noches*) combinado con el nombre de pila nativo del usuario de Windows (`Secur32.dll`) o su apodo configurado (`user_nickname`).
+  - Frases inspiradoras aleatorias de bienvenida ("Splash Quotes") extraídas de catálogos i18n, formateadas limpiamente sin comillas externas redundantes.
+  - 8 tarjetas de acceso directo interactivo a módulos operativos con microinteracciones visuales.
+  - Historial reciente de los últimos 5 archivos procesados con botones directos para abrir o revelar en el Explorador de Windows.
 
----
+- [x] **Panel 1: Unir PDFs (Merge) — `merge_panel.py`**:
+  - Zona de arrastrar y soltar masiva con tabla de vista previa.
+  - Reordenamiento manual interactivo (subir, bajar, eliminar fila).
+  - Preservación íntegra de la tabla de marcadores jerárquicos (Outline) y metadatos del documento.
+  - Continuidad de flujo: botón para transferir el archivo unido directamente a otros paneles (Comprimir, Proteger, Foliar).
 
-## 4. Checklist de Funcionalidades Implementadas
+- [x] **Panel 2: Dividir PDF (Split) — `split_panel.py`**:
+  - Modo 1: Extracción por intervalos o listas arbitrarias de páginas (ej: `1, 3, 5-10`).
+  - Modo 2: Partición en lotes regulares de *N* páginas por archivo.
+  - Modo 3: Ráfaga de extracción de páginas individuales en documentos separados.
 
-### Módulos Principales (10 Paneles)
-- [x] **Panel 0: Inicio (Home Dashboard)**:
-  - Saludo dinámico con extracción de nombres de pila nativos de Windows (`Secur32.dll`) o apodo del usuario.
-  - Frases inspiradoras aleatorias estilo "Minecraft Splash Quotes" provenientes de los archivos de localización.
-  - 8 tarjetas interactivas de acceso directo a módulos clave con transiciones de color.
-  - Historial reciente de los últimos 5 archivos procesados con apertura directa y revelación en el Explorador de Windows.
-- [x] **Panel 1: Unir PDFs (Merge)**:
-  - Carga masiva mediante arrastrar y soltar con previsualización en tabla.
-  - Reordenamiento interactivo de elementos hacia arriba y hacia abajo.
-  - Preservación íntegra de la estructura de marcadores y metadatos.
-  - Nombramiento inteligente del documento resultante y continuidad de flujo.
-- [x] **Panel 2: Dividir PDF (Split)**:
-  - Extracción selectiva de páginas por lista o rangos personalizados (ej: `1, 3, 5-8`).
-  - Particionado en bloques iguales de *N* páginas con selector numérico.
-  - Ráfaga de extracción de páginas individuales a documentos separados.
-- [x] **Panel 3: Comprimir PDF (Compress)**:
-  - Presets preconfigurados: Extrema (DPI bajo), Recomendada (balance óptimo) y Calidad Máxima.
-  - Selector manual de DPI (72 a 300) y factor de calidad JPEG para compresión fina.
-  - Cálculo de porcentaje de reducción de tamaño y ahorro de espacio en disco.
-- [x] **Panel 4: Seguridad (Security)**:
-  - Cifrado robusto con estándar de grado militar AES-256.
-  - Configuración diferenciada para contraseña de apertura (User) y contraseña de permisos (Owner).
-  - Eliminación permanente de restricciones de contraseñas conocidas.
-  - Medidor de robustez criptográfica en tiempo real.
-  - **Pestaña 2: Marca de Agua**: Estampado vectorial de marcas de agua personalizadas con rotación angular morfológica y transparencia alfa configurable (`core/watermark_engine.py`).
-  - **Pestaña 3: Reparar PDF**: Reconstrucción estructural y saneamiento de referencias cruzadas (XRef) dañadas mediante pikepdf y PyMuPDF (`core/pdf_repair.py`).
-- [x] **Panel 5: Organizar Páginas (Organize)**:
-  - Rotación diferencial de páginas: 90 grados a la izquierda, 90 grados a la derecha o 180 grados.
-  - Supresión definitiva de páginas seleccionadas sin alterar el archivo original.
-  - **Pestaña 2: Numerar / Foliar**: Foliado paramétrico de páginas con posición seleccionable (`bottom-right`, `bottom-center`, `bottom-left`, `top-right`, etc.) y formatos dinámicos (`core/page_numberer.py`).
-- [x] **Panel 6: Conversiones Multiformato (Convert)**:
-  - Matriz interactiva de origen y destino multiformato.
-  - Documentos a PDF: Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), Texto (`.txt`), Imágenes y Markdown (`.md`).
-  - PDF a Formatos Editables: PDF a Word, PDF a Excel, PDF a Imágenes y PDF a Markdown.
-- [x] **Panel 7: Editor Visual (Editor)**:
-  - Visualizador de páginas de alto rendimiento con hilo secundario de carga de miniaturas (`ThumbnailLoaderThread`).
-  - Lienzo interactivo basado en `QGraphicsScene` / `QGraphicsView`.
-  - Herramienta de selección y traslación de anotaciones vectoriales.
-  - Trazo libre continuo con lápiz estilizado y paleta de colores.
-  - Anotaciones tipográficas y cuadros de texto integrados.
-  - Formas geométricas vectoriales: Rectángulos, Círculos y Líneas rectas.
-  - Controles de zoom (alejar, acercar y restablecer a 100%), deshacer elementos y borrado de capa.
-- [x] **Panel 8: Historial de Operaciones (History)**:
-  - Registro de auditoría persistente almacenado en base de datos local SQLite.
-  - Filtro por herramienta ejecutada, estado (`SUCCESS`, `ERROR`) y búsqueda textual.
-  - Acciones de 1 clic para abrir archivo resultante, abrir carpeta contenedora y purga de historial.
-- [x] **Panel 9: Asistente IA Offline (AI Assistant) & NLU Resiliente**:
-  - Motor de comprensión de lenguaje natural (NLU) basado en reglas y expresiones regulares offline en **6 idiomas** (`es`, `en`, `fr`, `pt`, `zh`, `ru`).
-  - **Paridad Funcional 1:1**: Soporte para `REPAIR_PDF`, `NUMBER_PAGES` y `WATERMARK_PDF` junto con todas las operaciones clásicas.
-  - **Diálogos de Clarificación Interactivos**: Detección de parámetros faltantes (`waiting_parameter` para contraseñas o textos de marca de agua); solicita conversacionalmente el dato requerido sin descartar la intención ni fallar la consulta.
-  - Tarjeta ejecutiva de inspección forense (`PDFInspector`): detección de micro-texto oculto, detección de párrafos duplicados (detección de copy-paste), inventario de fuentes tipográficas y nivel de riesgo documental.
-  - Botones de acción integrados en las respuestas para abrir archivos y continuar el flujo hacia otras herramientas.
-- [x] **Panel 10: Configuración y Preferencias (Settings)**:
-  - Selector de idiomas con actualización reactiva instantánea en toda la interfaz sin reiniciar la app.
-  - Selector de temas visuales (Oscuro, Claro, Sistema).
-  - Campo para apodo personalizado del usuario (`user_nickname`).
-  - Asignación de carpetas de salida predeterminadas de forma global y por categoría documental.
-  - Conmutadores estilo Fluent UI para apertura automática y eliminación de metadatos confidenciales.
-- [x] **Menús Superiores y Acciones Rápidas**:
-  - Acceso directo de 1 clic *"Reparar PDF dañado..."* en el menú Herramientas con navegación fluida al flujo de recuperación.
+- [x] **Panel 3: Comprimir PDF (Compress) — `compress_panel.py`**:
+  - Tres presets preconfigurados: Extrema (Bajo DPI), Recomendada (Balance óptimo) y Calidad Máxima.
+  - Ajuste manual avanzado: selector de DPI (72 a 300) y factor de calidad de compresión JPEG.
+  - Medidor de reducción porcentual de tamaño y ahorro de almacenamiento en disco.
+
+- [x] **Panel 4: Seguridad y Recuperación (Security) — `security_panel.py`**:
+  - **Cifrado AES-256**: Contraseña de usuario (apertura) y contraseña de propietario (permisos de impresión, copia y ensamblado).
+  - Eliminación definitiva de restricciones mediante contraseña conocida.
+  - **Pestaña 2: Marca de Agua Vectorial (`core/watermark_engine.py`)**: Estampado con ángulo de rotación, escala y transparencia alfa configurable.
+  - **Pestaña 3: Reparar PDF (`core/pdf_repair.py`)**: Reconstrucción estructural y saneamiento de referencias cruzadas (XRef) corruptas mediante doble motor pikepdf / PyMuPDF.
+
+- [x] **Panel 5: Organizar y Foliar (Organize) — `organize_panel.py`**:
+  - Rotación angular selectiva de páginas (90° izquierda, 90° derecha, 180°).
+  - Supresión definitiva de páginas específicas sin tocar el archivo fuente.
+  - **Pestaña 2: Numerar / Foliar (`core/page_numberer.py`)**: Foliado paramétrico de alta precisión para expedientes académicos y judiciales, con control de coordenadas, margen milimétrico y plantillas dinámicas (`Folio {N}`, `Página {N} de {TOTAL}`).
+
+- [x] **Panel 6: Conversiones Multiformato (Convert) — `convert_panel.py`**:
+  - Matriz bidireccional completa.
+  - De formatos externos a PDF: Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), Texto (`.txt`), Imágenes (`.png`, `.jpg`, `.webp`) y Markdown (`.md`).
+  - De PDF a editables: PDF a Word, PDF a Excel, PDF a Imágenes (ZIP o individuales) y PDF a Markdown (.md).
+
+- [x] **Panel 7: Editor y Visor Visual (Editor) — `editor_panel.py`**:
+  - Visor de alto rendimiento con carga asíncrona de miniaturas en hilo secundario (`ThumbnailLoaderThread`).
+  - Lienzo interactivo `QGraphicsScene` / `QGraphicsView` con soporte para trazo libre, formas geométricas (rectángulos, círculos, líneas), notas de texto, rotación y borrador vectorial.
+  - Controles de zoom suave (25% a 400%), deshacer/rehacer y exportación plana del documento.
+
+- [x] **Panel 8: Historial y Auditoría (History) — `history_panel.py`**:
+  - Base de datos local SQLite persistente (`data/history.db`).
+  - Registro de tipo de operación, archivo de entrada, archivo de salida, fecha/hora y estado (`SUCCESS` / `ERROR`).
+  - Buscador de texto en tiempo real, filtro por herramientas y acciones directas para abrir archivo, revelar carpeta o purgar registros.
+
+- [x] **Panel 9: Asistente IA Offline (AI Assistant) — `ai_chat_panel.py`**:
+  - Motor NLU heurístico y determinista sin conexión externa en 6 idiomas.
+  - **Paridad 1:1**: Soporta todas las funciones de la suite vía lenguaje natural (`MERGE`, `SPLIT`, `COMPRESS`, `PROTECT`, `UNLOCK`, `WATERMARK`, `REPAIR_PDF`, `NUMBER_PAGES`, `CONVERT_MD`, `CONVERT_IMAGES`).
+  - **Diálogos de Clarificación**: Detecta parámetros omitidos (ej. clave faltante o texto de marca de agua) y los solicita interactivamente sin perder el contexto de la orden.
+  - **Inspector Forense (`PDFInspector`)**: Análisis de micro-texto oculto, párrafos duplicados (detección de copy-paste), inventario de tipografías y cálculo de nivel de riesgo.
+  - Tarjetas interactivas con botones para abrir resultados directamente.
+
+- [x] **Panel 10: Configuración y Preferencias (Settings) — `settings_panel.py`**:
+  - Conmutador reactivo de idiomas en caliente (sin requerir reinicio de la aplicación).
+  - Selector de temas (Oscuro, Claro, Sistema).
+  - Entrada de apodo de usuario (`user_nickname`) con guardado instantáneo.
+  - Gestión de carpetas de salida predeterminadas (global y por categoría documental).
+  - Conmutadores Fluent para apertura automática de archivos y eliminación de metadatos confidenciales.
+
+### 3.2 Integraciones Nativas con Windows
+- [x] **Windows JumpList (COM `ICustomDestinationList`)**: Accesos directos contextuales en el icono de la barra de tareas de Windows para abrir directamente los módulos principales (`--action=merge`, `--action=compress`, `--action=security`, `--action=editor`, `--action=ai`).
+- [x] **Ventana Frameless con Aero Snap (`utils/win32_frameless.py`)**: Interfaz sin bordes toscos pero conservando el comportamiento nativo de Windows (Snap Assist magnético, sombras DWM, maximizar/restaurar suave).
+
+### 3.3 Cobertura de Internacionalización (i18n)
+- [x] Cobertura completa y sincronizada en los 6 catálogos JSON:
+  1. Español (`es`) — Base
+  2. Inglés (`en`)
+  3. Francés (`fr`)
+  4. Portugués (`pt`)
+  5. Chino Simplificado (`zh`)
+  6. Ruso (`ru`)
+- [x] Emisión de señal `i18n.language_changed` que propaga `retranslate_ui()` de manera reactiva por toda la jerarquía de widgets.
 
 ---
 
-## 5. Soporte Bidireccional de Markdown (.md)
+## 4. Estado de UI/UX y Estilos
 
-El soporte de archivos Markdown ha sido implementado transversalmente en el núcleo y la interfaz:
+### 4.1 Identidad y Paleta Verdant Green
+- **Color de Acento Primario**: `#22C55E` (Verde Esmeralda Verdant).
+- **Acento Hover / Activo**: `#16A34A` / `#15803D`.
+- **Acento Secundario (Editor)**: `#06B6D4` (Cian Suave).
+- **Superficies Tema Oscuro**: `#09090B` (Fondo raíz), `#18181B` (Tarjetas y paneles), `#27272A` (Bordes y separadores).
+- **Superficies Tema Claro**: `#F8FAFC` (Fondo raíz), `#FFFFFF` (Tarjetas), `#CBD5E1` (Bordes definidos).
 
-1. **Conversión Markdown a PDF (`md_to_pdf`)**:
-   - Transforma sintaxis Markdown estándar (encabezados, listas, citas, tablas, negritas, cursivas y bloques de código) a documento PDF formateado.
-   - Aplica hoja de estilo corporativa con tipografía limpia del sistema (`Segoe UI`, `Inter`), espaciado balanceado, encabezados con acento de color Verdant (`#22C55E`) y bloques de código con fondo diferenciado.
-2. **Conversión PDF a Markdown (`pdf_to_md`)**:
-   - Utiliza las capacidades de extracción semántica de PyMuPDF (`page.get_text("markdown")`).
-   - Reconstruye encabezados jerárquicos, párrafos estructurados y listas viñeteadas en archivos planos `.md`.
-3. **Integración en la Interfaz de Usuario**:
-   - Incorporación de tarjetas interactivas "Markdown (.md)" tanto en la columna de entrada como de salida del panel de conversiones (`ConvertPanel`).
-   - Filtros de diálogo de archivos adaptados para incluir extensiones `*.md`.
-   - Soporte en el Asistente IA para procesar comandos directos como `"convierte este documento a markdown"` o `"transforma mis notas md a pdf"`.
-
----
-
-## 6. Integración Nativa con el Sistema Operativo Windows
-
-1. **Windows JumpList (COM `ICustomDestinationList`)**:
-   - Creación de accesos directos nativos en el menú contextual del icono de la barra de tareas de Windows.
-   - Accesos directos integrados con parámetros de línea de comandos:
-     - Unir PDFs (`--action=merge`)
-     - Comprimir PDF (`--action=compress`)
-     - Seguridad PDF (`--action=security`)
-     - Editor Visual (`--action=editor`)
-     - Asistente IA (`--action=ai`)
-2. **Ventana Frameless con Aero Snap (`utils/win32_frameless.py`)**:
-   - Eliminación de la barra de título clásica de Win32 para una estética Fluent limpia y moderna.
-   - Conservación completa de los comportamientos nativos de Windows:
-     - Snap Assist (ajuste magnético a bordes y cuadrantes de la pantalla).
-     - Minimizar, restaurar y maximizar con animaciones nativas del Administrador de Ventanas de Windows (DWM).
-     - Sombra nativa del sistema alrededor de la ventana.
-     - Redimensionamiento suave mediante zonas de detección en los 4 bordes y las 4 esquinas.
+### 4.2 Componentes de Interfaz Estandarizados
+- **Botón Home Simétrico (32x32 px)**: Ubicado en la barra superior, con proporción cuadrada perfecta, radio de esquina de `8px`, icono centrado y alineado con la barra de título continua sin desbordamiento.
+- **TopBar Unificada**: Título de la aplicación `lbl_app_title` totalmente limpio de líneas fantasma (`border: none; outline: none; background: transparent;`).
+- **Menús Flotantes `QMenu`**: Menús contextuales y de barra superior estilizados con esquinas redondeadas (`8px`), sombras Fluent elevadas, espaciado cómodo e indicadores vectoriales adaptativos.
+- **Botón de Configuración Desacoplado**: En `ui/sidebar.py`, el botón de configuración se encuentra desplazado al fondo de la barra lateral mediante `addStretch()`, separado del bloque de herramientas por una línea divisoria `sep_settings`.
+- **Saludo Personalizado Pulido**:
+  - Saludo horario con extracción Win32 de los nombres de pila del usuario registrado (`Secur32.dll`), evitando nombres de usuario de consola o apellidos formales.
+  - Citas splash aleatorias sin comillas externas tipográficas para un acabado limpio y moderno.
 
 ---
 
-## 7. Internacionalización (i18n)
+## 5. Hoja de Ruta Inmediata Pre-Lanzamiento v1.0.0
 
-- **Cobertura de Idiomas**:
-  1. Español (`es`) — Idioma nativo y predeterminado.
-  2. Inglés (`en`) — English.
-  3. Francés (`fr`) — Français.
-  4. Portugués (`pt`) — Português.
-  5. Chino Simplificado (`zh`) — 简体中文.
-  6. Ruso (`ru`) — Русский.
-- **Mecanismo Reactivo**: Al modificar el idioma en el panel de configuración, se emite la señal `i18n.language_changed`, provocando la reejecución de los métodos `retranslate_ui()` en todos los componentes y diálogos abiertos en tiempo de ejecución sin pérdida de estado ni recarga de documentos en curso.
+Para congelar oficialmente la versión **v1.0.0 "Verdant"** y proceder a la emisión de la release final:
 
----
+1. **Congelación de Código y Traducciones**:
+   - Bloquear nuevas características de gran envergadura (las funcionalidades avanzadas de OCR local, firma interactiva manuscrita y conversión bidireccional masiva quedan formalizadas como propuestas en `docs/ADR-005`, `docs/ADR-006` y `docs/ADR-007` para el siguiente ciclo).
+   - Validar que todas las cadenas de texto añadidas para Markdown y ajustes visuales estén traducidas al 100% en los 6 idiomas.
 
-## 8. Verificación Técnica Previa a la Release
+2. **Auditoría de Entorno Limpio**:
+   - Ejecutar suite de pruebas en modo `offscreen` simulado en Python 3.11/3.12 x64.
+   - Verificar la ausencia de advertencias de recursos huérfanos o handles de archivos sin cerrar en operaciones masivas de PDF.
 
-### Checklist de Calidad y Robustez
-- [x] Ejecución sin errores de inicialización en entorno gráfico simulado (modo `offscreen`).
-- [x] Conmutación limpia de temas en caliente (`set_current_theme` Dark <-> Light) sin excepciones visuales ni de jerarquía.
-- [x] Integridad sintáctica comprobada con el intérprete de Python del entorno virtual.
-- [x] Ausencia de caracteres emoji informales en los archivos de interfaz y módulos centrales.
-- [x] Texto del acuerdo de licencia del instalador formateado en texto plano legible sin marcas Markdown.
-- [x] Cierre y liberación de punteros de archivos temporales y descriptores de base de datos SQLite.
+3. **Generación de Distribución y Empaquetado**:
+   - Ejecutar la compilación standalone con PyInstaller:
+     ```powershell
+     pyinstaller SupraPDF_Studio.spec --noconfirm --clean
+     ```
+   - Compilar el instalador oficial de Windows con Inno Setup 6:
+     ```powershell
+     iscc installer/setup.iss
+     ```
+   - Empaquetar el archivo portable `.zip` correspondiente para entornos restringidos.
 
-### Flujo de Compilación Oficial
-Para la generación del binario y el instalador distribuible de la versión 1.0.1 Verdant:
-
-1. **Compilación de Código con PyInstaller**:
-   ```powershell
-   pyinstaller SupraPDF_Studio.spec --noconfirm --clean
-   ```
-2. **Generación del Instalador con Inno Setup**:
-   ```powershell
-   iscc installer/setup.iss
-   ```
-3. **Artefacto de Salida Generado**:
-   `installer/Output/SupraPDF_Studio_Setup_v1.0.1.exe` (~103.2 MB)
-
----
-
-## 9. Paridad Funcional 1:1 (Herramientas Clásicas vs. Asistente IA)
-
-En la versión 1.0.1 Verdant se ha consolidado la simetría operativa total: cada función accesible desde la barra de herramientas clásica cuenta con su equivalente orquestado mediante lenguaje natural en el Asistente IA, respetando el invariante de dominio PDF:
-
-| Capacidad Documental | Panel / Herramienta Clásica | Orquestación en Asistente IA | Paridad |
-| :--- | :--- | :--- | :---: |
-| Unión / Concatenación | Panel Unir (`MergePanel`) | `"une estos documentos"`, `"fusiona los pdfs"` | 100% |
-| División / Extracción | Panel Dividir (`SplitPanel`) | `"extrae de la página 2 a la 5"`, `"divide en partes"` | 100% |
-| Compresión / Optimización | Panel Comprimir (`CompressPanel`) | `"comprime este archivo"`, `"optimización alta"` | 100% |
-| Cifrado y Descifrado AES-256| Panel Seguridad (`SecurityPanel`) | `"ponle contraseña"`, `"desbloquea con clave"` | 100% |
-| Foliado y Numeración | Panel Foliado (`PageNumberer`) | `"enumera las páginas"`, `"folia en esquina inferior"` | 100% |
-| Estampado de Marcas de Agua | Panel Marcas de Agua (`WatermarkEngine`) | `"agrega marca de agua CONFIDENCIAL rotada"` | 100% |
-| Reparación XRef / Rescate | Panel Reparación (`PdfRepair`) | `"repara este pdf dañado"`, `"sanea la tabla xref"` | 100% |
-| Conversión Bidireccional | Panel Convertir (`ConvertPanel`) | `"convierte a markdown"`, `"transforma notas a pdf"` | 100% |
-| Organización y Rotación | Panel Organizar (`OrganizePanel`) | `"rota 90 grados a la derecha"`, `"elimina la pág 3"` | 100% |
-| Traducción Neuronal Offline | Menú / Herramienta Traducción | `"traduce este fragmento a inglés"` | 100% |
-
+4. **Verificación Criptográfica y Publicación**:
+   - Calcular y certificar el hash SHA-256 de los binarios finales generados mediante `CertUtil`.
+   - Etiquetar la versión en el repositorio git con el tag `v1.0.0` y adjuntar los binarios a la release correspondiente.

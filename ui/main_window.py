@@ -1128,8 +1128,8 @@ class MainWindow(QMainWindow):
         # PASO 1: Esquinas redondeadas Fluent mediante fondo translúcido
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
 
-        self.setMinimumSize(860, 620)
-        self.resize(1240, 800)
+        # Geometría adaptativa inteligente para portátiles y pantallas High-DPI
+        self._init_adaptive_geometry()
 
         # Configurar icono de ventana oficial
         icon_path = get_asset_path("icon.png")
@@ -1141,8 +1141,8 @@ class MainWindow(QMainWindow):
         self._nav_pos: int = 0
         self._navigating_history: bool = False
 
-        self._center_on_screen()
         self._setup_ui()
+        self._center_on_screen()
         self._setup_shortcuts()
         self._apply_win32_native_styles()
 
@@ -1212,15 +1212,58 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
 
+    def _init_adaptive_geometry(self):
+        """
+        Calcula dimensiones responsivas y seguras basadas en el espacio util de la pantalla (availableGeometry).
+        Previene desbordamientos verticales en portatiles (1366x768, 1080p a 125%/150% DPI)
+        donde la altura disponible suele ser inferior a 720px.
+        """
+        from PySide6.QtWidgets import QApplication
+        primary_screen = QApplication.primaryScreen()
+
+        min_w = 860
+        min_h = 540
+        self.setMinimumSize(min_w, min_h)
+
+        if primary_screen:
+            avail = primary_screen.availableGeometry()
+            avail_w = avail.width()
+            avail_h = avail.height()
+
+            if avail_h <= 740:
+                # Pantallas compactas (ej: 1366x768, 1080p @ 150%)
+                target_h = max(min_h, avail_h - 60)
+                target_w = max(min_w, min(int(avail_w * 0.88), 1140))
+            elif avail_h <= 900:
+                # Pantallas intermedias (ej: 1080p @ 125%)
+                target_h = min(740, int(avail_h * 0.86))
+                target_w = min(1200, int(avail_w * 0.88))
+            else:
+                # Pantallas amplias (1080p @ 100%, 1440p, 4K)
+                target_w = 1240
+                target_h = 780
+
+            # Garantizar que no sobrepase nunca el espacio disponible menos margen
+            if target_w > avail_w - 20:
+                target_w = max(min_w, avail_w - 20)
+            if target_h > avail_h - 30:
+                target_h = max(min_h, avail_h - 30)
+
+            self.resize(target_w, target_h)
+        else:
+            self.resize(1140, 680)
+
     def _center_on_screen(self):
-        """Centra la ventana en la pantalla principal."""
+        """Centra la ventana en la pantalla principal garantizando que la barra de titulo nunca quede fuera del monitor."""
         from PySide6.QtWidgets import QApplication
         screen = QApplication.primaryScreen()
         if screen:
             geo = screen.availableGeometry()
-            x = (geo.width() - self.width()) // 2 + geo.x()
-            y = (geo.height() - self.height()) // 2 + geo.y()
-            self.move(x, y)
+            w = min(self.width(), geo.width())
+            h = min(self.height(), geo.height())
+            x = geo.x() + max(0, (geo.width() - w) // 2)
+            y = geo.y() + max(0, (geo.height() - h) // 2)
+            self.setGeometry(x, y, w, h)
 
     def _setup_ui(self):
         # Contenedor exterior transparente con margen de respiro para sombra y esquinas redondeadas
@@ -1544,6 +1587,13 @@ class MainWindow(QMainWindow):
                 else:
                     self.header.btn_max.setIcon(qta.icon("fa5s.expand", color="#94A3B8"))
         super().changeEvent(event)
+
+    def showEvent(self, event):
+        """Al mostrarse por primera vez, asegura el centrado seguro dentro del area visible."""
+        super().showEvent(event)
+        if not getattr(self, "_first_show_completed", False):
+            self._first_show_completed = True
+            self._center_on_screen()
 
     def resizeEvent(self, event):
         """Asegura márgenes dinámicos a 0px al maximizar para ocupar el 100% de la pantalla sin cortes."""

@@ -218,8 +218,13 @@ Los artefactos binarios finales de la suite de escritorio fueron empaquetados y 
 
 | Archivo Binario | Tamaño | Hash SHA-256 |
 | :--- | :--- | :--- |
-| `SupraPDF_Studio_Setup_v1.0.2.exe` | 103.33 MiB (108.35 MB) | `c697a82cc2ebc342683a82867208e2e215016be36896ec17eb807bb66876c7b0` |
-| `SupraPDF_Studio_v1.0.2_Windows_x64.zip` | 147.86 MiB (155.04 MB) | `9567617c7cb8e4c9e5b54b623b8cf1e3f03e0904f0a1f76525bc16c3e78b84e2` |
+| `SupraPDF_Studio_Setup_v1.0.2.exe` | 103.33 MiB (108.35 MB) | `2ae7de9a07f90443bfb00df3a20b7d066ad8ea1eb16e5eb9e08d4e900230de48` |
+| `SupraPDF_Studio_v1.0.2_Windows_x64.zip` | 147.86 MiB (155.04 MB) | `342921c1b3ac1d8b924c231a54287477152ba0a1c227ca8bea23d9b5a57ceae9` |
+
+### 6.3 Geometría Adaptativa y Centrado Seguro en Portátiles y High-DPI (v1.0.2 Hotfix)
+- **Diagnóstico y Corrección de Desbordamiento:** En pantallas compactas (1366x768, 1080p con 125%/150% DPI de escalado de Windows), la altura útil es inferior a 720px. Se erradicó el dimensionamiento rígido de 800px que desplazaba la barra de título fuera de la pantalla.
+- **Cálculo Dinámico Basado en `availableGeometry()`:** Dimensionamiento inicial proporcional con margen de seguridad respecto a la barra de tareas de Windows y clamping estricto en `_center_on_screen()` para asegurar `y >= geo.y()`.
+- **Proporciones Compactas en Navegación Lateral:** Ajuste vertical a 40px en los elementos de `SidebarButton` para garantizar visibilidad total de los 11 módulos sin requerir barra de desplazamiento vertical en resoluciones portátiles.
 
 ---
 

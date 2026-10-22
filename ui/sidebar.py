@@ -25,7 +25,7 @@ class SidebarButton(QPushButton):
         self._active = False
 
         self.setCheckable(False)
-        self.setFixedHeight(46)
+        self.setFixedHeight(40)
         self.setFixedWidth(200)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -34,17 +34,17 @@ class SidebarButton(QPushButton):
 
     def _setup_ui(self):
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(14, 0, 12, 0)
-        layout.setSpacing(12)
+        layout.setContentsMargins(12, 0, 10, 0)
+        layout.setSpacing(10)
 
         # Indicador activo (barra lateral izquierda)
         self.active_indicator = QFrame()
-        self.active_indicator.setFixedSize(3, 24)
+        self.active_indicator.setFixedSize(3, 20)
         self.active_indicator.setStyleSheet("background: transparent; border-radius: 2px;")
 
         # Icono vectorial en QLabel
         self.icon_label = QLabel()
-        self.icon_label.setFixedSize(22, 22)
+        self.icon_label.setFixedSize(20, 20)
         self.icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.icon_label.setStyleSheet("background: transparent; border: none;")
 
@@ -161,7 +161,7 @@ class Sidebar(QWidget):
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(8, 10, 8, 14)
+        main_layout.setContentsMargins(8, 8, 8, 10)
         main_layout.setSpacing(0)
 
         # === Herramientas ===
@@ -181,7 +181,7 @@ class Sidebar(QWidget):
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
             self._buttons.append(btn)
             main_layout.addWidget(btn)
-            main_layout.addSpacing(3)
+            main_layout.addSpacing(2)
 
         # Empujar Configuración hacia el fondo absoluto de la barra lateral
         main_layout.addStretch()

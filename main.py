@@ -66,10 +66,11 @@ def main():
             pass
 
     app = QApplication(sys.argv)
-    app.setApplicationName(APP_NAME)
+    app.setApplicationName("SupraPDF Studio")
     app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("SupraPDF Studio")
-    app.setApplicationDisplayName(f"{APP_NAME} v{APP_VERSION} \"{RELEASE_CODENAME}\"")
+    app.setApplicationDisplayName("SupraPDF Studio")
+    app.setDesktopFileName("SupraPDF Studio")
 
     # Construir QIcon multicapa desde icon.png e icon.ico
     png_path = get_asset_path("icon.png")

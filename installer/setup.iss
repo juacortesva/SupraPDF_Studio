@@ -4,7 +4,7 @@
 
 #define MyAppName "SupraPDF Studio"
 #define MyAppVersion "1.0.2"
-#define MyAppPublisher "Juan Cortés"
+#define MyAppPublisher "Juan David Cortés Vaca"
 #define MyAppURL "https://github.com/juacortesva/suprapdf-studio-releases"
 #define MyAppExeName "SupraPDF_Studio.exe"
 
@@ -66,13 +66,16 @@ Source: "..\assets\icons\*"; DestDir: "{app}\assets\icons"; Flags: ignoreversion
 
 [Icons]
 ; Acceso directo en el Menú Inicio (Programas)
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v102"
 ; Acceso directo en la carpeta del grupo
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v102"
 ; Acceso directo para desinstalar
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; IconFilename: "{app}\installer_setup.ico"
 ; Acceso directo opcional en el Escritorio
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v102"
+
+[Registry]
+Root: HKCR; Subkey: "Applications\SupraPDF_Studio.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "SupraPDF Studio"; Flags: uninsdeletekey
 
 [Run]
 ; Casilla opcional para iniciar la suite inmediatamente tras finalizar la instalación

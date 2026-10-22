@@ -29,7 +29,7 @@
         "search_placeholder": "Search tool or document... (Ctrl+K)",
         "btn_website": "Website",
         "btn_feedback": "Feedback",
-        "tooltip_website": "Visit Official Website (https://suprapdf.studio)",
+        "tooltip_website": "Visit Official Website (https://suprapdf-studio-web.juacortesva.workers.dev/)",
         "tooltip_feedback": "Send Feedback & Suggestions"
     },
     "sidebar": {

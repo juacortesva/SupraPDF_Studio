@@ -11,11 +11,12 @@ APP_NAME = "SupraPDF Studio"
 VERSION = "1.0.2"
 APP_VERSION = "1.0.2"
 RELEASE_CODENAME = "Verdant"
-APP_USER_MODEL_ID = "SupraPDFStudio.App.1.0"
-APP_AUTHOR = "Juan Cortés"
+APP_USER_MODEL_ID = "juacortesva.suprapdfstudio.desktop.v102"
+APP_AUTHOR = "Juan David Cortés Vaca"
 APP_EMAIL = "juacortesva@unal.edu.co"
 APP_SUPPORT_EMAIL = "juacortesva@unal.edu.co"
 GITHUB_REPO_URL = "https://github.com/juacortesva/suprapdf-studio-releases"
+OFFICIAL_WEBSITE_URL = "https://suprapdf-studio-web.juacortesva.workers.dev/"
 
 
 def get_windows_display_name(first_names_only: bool = True) -> str:

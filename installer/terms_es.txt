@@ -1,7 +1,7 @@
-TÉRMINOS DE USO Y POLÍTICA DE PRIVACIDAD — SUPRAPDF STUDIO
+TÉRMINOS DE USO Y LICENCIA PROPIETARIA (EULA) — SUPRAPDF STUDIO
 Versión: 1.0.2 Verdant (2026)
-Autor y Titular de Derechos: Juan Cortés
-Licencia de Software: Licencia MIT (Código Abierto y Libre Distribución)
+Autor y Titular de Derechos: Juan David Cortés Vaca / SupraPDF Studio Core Team
+Licencia de Software: Licencia Propietaria de Usuario Final (EULA Comercial Cerrada)
 
 ==============================================================================
 1. DECLARACIÓN FUNDAMENTAL DE PRIVACIDAD: 100% OFFLINE (ZERO-EXFILTRATION)
@@ -23,8 +23,8 @@ SupraPDF Studio fue diseñado bajo el principio estricto de Privacidad por Dise�
 
 3. Procesamiento en Memoria Local:
    Todas las operaciones de manipulación (unir, dividir, comprimir, cifrar,
-   editar, convertir y organizar) se ejecutan localmente en tu CPU y memoria RAM
-   utilizando motores C++ nativos (PyMuPDF y pikepdf).
+   editar, convertir, foliar, reparar y organizar) se ejecutan localmente en tu CPU
+   y memoria RAM utilizando motores C++ nativos (PyMuPDF y pikepdf).
 
 4. Persistencia Privada y Controlada:
    Los archivos de configuración y el historial de auditoría local se almacenan
@@ -39,24 +39,41 @@ SupraPDF Studio fue diseñado bajo el principio estricto de Privacidad por Dise�
   todos los archivos procesados por SupraPDF Studio pertenecen única y
   exclusivamente al usuario.
 - Sin Restricciones Ocultas: No se aplican marcas de agua forzadas, limitaciones
-  de volumen de páginas ni suscripciones periódicas.
+  de volumen de páginas ni suscripciones periódicas para uso personal.
 
 ==============================================================================
-3. TÉRMINOS DE LICENCIAMIENTO (LICENCIA MIT)
+3. TÉRMINOS DE LICENCIA PROPIETARIA DE USUARIO FINAL (EULA)
 ==============================================================================
 
-Se otorga permiso gratuito a cualquier persona que obtenga una copia del software
-para utilizarlo, modificarlo, fusionarlo, publicarlo y distribuirlo con propósitos
-personales, educativos o comerciales, sujeto a la inclusión del aviso de copyright.
+El software SupraPDF Studio, incluyendo su código fuente, arquitectura, diseño
+gráfico y motores NLU locales, es propiedad intelectual exclusiva del Autor y
+está protegido por leyes de derechos de autor y tratados internacionales.
 
-EL SOFTWARE SE PROPORCIONA "TAL CUAL" (AS IS), SIN GARANTÍAS DE NINGÚN TIPO,
-EXPLÍCITAS O IMPLÍCITAS. EN NINGÚN CASO EL AUTOR SERÁ RESPONSABLE DE RECLAMOS
-O DAÑOS DERIVADOS DEL USO DE ESTE SOFTWARE.
+1. Uso Personal y Académico: Se concede una licencia personal, gratuita, no
+   exclusiva e intransferible para ejecutar el software con fines personales,
+   educativos y de investigación sin restricciones funcionales artificiales.
+
+2. Uso Comercial y Corporativo: El uso en entornos comerciales, corporativos,
+   gubernamentales o empresariales requiere licenciamiento corporativo Enterprise.
+
+3. Restricciones Estrictas de Propiedad Intelectual:
+   - Queda terminantemente prohibida la redistribución, venta, alquiler, préstamo,
+     o sublicenciamiento del software o sus instaladores a terceros sin autorización.
+   - Queda estrictamente prohibida la ingeniería inversa, descompilación,
+     desensamblado o intento de extracción de código fuente o modelos locales.
+   - Queda prohibida la modificación, alteración o creación de obras derivadas.
+   - El código fuente es privado, protegido y confidencial.
+
+4. Ausencia de Garantías:
+   EL SOFTWARE SE PROPORCIONA "TAL CUAL" (AS IS), SIN GARANTÍAS DE NINGÚN TIPO,
+   EXPLÍCITAS O IMPLÍCITAS. EN NINGÚN CASO EL AUTOR O SUS AFILIADOS SERÁN
+   RESPONSABLES DE DAÑOS DIRECTOS O INDIRECTOS DERIVADOS DEL USO DE ESTE SOFTWARE.
 
 ==============================================================================
-4. SOPORTE Y REPOSITORIO OFICIAL
+4. SOPORTE, SITIO WEB Y REPOSITORIO OFICIAL
 ==============================================================================
 
-- Repositorio Oficial: https://github.com/juacortesva/suprapdf-studio-releases
-- Sitio Web Oficial:   https://suprapdf.studio
-- Desarrollador:       Juan Cortés
+- Repositorio de Releases: https://github.com/juacortesva/suprapdf-studio-releases
+- Sitio Web Oficial:       https://suprapdf-studio-web.juacortesva.workers.dev/
+- Contacto y Soporte:      juacortesva@unal.edu.co
+- Desarrollador:           Juan David Cortés Vaca

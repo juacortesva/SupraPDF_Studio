@@ -29,7 +29,7 @@
         "search_placeholder": "搜索工具或文档功能... (Ctrl+K)",
         "btn_website": "官方网站",
         "btn_feedback": "意见反馈",
-        "tooltip_website": "访问官方网站 (https://suprapdf.studio)",
+        "tooltip_website": "访问官方网站 (https://suprapdf-studio-web.juacortesva.workers.dev/)",
         "tooltip_feedback": "发送反馈与建议"
     },
     "sidebar": {

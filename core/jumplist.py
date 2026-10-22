@@ -50,7 +50,7 @@ JUMPLIST_TASKS = [
 ]
 
 
-def init_jumplist(app_id: str = "SupraPDFStudio.App.1.0") -> bool:
+def init_jumplist(app_id: str = "juacortesva.suprapdfstudio.desktop.v102") -> bool:
     """
     Inicializa y registra las tareas de usuario en la JumpList nativa de Windows
     usando la API COM ICustomDestinationList y IShellLinkW.

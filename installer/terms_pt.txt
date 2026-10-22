@@ -1,59 +1,61 @@
-TERMOS DE USO E POLÍTICA DE PRIVACIDADE — SUPRAPDF STUDIO
+TERMOS DE USO E LICENÇA PROPRIETÁRIA (EULA) — SUPRAPDF STUDIO
 Versão: 1.0.2 Verdant (2026)
-Autor e Titular dos Direitos: Juan Cortés
-Licença de Software: Licença MIT (Código Aberto e Livre Distribuição)
+Autor e Detentor dos Direitos: Juan David Cortés Vaca / SupraPDF Studio Core Team
+Licença de Software: Contrato de Licença de Usuário Final Proprietário (EULA)
 
 ==============================================================================
 1. COMPROMISSO FUNDAMENTAL DE PRIVACIDADE: 100% OFFLINE (ZERO EXFILTRAÇÃO)
 ==============================================================================
 
-O SupraPDF Studio foi projetado sob os princípios rigorosos de Privacidade por
-Design (Privacy by Design) e Processamento Local Isolado:
+O SupraPDF Studio foi desenvolvido sob os princípios estritos de Privacidade por Design
+(Privacy by Design) e Processamento Local Isolado:
 
 1. Zero Exfiltração de Dados:
-   Seus documentos PDF, imagens, arquivos do Microsoft Office e credenciais nunca
-   saem do seu computador. Nenhum dado é transmitido para servidores remotos,
-   nuvens públicas ou serviços de terceiros.
+   Seus documentos PDF, imagens, arquivos Office e credenciais nunca saem do seu
+   computador. Nenhum dado é transmitido para servidores remotos ou nuvens de terceiros.
 
-2. Sem Telemetria nem Rastreamento:
-   O SupraPDF Studio não coleta telemetria de uso, estatísticas de cliques,
-   identificadores de dispositivos nem métricas comportamentais. O aplicativo opera
-   em plena capacidade totalmente desconectado da Internet (Modo Air-Gapped).
+2. Sem Telemetria ou Rastreamento:
+   O SupraPDF Studio não coleta telemetria, dados analíticos ou identificadores de hardware.
+   Opera 100% desconectado da Internet (Modo Air-Gapped).
 
-3. Processamento Local em Memória:
-   Todas as operações de manipulação (mesclar, dividir, compactar, criptografar,
-   editar, converter e organizar) são executadas localmente na sua CPU e memória
-   RAM por meio de motores C++ nativos (PyMuPDF e pikepdf).
-
-4. Persistência Privada e Controlada:
-   Os arquivos de configuração e o histórico de auditoria local residem
-   estritamente na sua conta de usuário do sistema operacional e podem ser
-   excluídos a qualquer momento pelo usuário.
+3. Processamento em Memória Local:
+   Todas as operações executam localmente na sua CPU e memória RAM com motores C++ nativos.
 
 ==============================================================================
 2. PROPRIEDADE INTELECTUAL E SOBERANIA DOCUMENTAL
 ==============================================================================
 
-- Propriedade do Usuário: Os direitos autorais, confidencialidade e propriedade
-  de todos os arquivos processados pelo SupraPDF Studio pertencem única e
-  exclusivamente ao usuário.
-- Sem Restrições Ocultas: Sem marcas d'água forçadas, limitações de volume de
-  páginas ou cobranças periódicas de assinatura.
+- Propriedade do Usuário: Todos os direitos autorais e sigilo dos arquivos processados
+  pertencem única e exclusivamente ao usuário.
+- Sem Restrições Ocultas: Sem marcas d'água forçadas ou assinaturas periódicas para uso pessoal.
 
 ==============================================================================
-3. TERMOS DE LICENCIAMENTO (LICENÇA MIT)
+3. TERMOS DA LICENÇA PROPRIETÁRIA (EULA)
 ==============================================================================
 
-É concedida permissão gratuita a qualquer pessoa para usar, modificar, mesclar,
-publicar e distribuir este software para fins pessoais, educacionais ou
-comerciais, sujeita à inclusão do aviso de direitos autorais.
+O software SupraPDF Studio, incluindo seu código-fonte, arquitetura e motores NLU,
+é propriedade intelectual exclusiva do Autor.
 
-O SOFTWARE É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM QUALQUER GARANTIA.
-EM NENHUM CASO O AUTOR SERÁ RESPONSÁVEL POR QUAISQUER RECLAMAÇÕES OU DANOS.
+1. Uso Pessoal e Acadêmico: Licença pessoal, gratuita, não exclusiva e intransferível
+   para fins pessoais, acadêmicos e de pesquisa.
+
+2. Uso Comercial e Corporativo: A utilização em ambientes corporativos ou comerciais
+   requer licenciamento comercial Enterprise.
+
+3. Restrições Estritas:
+   - Proibida a redistribuição, venda, aluguel ou sublicenciamento a terceiros.
+   - Proibida engenharia reversa, descompilação ou desmontagem de binários.
+   - Proibida a modificação ou criação de obras derivadas.
+   - O código-fonte é estritamente privado, protegido e confidencial.
+
+4. Isenção de Garantias:
+   O SOFTWARE É FORNECIDO "COMO ESTÁ" (AS IS), SEM GARANTIAS DE QUALQUER TIPO.
 
 ==============================================================================
-4. SUPORTE E REPOSITÓRIO OFICIAL
+4. SUPORTE, SITE OFICIAL E REPOSITÓRIO
 ==============================================================================
 
-- Repositório Oficial: https://github.com/juacortesva/suprapdf-studio-releases
-- Rastreador de Problemas: https://github.com/juacortesva/suprapdf-studio-releases/issues
+- Repositório de Releases: https://github.com/juacortesva/suprapdf-studio-releases
+- Site Oficial:           https://suprapdf-studio-web.juacortesva.workers.dev/
+- Contato e Suporte:      juacortesva@unal.edu.co
+- Desenvolvedor:          Juan David Cortés Vaca

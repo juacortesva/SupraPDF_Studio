@@ -112,6 +112,7 @@ exe = EXE(
     upx=False,
     console=False,   # Modo ventana (sin consola de fondo en producción)
     icon='assets/icon.ico',
+    version='version_info.txt',
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

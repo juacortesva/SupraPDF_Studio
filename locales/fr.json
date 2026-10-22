@@ -29,7 +29,7 @@
         "search_placeholder": "Rechercher un outil ou document... (Ctrl+K)",
         "btn_website": "Site Web",
         "btn_feedback": "Avis",
-        "tooltip_website": "Visiter le site officiel (https://suprapdf.studio)",
+        "tooltip_website": "Visiter le site officiel (https://suprapdf-studio-web.juacortesva.workers.dev/)",
         "tooltip_feedback": "Envoyer des commentaires et suggestions"
     },
     "sidebar": {

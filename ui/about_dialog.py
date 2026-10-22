@@ -15,7 +15,7 @@ import qtawesome as qta
 
 from core.config import (
     APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_AUTHOR, APP_EMAIL,
-    GITHUB_REPO_URL, get_asset_path, get_root_dir
+    GITHUB_REPO_URL, OFFICIAL_WEBSITE_URL, get_asset_path, get_root_dir
 )
 from core.i18n import tr
 from utils.theme import get_resolved_theme
@@ -179,6 +179,12 @@ class AboutDialog(QDialog):
         btn_git.setStyleSheet(btn_style)
         btn_git.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
         bottom_h.addWidget(btn_git)
+        btn_web = QPushButton("Sitio Web Oficial")
+        btn_web.setIcon(qta.icon("fa5s.globe", color="#22C55E"))
+        btn_web.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_web.setStyleSheet(btn_style)
+        btn_web.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(OFFICIAL_WEBSITE_URL)))
+        bottom_h.addWidget(btn_web)
 
         bottom_h.addStretch()
 

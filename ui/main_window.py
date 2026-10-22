@@ -82,7 +82,7 @@ from core.settings_manager import settings_manager
 from core.i18n import tr, i18n
 from utils.theme import theme_manager, get_resolved_theme, configure_floating_menu
 from core.config import (
-    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL, APP_AUTHOR,
+    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL, OFFICIAL_WEBSITE_URL, APP_AUTHOR,
     get_asset_path, get_default_output_dir
 )
 
@@ -252,7 +252,7 @@ class AntigravityDualHeader(QWidget):
         self.menu_ayuda = QMenu(self)
         configure_floating_menu(self.menu_ayuda)
         self.act_website = QAction(qta.icon("fa5s.globe", color="#22C55E"), tr("header.btn_website", "Sitio Web Oficial"), self)
-        self.act_website.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://suprapdf.studio")))
+        self.act_website.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(OFFICIAL_WEBSITE_URL)))
         self.act_feedback = QAction(qta.icon("fa5s.comment-dots", color="#22C55E"), tr("header.btn_feedback", "Feedback & Sugerencias"), self)
         self.act_feedback.triggered.connect(self.win._open_feedback_dialog)
         self.act_repo = QAction(qta.icon("fa5b.github", color="#22C55E"), tr("header.action_github_repo", "Repositorio Oficial en GitHub"), self)
@@ -507,9 +507,9 @@ class AntigravityDualHeader(QWidget):
         self.btn_website.setMinimumHeight(32)
         self.btn_website.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.btn_website.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_website.setToolTip(tr("header.tooltip_website", "Visitar Sitio Web Oficial (https://suprapdf.studio)"))
+        self.btn_website.setToolTip(tr("header.tooltip_website", f"Visitar Sitio Web Oficial ({OFFICIAL_WEBSITE_URL})"))
         self.btn_website.setStyleSheet(action_green_style)
-        self.btn_website.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://suprapdf.studio")))
+        self.btn_website.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(OFFICIAL_WEBSITE_URL)))
         bot_layout.addWidget(self.btn_website)
 
         # Botón Feedback & Sugerencias
@@ -1055,7 +1055,7 @@ class AntigravityDualHeader(QWidget):
         self.search_input.setPlaceholderText(tr("header.search_placeholder", "Buscar herramienta o documento... (Ctrl+K)"))
         if hasattr(self, "btn_website"):
             self.btn_website.setText(tr("header.btn_website", "Sitio Web"))
-            self.btn_website.setToolTip(tr("header.tooltip_website", "Visitar Sitio Web Oficial (https://suprapdf.studio)"))
+            self.btn_website.setToolTip(tr("header.tooltip_website", f"Visitar Sitio Web Oficial ({OFFICIAL_WEBSITE_URL})"))
         if hasattr(self, "btn_feedback"):
             self.btn_feedback.setText(tr("header.btn_feedback", "Feedback"))
             self.btn_feedback.setToolTip(tr("header.tooltip_feedback", "Enviar Feedback y Sugerencias"))

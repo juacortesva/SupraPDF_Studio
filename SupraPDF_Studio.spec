@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-Especificación PyInstaller para SupraPDF Studio v1.0.2 Verdant Mainline.
+Especificación PyInstaller para SupraPDF Studio v1.0.3 Verdant Mainline.
 Empaquetado profesional en modo directorio / standalone para Windows (100% Offline).
 Autor: Juan Cortés
 """

@@ -1,5 +1,5 @@
 TERMOS DE USO E LICENÇA PROPRIETÁRIA (EULA) — SUPRAPDF STUDIO
-Versão: 1.0.2 Verdant (2026)
+Versão: 1.0.3 Verdant (2026)
 Autor e Detentor dos Direitos: Juan Cortés / SupraPDF Studio Core Team
 Licença de Software: Contrato de Licença de Usuário Final Proprietário (EULA)
 

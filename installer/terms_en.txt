@@ -1,5 +1,5 @@
 TERMS OF USE AND PROPRIETARY LICENSE (EULA) — SUPRAPDF STUDIO
-Version: 1.0.2 Verdant (2026)
+Version: 1.0.3 Verdant (2026)
 Author and Copyright Holder: Juan Cortés / SupraPDF Studio Core Team
 Software License: Proprietary End User License Agreement (Closed Commercial EULA)
 

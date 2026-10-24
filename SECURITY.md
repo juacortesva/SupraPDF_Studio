@@ -1,6 +1,6 @@
 # Política de Seguridad y Protocolo Criptográfico — SupraPDF Studio
 
-**Versión:** 1.0.2 Verdant  
+**Versión:** 1.0.3 Verdant  
 **Estado:** Activa  
 **Equipo de Respuesta:** SupraPDF Studio Security Team  
 **Contacto Seguro:** juacortesva@unal.edu.co  
@@ -59,7 +59,8 @@ SupraPDF Studio se compromete con la comunidad de investigadores de seguridad y 
 
 | Versión | Nombre Clave | Estado de Soporte | Nivel de Mantenimiento |
 | :--- | :--- | :--- | :--- |
-| **1.0.2** | **Verdant** | **Soportada (Actual)** | Parches críticos y mitigaciones activas |
-| 1.0.1 | Verdant | Retirada | Actualizar a 1.0.2 |
-| 1.0.0 | Verdant | Retirada | Actualizar a 1.0.2 |
+| **1.0.3** | **Verdant** | **Soportada (Actual)** | Parches críticos y mitigaciones activas |
+| 1.0.2 | Verdant | Retirada | Actualizar a 1.0.3 |
+| 1.0.1 | Verdant | Retirada | Actualizar a 1.0.3 |
+| 1.0.0 | Verdant | Retirada | Actualizar a 1.0.3 |
 | < 1.0.0 | Legacy | Obsoleta | Sin soporte |

@@ -115,3 +115,67 @@ def validate_pdf_file(filepath: str) -> tuple[bool, str]:
         return False, f"El archivo PDF está dañado o no se puede leer: {e}"
 
     return True, ""
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# GESTIÓN CENTRALIZADA DE CARPETAS DE ENTRADA (BUG 2)
+# ──────────────────────────────────────────────────────────────────────────────
+
+_last_open_dir: str | None = None
+
+
+def get_default_open_dir() -> str:
+    """
+    Retorna la carpeta inicial predeterminada para diálogos de apertura/selección de archivos.
+    Prioriza en memoria la última carpeta utilizada válidamente por el usuario durante la sesión activa.
+    Si no existe o no es válida, consulta QStandardPaths para DownloadLocation, con fallback a
+    DocumentsLocation y finalmente a HomeLocation.
+    Garantiza que la carpeta inicial nunca sea AppData ni el directorio de trabajo (os.getcwd).
+    """
+    global _last_open_dir
+    if _last_open_dir and os.path.isdir(_last_open_dir):
+        return _last_open_dir
+
+    try:
+        from PySide6.QtCore import QStandardPaths
+
+        # 1. Intentar carpeta Descargas (DownloadLocation)
+        dl = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
+        if dl and os.path.isdir(dl):
+            return str(Path(dl).resolve())
+
+        # 2. Fallback a Documentos (DocumentsLocation)
+        docs = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
+        if docs and os.path.isdir(docs):
+            return str(Path(docs).resolve())
+
+        # 3. Fallback a Home de usuario (HomeLocation)
+        home = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.HomeLocation)
+        if home and os.path.isdir(home):
+            return str(Path(home).resolve())
+    except Exception:
+        pass
+
+    # Fallback seguro a home mediante os.path / Path.home()
+    user_home = Path.home()
+    dl_fallback = user_home / "Downloads"
+    if dl_fallback.is_dir():
+        return str(dl_fallback.resolve())
+    docs_fallback = user_home / "Documents"
+    if docs_fallback.is_dir():
+        return str(docs_fallback.resolve())
+    return str(user_home.resolve())
+
+
+def remember_last_open_dir(filepath_or_dir: str | None) -> None:
+    """Registra en memoria la última carpeta abierta válidamente durante la sesión activa."""
+    global _last_open_dir
+    if not filepath_or_dir:
+        return
+    try:
+        p = Path(filepath_or_dir)
+        target = p if p.is_dir() else p.parent
+        if target.is_dir():
+            _last_open_dir = str(target.resolve())
+    except Exception:
+        pass

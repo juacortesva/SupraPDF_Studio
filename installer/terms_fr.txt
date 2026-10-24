@@ -1,5 +1,5 @@
 CONDITIONS D'UTILISATION ET LICENCE PROPRIÉTAIRE (EULA) — SUPRAPDF STUDIO
-Version : 1.0.2 Verdant (2026)
+Version : 1.0.3 Verdant (2026)
 Auteur et Titulaire des Droits : Juan Cortés / SupraPDF Studio Core Team
 Licence Logicielle : Contrat de Licence Utilisateur Final Propriétaire (CLUF)
 

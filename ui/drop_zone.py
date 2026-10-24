@@ -13,6 +13,7 @@ from PySide6.QtGui import (
 )
 import qtawesome as qta
 from utils.theme import COLORS, get_resolved_theme, theme_manager
+from utils.helpers import get_default_open_dir, remember_last_open_dir
 from core.i18n import tr, i18n
 
 
@@ -193,17 +194,20 @@ class DropZone(QWidget):
 
     def _open_file_dialog(self):
         """Abre diálogo de selección de archivos."""
+        initial_dir = get_default_open_dir()
         if self.single_file:
             filepath, _ = QFileDialog.getOpenFileName(
-                self, self.dialog_title, "", self.dialog_filter
+                self, self.dialog_title, initial_dir, self.dialog_filter
             )
             if filepath:
+                remember_last_open_dir(filepath)
                 self.files_dropped.emit([filepath])
         else:
             filepaths, _ = QFileDialog.getOpenFileNames(
-                self, self.dialog_title, "", self.dialog_filter
+                self, self.dialog_title, initial_dir, self.dialog_filter
             )
             if filepaths:
+                remember_last_open_dir(filepaths[0])
                 self.files_dropped.emit(filepaths)
 
     # ===== Drag & Drop =====

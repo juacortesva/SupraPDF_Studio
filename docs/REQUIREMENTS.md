@@ -1,7 +1,7 @@
 # Matriz de Especificación de Requisitos de Software (SRS) — SupraPDF Studio
 
 **Documento:** Especificación Formal de Requisitos (SRS)  
-**Versión del Producto:** 1.0.2 Verdant  
+**Versión del Producto:** 1.0.3 Verdant  
 **Fecha de Consolidación:** Octubre 2026  
 **Clasificación:** Ingeniería de Software & Auditoría Técnica  
 **Autor:** SupraPDF Studio Core Team (`juacortesva@unal.edu.co`)  

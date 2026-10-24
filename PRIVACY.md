@@ -1,6 +1,6 @@
 # Declaración de Privacidad y Soberanía Local — SupraPDF Studio
 
-**Versión:** 1.0.2 Verdant  
+**Versión:** 1.0.3 Verdant  
 **Estado:** Activa y Vigente  
 **Entidad Responsable:** SupraPDF Studio Core Team  
 **Canal de Contacto:** juacortesva@unal.edu.co  

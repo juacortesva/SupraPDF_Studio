@@ -6,11 +6,11 @@
 
 <p align="center">
   <strong>Suite Profesional de Escritorio para Gestión, Seguridad y Transformación Documental PDF</strong><br>
-  Versión Oficial 1.0.2 Verdant • 100% Offline • Privacidad Absoluta • Motor Nativo C++ • Windows 10/11
+  Versión Oficial 1.0.3 Verdant • 100% Offline • Privacidad Absoluta • Motor Nativo C++ • Windows 10/11
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.2%20Verdant-22C55E?style=for-the-badge&logo=git&logoColor=white" alt="Versión 1.0.2 Verdant">
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.3%20Verdant-22C55E?style=for-the-badge&logo=git&logoColor=white" alt="Versión 1.0.3 Verdant">
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11 x64">
   <img src="https://img.shields.io/badge/Arquitectura-100%25%20Offline%20%2F%20Local--First-22C55E?style=for-the-badge&logo=shield&logoColor=white" alt="100% Offline / Local-First">
   <img src="https://img.shields.io/badge/Licencia-Comercial%20%2F%20EULA-6366F1?style=for-the-badge" alt="Comercial / EULA">
@@ -51,7 +51,7 @@ Permite editar, organizar, convertir, foliar, reparar y asegurar documentos PDF 
 
 ## Soberanía de Datos: SupraPDF Studio frente a Herramientas en la Nube
 
-| Factor Clave | Herramientas Web en la Nube (iLovePDF, Smallpdf) | SupraPDF Studio (v1.0.2 Verdant) |
+| Factor Clave | Herramientas Web en la Nube (iLovePDF, Smallpdf) | SupraPDF Studio (v1.0.3 Verdant) |
 | :--- | :--- | :--- |
 | **Privacidad y Exfiltración** | Archivos subidos a servidores y procesados en la nube. | **Cero exfiltración:** 100% procesado en la memoria local del equipo. |
 | **Cumplimiento Legal** | Riesgo de violación en normativas de confidencialidad y RGPD. | **Cumplimiento automático:** No existen transferencias de datos a terceros. |
@@ -72,7 +72,7 @@ Permite editar, organizar, convertir, foliar, reparar y asegurar documentos PDF 
 - **Conexión de Red:** Ninguna (funcionamiento 100% autónomo).
 
 ### Instalación Rápida
-1. Descargue el instalador oficial: **`SupraPDF_Studio_Setup_v1.0.2.exe`**.
+1. Descargue el instalador oficial: **`SupraPDF_Studio_Setup_v1.0.3.exe`**.
 2. Ejecute el instalador con un solo clic (no requiere privilegios elevados de administrador).
 3. Inicie **SupraPDF Studio** desde el acceso directo del Escritorio o la barra de tareas.
 

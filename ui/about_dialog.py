@@ -1,5 +1,5 @@
 """
-Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.2 Verdant).
+Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.3 Verdant).
 Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
 y accesos directos para consultar la Licencia Propietaria / EULA, Términos y Privacidad, y Novedades.
 """
@@ -266,7 +266,14 @@ class AboutDialog(QDialog):
         body_txt = "#E2E8F0" if is_dark else "#1F2937"
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
-            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.2 Verdant Mainline</h3>
+            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.3 Verdant Mainline</h3>
+            <ul style="color: {body_txt}; line-height: 1.5;">
+                <li><b>Hit-Testing Win32 High-DPI:</b> Corrección en intercepción de bordes para pantallas de portátiles y configuraciones multi-monitor con escalado (125%, 150%, 175%, 200%), eliminando falsos cursores de redimensionamiento.</li>
+                <li><b>Selectores de Apertura Seguros:</b> Cascada determinista a carpetas de usuario (último directorio abierto &gt; Descargas &gt; Escritorio &gt; Documentos &gt; Home) en DropZone, Editor y Asistente IA.</li>
+                <li><b>Editor Visual Responsivo (720p / 768p):</b> Arquitectura elástica desacoplada en lienzo y controles, reubicación ergonómica de zoom al preview bar inferior y compactación de nombres de salida sin desbordes.</li>
+                <li><b>Aislamiento Certificado de Salidas:</b> Garantía de desacople total entre directorios de lectura de archivos y la carpeta de destino configurada por el usuario.</li>
+            </ul>
+            <h4 style="color: #22C55E; margin-top: 14px;">Versión 1.0.2 Verdant Mainline</h4>
             <ul style="color: {body_txt}; line-height: 1.5;">
                 <li><b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con los nombres de pila de la cuenta de Windows / Microsoft.</li>
                 <li><b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.</li>

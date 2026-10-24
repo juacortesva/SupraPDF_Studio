@@ -132,8 +132,8 @@ class SmartOutputNameWidget(QWidget):
         """)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(10)
+        layout.setContentsMargins(10, 6, 10, 6)
+        layout.setSpacing(8)
 
         icon_lbl = QLabel()
         icon_lbl.setPixmap(qta.icon("fa5s.file-signature", color="#22C55E").pixmap(16, 16))
@@ -145,6 +145,7 @@ class SmartOutputNameWidget(QWidget):
             "color: #94A3B8; font-size: 9pt; font-weight: 600; "
             "background: transparent; border: none;"
         )
+        self.lbl_label.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         layout.addWidget(self.lbl_label)
 
         self.name_input = QLineEdit()
@@ -154,6 +155,8 @@ class SmartOutputNameWidget(QWidget):
         self.name_input.setPlaceholderText(f"Por defecto: {self._default_filename}")
         self._programmatic_change = False
         self.name_input.setMinimumHeight(32)
+        self.name_input.setMinimumWidth(100)
+        self.name_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.name_input.setStyleSheet("""
             QLineEdit {
                 background-color: #121215;
@@ -178,6 +181,7 @@ class SmartOutputNameWidget(QWidget):
         self.btn_folder.setToolTip(tr("dialogs.select_output_folder", "Seleccionar carpeta de salida personalizada (opcional)"))
         self.btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_folder.setFixedHeight(32)
+        self.btn_folder.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.btn_folder.setStyleSheet("""
             QPushButton {
                 background-color: #18181B;

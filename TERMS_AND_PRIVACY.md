@@ -1,6 +1,6 @@
 # Términos de Uso y Política de Privacidad — SupraPDF Studio
 
-**Versión:** 1.0.2 Verdant  
+**Versión:** 1.0.3 Verdant  
 **Última actualización:** 2026  
 **Autor y Titular de Derechos:** Juan Cortés / SupraPDF Studio Core Team  
 **Licencia de Software:** Licencia Propietaria / Contrato de Licencia de Usuario Final (EULA)  

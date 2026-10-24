@@ -34,7 +34,7 @@ Si encuentras un fallo o comportamiento inesperado:
    - **Descripción clara del problema**.
    - **Pasos exactos para reproducirlo**.
    - **Comportamiento esperado vs. obtenido**.
-   - **Versión de Windows** (ej: Windows 11 Pro 23H2 x64) y versión de SupraPDF Studio (ej: `v1.0.2 Verdant`).
+   - **Versión de Windows** (ej: Windows 11 Pro 23H2 x64) y versión de SupraPDF Studio (ej: `v1.0.3 Verdant`).
    - *Nota de privacidad:* Nunca adjuntes documentos PDF confidenciales o con datos personales en un reporte público.
 
 ### Sugerencias de Nuevas Funciones

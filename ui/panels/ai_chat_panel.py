@@ -38,7 +38,7 @@ from core.nlu_agent import SUPPORTED_MULTIFORMAT_EXTS
 from core.worker import PDFWorker
 from core.history_repository import HistoryRepository
 from core.pipeline_manager import pipeline_manager
-from utils.helpers import validate_pdf_file
+from utils.helpers import validate_pdf_file, get_default_open_dir, remember_last_open_dir
 from utils.theme import (
     get_icon, TOOL_COLORS, get_accent_button_style,
     get_resolved_theme, theme_manager, configure_floating_menu
@@ -1398,10 +1398,11 @@ class AIChatPanel(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def _choose_file(self):
+        initial_dir = get_default_open_dir()
         filepaths, _ = QFileDialog.getOpenFileNames(
             self,
             "Seleccionar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
-            "",
+            initial_dir,
             "Todos los formatos compatibles (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls);;"
             "Archivos PDF (*.pdf);;"
             "Documentos Markdown (*.md *.markdown);;"
@@ -1409,16 +1410,19 @@ class AIChatPanel(QWidget):
             "Documentos Office (*.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
         )
         if filepaths:
+            remember_last_open_dir(filepaths[0])
             self._load_file(filepaths)
 
     def _add_more_files(self):
+        initial_dir = get_default_open_dir()
         filepaths, _ = QFileDialog.getOpenFileNames(
             self,
             "Añadir más archivos a la cola",
-            "",
+            initial_dir,
             "Todos los formatos compatibles (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
         )
         if filepaths:
+            remember_last_open_dir(filepaths[0])
             combined = list(self._current_files)
             for f in filepaths:
                 if f not in combined:

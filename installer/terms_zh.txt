@@ -1,5 +1,5 @@
 使用条款与专有最终用户许可协议 (EULA) — SUPRAPDF STUDIO
-版本：1.0.2 Verdant (2026)
+版本：1.0.3 Verdant (2026)
 作者与著作权人：Juan Cortés / SupraPDF Studio Core Team
 软件许可证：专有最终用户商业许可协议（闭源商业 EULA）
 

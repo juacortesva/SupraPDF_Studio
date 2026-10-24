@@ -1,7 +1,7 @@
 # Matriz de Trazabilidad y Especificación Global de Requerimientos (ISO/IEC/IEEE 29148)
 
 **Producto:** SupraPDF Studio  
-**Versión de Línea Base:** 1.0.2 Verdant  
+**Versión de Línea Base:** 1.0.3 Verdant  
 **Estándar Aplicado:** ISO/IEC/IEEE 29148:2018 (Systems and software engineering — Life cycle processes — Requirements engineering)  
 **Alcance:** Suite de Escritorio Windows x64 (100% Offline / Air-Gapped)  
 **Fecha de Publicación:** Octubre 2026  
@@ -74,8 +74,8 @@ Este índice consolida la **Matriz de Trazabilidad Global** de SupraPDF Studio, 
 | Código ID | Título del Requerimiento | Prioridad | Estado | Enlace al Documento | Componente Código Principal |
 | :--- | :--- | :---: | :---: | :--- | :--- |
 | **RF-070** | Renderizado Asíncrono de Miniaturas (`QThread`) | Must | Verificado | [RF-070](functional/RF-070-async-thumbnail-loader.md) | `core/editor.py`, `ui/panels/editor_panel.py` |
-| **RF-071** | Lienzo Gráfico Interactivo de Anotación Vectorial | Must | Verificado | [RF-071](functional/RF-071-interactive-vector-canvas.md) | `core/editor.py`, `ui/panels/editor_panel.py` |
-| **RF-072** | Navegación por Lienzo con Zoom Suave y Exportación | Must | Verificado | [RF-072](functional/RF-072-viewport-zoom-navigation.md) | `core/editor.py`, `ui/panels/editor_panel.py` |
+| **RF-071** | Lienzo Gráfico Interactivo de Anotación Vectorial y Layout Responsivo | Must | Verificado | [RF-071](functional/RF-071-interactive-vector-canvas.md) | `core/editor.py`, `ui/panels/editor_panel.py` |
+| **RF-072** | Navegación por Lienzo con Zoom Suave y Exportación Aplanada | Must | Verificado | [RF-072](functional/RF-072-viewport-zoom-navigation.md) | `core/editor.py`, `ui/panels/editor_panel.py` |
 
 ### Panel 8: Auditoría y Trazabilidad Local (History)
 | Código ID | Título del Requerimiento | Prioridad | Estado | Enlace al Documento | Componente Código Principal |
@@ -95,7 +95,7 @@ Este índice consolida la **Matriz de Trazabilidad Global** de SupraPDF Studio, 
 | :--- | :--- | :---: | :---: | :--- | :--- |
 | **RF-100** | Conmutación Reactiva de Idioma en Caliente (Hot-Reload) | Must | Verificado | [RF-100](functional/RF-100-hot-language-switching.md) | `core/i18n.py`, `ui/panels/settings_panel.py` |
 | **RF-101** | Motor Dinámico de Temas con Cumplimiento WCAG AA | Must | Verificado | [RF-101](functional/RF-101-theme-engine-wcag.md) | `utils/theme.py`, `ui/panels/settings_panel.py` |
-| **RF-102** | Gestión Centralizada de Directorios Globales y por Categoría| Must | Verificado | [RF-102](functional/RF-102-output-directory-management.md) | `core/settings_manager.py`, `ui/panels/settings_panel.py` |
+| **RF-102** | Gestión Centralizada de Directorios de Salida y Aislamiento de Flujos | Must | Verificado | [RF-102](functional/RF-102-output-directory-management.md) | `core/settings_manager.py`, `ui/panels/settings_panel.py`, `utils/helpers.py` |
 
 ---
 
@@ -103,7 +103,7 @@ Este índice consolida la **Matriz de Trazabilidad Global** de SupraPDF Studio, 
 
 | Código ID | Título del Requerimiento | Prioridad | Estado | Enlace al Documento | Componente Código Principal |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| **SYS-001** | Ventana Frameless Fluent con Soporte Windows Aero Snap | Must | Verificado | [SYS-001](system/SYS-001-win32-frameless-aero-snap.md) | `ui/main_window.py`, `utils/win32_frameless.py` |
+| **SYS-001** | Ventana Frameless Fluent con Soporte Windows Aero Snap y Escalado High-DPI | Must | Verificado | [SYS-001](system/SYS-001-win32-frameless-aero-snap.md) | `ui/main_window.py`, `utils/win32_frameless.py` |
 | **SYS-002** | Integración Nativa con Barra de Tareas (COM JumpList) | Should | Verificado | [SYS-002](system/SYS-002-windows-jumplist-com.md) | `core/jumplist.py`, `main.py` |
 
 ---
@@ -128,5 +128,5 @@ Este índice consolida la **Matriz de Trazabilidad Global** de SupraPDF Studio, 
   - **Must Have:** 30 (73.2%) — Núcleo fundamental y de seguridad.
   - **Should Have:** 10 (24.4%) — Productividad avanzada y ergonomía.
   - **Could Have:** 1 (2.4%) — Ajustes manuales hiperparamétricos.
-- **Estado de Implementación:** 100% Implementado y Verificado en la versión 1.0.2 Verdant.
+- **Estado de Implementación:** 100% Implementado y Verificado en la versión 1.0.3 Verdant.
 - **Plantilla Oficial Aplicada:** [TEMPLATE.md](TEMPLATE.md) (ISO/IEC/IEEE 29148).

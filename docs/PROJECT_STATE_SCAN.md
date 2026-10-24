@@ -1,26 +1,26 @@
 # Dossier de Estado del Proyecto y Radiografía Técnica (PROJECT_STATE_SCAN)
-**SupraPDF Studio — v1.0.2 "Verdant Mainline"**  
-*Fecha de auditoría:* 22 de Octubre de 2026  
+**SupraPDF Studio — v1.0.3 "Verdant Mainline"**  
+*Fecha de auditoría:* 23 de Octubre de 2026  
 *Autor y Líder de Desarrollo:* Juan David Cortés (`juacortesva`)  
 *Contacto Oficial:* `juacortesva@unal.edu.co`  
 *Entorno de referencia:* Windows 11 / Windows 10 (Arquitectura x86_64)  
-*Versión Canónica de Producción:* `v1.0.2 Verdant Mainline` (Desktop Suite) / `v0.1.0` (Web Portal i18n)
+*Versión Canónica de Producción:* `v1.0.3 Verdant Mainline` (Desktop Suite) / `v0.1.0` (Web Portal i18n)
 
 ---
 
 ## 1. Estado del Proyecto y Ficha Técnica
 
 ### 1.1 Linaje Evolutivo y Estado Operativo
-SupraPDF Studio ha consolidado su versión canónica de producción estable **v1.0.2 "Verdant Mainline"**, tras completar con éxito las fases de pre-lanzamiento v1.0.0 "Verdant", la unificación de identidad v1.0.1 y los hotfixes críticos de estabilidad Win32 de la v1.0.2.
+SupraPDF Studio ha consolidado su versión canónica de producción estable **v1.0.3 "Verdant Mainline"**, tras completar con éxito las fases de pre-lanzamiento v1.0.0 "Verdant", la unificación de identidad v1.0.1, los ajustes Win32 de v1.0.2 y el hotfix crítico de producción v1.0.3 (saneamiento de hit-testing High-DPI, selectores seguros de apertura, editor visual responsivo 720p/768p y certificación QA de rutas de salida).
 
 La suite ha sido concebida, desarrollada y empaquetada como una aplicación de escritorio nativa orientada a la **soberanía total de datos, privacidad absoluta y ejecución local desacoplada**, bajo un paradigma estricto **100% Offline (Air-Gapped)**: sin telemetría, sin conexiones a APIs de terceros, sin procesamiento en servidores en la nube y sin modelos de suscripción periódica.
 
 ```
-[Sprint v1.0.0 Verdant] ───► [Release v1.0.1 Verdant] ───► [Producción v1.0.2 Verdant Mainline]
- • Core 10 Paneles            • Desacople Settings          • Geometría Adaptativa Laptop/DPI
- • Conversor Markdown .md     • Extracción Win32 Secur32    • Hotfix Inno Setup HKA (Error 5)
- • Auditoría Tema Claro       • Paridad Motores Core        • Taskbar Limpio "SupraPDF Studio"
- • NLU Clarificación RAM      • Estandarización Marca       • EULA Propietaria & Hashes SHA-256
+[Sprint v1.0.0 Verdant] ───► [Release v1.0.1] ───► [Producción v1.0.2] ───► [Hotfix Producción v1.0.3]
+ • Core 10 Paneles            • Desacople Settings   • Geometría Laptop/DPI   • Saneamiento High-DPI Win32
+ • Conversor Markdown .md     • Extracción Secur32   • Inno Setup HKA (Err 5) • Selectores Apertura Seguros
+ • Auditoría Tema Claro       • Paridad Motores Core • Taskbar Limpio Marca   • Editor Responsivo 720p/768p
+ • NLU Clarificación RAM      • Estandarización EULA • EULA & SHA-256 Hashes  • Aislamiento QA In/Out
 ```
 
 ### 1.2 Ficha Técnica del Sistema
@@ -28,7 +28,7 @@ La suite ha sido concebida, desarrollada y empaquetada como una aplicación de e
 | Parámetro | Especificación Técnica |
 | :--- | :--- |
 | **Nombre Oficial** | SupraPDF Studio |
-| **Versión Canónica** | v1.0.2 |
+| **Versión Canónica** | v1.0.3 |
 | **Nombre Clave de Versión** | Verdant Mainline |
 | **Volumen de Código** | ~21.000 LOC estructuradas en `core/`, `ui/`, `utils/`, `locales/` |
 | **Filosofía de Aislamiento** | 100% Offline, Cero Nube, Procesamiento en RAM Volátil, Licencia Personal Gratuita (EULA) |
@@ -102,6 +102,28 @@ El motor de lenguaje natural offline (`core/nlu_engine.py`) alcanzó paridad 1:1
 - **Barra de Tareas Limpia**: Configuración de `AppUserModelID` y `FriendlyAppName` en Windows Shell para que el menú contextual de la barra de tareas muestre estrictamente **SupraPDF Studio** (sin sufijos `.exe` ni guiones bajos).
 - **Licenciamiento Propietario EULA**: Adopción de términos de licencia comercial personal gratuita en 6 idiomas en el instalador y la suite.
 
+### 2.8 Hotfix Crítico de Estabilidad, Escalado High-DPI y Responsividad (v1.0.3)
+Se diagnosticaron, resolvieron y certificaron mediante pruebas automatizadas tres incidentes críticos de producción:
+
+1. **Saneamiento de Hit-Testing Win32 ante Escalado High-DPI (`ui/main_window.py`)**:
+   - *Causa Raíz:* En pantallas de portátiles y entornos multi-monitor con escalado (125%, 150%, 175%, 200%), `WM_NCHITTEST` recibía coordenadas físicas de pantalla mientras que el árbol de widgets de Qt operaba en coordenadas lógicas independientes del dispositivo (`devicePixelRatioF()`). La discrepancia provocaba que prácticamente toda la superficie interior de la aplicación fuera interpretada como borde o esquina de redimensionamiento (`HTBOTTOMRIGHT`, `HTRIGHT`, `HTBOTTOM`), bloqueando los clics en botones, tarjetas y controles.
+   - *Solución Quirúrgica:* Se implementó la consulta de coordenadas físicas de la ventana con `GetWindowRect`, normalización bidireccional mediante `devicePixelRatioF()`, mapeo relativo del encabezado con `header.mapFrom(self, local_pt)` y precedencia estricta devolviendo `HTCLIENT` cuando el cursor se sitúa sobre controles interactivos (botones de ventana, menús, buscador, tarjetas del dashboard).
+
+2. **Cascada Determinista en Selectores de Apertura (`utils/helpers.py`)**:
+   - *Causa Raíz:* Invocaciones a `QFileDialog.getOpenFileName` sin directorio inicial abrían rutas arbitrarias del sistema operativo (ej. `C:\Windows\System32` o el directorio raíz del ejecutable), desconcertando al usuario y requiriendo navegación manual prolongada.
+   - *Solución Quirúrgica:* Creación de las funciones auxiliares `get_default_open_dir()` y `remember_last_open_dir()`, aplicando una cascada de fallback determinista: último directorio utilizado en sesión &gt; carpeta `Descargas` (`Path.home() / "Downloads"`) &gt; `Escritorio` &gt; `Documentos` &gt; `Home`. Integrado transversalmente en `DropZone`, `MainWindow`, `EditorPanel` y `AIChatPanel`.
+
+3. **Arquitectura Elástica y Responsividad en Editor Visual (`ui/panels/editor_panel.py`)**:
+   - *Causa Raíz:* En resoluciones típicas de portátiles (1024 a 1280 px útiles tras escalado), los botones de acción superior derecha se truncaban (`"Gu..."`), el botón `"Cambiar carp..."` se desbordaba y el canvas se encajonaba. El `QStackedWidget` estándar forzaba a la vista de bienvenida (`empty_view`) a adoptar el ancho mínimo del canvas de edición (`1019 px`).
+   - *Solución Quirúrgica:*
+     - `ResponsiveStackedWidget`: Subclase desacoplada de `QStackedWidget` que sobreescribe `minimumSizeHint()` y `sizeHint()` para reportar exclusivamente las dimensiones de la página visible activa (`currentWidget()`). Esto redujo el ancho mínimo de bienvenida de 1019 px a ~105 px (-89.7%).
+     - Relocalización ergonómica de zoom: Los controles de zoom (-/+, porcentaje, reset, ajustar ancho, ajustar página) se reubicaron desde la cabecera superior a la barra inferior de previsualización (`preview_bar`) dentro de `center_widget`, reduciendo el ancho mínimo del contenedor central de 589 px a 340 px (-42.3%).
+     - Optimización de columnas: Barra de herramientas izquierda compactada a 130 px y barra de propiedades derecha compactada a 235 px, logrando un ancho mínimo del editor activo de 709 px (-30.4%) y permitiendo operación sin desbordes desde 1024x600 px.
+     - Compactación elástica de `OutputNameWidget`: Flexibilización de campos de texto y combos para adaptarse fluidamente a contenedores compactos.
+
+4. **Certificación QA de Aislamiento de Rutas de Entrada vs. Salida**:
+   - Suite de validación automatizada (`scratch/test_output_routing.py`) que certificó con 100% de éxito el desacople total entre los selectores de lectura (`get_default_open_dir()`) y las preferencias persistentes de exportación en `SettingsManager` y `OutputNameWidget`.
+
 ---
 
 ## 3. Checklist Integral de Módulos y Capacidades
@@ -147,9 +169,11 @@ El motor de lenguaje natural offline (`core/nlu_engine.py`) alcanzó paridad 1:1
   - De PDF a editables: PDF a Word, PDF a Excel, PDF a Imágenes (ZIP o individuales) y PDF a Markdown (.md).
 
 - [x] **Panel 7: Editor y Visor Visual (Editor) — `editor_panel.py`**:
+  - Arquitectura responsiva elástica basada en `ResponsiveStackedWidget`, desacoplando la pantalla de bienvenida (DropZone) del lienzo interactivo.
   - Visor de alto rendimiento con carga asíncrona de miniaturas en hilo secundario (`ThumbnailLoaderThread`).
   - Lienzo interactivo `QGraphicsScene` / `QGraphicsView` con soporte para trazo libre, formas geométricas (rectángulos, círculos, líneas), notas de texto, rotación y borrador vectorial.
-  - Controles de zoom suave (25% a 400%), deshacer/rehacer y exportación plana del documento.
+  - Controles de zoom ergonómicos reubicados en la barra inferior de previsualización (25% a 400%, ajuste de ancho y ajuste de página), optimizando el ancho mínimo del panel a 709 px para pantallas de portátiles (720p/768p).
+  - Deshacer/rehacer (`QUndoStack`) y exportación plana del documento consolidando capas vectoriales.
 
 - [x] **Panel 8: Historial y Auditoría (History) — `history_panel.py`**:
   - Base de datos local SQLite persistente (`data/history.db`).

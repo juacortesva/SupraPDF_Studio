@@ -13,7 +13,8 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QStackedWidget, QLabel, QPushButton, QToolButton,
     QLineEdit, QMenu, QFileDialog, QMessageBox,
-    QCompleter, QSizeGrip, QFrame, QSizePolicy
+    QCompleter, QSizeGrip, QFrame, QSizePolicy,
+    QAbstractButton, QTabBar, QComboBox, QMenuBar
 )
 from PySide6.QtCore import Qt, QPoint, QSize, QUrl, QStringListModel, QEvent
 from PySide6.QtGui import (
@@ -1488,14 +1489,17 @@ class MainWindow(QMainWindow):
 
     def _quick_open_document(self):
         """Abre un diálogo de archivos y lo envía al panel activo."""
+        from utils.helpers import get_default_open_dir, remember_last_open_dir
+        initial_dir = get_default_open_dir()
         fp, _ = QFileDialog.getOpenFileName(
             self,
             "Cargar documento en herramienta activa",
-            "",
+            initial_dir,
             "Documentos e Imágenes (*.pdf *.docx *.doc *.xlsx *.xls *.pptx *.ppt *.png *.jpg *.jpeg);;Todos los archivos (*.*)"
         )
         if not fp:
             return
+        remember_last_open_dir(fp)
         idx = self.stack.currentIndex()
         panel = self.panels[idx]
         if hasattr(panel, "view_to_pdf"):
@@ -1605,9 +1609,9 @@ class MainWindow(QMainWindow):
         """
         Controlador nativo de Windows para gestionar WM_NCCALCSIZE y WM_NCHITTEST:
           - Suprime el marco estándar de Windows en WM_NCCALCSIZE preservando Aero Snap y sombras.
-          - Zona perimetral de 8px en bordes y esquinas para habilitar el redimensionamiento nativo.
+          - Zona perimetral de redimensionamiento nativo en bordes y esquinas adaptada a High-DPI.
           - Área del encabezado como HTCAPTION para dragging fluido, doble clic y Aero Snap.
-          - Preserva botones (minimizar, maximizar, cerrar), menús y buscador como HTCLIENT.
+          - Preserva botones (minimizar, maximizar, cerrar), menús, buscador y acciones como HTCLIENT.
         """
         if sys.platform == "win32" and eventType in ("windows_generic_MSG", "windows_dispatcher_MSG"):
             try:
@@ -1622,46 +1626,44 @@ class MainWindow(QMainWindow):
                 if msg.message == WM_NCHITTEST:
                     gx = _get_x_lparam(msg.lParam)
                     gy = _get_y_lparam(msg.lParam)
-                    local_pt = self.mapFromGlobal(QPoint(gx, gy))
-                    lx = local_pt.x()
-                    ly = local_pt.y()
-                    w = self.width()
-                    h = self.height()
-                    border = 8
 
-                    # 1. Zona de redimensionamiento nativo en bordes y esquinas (solo en estado normal)
-                    if not self.isMaximized():
-                        # 4 Esquinas
-                        if lx < border and ly < border:
-                            return (True, HTTOPLEFT)
-                        if lx > w - border and ly < border:
-                            return (True, HTTOPRIGHT)
-                        if lx < border and ly > h - border:
-                            return (True, HTBOTTOMLEFT)
-                        if lx > w - border and ly > h - border:
-                            return (True, HTBOTTOMRIGHT)
-                        # 4 Bordes
-                        if lx < border:
-                            return (True, HTLEFT)
-                        if lx > w - border:
-                            return (True, HTRIGHT)
-                        if ly < border:
-                            return (True, HTTOP)
-                        if ly > h - border:
-                            return (True, HTBOTTOM)
+                    hwnd = int(self.winId())
+                    rect = wintypes.RECT()
+                    if not ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                        return (False, 0)
 
-                    # 2. Área del encabezado dual (HTCAPTION vs HTCLIENT para controles)
+                    pw = rect.right - rect.left
+                    ph = rect.bottom - rect.top
+                    if pw <= 0 or ph <= 0:
+                        return (False, 0)
+
+                    px = gx - rect.left
+                    py = gy - rect.top
+
+                    # Factor de escala DPI del monitor activo (Device Pixel Ratio)
+                    dpr = self.devicePixelRatioF()
+                    if dpr <= 0:
+                        dpr = 1.0
+
+                    # Coordenadas lógicas locales relativas a MainWindow para consultar widgets Qt
+                    lx = px / dpr
+                    ly = py / dpr
+                    local_pt = QPoint(int(round(lx)), int(round(ly)))
+
+                    is_max = self.isMaximized()
+                    border = 0 if is_max else int(round(7 * dpr))
+
+                    # 1. Área del encabezado dual (HTCAPTION vs HTCLIENT para controles interactivos)
                     if hasattr(self, "header") and self.header.isVisible():
-                        header_geo = self.header.geometry()
-                        if header_geo.contains(local_pt):
-                            header_pt = self.header.mapFromGlobal(QPoint(gx, gy))
+                        header_pt = self.header.mapFrom(self, local_pt)
+                        if self.header.rect().contains(header_pt):
                             child = self.header.childAt(header_pt)
 
                             # Recorrer la jerarquía para verificar si es un control interactivo
                             curr = child
                             is_interactive = False
                             while curr and curr is not self.header:
-                                if isinstance(curr, (QPushButton, QToolButton, QLineEdit, QMenu)):
+                                if isinstance(curr, (QAbstractButton, QLineEdit, QMenu, QMenuBar, QTabBar, QComboBox)) or curr is getattr(self.header, "lbl_app_title", None):
                                     is_interactive = True
                                     break
                                 curr = curr.parentWidget()
@@ -1669,8 +1671,38 @@ class MainWindow(QMainWindow):
                             if is_interactive:
                                 return (True, HTCLIENT)
 
+                            # Zona de redimensionamiento superior en el espacio libre del encabezado
+                            if not is_max and border > 0:
+                                if py < border:
+                                    if px < border:
+                                        return (True, HTTOPLEFT)
+                                    if px >= pw - border:
+                                        return (True, HTTOPRIGHT)
+                                    return (True, HTTOP)
+
                             # Fondo / espacio libre del encabezado -> arrastre nativo y Aero Snap
                             return (True, HTCAPTION)
+
+                    # 2. Zona perimetral de redimensionamiento nativo en bordes y esquinas (solo en estado normal)
+                    if not is_max and border > 0:
+                        # 4 Esquinas
+                        if px < border and py < border:
+                            return (True, HTTOPLEFT)
+                        if px >= pw - border and py < border:
+                            return (True, HTTOPRIGHT)
+                        if px < border and py >= ph - border:
+                            return (True, HTBOTTOMLEFT)
+                        if px >= pw - border and py >= ph - border:
+                            return (True, HTBOTTOMRIGHT)
+                        # 4 Bordes
+                        if px < border:
+                            return (True, HTLEFT)
+                        if px >= pw - border:
+                            return (True, HTRIGHT)
+                        if py < border:
+                            return (True, HTTOP)
+                        if py >= ph - border:
+                            return (True, HTBOTTOM)
 
                     return (True, HTCLIENT)
             except Exception:

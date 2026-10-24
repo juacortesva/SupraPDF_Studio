@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QColorDialog, QCheckBox, QGraphicsView,
     QGraphicsScene, QGraphicsPixmapItem, QGraphicsPathItem,
     QGraphicsTextItem, QGraphicsRectItem, QGraphicsEllipseItem,
-    QGraphicsLineItem, QGraphicsItem
+    QGraphicsLineItem, QGraphicsItem, QSizePolicy
 )
 from PySide6.QtCore import Qt, Signal, QThread, QTimer, QSize, QPointF, QRectF
 from PySide6.QtGui import (
@@ -46,7 +46,7 @@ from core.editor import (
     save_reordered_document, generate_live_preview
 )
 from core.worker import PDFWorker
-from utils.helpers import validate_pdf_file
+from utils.helpers import validate_pdf_file, get_default_open_dir, remember_last_open_dir
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 import pymupdf as fitz
@@ -609,6 +609,26 @@ class PDFGraphicsView(QGraphicsView):
 # PANEL PRINCIPAL DEL EDITOR Y VISOR
 # ──────────────────────────────────────────────────────────────────────────────
 
+class ResponsiveStackedWidget(QStackedWidget):
+    """
+    QStackedWidget elástico que reporta el sizeHint y minimumSizeHint de la vista
+    activa, evitando que vistas inactivas más anchas (ej. editor_view) fuercen
+    el ancho del contenedor en la vista de bienvenida (empty_view).
+    """
+
+    def sizeHint(self) -> QSize:
+        curr = self.currentWidget()
+        return curr.sizeHint() if curr else super().sizeHint()
+
+    def minimumSizeHint(self) -> QSize:
+        curr = self.currentWidget()
+        return curr.minimumSizeHint() if curr else super().minimumSizeHint()
+
+    def setCurrentIndex(self, index: int):
+        super().setCurrentIndex(index)
+        self.updateGeometry()
+
+
 class EditorPanel(QWidget):
     """Panel interactivo de edición y visor de páginas PDF con QGraphicsView + QGraphicsScene."""
 
@@ -769,26 +789,31 @@ class EditorPanel(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         container = QWidget()
         main_layout = QVBoxLayout(container)
-        main_layout.setContentsMargins(24, 18, 24, 18)
-        main_layout.setSpacing(10)
+        main_layout.setContentsMargins(16, 14, 16, 14)
+        main_layout.setSpacing(8)
 
-        # ── Encabezado ──
+        # ── Encabezado Elástico y Responsivo ──
         header_row = QHBoxLayout()
+        header_row.setSpacing(12)
+
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
 
         title_line = QHBoxLayout()
-        title_line.setSpacing(10)
+        title_line.setSpacing(8)
         icon_title = QLabel()
-        icon_title.setPixmap(get_icon("fa5s.edit", color=ACCENT).pixmap(26, 26))
+        icon_title.setPixmap(get_icon("fa5s.edit", color=ACCENT).pixmap(24, 24))
         self.lbl_title = QLabel(tr("panels.editor.title", "Editor y Visor PDF"))
         self.lbl_title.setStyleSheet(
-            f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
+            f"font-size: 18pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
+        self.lbl_title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         title_line.addWidget(icon_title)
         title_line.addWidget(self.lbl_title)
         title_line.addStretch()
@@ -797,6 +822,8 @@ class EditorPanel(QWidget):
             tr("panels.editor.subtitle", "Visualiza, reordena, dibuja en el lienzo interactivo y aplica marcas de agua, firmas o numeración.")
         )
         self.lbl_subtitle.setWordWrap(True)
+        self.lbl_subtitle.setMinimumWidth(0)
+        self.lbl_subtitle.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.lbl_subtitle.setStyleSheet(
             "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
         )
@@ -804,11 +831,16 @@ class EditorPanel(QWidget):
         title_box.addWidget(self.lbl_subtitle)
         header_row.addLayout(title_box, 1)
 
-        # Botones de cabecera
+        # Botones de cabecera con contenedor elástico y alineación segura
+        header_btn_box = QHBoxLayout()
+        header_btn_box.setSpacing(8)
+        header_btn_box.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
         self.btn_open_file = QPushButton(tr("buttons.open_file", "Abrir PDF"))
         self.btn_open_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
         self.btn_open_file.setMinimumHeight(34)
         self.btn_open_file.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_open_file.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.btn_open_file.setToolTip("Cargar un documento PDF para ver y editar sus páginas")
         self.btn_open_file.clicked.connect(self._choose_file)
 
@@ -816,13 +848,15 @@ class EditorPanel(QWidget):
         self.btn_save_all.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
         self.btn_save_all.setMinimumHeight(34)
         self.btn_save_all.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_save_all.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.btn_save_all.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_save_all.setToolTip("Consolidar y exportar el PDF con trazos, textos, formas y orden de páginas")
         self.btn_save_all.setEnabled(False)
         self.btn_save_all.clicked.connect(self._save_modified_pdf)
 
-        header_row.addWidget(self.btn_open_file)
-        header_row.addWidget(self.btn_save_all)
+        header_btn_box.addWidget(self.btn_open_file)
+        header_btn_box.addWidget(self.btn_save_all)
+        header_row.addLayout(header_btn_box, 0)
         main_layout.addLayout(header_row)
 
         self.sep = QFrame()
@@ -831,7 +865,7 @@ class EditorPanel(QWidget):
         main_layout.addWidget(self.sep)
 
         # ── Contenedor central (Stack: Vista vacía / Vista de trabajo) ──
-        self.view_stack = QStackedWidget()
+        self.view_stack = ResponsiveStackedWidget()
 
         # Vista 0: DropZone vacía
         self.empty_view = QWidget()
@@ -887,7 +921,7 @@ class EditorPanel(QWidget):
         # COLUMNA 1: MINIATURAS DE PÁGINAS (Izquierda)
         # ══════════════════════════════════════════════════════════════════════
         left_widget = QWidget()
-        left_widget.setMinimumWidth(165)
+        left_widget.setMinimumWidth(130)
         left_layout = QVBoxLayout(left_widget)
         left_layout.setContentsMargins(0, 0, 6, 0)
         left_layout.setSpacing(8)
@@ -946,21 +980,22 @@ class EditorPanel(QWidget):
         center_layout.setContentsMargins(4, 0, 4, 0)
         center_layout.setSpacing(8)
 
-        # Barra superior del visor: Navegación + Modos (SELECT, PENCIL, TEXT, SHAPE) + Estilo + Zoom
+        # Barra superior del visor: Navegación + Modos de lienzo + Acciones de trazo
         nav_bar = QHBoxLayout()
-        nav_bar.setSpacing(5)
+        nav_bar.setContentsMargins(0, 0, 0, 0)
+        nav_bar.setSpacing(4)
 
         self.btn_prev_page = _mini_btn("fa5s.chevron-left", "Página anterior", self._prev_page, ACCENT)
         self.lbl_current_page = QLabel("Pág. 1 / 1")
         self.lbl_current_page.setStyleSheet(
-            "font-weight: 600; font-size: 9pt; color: #FFFFFF; background: transparent; border: none;"
+            "font-weight: 600; font-size: 8.5pt; color: #FFFFFF; background: transparent; border: none;"
         )
         self.btn_next_page = _mini_btn("fa5s.chevron-right", "Página siguiente", self._next_page, ACCENT)
 
         nav_bar.addWidget(self.btn_prev_page)
         nav_bar.addWidget(self.lbl_current_page)
         nav_bar.addWidget(self.btn_next_page)
-        nav_bar.addSpacing(8)
+        nav_bar.addSpacing(6)
 
         # Modos del lienzo interactivo
         self.canvas_tool_group = QButtonGroup(self)
@@ -982,6 +1017,8 @@ class EditorPanel(QWidget):
             self._tool_buttons[mode_key] = tbtn
             nav_bar.addWidget(tbtn)
 
+        nav_bar.addSpacing(6)
+
         # Botón selector rápido de color en barra superior + grosor rápido
         self.btn_toolbar_color = _mini_btn("fa5s.palette", "Cambiar color de trazo/texto", self._pick_annotation_color, ACCENT)
         nav_bar.addWidget(self.btn_toolbar_color)
@@ -992,19 +1029,6 @@ class EditorPanel(QWidget):
         nav_bar.addWidget(self.btn_clear_ann)
 
         nav_bar.addStretch()
-
-        # Controles de Zoom
-        self.btn_zoom_out = _mini_btn("fa5s.search-minus", "Alejar (Zoom Out)", self._zoom_out, "#ABABAB")
-        self.lbl_zoom = QLabel("100%")
-        self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 9pt; background: transparent; border: none;")
-        self.btn_zoom_in = _mini_btn("fa5s.search-plus", "Acercar (Zoom In)", self._zoom_in, "#ABABAB")
-        self.btn_zoom_fit = _mini_btn("fa5s.compress", "Restablecer zoom 100%", self._zoom_reset, "#ABABAB")
-
-        nav_bar.addWidget(self.btn_zoom_out)
-        nav_bar.addWidget(self.lbl_zoom)
-        nav_bar.addWidget(self.btn_zoom_in)
-        nav_bar.addWidget(self.btn_zoom_fit)
-
         center_layout.addLayout(nav_bar)
 
         # Escena y Vista Gráfica (QGraphicsScene + QGraphicsView)
@@ -1013,16 +1037,35 @@ class EditorPanel(QWidget):
         self.viewer_label = self.canvas_scene  # Alias de compatibilidad
         center_layout.addWidget(self.canvas_view, 1)
 
-        # Barra inferior del visor
+        # Barra inferior del visor: Estado / Zoom / Actualizar
         preview_bar = QHBoxLayout()
+        preview_bar.setContentsMargins(0, 0, 0, 0)
+        preview_bar.setSpacing(6)
         self.lbl_mode_hint = QLabel("Modo activo: Seleccionar / Mover elementos")
         self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
+        self.lbl_mode_hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.lbl_mode_hint.setMinimumWidth(0)
         preview_bar.addWidget(self.lbl_mode_hint)
         preview_bar.addStretch()
 
-        self.btn_refresh_preview = QPushButton("Actualizar Vista Previa")
+        # Controles de Zoom
+        self.btn_zoom_out = _mini_btn("fa5s.search-minus", "Alejar (Zoom Out)", self._zoom_out, "#ABABAB")
+        self.lbl_zoom = QLabel("100%")
+        self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 8.5pt; background: transparent; border: none;")
+        self.lbl_zoom.setFixedWidth(36)
+        self.lbl_zoom.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.btn_zoom_in = _mini_btn("fa5s.search-plus", "Acercar (Zoom In)", self._zoom_in, "#ABABAB")
+        self.btn_zoom_fit = _mini_btn("fa5s.compress", "Restablecer zoom 100%", self._zoom_reset, "#ABABAB")
+
+        preview_bar.addWidget(self.btn_zoom_out)
+        preview_bar.addWidget(self.lbl_zoom)
+        preview_bar.addWidget(self.btn_zoom_in)
+        preview_bar.addWidget(self.btn_zoom_fit)
+        preview_bar.addSpacing(8)
+
+        self.btn_refresh_preview = QPushButton("Actualizar Vista")
         self.btn_refresh_preview.setIcon(get_icon("fa5s.sync-alt", color=ACCENT))
-        self.btn_refresh_preview.setMinimumHeight(32)
+        self.btn_refresh_preview.setMinimumHeight(28)
         self.btn_refresh_preview.setStyleSheet(f"""
             QPushButton {{
                 background-color: #202023;
@@ -1030,10 +1073,10 @@ class EditorPanel(QWidget):
                 border-radius: 6px;
                 color: #FFFFFF;
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                font-size: 13px;
+                font-size: 12px;
                 font-weight: 500;
-                padding: 5px 14px;
-                min-height: 32px;
+                padding: 4px 10px;
+                min-height: 28px;
             }}
             QPushButton:hover {{
                 background-color: #27272A;
@@ -1042,6 +1085,7 @@ class EditorPanel(QWidget):
         self.btn_refresh_preview.clicked.connect(self._render_current_page_preview)
         preview_bar.addWidget(self.btn_refresh_preview)
         center_layout.addLayout(preview_bar)
+        center_widget.setMinimumWidth(340)
 
         splitter.addWidget(center_widget)
 
@@ -1049,8 +1093,8 @@ class EditorPanel(QWidget):
         # COLUMNA 3: HERRAMIENTAS DE EDICIÓN (Derecha)
         # ══════════════════════════════════════════════════════════════════════
         tools_widget = QWidget()
-        tools_widget.setMinimumWidth(265)
-        tools_widget.setMaximumWidth(355)
+        tools_widget.setMinimumWidth(235)
+        tools_widget.setMaximumWidth(320)
         tools_layout = QVBoxLayout(tools_widget)
         tools_layout.setContentsMargins(6, 0, 0, 0)
         tools_layout.setSpacing(8)
@@ -1342,7 +1386,13 @@ class EditorPanel(QWidget):
         tools_layout.addWidget(self.tool_tabs)
         splitter.addWidget(tools_widget)
 
-        splitter.setSizes([185, 530, 295])
+        splitter.setSizes([140, 420, 260])
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setStretchFactor(2, 0)
+        splitter.setCollapsible(0, False)
+        splitter.setCollapsible(1, False)
+        splitter.setCollapsible(2, False)
         layout.addWidget(splitter)
 
         self._mini_buttons = [
@@ -1462,10 +1512,12 @@ class EditorPanel(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def _choose_file(self):
+        initial_dir = get_default_open_dir()
         filepath, _ = QFileDialog.getOpenFileName(
-            self, "Abrir documento PDF", "", "Archivos PDF (*.pdf)"
+            self, "Abrir documento PDF", initial_dir, "Archivos PDF (*.pdf)"
         )
         if filepath:
+            remember_last_open_dir(filepath)
             self._load_file([filepath])
 
     def _load_file(self, filepaths: list):
@@ -1716,19 +1768,23 @@ class EditorPanel(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def _select_wm_image(self):
+        initial_dir = get_default_open_dir()
         path, _ = QFileDialog.getOpenFileName(
-            self, "Seleccionar imagen para marca de agua", "", "Imágenes (*.png *.jpg *.jpeg *.webp)"
+            self, "Seleccionar imagen para marca de agua", initial_dir, "Imágenes (*.png *.jpg *.jpeg *.webp)"
         )
         if path:
+            remember_last_open_dir(path)
             self._signature_image_path = path
             self.lbl_wm_img_name.setText(Path(path).name)
             self._render_current_page_preview(reload_scene_items=False)
 
     def _select_sig_image(self):
+        initial_dir = get_default_open_dir()
         path, _ = QFileDialog.getOpenFileName(
-            self, "Seleccionar firma en imagen", "", "Imágenes (*.png *.jpg *.jpeg)"
+            self, "Seleccionar firma en imagen", initial_dir, "Imágenes (*.png *.jpg *.jpeg)"
         )
         if path:
+            remember_last_open_dir(path)
             self._signature_image_path = path
             self.lbl_sig_file.setText(Path(path).name)
             self._render_current_page_preview(reload_scene_items=False)

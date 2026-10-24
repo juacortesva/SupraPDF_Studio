@@ -1,11 +1,11 @@
 # UTF-8
 #
 # Version resource file for PyInstaller
-# SupraPDF Studio v1.0.2 Verdant
+# SupraPDF Studio v1.0.3 Verdant
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 2, 0),
-    prodvers=(1, 0, 2, 0),
+    filevers=(1, 0, 3, 0),
+    prodvers=(1, 0, 3, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -21,12 +21,12 @@ VSVersionInfo(
           [
             StringStruct('CompanyName', 'SupraPDF Studio Core Team'),
             StringStruct('FileDescription', 'SupraPDF Studio'),
-            StringStruct('FileVersion', '1.0.2.0'),
+            StringStruct('FileVersion', '1.0.3.0'),
             StringStruct('InternalName', 'SupraPDF Studio'),
             StringStruct('LegalCopyright', 'Copyright © 2026 Juan Cortés. All rights reserved.'),
             StringStruct('OriginalFilename', 'SupraPDF_Studio.exe'),
             StringStruct('ProductName', 'SupraPDF Studio'),
-            StringStruct('ProductVersion', '1.0.2.0')
+            StringStruct('ProductVersion', '1.0.3.0')
           ]
         ),
         StringTable(
@@ -34,12 +34,12 @@ VSVersionInfo(
           [
             StringStruct('CompanyName', 'SupraPDF Studio Core Team'),
             StringStruct('FileDescription', 'SupraPDF Studio'),
-            StringStruct('FileVersion', '1.0.2.0'),
+            StringStruct('FileVersion', '1.0.3.0'),
             StringStruct('InternalName', 'SupraPDF Studio'),
             StringStruct('LegalCopyright', 'Copyright © 2026 Juan Cortés. All rights reserved.'),
             StringStruct('OriginalFilename', 'SupraPDF_Studio.exe'),
             StringStruct('ProductName', 'SupraPDF Studio'),
-            StringStruct('ProductVersion', '1.0.2.0')
+            StringStruct('ProductVersion', '1.0.3.0')
           ]
         )
       ]

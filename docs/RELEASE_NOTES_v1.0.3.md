@@ -96,10 +96,20 @@ La versión **v1.0.3 "Verdant Mainline"** es un release oficial de hotfix críti
 
 ---
 
-### Información del Instalador Oficial
+### Información del Instalador y Artefactos Oficiales
 
 - **Archivo Instalador:** `SupraPDF_Studio_Setup_v1.0.3.exe`
+- **Archivo Portable:** `SupraPDF_Studio_v1.0.3_Windows_x64.zip`
 - **Plataforma Objetivo:** Windows 10 / Windows 11 (Arquitectura x64)
-- **Compilador y Empaquetado:** Inno Setup 6 (Compresión sólida LZMA2 Ultra)
+- **Compilador y Empaquetado:** PyInstaller 6 (onedir) + Inno Setup 6 (Compresión sólida LZMA2 Ultra)
 - **Modo de Privilegios:** Instalación local sin requerir privilegios de Administrador (`PrivilegesRequired=lowest` con diálogo de elevación opcional)
 - **Repositorio Oficial de Releases:** [`https://github.com/juacortesva/suprapdf-studio-releases`](https://github.com/juacortesva/suprapdf-studio-releases)
+
+---
+
+### Verificación Criptográfica e Integridad de Binarios
+
+| Archivo Binario | Tamaño | Algoritmo | Hash Criptográfico SHA-256 |
+| :--- | :--- | :--- | :--- |
+| **Instalador Oficial Windows**<br>`SupraPDF_Studio_Setup_v1.0.3.exe` | 103.07 MiB (108,080,728 B) | SHA-256 | `7dd5846d7af83658381bd475c1b6beadcab81596b368acf2875c5156d1d97015` |
+| **Paquete Portable ZIP**<br>`SupraPDF_Studio_v1.0.3_Windows_x64.zip` | 146.79 MiB (153,917,493 B) | SHA-256 | `454584557519505a26ce7d50ef5025320e1bbf21eb61d35004a17ec33b43f6f7` |

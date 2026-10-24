@@ -289,15 +289,15 @@ La plataforma web oficial (`C:\Projects\suprapdf-studio-web`) complementa el eco
   - Canje de dominio anual gratuito: candidato `.me` en Namecheap (`suprapdf.me`) o `.tech` en Radix (`suprapdf.tech`).
   - Vinculación DNS a la plataforma Cloudflare Workers para reemplazar la URL de desarrollo.
 
-### 7.2 Binarios de Producción Oficiales (`v1.0.2`)
+### 7.2 Binarios de Producción Oficiales (`v1.0.3`)
 Los artefactos binarios finales de la suite de escritorio fueron empaquetados y validados criptográficamente:
 
 | Archivo Binario | Tamaño | Algoritmo | Hash Criptográfico SHA-256 |
 | :--- | :--- | :--- | :--- |
-| **Instalador Oficial Windows**<br>`SupraPDF_Studio_Setup_v1.0.2.exe` | 103.33 MiB (108,347,521 B) | SHA-256 | `2ae7de9a07f90443bfb00df3a20b7d066ad8ea1eb16e5eb9e08d4e900230de48` |
-| **Paquete Portable ZIP**<br>`SupraPDF_Studio_v1.0.2_Windows_x64.zip` | 147.86 MiB (155,042,730 B) | SHA-256 | `342921c1b3ac1d8b924c231a54287477152ba0a1c227ca8bea23d9b5a57ceae9` |
+| **Instalador Oficial Windows**<br>`SupraPDF_Studio_Setup_v1.0.3.exe` | 103.07 MiB (108,080,728 B) | SHA-256 | `7dd5846d7af83658381bd475c1b6beadcab81596b368acf2875c5156d1d97015` |
+| **Paquete Portable ZIP**<br>`SupraPDF_Studio_v1.0.3_Windows_x64.zip` | 146.79 MiB (153,917,493 B) | SHA-256 | `454584557519505a26ce7d50ef5025320e1bbf21eb61d35004a17ec33b43f6f7` |
 
-- **Publicación Oficial:** Disponibles y actualizados en GitHub Releases en el repositorio público [`juacortesva/suprapdf-studio-releases`](https://github.com/juacortesva/suprapdf-studio-releases/releases/tag/v1.0.2).
+- **Publicación Oficial:** Disponibles y actualizados en GitHub Releases en el repositorio público [`juacortesva/suprapdf-studio-releases`](https://github.com/juacortesva/suprapdf-studio-releases/releases/tag/v1.0.3).
 
 ---
 

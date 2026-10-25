@@ -1,5 +1,5 @@
 """
-SupraPDF Studio - Core Modules (v1.0.2 Verdant).
+SupraPDF Studio - Core Modules (v1.1.0).
 """
 from core.i18n import tr, i18n
 from core.settings_manager import settings_manager
@@ -7,9 +7,15 @@ from core.config import APP_NAME, APP_VERSION, VERSION, RELEASE_CODENAME, get_wi
 from core.pdf_repair import repair_pdf
 from core.page_numberer import add_page_numbers
 from core.watermark_engine import apply_text_watermark
+from core.geometry import PageGeometryConfig, PageSize, PageOrientation, Margins
+from core.tools import ToolRegistry, ToolResult, register_tool, ExecutionPlan
+from core.history import ChatRepository
 
 __all__ = [
     "tr", "i18n", "settings_manager", "APP_NAME", "APP_VERSION", "VERSION",
     "RELEASE_CODENAME", "get_windows_display_name", "repair_pdf",
-    "add_page_numbers", "apply_text_watermark"
+    "add_page_numbers", "apply_text_watermark",
+    "PageGeometryConfig", "PageSize", "PageOrientation", "Margins",
+    "ToolRegistry", "ToolResult", "register_tool", "ExecutionPlan",
+    "ChatRepository"
 ]

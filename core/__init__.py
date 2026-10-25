@@ -10,6 +10,8 @@ from core.watermark_engine import apply_text_watermark
 from core.geometry import PageGeometryConfig, PageSize, PageOrientation, Margins
 from core.tools import ToolRegistry, ToolResult, register_tool, ExecutionPlan
 from core.history import ChatRepository
+from core.converters import images_to_pdf, pdf_to_images
+from core.ocr import ocr_engine, OCREngine
 
 __all__ = [
     "tr", "i18n", "settings_manager", "APP_NAME", "APP_VERSION", "VERSION",
@@ -17,5 +19,5 @@ __all__ = [
     "add_page_numbers", "apply_text_watermark",
     "PageGeometryConfig", "PageSize", "PageOrientation", "Margins",
     "ToolRegistry", "ToolResult", "register_tool", "ExecutionPlan",
-    "ChatRepository"
+    "ChatRepository", "images_to_pdf", "pdf_to_images", "ocr_engine", "OCREngine"
 ]

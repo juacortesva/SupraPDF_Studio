@@ -12,6 +12,7 @@ from core.tools.registry import (
     ExecutionPlan,
     PlanExecutionResult
 )
+import core.tools.pdf_image_tools  # noqa: F401
 
 __all__ = [
     "ToolResult",

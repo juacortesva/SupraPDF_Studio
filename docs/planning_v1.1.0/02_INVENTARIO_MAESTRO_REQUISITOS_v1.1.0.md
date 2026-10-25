@@ -596,10 +596,10 @@ Siguiendo las directrices del proyecto y la compatibilidad con el SRS previo (`d
 - **UX06 (Brand Footer en Sidebar y Configuración a Engranaje Inferior):** Migración del acceso a Configuración desde la barra lateral hacia el engranaje clásico (`fa5s.cog`) en la barra inferior, e incorporación en la base del sidebar de una tarjeta distintiva de versión Onyx (`SupraPDF Onyx v1.1.0 ● 100% Offline`) con apertura modal del diálogo Acerca de.
 
 ### Ergonomía del Asistente IA (AI01 a AI04)
-- **AI01 (Desambiguación Interactiva y Diálogos de Clarificación):** Formulación de preguntas aclaratorias concisas con botones rápidos de opciones cuando una orden es ambigua o imprecisa.
-- **AI02 (Historial de Hilos Transaccional Multisesión):** Panel lateral de gestión de hilos de conversación independientes con persistencia en SQLite local (WAL mode).
-- **AI03 (Dock de Adjuntos Inferior en Asistente):** Disposición ergonómica del dock de carga de archivos adjuntos en el área inferior del panel de chat, contiguo al campo de entrada de texto, facilitando el arrastrar y soltar contextual sin desviar la vista del flujo conversacional.
-- **AI04 (Onboarding Amigable sin Muro de Texto):** Bienvenida inicial al asistente conversacional concisa, visual y moderna con tarjetas de sugerencias rápidas de 1 clic, evitando párrafos densos o muros de texto intimidantes para el usuario.
+- **AI01 (Desambiguación Interactiva y Diálogos de Clarificación):** [COMPLETADO] Formulación de preguntas aclaratorias concisas con botones rápidos de opciones cuando una orden es ambigua o imprecisa.
+- **AI02 (Historial de Hilos Transaccional Multisesión):** [COMPLETADO] Panel lateral de gestión de hilos de conversación independientes con persistencia en SQLite local (WAL mode).
+- **AI03 (Dock de Adjuntos Inferior en Asistente):** [COMPLETADO] Disposición ergonómica del dock de carga de archivos adjuntos en el área inferior del panel de chat, contiguo al campo de entrada de texto, facilitando el arrastrar y soltar contextual sin desviar la vista del flujo conversacional.
+- **AI04 (Onboarding Amigable sin Muro de Texto):** [COMPLETADO] Bienvenida inicial al asistente conversacional concisa, visual y moderna con tarjetas de sugerencias rápidas de 1 clic, evitando párrafos densos o muros de texto intimidantes para el usuario.
 
 ### Técnicos y Arquitectura (TEC01 a TEC07)
 - **TEC01 (Separación Arquitectónica Estricta):** Desacoplamiento limpio en 3 capas: Presentación (`ui/`), Dominio de Negocio (`core/`) e Infraestructura/Utilidades (`utils/`). Prohibición de importar widgets Qt en módulos de lógica de `core/`.

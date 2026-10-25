@@ -24,7 +24,10 @@ from PySide6.QtWidgets import (
     QFileDialog, QMessageBox, QMenu, QToolButton,
     QProgressBar, QSizePolicy, QGridLayout
 )
-from PySide6.QtCore import Qt, QTimer, QSize, QUrl
+from PySide6.QtCore import Qt, QTimer, QSize, QUrl, Signal
+from core.database.chat_repository import ChatRepository
+from ui.dialogs.ai_help_dialog import AIHelpDialog, should_show_ai_onboarding
+from ui.chat_threads_widget import ChatThreadsWidget
 from PySide6.QtGui import QDesktopServices
 import qtawesome as qta
 import pymupdf as fitz
@@ -762,11 +765,160 @@ class AIMessageBubble(QFrame):
 # PANEL PRINCIPAL DEL ASISTENTE IA MULTIFORMATO
 # ──────────────────────────────────────────────────────────────────────────────
 
+
+class AttachmentDockWidget(QFrame):
+    """Dock compacto de archivos adjuntos situado inmediatamente encima de la entrada de texto (AI03)."""
+
+    file_removed = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._current_files: list[str] = []
+        self._setup_ui()
+        self.setVisible(False)
+
+    def _setup_ui(self):
+        self.setObjectName("AttachmentDockWidget")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(12, 6, 12, 6)
+        layout.setSpacing(8)
+
+        self.icon_lbl = QLabel()
+        self.icon_lbl.setPixmap(get_icon("fa5s.file-pdf", color=ACCENT).pixmap(16, 16))
+        self.icon_lbl.setStyleSheet("background: transparent; border: none;")
+        layout.addWidget(self.icon_lbl)
+
+        self.name_lbl = QLabel("Sin archivo")
+        self.name_lbl.setStyleSheet("font-size: 8.5pt; font-weight: 600; background: transparent; border: none;")
+        layout.addWidget(self.name_lbl)
+
+        self.page_badge = QLabel("")
+        self.page_badge.setStyleSheet(f"""
+            background-color: #122B24;
+            border: 1px solid {ACCENT};
+            border-radius: 4px;
+            color: #FFFFFF;
+            font-size: 7.5pt;
+            font-weight: 600;
+            padding: 1px 6px;
+        """)
+        self.page_badge.hide()
+        layout.addWidget(self.page_badge)
+
+        layout.addStretch()
+
+        self.btn_remove = QToolButton()
+        self.btn_remove.setIcon(get_icon("fa5s.times", color="#EF4444"))
+        self.btn_remove.setIconSize(QSize(14, 14))
+        self.btn_remove.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_remove.setToolTip("Quitar archivo adjunto")
+        self.btn_remove.setStyleSheet("background: transparent; border: none;")
+        self.btn_remove.clicked.connect(self._on_remove_clicked)
+        layout.addWidget(self.btn_remove)
+
+        self.update_theme(get_resolved_theme())
+
+    def _on_remove_clicked(self):
+        self.clear_file()
+        self.file_removed.emit()
+
+    def set_file(self, file_path_or_list):
+        if not file_path_or_list:
+            self.clear_file()
+            return
+
+        if isinstance(file_path_or_list, (list, tuple)):
+            self._current_files = list(file_path_or_list)
+        else:
+            self._current_files = [str(file_path_or_list)]
+
+        if not self._current_files:
+            self.clear_file()
+            return
+
+        first = self._current_files[0]
+        ext = Path(first).suffix.lower()
+
+        if len(self._current_files) == 1:
+            self.name_lbl.setText(Path(first).name)
+            if ext == ".pdf":
+                self.icon_lbl.setPixmap(get_icon("fa5s.file-pdf", color=ACCENT).pixmap(16, 16))
+                try:
+                    doc = fitz.open(first)
+                    cnt = doc.page_count
+                    doc.close()
+                    self.page_badge.setText(f"{cnt} pág{'s' if cnt != 1 else ''}")
+                    self.page_badge.show()
+                except Exception:
+                    self.page_badge.hide()
+            else:
+                self.icon_lbl.setPixmap(get_icon("fa5s.file-alt", color=ACCENT).pixmap(16, 16))
+                self.page_badge.setText(ext.upper().replace(".", ""))
+                self.page_badge.show()
+        else:
+            self.icon_lbl.setPixmap(get_icon("fa5s.layer-group", color=ACCENT).pixmap(16, 16))
+            self.name_lbl.setText(f"{Path(first).name} (+{len(self._current_files) - 1} más)")
+            self.page_badge.setText(f"{len(self._current_files)} archivos")
+            self.page_badge.show()
+
+        self.setVisible(True)
+
+    def clear_file(self):
+        self._current_files = []
+        self.name_lbl.setText("")
+        self.page_badge.hide()
+        self.setVisible(False)
+
+    def is_attached(self) -> bool:
+        return bool(self._current_files)
+
+    def update_theme(self, mode: str):
+        if mode == "light":
+            self.setStyleSheet("""
+                #AttachmentDockWidget {
+                    background-color: #F0FDF4;
+                    border: 1px solid #86EFAC;
+                    border-radius: 6px;
+                }
+            """)
+            self.name_lbl.setStyleSheet("color: #166534; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;")
+            self.page_badge.setStyleSheet(f"""
+                background-color: #DCFCE7;
+                border: 1px solid {ACCENT};
+                border-radius: 4px;
+                color: #15803D;
+                font-size: 7.5pt;
+                font-weight: 600;
+                padding: 1px 6px;
+            """)
+        else:
+            self.setStyleSheet("""
+                #AttachmentDockWidget {
+                    background-color: #13251E;
+                    border: 1px solid #166534;
+                    border-radius: 6px;
+                }
+            """)
+            self.name_lbl.setStyleSheet("color: #E4E4E7; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;")
+            self.page_badge.setStyleSheet(f"""
+                background-color: #122B24;
+                border: 1px solid {ACCENT};
+                border-radius: 4px;
+                color: #86EFAC;
+                font-size: 7.5pt;
+                font-weight: 600;
+                padding: 1px 6px;
+            """)
+
+
 class AIChatPanel(QWidget):
     """Panel de Asistente IA 100% Offline con soporte multiformato y nombramiento inteligente."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.chat_repo = ChatRepository()
+        self._current_conversation_id: Optional[str] = None
+        self._onboarding_checked: bool = False
         self._current_file: Optional[str] = None
         self._current_files: list[str] = []
         self._nlu = LocalNLUEngine()
@@ -800,6 +952,84 @@ class AIChatPanel(QWidget):
         if hasattr(self, "btn_new_chat"):
             self.btn_new_chat.setText(tr("buttons.new_chat", "Nuevo Chat"))
         self.btn_clear_chat.setText(tr("buttons.clear", "Limpiar Chat"))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not getattr(self, "_onboarding_checked", False):
+            self._onboarding_checked = True
+            if should_show_ai_onboarding():
+                QTimer.singleShot(150, self._open_help_dialog)
+
+    def _open_help_dialog(self):
+        """Abre el diálogo modal de bienvenida y capacidades (AI04)."""
+        dlg = AIHelpDialog(self.window() if self.window() else self)
+        dlg.exec()
+
+    def _toggle_threads_panel(self):
+        """Alterna la visibilidad del panel lateral de historial de conversaciones."""
+        vis = not self.threads_widget.isVisible()
+        self.threads_widget.setVisible(vis)
+        self.btn_toggle_threads.setChecked(vis)
+
+    def _show_clean_welcome(self):
+        """Muestra el saludo limpio inicial erradicando el muro de texto (AI04)."""
+        row = QHBoxLayout()
+        bubble = AIMessageBubble(
+            "¿En qué puedo ayudarte hoy?\n\n100% Privado y Offline • Analiza, redacta y consulta tus documentos.",
+            intent_badge="Listo"
+        )
+        bubble.setMaximumWidth(700)
+        row.addWidget(bubble)
+        row.addStretch()
+        self.chat_layout.addLayout(row)
+        self._scroll_to_bottom()
+
+    def _on_conversation_selected(self, conv_id: str):
+        """Carga y despliega los mensajes del hilo seleccionado desde ChatRepository (AI02)."""
+        self._current_conversation_id = conv_id
+        while self.chat_layout.count() > 0:
+            item = self.chat_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                while item.layout().count() > 0:
+                    child = item.layout().takeAt(0)
+                    if child.widget():
+                        child.widget().deleteLater()
+
+        messages = self.chat_repo.get_messages(conv_id)
+        if not messages:
+            self._show_clean_welcome()
+            return
+
+        for msg in messages:
+            role = msg.get("role")
+            content_text = msg.get("content", "")
+            meta = msg.get("metadata") or {}
+            if isinstance(meta, str):
+                try:
+                    meta = json.loads(meta)
+                except Exception:
+                    meta = {}
+            if role == "user":
+                attached = meta.get("attached_file")
+                fcount = meta.get("file_count", 1)
+                row = QHBoxLayout()
+                row.addStretch()
+                bubble = UserMessageBubble(content_text, attached_file=attached, file_count=fcount)
+                bubble.setMaximumWidth(680)
+                row.addWidget(bubble)
+                self.chat_layout.addLayout(row)
+            else:
+                badge = meta.get("intent_badge")
+                row = QHBoxLayout()
+                bubble = AIMessageBubble(content_text, intent_badge=badge)
+                bubble.setMaximumWidth(700)
+                row.addWidget(bubble)
+                row.addStretch()
+                self.chat_layout.addLayout(row)
+        self._scroll_to_bottom()
+
 
     def update_theme(self, mode: str):
         """Actualiza los estilos del panel de asistente IA ante cambios de tema."""
@@ -1023,6 +1253,86 @@ class AIChatPanel(QWidget):
                         color: #FFFFFF;
                     }}
                 """)
+        if hasattr(self, "threads_widget"):
+            self.threads_widget.update_theme(mode)
+        if hasattr(self, "attachment_dock"):
+            self.attachment_dock.update_theme(mode)
+        if hasattr(self, "btn_help"):
+            if mode == "light":
+                self.btn_help.setStyleSheet("""
+                    QPushButton {
+                        background-color: #F1F5F9;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #0F172A;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 32px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #E2E8F0;
+                    }
+                """)
+                self.btn_help.setIcon(get_icon("fa5s.info-circle", color=ACCENT))
+            else:
+                self.btn_help.setStyleSheet("""
+                    QPushButton {
+                        background-color: #202023;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 32px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #27272A;
+                    }
+                """)
+                self.btn_help.setIcon(get_icon("fa5s.info-circle", color=ACCENT))
+        if hasattr(self, "btn_toggle_threads"):
+            if mode == "light":
+                self.btn_toggle_threads.setStyleSheet("""
+                    QPushButton {
+                        background-color: #F1F5F9;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #0F172A;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 32px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #E2E8F0;
+                    }
+                """)
+            else:
+                self.btn_toggle_threads.setStyleSheet("""
+                    QPushButton {
+                        background-color: #202023;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 32px;
+                    }
+                    QPushButton:hover {
+                        border-color: #22C55E;
+                        background-color: #27272A;
+                    }
+                """)
         if hasattr(self, "chat_layout"):
             for i in range(self.chat_layout.count()):
                 item = self.chat_layout.itemAt(i)
@@ -1032,9 +1342,20 @@ class AIChatPanel(QWidget):
                         w.update_theme(mode)
 
     def _setup_ui(self):
-        main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(24, 18, 24, 18)
-        main_layout.setSpacing(10)
+        outer_layout = QHBoxLayout(self)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setSpacing(0)
+
+        # ── Panel lateral de historial de conversaciones con FTS5 (Sprint 9B - AI02) ──
+        self.threads_widget = ChatThreadsWidget(repository=self.chat_repo, parent=self)
+        self.threads_widget.conversation_selected.connect(self._on_conversation_selected)
+        outer_layout.addWidget(self.threads_widget)
+
+        # ── Contenedor principal de Chat ──
+        chat_pane = QWidget()
+        main_layout = QVBoxLayout(chat_pane)
+        main_layout.setContentsMargins(20, 16, 20, 16)
+        main_layout.setSpacing(8)
 
         # ── Encabezado ──
         header_row = QHBoxLayout()
@@ -1044,106 +1365,65 @@ class AIChatPanel(QWidget):
         title_line = QHBoxLayout()
         title_line.setSpacing(10)
         icon_title = QLabel()
-        icon_title.setPixmap(get_icon("fa5s.robot", color=ACCENT).pixmap(26, 26))
-        self.lbl_title = QLabel(tr("panels.ai_assistant.title", "Asistente IA Multiformato"))
+        icon_title.setPixmap(get_icon("fa5s.robot", color=ACCENT).pixmap(24, 24))
+        self.lbl_title = QLabel(tr("panels.ai_assistant.title", "Asistente IA Offline"))
         self.lbl_title.setStyleSheet(
-            f"font-size: 19pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
+            f"font-size: 16pt; font-weight: 700; color: {ACCENT}; background: transparent; border: none;"
         )
         title_line.addWidget(icon_title)
         title_line.addWidget(self.lbl_title)
         title_line.addStretch()
 
         self.lbl_subtitle = QLabel(
-            tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX). 100% offline.")
+            tr("panels.ai_assistant.subtitle", "Inteligencia documental 100% offline y privada — Cero dependencias en la nube (Onyx)")
         )
         self.lbl_subtitle.setWordWrap(True)
-        self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
+        self.lbl_subtitle.setStyleSheet("font-size: 9pt; color: #ABABAB; background: transparent; border: none;")
         title_box.addLayout(title_line)
         title_box.addWidget(self.lbl_subtitle)
         header_row.addLayout(title_box, 1)
 
-        # Botones de cabecera
+        # Botones de cabecera: Ayuda contextual permanente + Nuevo Chat + Limpiar + Historial
+        self.btn_help = QPushButton("¿Qué puedo hacer?")
+        self.btn_help.setIcon(get_icon("fa5s.info-circle", color=ACCENT))
+        self.btn_help.setMinimumHeight(32)
+        self.btn_help.setToolTip("Ver guía completa de capacidades del Asistente IA (AI04)")
+        self.btn_help.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_help.clicked.connect(self._open_help_dialog)
+
         self.btn_new_chat = QPushButton(tr("buttons.new_chat", "Nuevo Chat"))
         self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
-        self.btn_new_chat.setMinimumHeight(34)
-        self.btn_new_chat.setToolTip("Iniciar una nueva sesión limpia (reinicia contexto y archivos sin borrar el historial SQLite)")
+        self.btn_new_chat.setMinimumHeight(32)
+        self.btn_new_chat.setToolTip("Iniciar una nueva sesión limpia (AI02)")
         self.btn_new_chat.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_new_chat.clicked.connect(self._start_new_chat)
 
-        self.btn_clear_chat = QPushButton(tr("buttons.clear", "Limpiar Chat"))
+        self.btn_clear_chat = QPushButton(tr("buttons.clear", "Limpiar"))
         self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
-        self.btn_clear_chat.setMinimumHeight(34)
-        self.btn_clear_chat.setToolTip("Limpiar mensajes de la conversación actual manteniendo los archivos cargados")
+        self.btn_clear_chat.setMinimumHeight(32)
+        self.btn_clear_chat.setToolTip("Limpiar mensajes en pantalla")
         self.btn_clear_chat.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear_chat.clicked.connect(self._clear_chat)
 
+        self.btn_toggle_threads = QPushButton("Historial")
+        self.btn_toggle_threads.setIcon(get_icon("fa5s.history", color="#ABABAB"))
+        self.btn_toggle_threads.setMinimumHeight(32)
+        self.btn_toggle_threads.setCheckable(True)
+        self.btn_toggle_threads.setChecked(True)
+        self.btn_toggle_threads.setToolTip("Mostrar/Ocultar panel lateral de historial")
+        self.btn_toggle_threads.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_toggle_threads.clicked.connect(self._toggle_threads_panel)
+
+        header_row.addWidget(self.btn_help)
         header_row.addWidget(self.btn_new_chat)
         header_row.addWidget(self.btn_clear_chat)
+        header_row.addWidget(self.btn_toggle_threads)
         main_layout.addLayout(header_row)
 
         self.sep = QFrame()
         self.sep.setFrameShape(QFrame.Shape.HLine)
         self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         main_layout.addWidget(self.sep)
-
-        # ── Barra de Archivos Activos ──
-        self.file_banner = QFrame()
-        self.file_banner.setStyleSheet("""
-            QFrame {
-                background-color: #16221E;
-                border: 1px solid #27272A;
-                border-radius: 8px;
-            }
-        """)
-        fb_layout = QHBoxLayout(self.file_banner)
-        fb_layout.setContentsMargins(12, 6, 12, 6)
-        fb_layout.setSpacing(10)
-
-        self.fb_icon = QLabel()
-        self.fb_icon.setPixmap(get_icon("fa5s.file-pdf", color=ACCENT).pixmap(18, 18))
-        self.fb_icon.setStyleSheet("background: transparent; border: none;")
-        self.lbl_file_name = QLabel("Ningún archivo cargado actualmente.")
-        self.lbl_file_name.setStyleSheet("color: #FFFFFF; font-size: 9pt; font-weight: 600; background: transparent; border: none;")
-        self.lbl_file_details = QLabel("(Arrastra o selecciona PDFs, Markdown .MD, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
-        self.lbl_file_details.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
-
-        self.btn_add_more_files = QPushButton("+ Añadir")
-        self.btn_add_more_files.setFixedHeight(24)
-        self.btn_add_more_files.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_add_more_files.setToolTip("Añadir más archivos a la cola multiformato del agente")
-        self.btn_add_more_files.setStyleSheet("""
-            QPushButton {
-                background-color: #1C2E28;
-                border: 1px solid #22C55E;
-                border-radius: 5px;
-                color: #22C55E;
-                font-size: 8pt;
-                font-weight: 600;
-                padding: 2px 8px;
-            }
-            QPushButton:hover {
-                background-color: #22C55E;
-                color: #0B0F19;
-            }
-        """)
-        self.btn_add_more_files.clicked.connect(self._add_more_files)
-        self.btn_add_more_files.hide()
-
-        self.btn_remove_file = QToolButton()
-        self.btn_remove_file.setIcon(get_icon("fa5s.times", color="#EF4444"))
-        self.btn_remove_file.setToolTip("Quitar archivos adjuntos")
-        self.btn_remove_file.setFixedSize(24, 24)
-        self.btn_remove_file.setStyleSheet("background: transparent; border: none;")
-        self.btn_remove_file.clicked.connect(self._remove_file)
-        self.btn_remove_file.hide()
-
-        fb_layout.addWidget(self.fb_icon)
-        fb_layout.addWidget(self.lbl_file_name)
-        fb_layout.addWidget(self.lbl_file_details)
-        fb_layout.addStretch()
-        fb_layout.addWidget(self.btn_add_more_files)
-        fb_layout.addWidget(self.btn_remove_file)
-        main_layout.addWidget(self.file_banner)
 
         # ── Área de Conversación Scrolleable ──
         self.chat_scroll = QScrollArea()
@@ -1160,40 +1440,26 @@ class AIChatPanel(QWidget):
         self.chat_scroll.setWidget(self.chat_container)
         main_layout.addWidget(self.chat_scroll, 1)
 
-        # ── Iniciadores de Instrucción (Prompt Starters) ──
+        # ── Iniciadores de Instrucción Rápidos (AI03 - Sin puntos suspensivos) ──
         chips_box = QVBoxLayout()
-        chips_box.setSpacing(6)
-        self.lbl_chips = QLabel("Iniciadores de instrucción rápidos:")
+        chips_box.setSpacing(4)
+        self.lbl_chips = QLabel("Sugerencias rápidas:")
         self.lbl_chips.setStyleSheet("color: #9CA3AF; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
         chips_box.addWidget(self.lbl_chips)
 
-        # Fila 1 de disparadores
-        chips_row_1 = QHBoxLayout()
-        chips_row_1.setSpacing(8)
-        starters_1 = [
-            ("Quiero que tomes estas imágenes y...", "fa5s.images", "Quiero que tomes estas imágenes y..."),
-            ("Quiero que tomes este documento y...", "fa5s.file-alt", "Quiero que tomes este documento y..."),
-            ("Traduce este archivo al inglés y...", "fa5s.language", "Traduce este archivo al inglés y..."),
+        chips_row = QHBoxLayout()
+        chips_row.setSpacing(8)
+        starters = [
+            ("Resume los puntos clave de este documento", "fa5s.file-alt", "Resume los puntos clave de este documento"),
+            ("¿Cuáles son las fechas y cifras más importantes?", "fa5s.calendar-alt", "¿Cuáles son las fechas y cifras más importantes?"),
+            ("Audita los metadatos y riesgos de este archivo", "fa5s.fingerprint", "Audita los metadatos y riesgos de este archivo"),
+            ("Extrae las conclusiones principales", "fa5s.lightbulb", "Extrae las conclusiones principales"),
         ]
-        for label, icon_name, prompt in starters_1:
+        for label, icon_name, prompt in starters:
             btn_chip = self._make_chip(label, icon_name, prompt)
-            chips_row_1.addWidget(btn_chip)
-        chips_row_1.addStretch()
-        chips_box.addLayout(chips_row_1)
-
-        # Fila 2 de disparadores
-        chips_row_2 = QHBoxLayout()
-        chips_row_2.setSpacing(8)
-        starters_2 = [
-            ("Combina estos documentos en un PDF y...", "fa5s.object-group", "Combina estos documentos en un PDF y..."),
-            ("Extrae las páginas de este archivo y...", "fa5s.cut", "Extrae las páginas de este archivo y..."),
-        ]
-        for label, icon_name, prompt in starters_2:
-            btn_chip = self._make_chip(label, icon_name, prompt)
-            chips_row_2.addWidget(btn_chip)
-        chips_row_2.addStretch()
-        chips_box.addLayout(chips_row_2)
-
+            chips_row.addWidget(btn_chip)
+        chips_row.addStretch()
+        chips_box.addLayout(chips_row)
         main_layout.addLayout(chips_box)
 
         # ── Barra de Nombre de Archivo de Salida Inteligente ──
@@ -1205,6 +1471,18 @@ class AIChatPanel(QWidget):
         )
         self.output_name_bar.enter_pressed.connect(self._on_send_clicked)
         main_layout.addWidget(self.output_name_bar)
+
+        # ── Dock de Archivos Adjuntos Adyacente a la Entrada de Texto (AI03) ──
+        self.attachment_dock = AttachmentDockWidget(self)
+        self.attachment_dock.file_removed.connect(self._remove_file)
+        main_layout.addWidget(self.attachment_dock)
+
+        # Referencias de compatibilidad hacia atrás
+        self.file_banner = self.attachment_dock
+        self.lbl_file_name = self.attachment_dock.name_lbl
+        self.lbl_file_details = self.attachment_dock.page_badge
+        self.btn_remove_file = self.attachment_dock.btn_remove
+        self.btn_add_more_files = self.attachment_dock.btn_remove
 
         # ── Campo de Entrada y Botón de Envío ──
         input_row = QHBoxLayout()
@@ -1220,7 +1498,7 @@ class AIChatPanel(QWidget):
         self.btn_load_file = self.btn_attach  # Alias de compatibilidad
 
         self.txt_input = QLineEdit()
-        self.txt_input.setPlaceholderText("Escribe una instrucción (ej: 'consolidar en un solo pdf', 'exportar a powerpoint', 'resaltar montos en verde')...")
+        self.txt_input.setPlaceholderText("Escribe una instrucción (ej: 'resume este archivo', 'auditar metadatos', 'resaltar montos en verde')...")
         self.txt_input.setMinimumHeight(38)
         self.txt_input.setStyleSheet(f"""
             QLineEdit {{
@@ -1236,7 +1514,8 @@ class AIChatPanel(QWidget):
             QLineEdit:focus {{
                 border: 1.5px solid {ACCENT};
             }}
-        """)
+        """
+        )
         self.txt_input.textChanged.connect(self._on_chat_text_changed)
         self.txt_input.returnPressed.connect(self._on_send_clicked)
 
@@ -1263,7 +1542,8 @@ class AIChatPanel(QWidget):
                 background-color: #2A2A2C;
                 color: #555558;
             }}
-        """)
+        """
+        )
         self.btn_send.clicked.connect(self._on_send_clicked)
 
         input_row.addWidget(self.btn_attach)
@@ -1271,21 +1551,10 @@ class AIChatPanel(QWidget):
         input_row.addWidget(self.btn_send)
         main_layout.addLayout(input_row)
 
-        # Mensaje de bienvenida inicial de la IA
-        self._add_ai_message(
-            "¡Hola! Soy tu Agente Conversacional Multiformato 100% local y offline.\n"
-            "Puedes cargar uno o varios archivos de formatos mixtos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX) "
-            "para consolidarlos automáticamente en un PDF unificado o aplicar cualquier herramienta de la suite.\n\n"
-            "Ejemplos que puedes probar:\n"
-            " • \"Consolidar archivos en un solo PDF\" o \"Unir notas .md con mis PDFs\"\n"
-            " • \"Convertir a Markdown (.md)\" o \"Convertir nota md a PDF\"\n"
-            " • \"Resalta los montos en verde y enmarca las fechas en azul\"\n"
-            " • \"Exportar a PowerPoint (.pptx)\"\n"
-            " • \"Convertir a Word (.docx) o exportar tablas a Excel (.xlsx)\"\n"
-            " • \"Auditar si tiene copy paste y revisar fuentes\"\n"
-            " • \"Pon 2 páginas por hoja (imposición 2-up)\"",
-            intent_badge="Multiformato Activo"
-        )
+        outer_layout.addWidget(chat_pane, 1)
+
+        # Mensaje de bienvenida inicial limpio y cálido (AI04 - Sin muro de texto)
+        self._show_clean_welcome()
 
         if pipeline_manager.active_file_path and os.path.exists(pipeline_manager.active_file_path):
             self._load_file([pipeline_manager.active_file_path])
@@ -1454,6 +1723,8 @@ class AIChatPanel(QWidget):
         self._current_file = valid_files[0]
         self.active_session_context["attached_files"] = list(valid_files)
         self._refresh_file_banner()
+        if hasattr(self, "attachment_dock"):
+            self.attachment_dock.set_file(self._current_files)
 
     def _refresh_file_banner(self):
         if not self._current_files:
@@ -1491,27 +1762,31 @@ class AIChatPanel(QWidget):
         self._current_file = None
         self._current_files.clear()
         self.active_session_context["attached_files"] = []
-        self.lbl_file_name.setText("Ningún archivo cargado actualmente.")
-        self.lbl_file_details.setText("(Arrastra o selecciona PDFs, Markdown .MD, imágenes PNG/JPG, PPTX, DOCX o XLSX)")
-        self.btn_remove_file.hide()
-        self.btn_add_more_files.hide()
+        if hasattr(self, "lbl_file_name") and hasattr(self.lbl_file_name, "setText"):
+            self.lbl_file_name.setText("Ningún archivo cargado actualmente.")
+        if hasattr(self, "lbl_file_details") and hasattr(self.lbl_file_details, "setText"):
+            self.lbl_file_details.setText("")
+        if hasattr(self, "btn_remove_file") and hasattr(self.btn_remove_file, "hide"):
+            self.btn_remove_file.hide()
+        if hasattr(self, "btn_add_more_files") and hasattr(self.btn_add_more_files, "hide"):
+            self.btn_add_more_files.hide()
+        if hasattr(self, "attachment_dock"):
+            self.attachment_dock.clear_file()
 
     # ──────────────────────────────────────────────────────────────────────────
     # INTERACCIÓN DEL CHAT Y GESTIÓN DE SESIONES
     # ──────────────────────────────────────────────────────────────────────────
 
     def _on_chip_clicked(self, prompt: str):
-        text_to_set = prompt if prompt.endswith(" ") else (prompt + " ")
-        self.txt_input.setText(text_to_set)
-        self.txt_input.setCursorPosition(len(text_to_set))
+        clean_prompt = prompt.rstrip(". ").strip()
+        self.txt_input.setText(clean_prompt)
+        self.txt_input.setCursorPosition(len(clean_prompt))
         self.txt_input.setFocus()
+        if self._current_file:
+            self._on_send_clicked()
 
     def _start_new_chat(self):
-        """
-        Inicia una nueva sesión de conversación desde cero:
-        reinicia el contexto de sesión activo, desvincula los archivos adjuntos
-        y limpia la vista de burbujas SIN borrar la base de datos de historial SQLite.
-        """
+        """Inicia una nueva conversación limpia persistente en ChatRepository (AI02)."""
         self._session_counter += 1
         self.last_generated_artifact = None
         self._waiting_parameter = None
@@ -1528,36 +1803,45 @@ class AIChatPanel(QWidget):
         self.output_name_bar.name_edit.clear()
         self.output_name_bar.set_suggested_name("Documento_Procesado", ".pdf")
 
+        new_conv_id = self.threads_widget.create_conversation("Nueva conversación")
+        self._current_conversation_id = new_conv_id
+
         while self.chat_layout.count() > 0:
             item = self.chat_layout.takeAt(0)
-            widget = item.widget()
-            if widget:
-                widget.deleteLater()
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                while item.layout().count() > 0:
+                    child = item.layout().takeAt(0)
+                    if child.widget():
+                        child.widget().deleteLater()
 
-        self._add_ai_message(
-            f"Nueva sesión iniciada (Sesión #{self._session_counter}).\n"
-            "El contexto de archivos y pasos encadenados se ha reiniciado (el historial de auditoría SQLite permanece intacto).\n"
-            "Carga uno o varios archivos (.PDF, .PPTX, .JPG, .PNG, .DOCX, .XLSX, .MD) para comenzar.",
-            intent_badge="Nuevo Chat"
-        )
+        self._show_clean_welcome()
 
     def _clear_chat(self):
-        """Limpia los mensajes visibles y pasos de la conversación actual sin eliminar registros SQLite."""
+        """Limpia los mensajes visibles en pantalla mostrando el saludo limpio (AI04)."""
         self._waiting_parameter = None
         self._pending_clarification = None
         self.active_session_context["history_steps"] = []
         while self.chat_layout.count() > 0:
             item = self.chat_layout.takeAt(0)
-            widget = item.widget()
-            if widget:
-                widget.deleteLater()
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                while item.layout().count() > 0:
+                    child = item.layout().takeAt(0)
+                    if child.widget():
+                        child.widget().deleteLater()
 
-        self._add_ai_message(
-            "Conversación reiniciada. ¿En qué puedo ayudarte hoy?",
-            intent_badge="Listo"
-        )
+        self._show_clean_welcome()
 
     def _add_user_message(self, text: str, attached_file: Optional[str] = None, file_count: int = 1):
+        if not self._current_conversation_id:
+            title = text[:35].strip() or "Conversación"
+            self._current_conversation_id = self.threads_widget.create_conversation(title=title)
+        meta = {"attached_file": attached_file, "file_count": file_count}
+        self.chat_repo.add_message(self._current_conversation_id, "user", text, metadata=meta)
+
         row = QHBoxLayout()
         row.addStretch()
         bubble = UserMessageBubble(text, attached_file=attached_file, file_count=file_count)
@@ -1567,6 +1851,10 @@ class AIChatPanel(QWidget):
         self._scroll_to_bottom()
 
     def _add_ai_message(self, text: str, intent_badge: Optional[str] = None) -> AIMessageBubble:
+        if self._current_conversation_id:
+            meta = {"intent_badge": intent_badge} if intent_badge else {}
+            self.chat_repo.add_message(self._current_conversation_id, "assistant", text, metadata=meta)
+
         row = QHBoxLayout()
         bubble = AIMessageBubble(text, intent_badge=intent_badge)
         bubble.setMaximumWidth(700)

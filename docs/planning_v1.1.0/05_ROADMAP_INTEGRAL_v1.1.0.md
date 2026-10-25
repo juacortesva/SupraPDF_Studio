@@ -145,10 +145,10 @@ flowchart TD
 
 ---
 
-### Fase 7: Historial de Conversaciones, Hilos y Memoria Contextual por Chat [COMPLETADO - BACKEND/CORE]
+### Fase 7: Historial de Conversaciones, Hilos y Memoria Contextual por Chat [COMPLETADO - FULL STACK SPRINT 9B]
 - **Objetivo:** Implementar la persistencia transaccional y el aislamiento de memoria conversacional en SQLite (`F11`).
-- **Estado Actual:** **[COMPLETADO]** — Implementado en `core/history/chat_repository.py` con tablas `chat_conversations`, `chat_messages` y virtual FTS5 `chat_messages_fts` con sincronización automática por disparadores e integración WAL en `history.db`.
-- **Requisitos cubiertos:** `F11`, `TEC07`.
+- **Estado Actual:** **[COMPLETADO - SPRINT 9B]** — Implementado con backend SQLite WAL y virtual FTS5 en `chat_repository.py`, e integrado en la GUI con `ChatThreadsWidget` (panel lateral con búsqueda FTS5 en tiempo real, creación, renombrado y borrado de hilos), `AttachmentDockWidget` adyacente a la entrada de texto con badge de páginas, chips sugeridos limpios sin elipsis residuales y `AIHelpDialog` con persistencia QSettings de "No volver a mostrar". Suite con 169 pruebas pasando al 100%.
+- **Requisitos cubiertos:** `F11`, `AI01`, `AI02`, `AI03`, `AI04`, `TEC07`.
 - **Módulos afectados:** `core/chat_repository.py`, `ui/panels/ai_chat_panel.py`, `ui/chat_threads_widget.py`.
 - **ADRs prerrequisito:** `ADR-015` (DEC-008: Persistencia de Chat).
 - **Dependencias:** Fase 6.
@@ -222,7 +222,7 @@ flowchart TD
 ---
 
 ### Fase 11: UX/UI, Selección de Tema en Instalador y Saneamiento de «Acerca de»
-- **Estado Actual:** **[EN PROGRESO - SPRINT 9A SHELL ERGONOMICS & BRAND FOOTER]** — Pestañas inferiores transformadas a 5 botones de solo icono centrados con eliminación de borde inferior (`border-bottom: none;`) fundidos en la base, icono de engranaje clásico `fa5s.cog` para Configuración, remoción de Configuración del Sidebar sustituyéndolo por Brand Footer interactivo con tarjeta de versión Onyx y acceso modal a AboutDialog, purga total de feedback local con enrutamiento canónico a https://suprapdf.studio/feedback. Suite con 157 pruebas pasando al 100%.
+- **Estado Actual:** **[EN PROGRESO - SPRINT 9A & SPRINT 9B COMPLETADOS]** — Sprint 9A completado (pestañas inferiores de solo icono sin borde inferior, fa5s.cog para Configuración, Brand Footer interactivo con versión Onyx y AboutDialog, purga total de feedback local hacia web oficial). Sprint 9B completado (rediseño integral del Asistente IA con dock de adjuntos adyacente a entrada, bienvenida limpia sin muro de texto, diálogo onboarding modal con persistencia QSettings, chips limpios sin elipsis y panel de historial con búsqueda FTS5). Suite integral con 169 pruebas pasando al 100%.
 - **Objetivo:** Implementar la elección de tema Claro/Oscuro en Inno Setup (`F15`), erradicar los artefactos sombreados en AboutDialog (`F16`), asegurar WCAG 2.1 AA (`UX03`) y responsividad total (`UX01`).
 - **Requisitos cubiertos:** `F15`, `F16`, `UX01`, `UX02`, `UX03`, `UX04`, `REL02`.
 - **Módulos afectados:** `installer/setup.iss`, `ui/about_dialog.py`, `utils/theme.py`, `core/settings_manager.py`, `locales/*.json`.

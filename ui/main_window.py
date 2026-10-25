@@ -67,6 +67,7 @@ if sys.platform == "win32":
 from ui.sidebar import Sidebar
 from ui.panels.home_panel import HomePanel
 from ui.panels.viewer_panel import ViewerPanel
+from ui.panels.compare_panel import ComparePanel
 from ui.panels.merge_panel import MergePanel
 from ui.panels.split_panel import SplitPanel
 from ui.panels.compress_panel import CompressPanel
@@ -235,7 +236,8 @@ class AntigravityDualHeader(QWidget):
             (9, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
             (10, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
             (11, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
-            (12, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
+            (12, "sidebar.compare", "Comparar Documentos", "fa5s.columns"),
+            (13, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
         ]
         self.tool_actions = []
         for idx, key, tname, ticon in self.tool_entries_meta:
@@ -567,6 +569,7 @@ class AntigravityDualHeader(QWidget):
             "Editor Visual Interactivo — Anotar y firmar",
             "Historial y Auditoría Local",
             "Asistente IA — Agente NLU Multiformato",
+            "Comparar Documentos — Auditoría visual y textual de diferencias",
             "Configuración y Preferencias — Rutas, márgenes y privacidad",
             "Cargar documento desde el equipo...",
         ]
@@ -1015,8 +1018,10 @@ class AntigravityDualHeader(QWidget):
             self.win.navigate_to_tool(10)
         elif "metadato" in q or "forense" in q or "xmp" in q or "sanitiz" in q:
             self.win.navigate_to_tool(11)
-        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+        elif "compar" in q or "diferencia" in q or "diff" in q:
             self.win.navigate_to_tool(12)
+        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+            self.win.navigate_to_tool(13)
         elif "cargar" in q or "abrir" in q or "documento" in q:
             self.win._quick_open_document()
 
@@ -1123,8 +1128,11 @@ class MainWindow(QMainWindow):
         "chat": 10,
         "metadata": 11,
         "metadatos": 11,
-        "settings": 12,
-        "config": 12,
+        "compare": 12,
+        "comparar": 12,
+        "comparator": 12,
+        "settings": 13,
+        "config": 13,
     }
 
     def __init__(self):
@@ -1377,12 +1385,19 @@ class MainWindow(QMainWindow):
         self.lazy_factory.register_panel("ai_assistant", AIChatPanel, index=10, aliases=["ai", "chat"])
         self.lazy_factory.register_panel("metadata", MetadataPanel, index=11, aliases=["metadatos"])
 
+        def _create_compare():
+            p = ComparePanel()
+            p.action_requested.connect(self._on_viewer_action_requested)
+            return p
+
+        self.lazy_factory.register_panel("compare", _create_compare, index=12, aliases=["comparar", "comparator"])
+
         def _create_settings():
             p = SettingsPanel()
             p.settings_saved.connect(self._on_settings_saved)
             return p
 
-        self.lazy_factory.register_panel("settings", _create_settings, index=12, aliases=["config"])
+        self.lazy_factory.register_panel("settings", _create_settings, index=13, aliases=["config"])
 
     @property
     def settings_panel(self) -> SettingsPanel:

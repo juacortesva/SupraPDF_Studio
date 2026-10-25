@@ -122,6 +122,8 @@ TOOL_COLORS = {
     "ai":           "#22C55E",
     "metadata":     "#22C55E",
     "metadatos":    "#22C55E",
+    "compare":      "#8B5CF6",
+    "comparar":     "#8B5CF6",
     "settings":     "#22C55E",
 }
 

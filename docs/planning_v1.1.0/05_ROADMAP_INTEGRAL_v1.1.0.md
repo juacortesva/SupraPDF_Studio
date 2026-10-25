@@ -1,7 +1,7 @@
 # Roadmap Integral de Ingeniería — SupraPDF Studio 1.1.0 Onyx (13 Fases)
 **Documento:** Entregable 5 — Plan Maestro de Ejecución e Integración Técnica  
 **Versión de Destino:** SupraPDF Studio 1.1.0 Onyx (Lanzamiento Integral Unificado — Sucesor oficial de Verdant Mainline)  
-**Estado General:** `En Ejecución Activa (Sprints 1 al 6 Completados — 118 Pruebas Pasando al 100%)`  
+**Estado General:** `En Ejecución Activa (Sprints 1 al 7 Completados — 135 Pruebas Pasando al 100%)`  
 **Metodología:** Integración por Fases con Pasarelas de Calidad (*Feature Branches + QA Gateways*)  
 **Estimación de Esfuerzo:** T-Shirt Sizing Justificado (S: 1-2 días, M: 3-5 días, L: 6-10 días, XL: 11-15 días)  
 
@@ -202,7 +202,7 @@ flowchart TD
 ---
 
 ### Fase 10: Comparación de PDF (Visual y Textual) y Análisis Documental RAG con Citas
-- **Estado Actual:** **[COMPLETADO - BACKEND/CORE (COMPARADOR)]** — Módulo `core/comparison/pdf_comparator.py` implementado con comparación estructural, textual (`difflib`) y visual pixel a pixel con NumPy y generación de PDF diferencial sin OpenCV (DEC-005: Alternativa B), registrado en `ToolRegistry`.
+- **Estado Actual:** **[COMPLETADO - COMPARADOR & RAG CORE & UI]** — Módulo `core/comparison/pdf_comparator.py` (DEC-005: Alternativa B) con comparación estructural, textual y visual con NumPy y generación de PDF diferencial sin OpenCV. Panel visual `ui/panels/compare_panel.py` implementado con interfaz de doble DropZone, ejecución asíncrona, tarjetas métricas ejecutivas, tabla de desglose página por página y exportación de informe diferencial. Motor RAG Local BM25 `core/rag/rag_engine.py` (DEC-006: Alternativa B / Requisito F20) con segmentación determinista por bloques, citas estrictas con página real verificable, detección de abstención de alucinación y resumen extractivo por densidad informativa. Herramientas `query_pdf_content` y `summarize_pdf_document` registradas en `ToolRegistry`. Integración completa en `LazyPanelFactory` (índice 12, `compare`, `comparar`), `Sidebar` y `MainWindow` con 100% de pruebas pasando.
 - **Objetivo:** Desarrollar la herramienta de comparación de documentos (`F17`) y el asistente RAG local para responder preguntas con citas de página y resúmenes (`F20`).
 - **Requisitos cubiertos:** `F17`, `F20`, `TEC02`, `CAL03`.
 - **Módulos afectados:** `core/comparator.py`, `core/rag_engine.py`, `ui/panels/compare_panel.py` (Nuevo), `ui/panels/ai_chat_panel.py`.

@@ -1,5 +1,5 @@
 """
-Pruebas de integración de MainWindow con LazyPanelFactory (Sprint 5 y 6).
+Pruebas de integración de MainWindow con LazyPanelFactory (Sprint 5, 6 y 7).
 Certifica que al iniciar MainWindow solo se cree HomePanel y que la navegación
 despierte paneles perezosamente.
 """
@@ -8,6 +8,8 @@ from ui.main_window import MainWindow
 from ui.panels.home_panel import HomePanel
 from ui.panels.viewer_panel import ViewerPanel
 from ui.panels.metadata_panel import MetadataPanel
+from ui.panels.compare_panel import ComparePanel
+from ui.panels.settings_panel import SettingsPanel
 
 
 class TestMainWindowLazyIntegration:
@@ -25,6 +27,7 @@ class TestMainWindowLazyIntegration:
             assert win.lazy_factory.is_instantiated(0) is True
             assert win.lazy_factory.is_instantiated("viewer") is False
             assert win.lazy_factory.is_instantiated("metadata") is False
+            assert win.lazy_factory.is_instantiated("compare") is False
             assert win.lazy_factory.is_instantiated("settings") is False
             assert win.lazy_factory.is_instantiated("merge") is False
 
@@ -45,6 +48,24 @@ class TestMainWindowLazyIntegration:
             meta_panel = win.panels[11]
             assert isinstance(meta_panel, MetadataPanel)
             assert win.stack.currentWidget() is meta_panel
+
+            # 4. Navegar a Compare (índice 12)
+            win.navigate_to_panel("compare")
+
+            assert win.lazy_factory.is_instantiated(12) is True
+            assert win.lazy_factory.is_instantiated("compare") is True
+            comp_panel = win.panels[12]
+            assert isinstance(comp_panel, ComparePanel)
+            assert win.stack.currentWidget() is comp_panel
+
+            # 5. Navegar a Settings (índice 13)
+            win.navigate_to_tool("settings")
+
+            assert win.lazy_factory.is_instantiated(13) is True
+            assert win.lazy_factory.is_instantiated("settings") is True
+            sett_panel = win.panels[13]
+            assert isinstance(sett_panel, SettingsPanel)
+            assert win.stack.currentWidget() is sett_panel
 
             # Los demás paneles deben seguir sin instanciar
             assert win.lazy_factory.is_instantiated("merge") is False

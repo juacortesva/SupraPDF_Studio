@@ -139,6 +139,7 @@ class Sidebar(QWidget):
         ("fa5s.history",             "sidebar.history",      "Historial",      TOOL_COLORS["history"]),
         ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",   TOOL_COLORS["ai_assistant"]),
         ("fa5s.fingerprint",         "sidebar.metadata",     "Metadatos",      TOOL_COLORS.get("metadata", "#22C55E")),
+        ("fa5s.columns",             "sidebar.compare",      "Comparar",       TOOL_COLORS.get("compare", "#8B5CF6")),
         ("fa5s.sliders-h",           "sidebar.settings",     "Configuración",  TOOL_COLORS["settings"]),
     ]
 

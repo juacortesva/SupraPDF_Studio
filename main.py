@@ -8,7 +8,7 @@ import ctypes
 # Añadir directorio raíz al path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QToolTip
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QIcon, QFont, QPixmap
 
@@ -96,6 +96,8 @@ def main():
     font = QFont("Segoe UI", 10)
     font.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
     app.setFont(font)
+    # Tooltips: tipografía consistente (el estilo/paleta los aplica utils.theme + utils.tooltip)
+    QToolTip.setFont(QFont("Segoe UI", 9))
 
     # Aplicar Design System oscuro con acento Verde Verdant (#22C55E)
     # Aplicar motor de temas (Dark / Light / System) persistente

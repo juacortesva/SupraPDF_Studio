@@ -8,7 +8,7 @@ Soporte completo para temas:
 import os
 import sys
 from dataclasses import dataclass
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QToolTip
 from PySide6.QtGui import QPalette, QColor
 from PySide6.QtCore import Qt, QObject, Signal
 
@@ -61,6 +61,17 @@ LIGHT_TOKENS = ThemeTokens(
 )
 
 
+def get_tooltip_colors(mode: str = None) -> tuple[str, str, str]:
+    """
+    Retorna (fondo, texto, borde) del tooltip para el modo indicado.
+    Fuente única compartida por el QSS global, la QPalette y el tooltip propio (utils/tooltip.py).
+    """
+    resolved = get_resolved_theme() if mode is None else resolve_theme(mode)
+    if resolved == "light":
+        return "#FFFFFF", "#0F172A", "#CBD5E1"
+    return "#181E24", "#F8FAFC", "#2E3846"
+
+
 def get_theme_tokens(mode: str = None) -> ThemeTokens:
     """Retorna los tokens semánticos correspondientes al modo especificado ('dark' o 'light')."""
     if mode is None:
@@ -89,7 +100,7 @@ DARK_PALETTE = {
     "accent_primary":   "#22C55E",
     "accent_hover":     "#16A34A",
     "accent_pressed":   "#15803D",
-    "accent_secondary": "#06B6D4",
+    "accent_secondary": "#10B981",
 
     "text_primary":     "#FFFFFF",
     "text_secondary":   "#94A3B8",
@@ -100,7 +111,7 @@ DARK_PALETTE = {
     "divider":          "#27272A",
 
     "success":          "#22C55E",
-    "warning":          "#06B6D4",
+    "warning":          "#F59E0B",
     "error":            "#EF4444",
 
     "sidebar_bg":       "#18181B",
@@ -162,15 +173,15 @@ COLORS = dict(DARK_PALETTE)
 # Paleta corporativa unificada por herramienta
 TOOL_COLORS = {
     "home":         "#22C55E",
-    "viewer":       "#06B6D4",
-    "visor":        "#06B6D4",
+    "viewer":       "#22C55E",
+    "visor":        "#22C55E",
     "merge":        "#22C55E",
     "split":        "#22C55E",
     "compress":     "#22C55E",
     "security":     "#22C55E",
     "organize":     "#22C55E",
     "convert":      "#22C55E",
-    "editor":       "#06B6D4",
+    "editor":       "#22C55E",
     "history":      "#64748B",
     "ai_assistant": "#22C55E",
     "ai":           "#22C55E",
@@ -444,19 +455,17 @@ def generate_stylesheet(p: dict, mode: str = None) -> str:
     is_dark = mode == "dark"
     tokens = DARK_TOKENS if is_dark else LIGHT_TOKENS
 
-    tooltip_bg = "#181E24" if is_dark else "#FFFFFF"
-    tooltip_text = "#F8FAFC" if is_dark else "#0F172A"
-    tooltip_border = "#2E3846" if is_dark else "#CBD5E1"
+    tooltip_bg, tooltip_text, tooltip_border = get_tooltip_colors(mode)
 
     return f"""/* ===== TOOLTIP ===== */
 QToolTip {{
-    background-color: {tooltip_bg};
-    color: {tooltip_text};
-    border: 1px solid {tooltip_border};
-    border-radius: 6px;
-    padding: 5px 9px;
-    font-size: 11px;
-    font-weight: 500;
+    background-color: {tooltip_bg} !important;
+    color: {tooltip_text} !important;
+    border: 1px solid {tooltip_border} !important;
+    border-radius: 6px !important;
+    padding: 5px 9px !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
 }}
 
 /* ===== GLOBAL ===== */
@@ -804,8 +813,7 @@ def apply_theme(app: QApplication = None, mode: str = "dark"):
 
     app.setStyle("Fusion")
 
-    tooltip_bg = "#181E24" if resolved == "dark" else "#FFFFFF"
-    tooltip_text = "#F8FAFC" if resolved == "dark" else "#0F172A"
+    tooltip_bg, tooltip_text, _tooltip_border = get_tooltip_colors(resolved)
 
     palette = app.palette()
     if resolved == "dark":
@@ -845,8 +853,19 @@ def apply_theme(app: QApplication = None, mode: str = "dark"):
         palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, QColor("#94A3B8"))
         palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, QColor("#94A3B8"))
 
+    # Paleta de tooltip forzada explícitamente (Windows ignora QSS si la paleta no acompaña)
+    palette.setColor(QPalette.ColorRole.ToolTipBase, QColor(tooltip_bg))
+    palette.setColor(QPalette.ColorRole.ToolTipText, QColor(tooltip_text))
     app.setPalette(palette)
+    QToolTip.setPalette(palette)
     app.setStyleSheet(get_theme_stylesheet(resolved))
+
+    # Tooltip propio: inmune a estilos locales heredados (ver utils/tooltip.py)
+    try:
+        from utils.tooltip import install_tooltip_manager
+        install_tooltip_manager(app)
+    except Exception:
+        pass
 
 
 def apply_dark_theme(app: QApplication):

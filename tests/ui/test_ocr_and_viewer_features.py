@@ -1,0 +1,155 @@
+import os
+import pytest
+from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt, QPoint
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtTest import QTest
+import pymupdf as fitz
+
+from ui.panels.viewer_panel import ViewerPanel
+from ui.panels.editor_panel import EditorPanel
+from ui.panels.convert_panel import ConvertPanel, OcrConvertView
+from core.ocr.ocr_tasks import get_language_options, DEFAULT_LANG
+from utils.tooltip import show_message, TooltipManager, SupraToolTip
+from utils.theme import get_tooltip_colors
+
+
+@pytest.fixture
+def sample_pdf(tmp_path):
+    fp = tmp_path / "test_doc.pdf"
+    doc = fitz.open()
+    page1 = doc.new_page()
+    page1.insert_text((72, 100), "SupraPDF Studio Onyx - Primera Pagina de Prueba", fontsize=12)
+    page2 = doc.new_page()
+    page2.insert_text((72, 100), "Segunda Pagina con TerminoEspecial para Busqueda", fontsize=12)
+    doc.save(str(fp))
+    doc.close()
+    return str(fp)
+
+
+@pytest.fixture
+def qapp():
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication([])
+    return app
+
+
+def test_viewer_panel_text_selection_and_no_cyan(qapp, sample_pdf):
+    panel = ViewerPanel()
+    try:
+        panel._load_file(sample_pdf)
+        assert panel.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse
+        assert hasattr(panel, "_selection_overlay")
+        assert panel._selection_overlay is not None
+
+        # Verificar que no hay acentos residuales #06B6D4 en el visor
+        tb_style = panel.toolbar_widget.styleSheet()
+        side_style = panel.side_panel.styleSheet()
+        tabs_style = panel.tabs_side.styleSheet()
+        assert "#06B6D4" not in tb_style
+        assert "#06b6d4" not in tb_style
+        assert "#06B6D4" not in side_style
+        assert "#06B6D4" not in tabs_style
+
+        # Botón OCR integrado
+        assert hasattr(panel, "btn_ocr")
+        assert not panel.btn_ocr.isHidden()
+
+        # Selección de toda la página
+        panel._select_all_page_text()
+        text = panel.selected_text()
+        assert "SupraPDF Studio Onyx" in text
+    finally:
+        panel.close_document()
+
+
+def test_viewer_search_crash_resilience(qapp, sample_pdf):
+    panel = ViewerPanel()
+    try:
+        # 1. Búsqueda con documento no inicializado no causa crash
+        panel._on_search_text_changed("algo")
+        assert panel.lbl_match_count.text() == "0 coincidencias"
+        panel._next_match()
+        panel._prev_match()
+
+        # 2. Cargar documento y ráfagas de búsqueda rápida
+        panel._load_file(sample_pdf)
+        for term in ["S", "Su", "Sup", "Supr", "Supra", "TerminoEspecial"]:
+            panel._on_search_text_changed(term)
+            QTest.qWait(5)
+
+        for _ in range(25):
+            QTest.qWait(20)
+            if panel.search_model.count() >= 1:
+                break
+
+        assert panel.search_model.count() >= 1
+        assert "de" in panel.lbl_match_count.text()
+
+        # Navegación hacia adelante y atrás segura
+        panel._next_match()
+        panel._prev_match()
+    finally:
+        panel.close_document()
+
+
+def test_editor_copy_page_text(qapp, sample_pdf):
+    panel = EditorPanel()
+    try:
+        assert hasattr(panel, "btn_copy_text")
+        # Sin documento cargado
+        panel._copy_page_text()
+
+        # Con documento cargado
+        panel._load_file([sample_pdf])
+        panel._copy_page_text()
+        clipboard_text = QGuiApplication.clipboard().text()
+        assert "SupraPDF Studio Onyx" in clipboard_text
+    finally:
+        if panel._thumb_thread and panel._thumb_thread.isRunning():
+            panel._thumb_thread.wait(2000)
+
+
+def test_convert_panel_ocr_flow_integration(qapp):
+    panel = ConvertPanel()
+    assert hasattr(panel, "btn_flow_ocr")
+    assert hasattr(panel, "view_ocr")
+    assert isinstance(panel.view_ocr, OcrConvertView)
+
+    # Conmutar al flujo OCR (índice 2)
+    panel._switch_flow(2)
+    assert panel.stack.currentIndex() == 2
+    assert panel.btn_flow_ocr.isChecked()
+
+    # Opciones de OCR
+    ocr_view = panel.view_ocr
+    assert hasattr(ocr_view, "combo_lang")
+    assert ocr_view.combo_lang.count() >= 1
+    assert hasattr(ocr_view, "btn_ocr")
+    assert hasattr(ocr_view, "output_name_bar")
+
+
+def test_ocr_tasks_language_options():
+    options = get_language_options()
+    assert len(options) >= 3
+    codes = [code for code, _ in options]
+    assert "spa+eng" in codes
+    assert "spa" in codes
+    assert "eng" in codes
+    assert DEFAULT_LANG == "spa+eng"
+
+
+def test_custom_tooltip_system(qapp):
+    bg_dark, txt_dark, bdr_dark = get_tooltip_colors("dark")
+    assert bg_dark == "#181E24"
+    assert txt_dark == "#F8FAFC"
+
+    bg_light, txt_light, bdr_light = get_tooltip_colors("light")
+    assert bg_light == "#FFFFFF"
+    assert txt_light == "#0F172A"
+
+    tip = SupraToolTip()
+    tip.show_text("Prueba de tooltip Onyx", QPoint(100, 100))
+    assert tip.text() == "Prueba de tooltip Onyx"
+    tip.hide()

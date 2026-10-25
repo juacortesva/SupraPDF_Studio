@@ -11,7 +11,8 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QListWidget, QListWidgetItem,
     QMessageBox, QFrame, QStackedWidget,
-    QRadioButton, QButtonGroup, QScrollArea, QSizePolicy
+    QRadioButton, QButtonGroup, QScrollArea, QSizePolicy,
+    QComboBox
 )
 from PySide6.QtCore import Qt
 import qtawesome as qta
@@ -26,6 +27,8 @@ from core.converter import (
 from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from core.i18n import tr, i18n
+from core.ocr.ocr_engine import ocr_engine
+from core.ocr.ocr_tasks import run_ocr_job, get_language_options
 from utils.helpers import format_file_size, validate_pdf_file
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 
@@ -458,7 +461,7 @@ class AnyToPdfView(QWidget):
 
             if ext in IMAGE_EXTENSIONS:
                 icon_name = "fa5s.file-image"
-                icon_color = "#06B6D4"
+                icon_color = "#10B981"
             elif ext in OFFICE_FORMATS["word"]:
                 icon_name = "fa5s.file-word"
                 icon_color = "#3B82F6"
@@ -467,7 +470,7 @@ class AnyToPdfView(QWidget):
                 icon_color = "#22C55E"
             elif ext in OFFICE_FORMATS["pptx"]:
                 icon_name = "fa5s.file-powerpoint"
-                icon_color = "#06B6D4"
+                icon_color = "#EA580C"
             elif ext in MARKDOWN_EXTENSIONS:
                 icon_name = "fa5b.markdown"
                 icon_color = "#22C55E"
@@ -581,10 +584,10 @@ class PdfToAnyView(QWidget):
         targets = [
             ("docx", "fa5s.file-word", "Microsoft Word (.docx)", "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx", "#3B82F6"),
             ("xlsx", "fa5s.file-excel", "Microsoft Excel (.xlsx)", "Detecta y extrae tablas y datos estructurados hacia celdas de Excel", "#22C55E"),
-            ("pptx", "fa5s.file-powerpoint", "Microsoft PowerPoint (.pptx)", "Transforma cada página en una diapositiva en alta resolución", "#06B6D4"),
+            ("pptx", "fa5s.file-powerpoint", "Microsoft PowerPoint (.pptx)", "Transforma cada página en una diapositiva en alta resolución", "#EA580C"),
             ("md", "fa5b.markdown", tr("convert.target_md_title", "Markdown (.md)"), tr("convert.target_md_desc", "Extrae el contenido estructurado en texto Markdown limpio y editable"), "#22C55E"),
             ("images_png", "fa5s.file-image", "Imágenes PNG en Alta Resolución", "Exporta cada página como imagen nítida sin pérdida de calidad", "#22C55E"),
-            ("images_jpg", "fa5s.file-image", "Imágenes JPG Compactas", "Exporta imágenes comprimidas óptimas para compartir o enviar", "#06B6D4"),
+            ("images_jpg", "fa5s.file-image", "Imágenes JPG Compactas", "Exporta imágenes comprimidas óptimas para compartir o enviar", "#10B981"),
         ]
 
         self.btn_group = QButtonGroup(self)
@@ -744,8 +747,383 @@ class PdfToAnyView(QWidget):
         self.btn_export.setEnabled(True)
 
 
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# FLUJO 3: OCR (PDF ESCANEADO A BUSCABLE CON TESSERACT)
+# ──────────────────────────────────────────────────────────────────────────────
+
+class OcrConvertView(QWidget):
+    """Convierte documentos escaneados o imágenes a un PDF con texto buscable mediante Tesseract OCR."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._worker = None
+        self._setup_ui()
+
+    def _setup_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 8, 0, 0)
+        layout.setSpacing(12)
+
+        filter_str = (
+            "Archivos soportados (*.pdf *.png *.jpg *.jpeg *.tiff *.bmp *.webp);;"
+            "Archivos PDF (*.pdf);;"
+            "Imágenes (*.png *.jpg *.jpeg *.tiff *.bmp *.webp);;"
+            "Todos los archivos (*.*)"
+        )
+        self.drop_zone = DropZone(
+            self,
+            single_file=False,
+            allowed_extensions=[".pdf", ".png", ".jpg", ".jpeg", ".tiff", ".bmp", ".webp"],
+            dialog_filter=filter_str,
+            dialog_title="Seleccionar documentos escaneados o imágenes para OCR",
+            accent_color=ACCENT
+        )
+        self.drop_zone.main_label.setText("Arrastra aquí PDFs escaneados o imágenes para OCR")
+        self.drop_zone.sub_label.setText("Genera un PDF con capa de texto transparente seleccionable y buscable")
+        self.drop_zone.files_dropped.connect(self._add_files)
+        layout.addWidget(self.drop_zone)
+
+        # Barra de opciones OCR: Selector de idiomas y disponibilidad
+        opts_card = QWidget()
+        opts_layout = QHBoxLayout(opts_card)
+        opts_layout.setContentsMargins(12, 10, 12, 10)
+        opts_layout.setSpacing(12)
+
+        self.lbl_lang = QLabel("Idioma del documento:")
+        self.lbl_lang.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600;")
+        opts_layout.addWidget(self.lbl_lang)
+
+        self.combo_lang = QComboBox()
+        self.combo_lang.setMinimumHeight(32)
+        self.combo_lang.setStyleSheet("""
+            QComboBox {
+                background-color: #202023;
+                border: 1px solid #27272A;
+                border-radius: 6px;
+                color: #FFFFFF;
+                padding: 4px 10px;
+                min-width: 180px;
+            }
+            QComboBox::drop-down { border: none; }
+        """)
+        for code, label in get_language_options():
+            self.combo_lang.addItem(label, code)
+        opts_layout.addWidget(self.combo_lang)
+
+        self.lbl_ocr_status = QLabel()
+        if ocr_engine.is_available():
+            self.lbl_ocr_status.setText("Motor Tesseract listo.")
+            self.lbl_ocr_status.setStyleSheet("color: #22C55E; font-size: 8.5pt;")
+        else:
+            self.lbl_ocr_status.setText("Tesseract no detectado en el sistema.")
+            self.lbl_ocr_status.setStyleSheet("color: #EF4444; font-size: 8.5pt;")
+        opts_layout.addWidget(self.lbl_ocr_status)
+
+        opts_layout.addStretch()
+        self.opts_card = opts_card
+        self._apply_opts_card_style(get_resolved_theme())
+        layout.addWidget(opts_card)
+
+        # Lista de archivos a procesar
+        list_header = QHBoxLayout()
+        self.list_title = QLabel("Archivos a procesar:")
+        self.list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
+        list_header.addWidget(self.list_title)
+        list_header.addStretch()
+
+        self.btn_clear = QPushButton("Limpiar lista")
+        self.btn_clear.setIcon(qta.icon("fa5s.trash-alt", color="#94A3B8"))
+        self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear.setStyleSheet("""
+            QPushButton {
+                background-color: #202023;
+                border: 1px solid #27272A;
+                border-radius: 6px;
+                color: #FFFFFF;
+                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                font-size: 13px;
+                font-weight: 500;
+                padding: 6px 14px;
+                min-height: 28px;
+            }
+            QPushButton:hover {
+                background-color: #27272A;
+                border-color: #EF4444;
+                color: #EF4444;
+            }
+        """)
+        self.btn_clear.clicked.connect(self._clear_list)
+        list_header.addWidget(self.btn_clear)
+        layout.addLayout(list_header)
+
+        self.file_list = QListWidget()
+        self.file_list.setMinimumHeight(110)
+        self.file_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.file_list.setStyleSheet(f"""
+            QListWidget {{
+                background-color: #242628;
+                border: 1px solid #27272A;
+                border-radius: 8px;
+                padding: 6px;
+            }}
+            QListWidget::item {{
+                background-color: #1C1C1E;
+                color: #FFFFFF;
+                border-radius: 6px;
+                padding: 8px 12px;
+                margin-bottom: 3px;
+            }}
+            QListWidget::item:selected {{
+                background-color: #133A2E;
+                border: 1px solid {ACCENT};
+            }}
+        """)
+        layout.addWidget(self.file_list)
+
+        # Nombramiento inteligente
+        self.output_name_bar = SmartOutputNameWidget(
+            default_filename="Documento_OCR.pdf",
+            default_ext=".pdf",
+            label_text="Nombre del PDF con OCR:",
+            parent=self,
+            category="pdf"
+        )
+        self.output_name_bar.enter_pressed.connect(self._start_ocr)
+        layout.addWidget(self.output_name_bar)
+
+        self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="convert")
+        self.progress_panel.cancelled.connect(self._cancel_worker)
+        layout.addWidget(self.progress_panel)
+
+        # Footer con botón de acción
+        footer = QHBoxLayout()
+        self.count_lbl = QLabel("0 archivo(s) seleccionado(s)")
+        self.count_lbl.setStyleSheet("color: #94A3B8; font-size: 9pt;")
+        footer.addWidget(self.count_lbl)
+        footer.addStretch()
+
+        self.btn_ocr = QPushButton("Aplicar Reconocimiento OCR")
+        self.btn_ocr.setIcon(qta.icon("fa5s.magic", color="#FFFFFF"))
+        self.btn_ocr.setMinimumWidth(220)
+        self.btn_ocr.setMinimumHeight(42)
+        self.btn_ocr.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_ocr.setStyleSheet(get_accent_button_style(ACCENT))
+        self.btn_ocr.clicked.connect(self._start_ocr)
+        footer.addWidget(self.btn_ocr)
+
+        layout.addLayout(footer)
+
+    def _apply_opts_card_style(self, mode: str):
+        if not hasattr(self, "opts_card"):
+            return
+        if mode == "light":
+            self.opts_card.setStyleSheet("background-color: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px;")
+            if hasattr(self, "lbl_lang"):
+                self.lbl_lang.setStyleSheet("color: #0F172A; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+            if hasattr(self, "combo_lang"):
+                self.combo_lang.setStyleSheet("""
+                    QComboBox {
+                        background-color: #F8FAFC;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #0F172A;
+                        padding: 4px 10px;
+                        min-width: 180px;
+                    }
+                    QComboBox::drop-down { border: none; }
+                """)
+        else:
+            self.opts_card.setStyleSheet("background-color: #242628; border: 1px solid #27272A; border-radius: 8px;")
+            if hasattr(self, "lbl_lang"):
+                self.lbl_lang.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+            if hasattr(self, "combo_lang"):
+                self.combo_lang.setStyleSheet("""
+                    QComboBox {
+                        background-color: #202023;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        padding: 4px 10px;
+                        min-width: 180px;
+                    }
+                    QComboBox::drop-down { border: none; }
+                """)
+
+    def update_theme(self, mode: str):
+        self._apply_opts_card_style(mode)
+        if mode == "light":
+            if hasattr(self, "list_title"):
+                self.list_title.setStyleSheet("color: #475569; font-size: 9pt; font-weight: 600;")
+            if hasattr(self, "count_lbl"):
+                self.count_lbl.setStyleSheet("color: #64748B; font-size: 9pt;")
+            if hasattr(self, "btn_clear"):
+                self.btn_clear.setStyleSheet("""
+                    QPushButton {
+                        background-color: #F1F5F9;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 6px;
+                        color: #0F172A;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 28px;
+                    }
+                    QPushButton:hover {
+                        background-color: #FEE2E2;
+                        border-color: #EF4444;
+                        color: #EF4444;
+                    }
+                """)
+            if hasattr(self, "file_list"):
+                self.file_list.setStyleSheet(f"""
+                    QListWidget {{
+                        background-color: #FFFFFF;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 8px;
+                        padding: 6px;
+                    }}
+                    QListWidget::item {{
+                        background-color: #F8FAFC;
+                        color: #0F172A;
+                        border-radius: 6px;
+                        padding: 8px 12px;
+                        margin-bottom: 3px;
+                    }}
+                    QListWidget::item:selected {{
+                        background-color: #E8F5E9;
+                        color: #15803D;
+                        border: 1px solid {ACCENT};
+                    }}
+                """)
+        else:
+            if hasattr(self, "list_title"):
+                self.list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
+            if hasattr(self, "count_lbl"):
+                self.count_lbl.setStyleSheet("color: #94A3B8; font-size: 9pt;")
+            if hasattr(self, "btn_clear"):
+                self.btn_clear.setStyleSheet("""
+                    QPushButton {
+                        background-color: #202023;
+                        border: 1px solid #27272A;
+                        border-radius: 6px;
+                        color: #FFFFFF;
+                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 6px 14px;
+                        min-height: 28px;
+                    }
+                    QPushButton:hover {
+                        background-color: #27272A;
+                        border-color: #EF4444;
+                        color: #EF4444;
+                    }
+                """)
+            if hasattr(self, "file_list"):
+                self.file_list.setStyleSheet(f"""
+                    QListWidget {{
+                        background-color: #242628;
+                        border: 1px solid #27272A;
+                        border-radius: 8px;
+                        padding: 6px;
+                    }}
+                    QListWidget::item {{
+                        background-color: #1C1C1E;
+                        color: #FFFFFF;
+                        border-radius: 6px;
+                        padding: 8px 12px;
+                        margin-bottom: 3px;
+                    }}
+                    QListWidget::item:selected {{
+                        background-color: #133A2E;
+                        border: 1px solid {ACCENT};
+                    }}
+                """)
+
+    def _add_files(self, paths: list[str]):
+        IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".tiff", ".bmp", ".webp"}
+        for p in paths:
+            ext = Path(p).suffix.lower()
+            if ext not in IMAGE_EXTS and ext != ".pdf":
+                continue
+            icon_name = "fa5s.file-pdf" if ext == ".pdf" else "fa5s.file-image"
+            icon_color = "#22C55E"
+            sz = format_file_size(os.path.getsize(p))
+            item = QListWidgetItem(f"{Path(p).name}  —  {sz}")
+            item.setIcon(qta.icon(icon_name, color=icon_color))
+            item.setData(Qt.ItemDataRole.UserRole, p)
+            self.file_list.addItem(item)
+
+        if self.file_list.count() == 1:
+            first_fp = self.file_list.item(0).data(Qt.ItemDataRole.UserRole)
+            self.output_name_bar.set_suggested_name(f"{Path(first_fp).stem}_OCR.pdf", ".pdf")
+        elif self.file_list.count() > 1:
+            self.output_name_bar.set_suggested_name("Documentos_OCR.pdf", ".pdf")
+
+        self._update_count()
+
+    def _update_count(self):
+        n = self.file_list.count()
+        self.count_lbl.setText(f"{n} archivo(s) seleccionado(s)")
+
+    def _clear_list(self):
+        self.file_list.clear()
+        self.progress_panel.reset()
+        self.output_name_bar.set_suggested_name("Documento_OCR.pdf", ".pdf", force=True)
+        self._update_count()
+
+    def _start_ocr(self):
+        if self.file_list.count() == 0:
+            QMessageBox.warning(self, "Sin archivos", "Añade al menos un archivo o PDF para aplicar OCR.")
+            return
+
+        if not ocr_engine.is_available():
+            QMessageBox.warning(
+                self,
+                "Tesseract OCR no disponible",
+                "No se ha detectado el ejecutable de Tesseract en el sistema.\n\n"
+                "Instale Tesseract OCR en Windows (por ejemplo en C:\\Program Files\\Tesseract-OCR) "
+                "para habilitar el reconocimiento óptico de caracteres."
+            )
+            return
+
+        files = [self.file_list.item(i).data(Qt.ItemDataRole.UserRole)
+                 for i in range(self.file_list.count())]
+
+        output_path = self.output_name_bar.resolve_output_path(files[0])
+        lang = self.combo_lang.currentData() or "spa+eng"
+
+        self.progress_panel.start("Iniciando reconocimiento óptico OCR...", output_path=output_path, input_path=files[0], tool_id="convert")
+        self.btn_ocr.setEnabled(False)
+
+        self._worker = PDFWorker(
+            run_ocr_job,
+            files,
+            output_path,
+            lang=lang,
+        )
+        self._worker.progress.connect(self.progress_panel.update_progress)
+        self._worker.status_message.connect(self.progress_panel.update_status)
+        self._worker.finished.connect(self._on_finished)
+        self._worker.start()
+
+    def _on_finished(self, ok: bool, msg: str):
+        self.progress_panel.finish(ok, msg)
+        self.btn_ocr.setEnabled(True)
+
+    def _cancel_worker(self):
+        if self._worker and self._worker.isRunning():
+            self._worker.cancel()
+            self._worker.wait(1500)
+        self.progress_panel.reset()
+        self.btn_ocr.setEnabled(True)
+
+
 # ══════════════════════════════════════════════════════════════════════════════
-# PANEL PRINCIPAL DE CONVERSIONES (CONTENEDOR DE AMBOS FLUJOS)
+# PANEL PRINCIPAL DE CONVERSIONES (CONTENEDOR DE TRES FLUJOS)
 # ══════════════════════════════════════════════════════════════════════════════
 
 class ConvertPanel(BasePanel):
@@ -777,10 +1155,14 @@ class ConvertPanel(BasePanel):
             self.btn_flow_to_pdf.update_theme(mode)
         if hasattr(self, "btn_flow_from_pdf"):
             self.btn_flow_from_pdf.update_theme(mode)
+        if hasattr(self, "btn_flow_ocr"):
+            self.btn_flow_ocr.update_theme(mode)
         if hasattr(self, "view_to_pdf"):
             self.view_to_pdf.update_theme(mode)
         if hasattr(self, "view_from_pdf"):
             self.view_from_pdf.update_theme(mode)
+        if hasattr(self, "view_ocr"):
+            self.view_ocr.update_theme(mode)
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -835,25 +1217,35 @@ class ConvertPanel(BasePanel):
             "PDF a Cualquier Formato",
             "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes"
         )
+        self.btn_flow_ocr = FlowSelectorButton(
+            "fa5s.magic",
+            "OCR: Escaneado a Buscable",
+            "Reconocimiento óptico: incrusta capa de texto transparente con Tesseract OCR"
+        )
 
         self.flow_group = QButtonGroup(self)
         self.flow_group.addButton(self.btn_flow_to_pdf, 0)
         self.flow_group.addButton(self.btn_flow_from_pdf, 1)
+        self.flow_group.addButton(self.btn_flow_ocr, 2)
 
         self.btn_flow_to_pdf.clicked.connect(lambda: self._switch_flow(0))
         self.btn_flow_from_pdf.clicked.connect(lambda: self._switch_flow(1))
+        self.btn_flow_ocr.clicked.connect(lambda: self._switch_flow(2))
 
         flow_row.addWidget(self.btn_flow_to_pdf, 1)
         flow_row.addWidget(self.btn_flow_from_pdf, 1)
+        flow_row.addWidget(self.btn_flow_ocr, 1)
         outer.addLayout(flow_row)
 
         # Vistas de los flujos
         self.stack = QStackedWidget()
         self.view_to_pdf = AnyToPdfView()
         self.view_from_pdf = PdfToAnyView()
+        self.view_ocr = OcrConvertView()
 
         self.stack.addWidget(self.view_to_pdf)
         self.stack.addWidget(self.view_from_pdf)
+        self.stack.addWidget(self.view_ocr)
 
         outer.addWidget(self.stack, 1)
 
@@ -867,3 +1259,5 @@ class ConvertPanel(BasePanel):
         self.stack.setCurrentIndex(idx)
         self.btn_flow_to_pdf.setChecked(idx == 0)
         self.btn_flow_from_pdf.setChecked(idx == 1)
+        if hasattr(self, "btn_flow_ocr"):
+            self.btn_flow_ocr.setChecked(idx == 2)

@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import List, Optional, Tuple, Union
+from typing import Callable, List, Optional, Tuple, Union
 
 try:
     import pymupdf as fitz
@@ -131,6 +131,39 @@ class OCREngine:
             return match.group(1)
         return output.splitlines()[0] if output else "unknown"
 
+    def get_available_languages(self) -> List[str]:
+        """
+        Lista los códigos de idioma instalados en Tesseract (`tesseract --list-langs`), sin 'osd'.
+        Retorna [] si Tesseract no está disponible o la consulta falla.
+        """
+        tess_path = self.get_tesseract_path()
+        if not tess_path:
+            return []
+        startupinfo, creationflags = self._get_subprocess_flags()
+        try:
+            res = subprocess.run(
+                [tess_path, "--list-langs"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=self._get_env_with_tessdata(tess_path),
+                startupinfo=startupinfo,
+                creationflags=creationflags,
+                timeout=15,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return []
+        langs: List[str] = []
+        for line in (res.stdout or "").splitlines():
+            code = line.strip()
+            # La primera línea es una cabecera ("List of available languages ...")
+            if not code or " " in code or code.lower() == "osd":
+                continue
+            langs.append(code)
+        return langs
+
     def extract_text_from_image(
         self,
         image_input: Union[str, bytes, io.BytesIO],
@@ -192,11 +225,16 @@ class OCREngine:
         input_path: str,
         output_pdf: str,
         lang: str = "spa+eng",
-        dpi: int = 200
+        dpi: int = 200,
+        progress_callback: Optional[Callable[[int], None]] = None,
+        status_callback: Optional[Callable[[str], None]] = None,
     ) -> str:
         """
         Genera un PDF buscable (Sandwich PDF con capa de texto OCR invisible)
         a partir de una imagen o de un documento PDF escaneado.
+
+        `progress_callback(0-100)` y `status_callback(str)` son opcionales y se invocan por página;
+        si lanzan una excepción (p. ej. InterruptedError para cancelar) el proceso se aborta.
         """
         tess_path = self.get_tesseract_path()
         if not tess_path:
@@ -244,6 +282,8 @@ class OCREngine:
                     raise FileNotFoundError(f"Tesseract no generó el archivo esperado '{gen_pdf}'.")
 
                 shutil.copy2(gen_pdf, output_pdf)
+                if progress_callback:
+                    progress_callback(100)
                 return os.path.abspath(output_pdf)
 
             # Caso 2: Entrada es un documento PDF
@@ -259,6 +299,10 @@ class OCREngine:
                     page_pdf_paths: List[str] = []
 
                     for p_num in range(total_pages):
+                        if status_callback:
+                            status_callback(f"OCR: página {p_num + 1} de {total_pages}...")
+                        if progress_callback:
+                            progress_callback(int(p_num * 90 / total_pages))
                         page = doc.load_page(p_num)
                         pix = page.get_pixmap(matrix=matrix, alpha=False)
                         page_img_path = os.path.join(temp_dir, f"page_{p_num:04d}.png")
@@ -298,6 +342,9 @@ class OCREngine:
                         merged_doc.save(output_pdf)
                     finally:
                         merged_doc.close()
+
+                    if progress_callback:
+                        progress_callback(100)
 
                     return os.path.abspath(output_pdf)
 

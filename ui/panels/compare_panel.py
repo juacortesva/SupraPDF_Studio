@@ -243,7 +243,7 @@ class ComparePanel(BasePanel):
         table_top_h.addStretch()
 
         self.btn_open_diff_viewer = QPushButton(tr("panels.compare.btn_open_viewer", "Abrir en Visor"))
-        self.btn_open_diff_viewer.setIcon(qta.icon("fa5s.book-open", color="#06B6D4"))
+        self.btn_open_diff_viewer.setIcon(qta.icon("fa5s.book-open", color="#22C55E"))
         self.btn_open_diff_viewer.setFixedHeight(32)
         self.btn_open_diff_viewer.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_diff_viewer.clicked.connect(self._open_diff_in_viewer)

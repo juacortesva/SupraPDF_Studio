@@ -17,10 +17,13 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QLabel,
     QPushButton, QToolButton, QSpinBox, QLineEdit, QTreeView,
     QListWidget, QListWidgetItem, QTabWidget, QFrame,
-    QFileDialog, QMessageBox, QSizePolicy, QHeaderView
+    QFileDialog, QMessageBox, QSizePolicy, QHeaderView, QMenu
 )
-from PySide6.QtCore import Qt, Signal, QPointF, QSize, QModelIndex, QEvent
-from PySide6.QtGui import QIcon, QPixmap, QImage, QKeySequence, QShortcut, QPalette, QColor
+from PySide6.QtCore import Qt, Signal, QPointF, QPoint, QRectF, QSize, QSizeF, QModelIndex, QEvent, QTimer
+from PySide6.QtGui import (
+    QIcon, QPixmap, QImage, QKeySequence, QShortcut, QPalette, QColor,
+    QGuiApplication, QPainter, QPolygonF,
+)
 from PySide6.QtPdf import (
     QPdfDocument, QPdfPageNavigator, QPdfSearchModel, QPdfBookmarkModel
 )
@@ -31,9 +34,35 @@ from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from utils.helpers import get_default_open_dir, remember_last_open_dir, format_file_size
 from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager, get_theme_tokens, ThemeTokens
+from utils.tooltip import show_message
 from core.i18n import tr, i18n
+from core.worker import PDFWorker
+from core.ocr.ocr_engine import ocr_engine
+from core.ocr.ocr_tasks import run_ocr_job, DEFAULT_LANG
 
-ACCENT = TOOL_COLORS.get("viewer", "#06B6D4")
+ACCENT = TOOL_COLORS.get("viewer", "#22C55E")  # Verde Esmeralda Onyx
+
+# Debounce de la búsqueda y tiempo tras el cual se declara «Sin coincidencias»
+SEARCH_DEBOUNCE_MS = 300
+SEARCH_SETTLE_MS = 700
+
+
+class _SelectionOverlay(QWidget):
+    """Capa transparente sobre el viewport de QPdfView que pinta la selección de texto activa."""
+
+    def __init__(self, viewport: QWidget, painter_fn):
+        super().__init__(viewport)
+        self._painter_fn = painter_fn
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
+        # Estilo local propio: el QSS sin selector del viewport se heredaría y la volvería opaca.
+        self.setStyleSheet("background: transparent; border: none;")
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        self._painter_fn(painter)
+        painter.end()
 
 
 class ViewerPanel(BasePanel):
@@ -50,6 +79,30 @@ class ViewerPanel(BasePanel):
         self._rotated_temp_file: Optional[str] = None
         self._current_theme: str = "dark"
         self._separators: list[QFrame] = []
+
+        # Búsqueda: debounce + estado (evita búsquedas concurrentes y saltos reentrantes)
+        self._pending_query: str = ""
+        self._jump_pending: bool = False
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.setInterval(SEARCH_DEBOUNCE_MS)
+        self._search_timer.timeout.connect(self._execute_search)
+        self._search_settle_timer = QTimer(self)
+        self._search_settle_timer.setSingleShot(True)
+        self._search_settle_timer.setInterval(SEARCH_SETTLE_MS)
+        self._search_settle_timer.timeout.connect(self._on_search_settled)
+
+        # Selección de texto (QPdfView no expone API de selección: se implementa sobre QPdfDocument)
+        self._text_flags = (
+            Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.TextSelectableByKeyboard
+        )
+        self._selection = None          # QPdfSelection activa
+        self._selection_page: int = -1
+        self._sel_anchor: Optional[tuple[int, QPointF]] = None
+
+        # OCR en segundo plano
+        self._ocr_worker: Optional[PDFWorker] = None
+        self._ocr_output: Optional[str] = None
 
         # Componentes base del motor QtPdf
         self.pdf_document = QPdfDocument(self)
@@ -247,9 +300,16 @@ class ViewerPanel(BasePanel):
 
         tb_layout.addWidget(self._create_v_separator())
 
+        # OCR: reconocer texto en documentos escaneados (Requisito F07)
+        self.btn_ocr = QPushButton("OCR")
+        self.btn_ocr.setIcon(qta.icon("fa5s.magic", color=ACCENT))
+        self.btn_ocr.setToolTip("Reconocer texto con OCR en este documento")
+        self.btn_ocr.clicked.connect(self._start_ocr)
+        tb_layout.addWidget(self.btn_ocr)
+
         # Puentes hacia Editor y Metadatos
         self.btn_bridge_editor = QPushButton("Editar")
-        self.btn_bridge_editor.setIcon(qta.icon("fa5s.edit", color="#06B6D4"))
+        self.btn_bridge_editor.setIcon(qta.icon("fa5s.edit", color=ACCENT))
         self.btn_bridge_editor.setToolTip("Transferir y abrir documento en Editor Visual")
         self.btn_bridge_editor.clicked.connect(self._bridge_to_editor)
         tb_layout.addWidget(self.btn_bridge_editor)
@@ -257,8 +317,6 @@ class ViewerPanel(BasePanel):
         self.btn_bridge_meta = QPushButton("Metadatos")
         self.btn_bridge_meta.setIcon(qta.icon("fa5s.fingerprint", color="#22C55E"))
         self.btn_bridge_meta.setToolTip("Auditar metadatos forenses de este documento")
-        self.btn_bridge_meta.clicked.connect(self._bridge_to_metadata)
-        tb_layout.addWidget(self.btn_bridge_meta)
         self.btn_bridge_meta.clicked.connect(self._bridge_to_metadata)
         tb_layout.addWidget(self.btn_bridge_meta)
 
@@ -279,7 +337,7 @@ class ViewerPanel(BasePanel):
         sb_layout.setSpacing(8)
 
         lbl_s_icon = QLabel()
-        lbl_s_icon.setPixmap(qta.icon("fa5s.search", color="#06B6D4").pixmap(14, 14))
+        lbl_s_icon.setPixmap(qta.icon("fa5s.search", color=ACCENT).pixmap(14, 14))
         lbl_s_icon.setStyleSheet("background: transparent; border: none;")
         sb_layout.addWidget(lbl_s_icon)
 
@@ -363,8 +421,23 @@ class ViewerPanel(BasePanel):
         self.splitter.setStretchFactor(1, 1)
 
         self.pdf_view.installEventFilter(self)
-        if self.pdf_view.viewport():
-            self.pdf_view.viewport().installEventFilter(self)
+        viewport = self.pdf_view.viewport()
+        if viewport:
+            viewport.installEventFilter(self)
+            # Capa de selección de texto sobre el viewport
+            self._selection_overlay = _SelectionOverlay(viewport, self._paint_selection)
+            self._selection_overlay.setGeometry(viewport.rect())
+            self._selection_overlay.raise_()
+            self._selection_overlay.show()
+            # Repintar la selección al desplazarse o cambiar el zoom/modo de página
+            self.pdf_view.verticalScrollBar().valueChanged.connect(self._selection_overlay.update)
+            self.pdf_view.horizontalScrollBar().valueChanged.connect(self._selection_overlay.update)
+            self.pdf_view.zoomFactorChanged.connect(lambda _f: self._selection_overlay.update())
+            self.pdf_view.zoomModeChanged.connect(lambda _m: self._selection_overlay.update())
+            self.pdf_view.pageModeChanged.connect(lambda _m: self._selection_overlay.update())
+        self.pdf_view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.pdf_view.customContextMenuRequested.connect(self._show_context_menu)
+        self._apply_text_flags()
 
         v_layout.addWidget(self.splitter, 1)
         main_layout.addWidget(self.viewer_container)
@@ -379,6 +452,12 @@ class ViewerPanel(BasePanel):
         QShortcut(QKeySequence("Escape"), self, self._on_escape_pressed)
         QShortcut(QKeySequence.ZoomIn, self, self._zoom_in)
         QShortcut(QKeySequence.ZoomOut, self, self._zoom_out)
+
+        # Copiado nativo de texto seleccionado (Ctrl+C) y selección de la página actual (Ctrl+A)
+        sc_copy = QShortcut(QKeySequence.StandardKey.Copy, self, self._copy_selection)
+        sc_copy.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        sc_all = QShortcut(QKeySequence.StandardKey.SelectAll, self, self._select_all_page_text)
+        sc_all.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 
     def _create_v_separator(self) -> QFrame:
         sep = QFrame()
@@ -407,6 +486,10 @@ class ViewerPanel(BasePanel):
             return
 
         try:
+            # Detener búsquedas y selección ligadas al documento anterior ANTES de recargar
+            self._reset_search_state()
+            self._clear_selection()
+
             self._current_file = os.path.abspath(path)
             remember_last_open_dir(self._current_file)
             self._rotation_angle = 0
@@ -432,6 +515,7 @@ class ViewerPanel(BasePanel):
 
             # Generar miniaturas de forma progresiva
             self._populate_thumbnails()
+            self._rerun_search_if_active()
 
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Fallo al abrir el visor:\n{str(e)}")
@@ -544,15 +628,22 @@ class ViewerPanel(BasePanel):
             doc.close()
 
             curr_page = self.navigator.currentPage()
+            self._reset_search_state()
+            self._clear_selection()
             self.pdf_document.load(self._rotated_temp_file)
             self.navigator.jump(curr_page, QPointF())
             self._populate_thumbnails()
+            self._rerun_search_if_active()
         except Exception as e:
             QMessageBox.warning(self, "Rotación", f"No se pudo rotar la vista:\n{str(e)}")
 
     # ══════════════════════════════════════════════════════════════════════════
     # BÚSQUEDA INTERACTIVA
     # ══════════════════════════════════════════════════════════════════════════
+
+    def _document_ready(self) -> bool:
+        """True si hay un documento cargado y listo para consultar (búsqueda, selección, saltos)."""
+        return self.pdf_document.status() == QPdfDocument.Status.Ready and self.pdf_document.pageCount() > 0
 
     def _toggle_search_bar(self, show: Optional[bool] = None):
         if show is None:
@@ -563,16 +654,43 @@ class ViewerPanel(BasePanel):
             self.txt_search.setFocus()
             self.txt_search.selectAll()
         else:
+            self._reset_search_state()
+
+    def _reset_search_state(self):
+        """Detiene temporizadores y vacía el modelo de búsqueda (seguro sin documento cargado)."""
+        self._search_timer.stop()
+        self._search_settle_timer.stop()
+        self._jump_pending = False
+        self._current_match_idx = 0
+        if self.search_model.searchString():
             self.search_model.setSearchString("")
-            self.lbl_match_count.setText("0 coincidencias")
+        self.lbl_match_count.setText("0 coincidencias")
+
+    def _rerun_search_if_active(self):
+        """Relanza la búsqueda (con debounce) tras recargar el documento si la barra sigue abierta."""
+        if self.search_bar_frame.isVisible() and self.txt_search.text().strip():
+            self._pending_query = self.txt_search.text().strip()
+            self._search_timer.start()
 
     def _on_search_text_changed(self, text: str):
+        """Búsqueda reactiva con salvaguardas (desacoplada de saltos síncronos de navegación)."""
         query = text.strip()
+        self._pending_query = query
         self._current_match_idx = 0
+        self._jump_pending = True
+        if not query or not self._document_ready():
+            self._reset_search_state()
+            return
         self.search_model.setSearchString(query)
-        if not query:
-            self.lbl_match_count.setText("0 coincidencias")
-        elif self.search_model.count() == 0:
+        if self.search_model.count() == 0:
+            self.lbl_match_count.setText("Sin coincidencias")
+
+    def _execute_search(self):
+        """Ejecuta la búsqueda de forma segura."""
+        self._on_search_text_changed(self._pending_query)
+
+    def _on_search_settled(self):
+        if self.search_model.searchString().strip() and self.search_model.count() == 0:
             self.lbl_match_count.setText("Sin coincidencias")
 
     def _on_search_count_changed(self):
@@ -583,24 +701,34 @@ class ViewerPanel(BasePanel):
         elif total == 0:
             self.lbl_match_count.setText("Sin coincidencias")
         else:
+            self._current_match_idx = min(self._current_match_idx, total - 1)
             self.lbl_match_count.setText(f"{self._current_match_idx + 1} de {total}")
-            self._jump_to_current_match()
+            if self._jump_pending:
+                self._jump_pending = False
+                # NO saltar de forma síncrona: reentrar en el navegador dentro de countChanged mientras
+                # QPdfView procesa ese mismo cambio provoca un access violation nativo (reproducido).
+                self._schedule_jump()
+
+    def _schedule_jump(self):
+        QTimer.singleShot(0, self._jump_to_current_match)
 
     def _next_match(self):
         total = self.search_model.count()
-        if total > 0:
+        if total > 0 and self._document_ready():
             self._current_match_idx = (self._current_match_idx + 1) % total
             self.lbl_match_count.setText(f"{self._current_match_idx + 1} de {total}")
-            self._jump_to_current_match()
+            self._schedule_jump()
 
     def _prev_match(self):
         total = self.search_model.count()
-        if total > 0:
+        if total > 0 and self._document_ready():
             self._current_match_idx = (self._current_match_idx - 1) % total
             self.lbl_match_count.setText(f"{self._current_match_idx + 1} de {total}")
-            self._jump_to_current_match()
+            self._schedule_jump()
 
     def _jump_to_current_match(self):
+        if not self._document_ready() or not self.search_model.searchString().strip():
+            return
         total = self.search_model.count()
         if 0 <= self._current_match_idx < total:
             link = self.search_model.resultAtIndex(self._current_match_idx)
@@ -609,6 +737,254 @@ class ViewerPanel(BasePanel):
     def _on_escape_pressed(self):
         if self.search_bar_frame.isVisible():
             self._toggle_search_bar(False)
+        else:
+            self._clear_selection()
+
+    # ══════════════════════════════════════════════════════════════════════════
+    # SELECCIÓN Y COPIADO DE TEXTO
+    # QPdfView (Qt 6.12) no expone API de selección/interacción de texto: se implementa sobre
+    # QPdfDocument.getSelection() replicando el layout de páginas de QPdfView.
+    # ══════════════════════════════════════════════════════════════════════════
+
+    def textInteractionFlags(self):
+        """Flags de interacción de texto del visor (mismo contrato que QLabel/QTextEdit)."""
+        return self._text_flags
+
+    def setTextInteractionFlags(self, flags):
+        self._text_flags = flags
+        self._apply_text_flags()
+
+    def _apply_text_flags(self):
+        viewport = self.pdf_view.viewport()
+        if viewport is None:
+            return
+        if self._text_flags & Qt.TextInteractionFlag.TextSelectableByMouse:
+            viewport.setCursor(Qt.CursorShape.IBeamCursor)
+        else:
+            viewport.unsetCursor()
+            self._clear_selection()
+
+    def selected_text(self) -> str:
+        sel = self._selection
+        return sel.text() if sel is not None and sel.isValid() else ""
+
+    def _clear_selection(self):
+        self._selection = None
+        self._selection_page = -1
+        self._sel_anchor = None
+        overlay = getattr(self, "_selection_overlay", None)
+        if overlay is not None:
+            overlay.update()
+
+    @staticmethod
+    def _screen_scale() -> float:
+        screen = QGuiApplication.primaryScreen()
+        return (screen.logicalDotsPerInchX() if screen else 96.0) / 72.0
+
+    def _page_geometries(self) -> dict[int, QRectF]:
+        """
+        Rectángulos de página en coordenadas de viewport (ya descontado el scroll).
+        Replica QPdfViewPrivate::calculateDocumentLayout (zoom Custom / FitToWidth / FitInView).
+        """
+        if not self._document_ready():
+            return {}
+        doc, view = self.pdf_document, self.pdf_view
+        vp = view.viewport()
+        margins = view.documentMargins()
+        spacing = view.pageSpacing()
+        res = self._screen_scale()
+        zoom_mode = view.zoomMode()
+
+        if view.pageMode() == QPdfView.PageMode.SinglePage:
+            start = self.navigator.currentPage()
+            end = start + 1
+        else:
+            start, end = 0, doc.pageCount()
+
+        sizes: dict[int, QSize] = {}
+        total_width = 0
+        for page in range(start, end):
+            ps = doc.pagePointSize(page)
+            base = QSizeF(ps.width() * res, ps.height() * res).toSize()
+            if zoom_mode == QPdfView.ZoomMode.Custom:
+                size = QSizeF(ps.width() * res * view.zoomFactor(), ps.height() * res * view.zoomFactor()).toSize()
+            elif zoom_mode == QPdfView.ZoomMode.FitToWidth:
+                avail = vp.width() - margins.left() - margins.right()
+                factor = avail / base.width() if base.width() else 1.0
+                size = QSizeF(base.width() * factor, base.height() * factor).toSize()
+            else:  # FitInView
+                target = QSize(vp.width() - margins.left() - margins.right(), vp.height() - spacing)
+                size = base.scaled(target, Qt.AspectRatioMode.KeepAspectRatio)
+            sizes[page] = size
+            total_width = max(total_width, size.width())
+        total_width += margins.left() + margins.right()
+
+        hbar = view.horizontalScrollBar().value()
+        vbar = view.verticalScrollBar().value()
+        geometries: dict[int, QRectF] = {}
+        page_y = margins.top()
+        for page in range(start, end):
+            size = sizes[page]
+            page_x = (max(total_width, vp.width()) - size.width()) // 2
+            geometries[page] = QRectF(page_x - hbar, page_y - vbar, size.width(), size.height())
+            page_y += size.height() + spacing
+        return geometries
+
+    def _viewport_to_page(self, pos: QPointF, clamp_page: Optional[int] = None):
+        """(página, punto en coordenadas PDF) para una posición de viewport; None si no hay página."""
+        geoms = self._page_geometries()
+        page = None
+        if clamp_page is not None:
+            rect = geoms.get(clamp_page)
+            if rect is None:
+                return None
+            page = clamp_page
+            x = min(max(pos.x(), rect.left()), rect.right())
+            y = min(max(pos.y(), rect.top()), rect.bottom())
+        else:
+            for pg, rect in geoms.items():
+                if rect.contains(pos):
+                    page, x, y = pg, pos.x(), pos.y()
+                    break
+            if page is None:
+                return None
+        rect = geoms[page]
+        ps = self.pdf_document.pagePointSize(page)
+        pt = QPointF(
+            (x - rect.left()) / rect.width() * ps.width(),
+            (y - rect.top()) / rect.height() * ps.height(),
+        )
+        return page, pt
+
+    def _begin_selection(self, pos: QPoint):
+        self._clear_selection()
+        hit = self._viewport_to_page(QPointF(pos))
+        if hit is not None:
+            self._sel_anchor = hit
+
+    def _update_selection(self, pos: QPoint):
+        if self._sel_anchor is None:
+            return
+        page, anchor_pt = self._sel_anchor
+        hit = self._viewport_to_page(QPointF(pos), clamp_page=page)
+        if hit is None:
+            return
+        sel = self.pdf_document.getSelection(page, anchor_pt, hit[1])
+        self._selection = sel if sel.isValid() else None
+        self._selection_page = page
+        self._selection_overlay.update()
+
+    def _end_selection(self):
+        self._sel_anchor = None
+
+    def _select_all_page_text(self):
+        """Selecciona todo el texto de la página actual (Ctrl+A)."""
+        if not self._document_ready() or not (self._text_flags & Qt.TextInteractionFlag.TextSelectableByKeyboard):
+            return
+        page = self.navigator.currentPage()
+        sel = self.pdf_document.getAllText(page)
+        self._selection = sel if sel.isValid() else None
+        self._selection_page = page
+        self._selection_overlay.update()
+
+    def _copy_selection(self) -> bool:
+        """Copia la selección activa al portapapeles (Ctrl+C). Devuelve True si había texto."""
+        text = self.selected_text()
+        if not text:
+            return False
+        QGuiApplication.clipboard().setText(text)
+        show_message(self.pdf_view, f"Texto copiado ({len(text)} caracteres)")
+        return True
+
+    def _show_context_menu(self, pos: QPoint):
+        menu = QMenu(self.pdf_view)
+        accent = get_theme_tokens(self._current_theme).accent
+        act_copy = menu.addAction(qta.icon("fa5s.copy", color=accent), "Copiar texto seleccionado")
+        act_copy.setEnabled(bool(self.selected_text()))
+        act_copy.triggered.connect(self._copy_selection)
+        act_all = menu.addAction(qta.icon("fa5s.i-cursor", color=accent), "Seleccionar texto de la página")
+        act_all.setEnabled(self._document_ready())
+        act_all.triggered.connect(self._select_all_page_text)
+        menu.exec(self.pdf_view.viewport().mapToGlobal(pos))
+
+    def _paint_selection(self, painter: QPainter):
+        """Pinta la selección activa sobre el viewport (llamado por _SelectionOverlay)."""
+        sel = self._selection
+        if sel is None or not sel.isValid() or self._selection_page < 0:
+            return
+        rect = self._page_geometries().get(self._selection_page)
+        if rect is None:
+            return
+        ps = self.pdf_document.pagePointSize(self._selection_page)
+        sx, sy = rect.width() / ps.width(), rect.height() / ps.height()
+        color = QColor(get_theme_tokens(self._current_theme).accent)
+        color.setAlpha(90)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(color)
+        for polygon in sel.bounds():
+            mapped = QPolygonF([QPointF(rect.left() + p.x() * sx, rect.top() + p.y() * sy) for p in polygon])
+            painter.drawPolygon(mapped)
+
+    # ══════════════════════════════════════════════════════════════════════════
+    # OCR EN SEGUNDO PLANO (Requisito F07)
+    # ══════════════════════════════════════════════════════════════════════════
+
+    def _ocr_available(self) -> bool:
+        return ocr_engine.is_available()
+
+    def _ocr_output_path(self) -> str:
+        """Ruta del PDF con OCR: junto al original (no destructivo) o en temporal si no hay permisos."""
+        src = Path(self._current_file)
+        folder = src.parent if os.access(src.parent, os.W_OK) else Path(tempfile.gettempdir())
+        out = folder / f"{src.stem}_OCR.pdf"
+        n = 2
+        while out.exists() or out == src:
+            out = folder / f"{src.stem}_OCR_{n}.pdf"
+            n += 1
+        return str(out)
+
+    def _set_ocr_busy(self, busy: bool, text: Optional[str] = None):
+        self.btn_ocr.setEnabled(not busy)
+        self.btn_ocr.setText(text if text is not None else tr("panels.viewer.btn_ocr", "OCR"))
+
+    def _start_ocr(self):
+        """Reconoce el texto del documento actual en segundo plano y recarga el resultado en el visor."""
+        if not self._current_file:
+            QMessageBox.information(self, "OCR", "Abre primero un documento PDF para reconocer su texto.")
+            return
+        if self._ocr_worker is not None and self._ocr_worker.isRunning():
+            return
+        if not self._ocr_available():
+            QMessageBox.information(
+                self, "OCR no disponible",
+                "No se encontró Tesseract OCR en este equipo.\n"
+                "Instálalo o configura su ruta en Ajustes para reconocer texto en documentos escaneados.",
+            )
+            return
+
+        self._ocr_output = self._ocr_output_path()
+        self._set_ocr_busy(True, "OCR 0%")
+        self._ocr_worker = PDFWorker(run_ocr_job, self._current_file, self._ocr_output, DEFAULT_LANG)
+        self._ocr_worker.progress.connect(lambda pct: self.btn_ocr.setText(f"OCR {pct}%"))
+        self._ocr_worker.status_message.connect(self.btn_ocr.setToolTip)
+        self._ocr_worker.finished.connect(self._on_ocr_finished)
+        self._ocr_worker.start()
+
+    def _on_ocr_finished(self, ok: bool, result):
+        self._set_ocr_busy(False)
+        self.btn_ocr.setToolTip("Reconocer texto con OCR en este documento")
+        if not ok:
+            QMessageBox.warning(self, "OCR", f"No se pudo completar el OCR:\n{result}")
+            return
+        out_path = str(result)
+        self._load_file(out_path)
+        show_message(self.btn_ocr, "OCR completado: el texto ya es seleccionable y buscable")
+
+    def _stop_ocr_worker(self):
+        worker = getattr(self, "_ocr_worker", None)
+        if worker is not None and worker.isRunning():
+            worker.cancel()
+            worker.wait(3000)
 
     # ══════════════════════════════════════════════════════════════════════════
     # PANEL LATERAL: MARCADORES Y MINIATURAS
@@ -661,6 +1037,8 @@ class ViewerPanel(BasePanel):
         self.txt_search.setPlaceholderText(tr("panels.viewer.search_placeholder", "Buscar palabra o frase en el documento..."))
         self.btn_bridge_editor.setText(tr("panels.viewer.btn_editor", "Editar"))
         self.btn_bridge_meta.setText(tr("panels.viewer.btn_meta", "Metadatos"))
+        if not (self._ocr_worker is not None and self._ocr_worker.isRunning()):
+            self.btn_ocr.setText(tr("panels.viewer.btn_ocr", "OCR"))
 
     def _ensure_viewport_background(self):
         """Garantiza que el viewport interno de QPdfView mantenga el fondo del tema sin revertirse a oscuro."""
@@ -668,24 +1046,31 @@ class ViewerPanel(BasePanel):
             return
         is_dark = getattr(self, "_current_theme", "dark") == "dark"
         canvas_bg = "#0B0F17" if is_dark else "#E2E8F0"
-
-        self.pdf_view.setStyleSheet(f"QPdfView {{ background-color: {canvas_bg}; border: none; }}")
-        pal = self.pdf_view.palette()
         col = QColor(canvas_bg)
-        pal.setColor(QPalette.ColorRole.Window, col)
-        pal.setColor(QPalette.ColorRole.Base, col)
-        pal.setColor(QPalette.ColorRole.Dark, col)
-        self.pdf_view.setPalette(pal)
+
+        # Idempotente y barato: solo reaplica lo que difiera (evita bucles de repintado vía setStyleSheet).
+        def _sync_palette(widget):
+            pal = widget.palette()
+            if any(pal.color(role) != col for role in
+                   (QPalette.ColorRole.Window, QPalette.ColorRole.Base, QPalette.ColorRole.Dark)):
+                pal.setColor(QPalette.ColorRole.Window, col)
+                pal.setColor(QPalette.ColorRole.Base, col)
+                pal.setColor(QPalette.ColorRole.Dark, col)
+                widget.setPalette(pal)
+
+        view_qss = f"QPdfView {{ background-color: {canvas_bg}; border: none; }}"
+        if self.pdf_view.styleSheet() != view_qss:
+            self.pdf_view.setStyleSheet(view_qss)
+        _sync_palette(self.pdf_view)
 
         viewport = self.pdf_view.viewport()
         if viewport:
-            viewport.setAutoFillBackground(True)
-            vp_pal = viewport.palette()
-            vp_pal.setColor(QPalette.ColorRole.Window, col)
-            vp_pal.setColor(QPalette.ColorRole.Base, col)
-            vp_pal.setColor(QPalette.ColorRole.Dark, col)
-            viewport.setPalette(vp_pal)
-            viewport.setStyleSheet(f"background-color: {canvas_bg}; border: none;")
+            if not viewport.autoFillBackground():
+                viewport.setAutoFillBackground(True)
+            vp_qss = f"background-color: {canvas_bg}; border: none;"
+            if viewport.styleSheet() != vp_qss:
+                viewport.setStyleSheet(vp_qss)
+            _sync_palette(viewport)
 
     def resizeEvent(self, event):
         """Sobrescribe resizeEvent para preservar el fondo del viewport al redimensionar o maximizar."""
@@ -694,9 +1079,22 @@ class ViewerPanel(BasePanel):
 
     def eventFilter(self, obj, event):
         """Filtro de eventos sobre QPdfView y su viewport para interceptar redimensionados nativos."""
-        if hasattr(self, "pdf_view") and (obj is self.pdf_view or obj is self.pdf_view.viewport()):
-            if event.type() in (QEvent.Type.Resize, QEvent.Type.Paint, QEvent.Type.Show):
-                self._ensure_viewport_background()
+        if hasattr(self, "pdf_view"):
+            viewport = self.pdf_view.viewport()
+            if obj is self.pdf_view or obj is viewport:
+                et = event.type()
+                if et in (QEvent.Type.Resize, QEvent.Type.Show):
+                    self._ensure_viewport_background()
+                    overlay = getattr(self, "_selection_overlay", None)
+                    if obj is viewport and overlay is not None and et == QEvent.Type.Resize:
+                        overlay.setGeometry(viewport.rect())
+                elif obj is viewport and (self._text_flags & Qt.TextInteractionFlag.TextSelectableByMouse):
+                    if et == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+                        self._begin_selection(event.position().toPoint())
+                    elif et == QEvent.Type.MouseMove and (event.buttons() & Qt.MouseButton.LeftButton):
+                        self._update_selection(event.position().toPoint())
+                    elif et == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+                        self._end_selection()
         return super().eventFilter(obj, event)
 
     def apply_theme(self, mode: str, tokens: ThemeTokens):
@@ -709,13 +1107,15 @@ class ViewerPanel(BasePanel):
         self._current_theme = mode
         is_dark = mode == "dark"
 
-        # Paleta de colores calculada
+        # Paleta de colores: tokens semánticos Onyx (acento esmeralda, sin cian)
+        tokens = get_theme_tokens(mode)
+        accent = tokens.accent
         bg_tb = "#18181B" if is_dark else "#F8FAFC"
         bdr_tb = "#27272A" if is_dark else "#E2E8F0"
-        txt_main = "#FFFFFF" if is_dark else "#0F172A"
-        txt_sub = "#94A3B8" if is_dark else "#64748B"
-        btn_hover = "#27272A" if is_dark else "#E2E8F0"
-        ico_color = "#CBD5E1" if is_dark else "#1E293B"
+        txt_main = tokens.text_primary
+        txt_sub = tokens.text_secondary
+        btn_hover = tokens.bg_table_header
+        ico_color = tokens.text_primary
 
         # 1. Lienzo de QPdfView (Canvas de flotación)
         self._ensure_viewport_background()
@@ -739,7 +1139,7 @@ class ViewerPanel(BasePanel):
             }}
             QToolButton:checked {{
                 background-color: {'#143D2A' if is_dark else '#DCFCE7'};
-                border-color: #06B6D4;
+                border-color: {accent};
             }}
         """)
 
@@ -766,8 +1166,8 @@ class ViewerPanel(BasePanel):
         self.btn_close_search.setIcon(qta.icon("fa5s.times", color=txt_sub))
 
         # Controles y etiquetas de barra de herramientas
-        input_bg = "#121215" if is_dark else "#FFFFFF"
-        input_bdr = "#27272A" if is_dark else "#CBD5E1"
+        input_bg = tokens.bg_input
+        input_bdr = tokens.border_subtle
 
         self.spin_page.setStyleSheet(f"""
             QSpinBox {{
@@ -794,7 +1194,7 @@ class ViewerPanel(BasePanel):
             }}
             QToolButton:hover {{
                 background-color: {btn_hover};
-                border-color: #06B6D4;
+                border-color: {accent};
             }}
         """)
 
@@ -816,7 +1216,7 @@ class ViewerPanel(BasePanel):
             }}
             QPushButton:hover {{
                 background-color: {btn_hover};
-                border-color: #06B6D4;
+                border-color: {accent};
                 color: {'#FFFFFF' if is_dark else '#0F172A'};
             }}
         """)
@@ -838,10 +1238,16 @@ class ViewerPanel(BasePanel):
             }}
         """)
 
+        # OCR: mismo estilo que los puentes + iconografía con acento esmeralda
+        self.btn_ocr.setStyleSheet(self.btn_bridge_meta.styleSheet())
+        self.btn_ocr.setIcon(qta.icon("fa5s.magic", color=accent))
+        self.btn_bridge_editor.setIcon(qta.icon("fa5s.edit", color=accent))
+        self.btn_bridge_meta.setIcon(qta.icon("fa5s.fingerprint", color=accent))
+
         # 3. Barra de Búsqueda
         self.search_bar_frame.setStyleSheet(f"""
             QFrame#search_bar {{
-                background-color: {'#18181B' if is_dark else '#F1F5F9'};
+                background-color: {tokens.bg_table_alt};
                 border-bottom: 1px solid {bdr_tb};
             }}
         """)
@@ -855,20 +1261,20 @@ class ViewerPanel(BasePanel):
                 padding: 3px 8px;
             }}
             QLineEdit:focus {{
-                border-color: #06B6D4;
+                border-color: {accent};
             }}
         """)
         self.lbl_match_count.setStyleSheet(f"color: {txt_sub}; font-size: 8pt; font-weight: 600;")
 
         # 4. Panel Lateral (side_panel, tabs_side, tree_bookmarks, list_thumbnails)
         side_panel_bg = "#18181B" if is_dark else "#F8FAFC"
-        side_panel_bdr = "#1F2937" if is_dark else "#E2E8F0"
+        side_panel_bdr = "#27272A" if is_dark else "#E2E8F0"
         side_content_bg = "#111827" if is_dark else "#FFFFFF"
         tab_bg = "#121215" if is_dark else "#F1F5F9"
         tab_txt = "#94A3B8" if is_dark else "#334155"
-        tab_sel_bg = "#18181B" if is_dark else "#FFFFFF"
-        tab_sel_txt = "#06B6D4" if is_dark else "#166534"
-        tab_sel_bdr = "#06B6D4" if is_dark else "#16A34A"
+        tab_sel_bg = "#111827" if is_dark else "#FFFFFF"
+        tab_sel_txt = "#F8FAFC" if is_dark else "#0F172A"
+        tab_sel_bdr = "#22C55E" if is_dark else "#16A34A"
         item_txt = "#F8FAFC" if is_dark else "#0F172A"
         item_sub_txt = "#94A3B8" if is_dark else "#475569"
         item_sel_bg = "#064E3B" if is_dark else "#DCFCE7"
@@ -939,6 +1345,10 @@ class ViewerPanel(BasePanel):
 
     def close_document(self):
         """Cierra el documento y libera los bloqueos de archivo del sistema operativo."""
+        self._stop_ocr_worker()
+        if hasattr(self, "search_model") and hasattr(self, "lbl_match_count"):
+            self._reset_search_state()
+        self._clear_selection()
         if hasattr(self, "pdf_document") and self.pdf_document is not None:
             self.pdf_document.close()
         self._current_file = None

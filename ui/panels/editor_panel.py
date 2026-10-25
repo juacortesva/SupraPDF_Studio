@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal, QThread, QTimer, QSize, QPointF, QRectF
 from PySide6.QtGui import (
     QPixmap, QImage, QIcon, QColor, QPainter, QPen, QBrush,
-    QFont, QPainterPath
+    QFont, QPainterPath, QGuiApplication
 )
 import qtawesome as qta
 
@@ -55,6 +55,7 @@ from ui.canvas_items import (
 )
 from ui.dialogs.signature_dialog import SignatureDialog
 from ui.dialogs.header_footer_dialog import HeaderFooterDialog
+from utils.tooltip import show_message
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 import pymupdf as fitz
@@ -1148,10 +1149,12 @@ class EditorPanel(BasePanel):
         self.btn_clear_ann = _mini_btn("fa5s.eraser", "Limpiar elementos de la página", self._clear_page_annotations, "#EF4444")
         self.btn_nav_signature = _mini_btn("fa5s.signature", "Firmar Documento...", self._open_signature_dialog, ACCENT)
         self.btn_nav_hf = _mini_btn("fa5s.heading", "Encabezados y Numeración...", self._open_header_footer_dialog, ACCENT)
+        self.btn_copy_text = _mini_btn("fa5s.copy", "Copiar texto de la página actual al portapapeles", self._copy_page_text, ACCENT)
         nav_bar.addWidget(self.btn_undo_ann)
         nav_bar.addWidget(self.btn_clear_ann)
         nav_bar.addWidget(self.btn_nav_signature)
         nav_bar.addWidget(self.btn_nav_hf)
+        nav_bar.addWidget(self.btn_copy_text)
 
         nav_bar.addStretch()
         center_layout.addLayout(nav_bar)
@@ -1625,6 +1628,26 @@ class EditorPanel(BasePanel):
         dlg = HeaderFooterDialog(self._current_file, self)
         if dlg.exec() and dlg.output_pdf and os.path.exists(dlg.output_pdf):
             self._load_file([dlg.output_pdf])
+
+    def _copy_page_text(self):
+        if not self._current_file or not os.path.exists(self._current_file):
+            show_message(self.btn_copy_text, "No hay ningún documento abierto")
+            return
+        if not self._page_order or not (0 <= self._current_page_idx < len(self._page_order)):
+            show_message(self.btn_copy_text, "Página no disponible")
+            return
+        orig_idx = self._page_order[self._current_page_idx]
+        try:
+            doc = fitz.open(self._current_file)
+            text = doc[orig_idx].get_text() if 0 <= orig_idx < len(doc) else ""
+            doc.close()
+            if text and text.strip():
+                QGuiApplication.clipboard().setText(text)
+                show_message(self.btn_copy_text, f"Texto copiado ({len(text)} caracteres)")
+            else:
+                show_message(self.btn_copy_text, "La página no contiene texto seleccionable (¿documento escaneado?)")
+        except Exception as e:
+            show_message(self.btn_copy_text, f"Error al extraer texto: {e}")
 
     def _apply_quick_color(self, hex_color: str):
         col = QColor(hex_color)

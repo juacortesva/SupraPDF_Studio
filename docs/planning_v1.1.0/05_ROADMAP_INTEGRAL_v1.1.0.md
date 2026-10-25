@@ -1,7 +1,7 @@
 # Roadmap Integral de Ingeniería — SupraPDF Studio 1.1.0 Onyx (13 Fases)
 **Documento:** Entregable 5 — Plan Maestro de Ejecución e Integración Técnica  
 **Versión de Destino:** SupraPDF Studio 1.1.0 Onyx (Lanzamiento Integral Unificado — Sucesor oficial de Verdant Mainline)  
-**Estado General:** `En Ejecución Activa (Sprints 1 al 8 Completados — 151 Pruebas Pasando al 100%)`  
+**Estado General:** `En Ejecución Activa (Sprints 1 al 9A Completados — 157 Pruebas Pasando al 100%)`  
 **Metodología:** Integración por Fases con Pasarelas de Calidad (*Feature Branches + QA Gateways*)  
 **Estimación de Esfuerzo:** T-Shirt Sizing Justificado (S: 1-2 días, M: 3-5 días, L: 6-10 días, XL: 11-15 días)  
 
@@ -222,6 +222,7 @@ flowchart TD
 ---
 
 ### Fase 11: UX/UI, Selección de Tema en Instalador y Saneamiento de «Acerca de»
+- **Estado Actual:** **[EN PROGRESO - SPRINT 9A SHELL ERGONOMICS & BRAND FOOTER]** — Pestañas inferiores transformadas a 5 botones de solo icono centrados con eliminación de borde inferior (`border-bottom: none;`) fundidos en la base, icono de engranaje clásico `fa5s.cog` para Configuración, remoción de Configuración del Sidebar sustituyéndolo por Brand Footer interactivo con tarjeta de versión Onyx y acceso modal a AboutDialog, purga total de feedback local con enrutamiento canónico a https://suprapdf.studio/feedback. Suite con 157 pruebas pasando al 100%.
 - **Objetivo:** Implementar la elección de tema Claro/Oscuro en Inno Setup (`F15`), erradicar los artefactos sombreados en AboutDialog (`F16`), asegurar WCAG 2.1 AA (`UX03`) y responsividad total (`UX01`).
 - **Requisitos cubiertos:** `F15`, `F16`, `UX01`, `UX02`, `UX03`, `UX04`, `REL02`.
 - **Módulos afectados:** `installer/setup.iss`, `ui/about_dialog.py`, `utils/theme.py`, `core/settings_manager.py`, `locales/*.json`.

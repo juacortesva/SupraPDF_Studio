@@ -12,6 +12,7 @@
 Siguiendo las directrices del proyecto y la compatibilidad con el SRS previo (`docs/requirements/`), se utiliza una taxonomía atómica de identificadores prefijados:
 - **`F01` – `F21`**: Requisitos Funcionales de Dominio y Capacidades del Sistema.
 - **`UX01` – `UX06`**: Requisitos de Experiencia de Usuario, Ergonomía y Accesibilidad.
+- **`AI01` – `AI04`**: Requisitos de Ergonomía y Experiencia Conversacional del Asistente IA.
 - **`TEC01` – `TEC07`**: Requisitos Técnicos, Arquitectura y Rendimiento.
 - **`CAL01` – `CAL05`**: Requisitos de Calidad, Fiabilidad y Certificación de Pruebas.
 - **`DOC01` – `DOC04`**: Requisitos de Documentación y Trazabilidad.
@@ -591,8 +592,14 @@ Siguiendo las directrices del proyecto y la compatibilidad con el SRS previo (`d
 - **UX02 (Navegación Completa por Teclado):** Accesibilidad universal mediante teclado: atajos estándar (Ctrl+O, Ctrl+S, Ctrl+P, Ctrl+F, Ctrl+K, Ctrl+B, F11, Escape), orden de tabulación (*tab order*) coherente y foco visual perceptible en todos los controles interactivos.
 - **UX03 (Contraste Visual y Cumplimiento WCAG 2.1 AA):** Ratio de contraste mínimo de 4.5:1 para texto normal y 3:1 para texto grande y elementos de interfaz tanto en Modo Claro como en Modo Oscuro.
 - **UX04 (Localización Completa en 6 Idiomas):** Cobertura del 100% de cadenas de texto en los diccionarios `locales/*.json` para español, inglés, francés, portugués, chino simplificado y ruso, sin cadenas huérfanas en código fuente.
-- **UX05 (Feedback y Notificaciones No Invasivas):** Mensajes de estado, advertencias y confirmaciones mediante banners informativos y tarjetas de resultado claras, evitando diálogos modales bloqueantes en operaciones rutinarias.
-- **UX06 (Transiciones y Animaciones Suaves Opcionales):** Transiciones suaves respetando la configuración del sistema operativo para reducción de movimiento (*prefers-reduced-motion*).
+- **UX05 (Canales de Feedback Externos y Pestañas Base sin Borde Inferior):** Rediseño ergonómico de las pestañas inferiores del shell exterior a 5 botones compactos de solo icono con eliminación de borde inferior (`border-bottom: none;`) para fundirse limpiamente con la base de la ventana, y redirección directa de feedback al canal web oficial (https://suprapdf.studio/feedback), purgando persistencia local residual.
+- **UX06 (Brand Footer en Sidebar y Configuración a Engranaje Inferior):** Migración del acceso a Configuración desde la barra lateral hacia el engranaje clásico (`fa5s.cog`) en la barra inferior, e incorporación en la base del sidebar de una tarjeta distintiva de versión Onyx (`SupraPDF Onyx v1.1.0 ● 100% Offline`) con apertura modal del diálogo Acerca de.
+
+### Ergonomía del Asistente IA (AI01 a AI04)
+- **AI01 (Desambiguación Interactiva y Diálogos de Clarificación):** Formulación de preguntas aclaratorias concisas con botones rápidos de opciones cuando una orden es ambigua o imprecisa.
+- **AI02 (Historial de Hilos Transaccional Multisesión):** Panel lateral de gestión de hilos de conversación independientes con persistencia en SQLite local (WAL mode).
+- **AI03 (Dock de Adjuntos Inferior en Asistente):** Disposición ergonómica del dock de carga de archivos adjuntos en el área inferior del panel de chat, contiguo al campo de entrada de texto, facilitando el arrastrar y soltar contextual sin desviar la vista del flujo conversacional.
+- **AI04 (Onboarding Amigable sin Muro de Texto):** Bienvenida inicial al asistente conversacional concisa, visual y moderna con tarjetas de sugerencias rápidas de 1 clic, evitando párrafos densos o muros de texto intimidantes para el usuario.
 
 ### Técnicos y Arquitectura (TEC01 a TEC07)
 - **TEC01 (Separación Arquitectónica Estricta):** Desacoplamiento limpio en 3 capas: Presentación (`ui/`), Dominio de Negocio (`core/`) e Infraestructura/Utilidades (`utils/`). Prohibición de importar widgets Qt en módulos de lógica de `core/`.

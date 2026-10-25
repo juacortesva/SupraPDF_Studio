@@ -80,15 +80,15 @@ from ui.panels.ai_chat_panel import AIChatPanel
 from ui.panels.metadata_panel import MetadataPanel
 from ui.panels.settings_panel import SettingsPanel
 from ui.lazy_panel_factory import LazyPanelFactory, LazyPanelList
-from ui.feedback_dialog import FeedbackDialog
+# FeedbackDialog removed (UX05: 100% web routing)
 from ui.about_dialog import AboutDialog
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
 from core.i18n import tr, i18n
 from utils.theme import theme_manager, get_resolved_theme, configure_floating_menu
 from core.config import (
-    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL, OFFICIAL_WEBSITE_URL, APP_AUTHOR,
-    get_asset_path, get_default_output_dir
+    APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, GITHUB_REPO_URL, GITHUB_ISSUES_URL,
+    OFFICIAL_WEBSITE_URL, FEEDBACK_WEB_URL, APP_AUTHOR, get_asset_path, get_default_output_dir
 )
 
 
@@ -237,7 +237,7 @@ class AntigravityDualHeader(QWidget):
             (10, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
             (11, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
             (12, "sidebar.compare", "Comparar Documentos", "fa5s.columns"),
-            (13, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
+            (13, "sidebar.settings", "Configuración y Preferencias", "fa5s.cog"),
         ]
         self.tool_actions = []
         for idx, key, tname, ticon in self.tool_entries_meta:
@@ -482,74 +482,85 @@ class AntigravityDualHeader(QWidget):
 
         bot_layout.addStretch(1)
 
-        # Derecha: Botones con acento verde #22C55E para abrir carpeta de salidas y GitHub
-        action_green_style = """
-            QPushButton {
-                background-color: #143D2A;
-                border: 1px solid #22C55E;
+        # Derecha: 5 Botones de solo icono estilo pestaña emergente sin borde inferior (UX05 & UX06)
+        tab_action_style = """
+            QPushButton.tab-action-btn, QPushButton[class~="tab-action-btn"] {
+                border-top: 1px solid #22C55E;
+                border-left: 1px solid #22C55E;
+                border-right: 1px solid #22C55E;
+                border-bottom: none; /* Elimina la línea inferior para fusionar con la base */
                 border-top-left-radius: 6px;
                 border-top-right-radius: 6px;
                 border-bottom-left-radius: 0px;
                 border-bottom-right-radius: 0px;
-                color: #FFFFFF;
-                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                font-size: 13px;
-                font-weight: 600;
-                padding: 6px 14px;
-                min-height: 32px;
+                background-color: #064E3B;
+                padding: 6px 12px;
+                min-width: 24px;
             }
-            QPushButton:hover {
-                background-color: #22C55E;
-                border-color: #22C55E;
-                color: #FFFFFF;
-            }
-            QPushButton:pressed {
-                background-color: #16A34A;
-                border-color: #16A34A;
+            QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {
+                background-color: #047857;
             }
         """
 
-        # Botón Sitio Web Oficial
-        self.btn_website = QPushButton(tr("header.btn_website", "Sitio Web"))
+        # 1. Sitio Web Oficial
+        self.btn_website = QPushButton("")
+        self.btn_website.setProperty("class", "tab-action-btn")
         self.btn_website.setIcon(qta.icon("fa5s.globe", color="#22C55E"))
-        self.btn_website.setMinimumHeight(32)
-        self.btn_website.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_website.setIconSize(QSize(16, 16))
+        self.btn_website.setFixedHeight(32)
         self.btn_website.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_website.setToolTip(tr("header.tooltip_website", f"Visitar Sitio Web Oficial ({OFFICIAL_WEBSITE_URL})"))
-        self.btn_website.setStyleSheet(action_green_style)
+        self.btn_website.setToolTip(f"Sitio Web Oficial ({OFFICIAL_WEBSITE_URL})")
+        self.btn_website.setStyleSheet(tab_action_style)
         self.btn_website.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(OFFICIAL_WEBSITE_URL)))
         bot_layout.addWidget(self.btn_website)
 
-        # Botón Feedback & Sugerencias
-        self.btn_feedback = QPushButton(tr("header.btn_feedback", "Feedback"))
+        # 2. Repositorio GitHub
+        self.btn_github = QPushButton("")
+        self.btn_github.setProperty("class", "tab-action-btn")
+        self.btn_github.setIcon(qta.icon("fa5b.github", color="#22C55E"))
+        self.btn_github.setIconSize(QSize(16, 16))
+        self.btn_github.setFixedHeight(32)
+        self.btn_github.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_github.setToolTip("Código Fuente del Proyecto en GitHub")
+        self.btn_github.setStyleSheet(tab_action_style)
+        self.btn_github.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
+        bot_layout.addWidget(self.btn_github)
+
+        # 3. Feedback Web
+        self.btn_feedback = QPushButton("")
+        self.btn_feedback.setProperty("class", "tab-action-btn")
         self.btn_feedback.setIcon(qta.icon("fa5s.comment-dots", color="#22C55E"))
-        self.btn_feedback.setMinimumHeight(32)
-        self.btn_feedback.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_feedback.setIconSize(QSize(16, 16))
+        self.btn_feedback.setFixedHeight(32)
         self.btn_feedback.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_feedback.setToolTip(tr("header.tooltip_feedback", "Enviar Feedback y Sugerencias"))
-        self.btn_feedback.setStyleSheet(action_green_style)
-        self.btn_feedback.clicked.connect(self.win._open_feedback_dialog)
+        self.btn_feedback.setToolTip("Enviar Comentarios o Sugerencias")
+        self.btn_feedback.setStyleSheet(tab_action_style)
+        self.btn_feedback.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(FEEDBACK_WEB_URL)))
         bot_layout.addWidget(self.btn_feedback)
 
-        self.btn_open_outputs = QPushButton(tr("header.btn_outputs", "Carpeta Salidas"))
+        # 4. Carpeta de Salidas
+        self.btn_open_outputs = QPushButton("")
+        self.btn_open_outputs.setProperty("class", "tab-action-btn")
         self.btn_open_outputs.setIcon(qta.icon("fa5s.folder-open", color="#22C55E"))
-        self.btn_open_outputs.setMinimumHeight(32)
-        self.btn_open_outputs.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_open_outputs.setIconSize(QSize(16, 16))
+        self.btn_open_outputs.setFixedHeight(32)
         self.btn_open_outputs.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_open_outputs.setToolTip("Abrir carpeta de archivos procesados")
-        self.btn_open_outputs.setStyleSheet(action_green_style)
+        self.btn_open_outputs.setToolTip("Abrir Carpeta de Salidas")
+        self.btn_open_outputs.setStyleSheet(tab_action_style)
         self.btn_open_outputs.clicked.connect(self.win._open_outputs_folder)
         bot_layout.addWidget(self.btn_open_outputs)
 
-        self.btn_github = QPushButton(tr("header.btn_github", "GitHub"))
-        self.btn_github.setIcon(qta.icon("fa5b.github", color="#22C55E"))
-        self.btn_github.setMinimumHeight(32)
-        self.btn_github.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        self.btn_github.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_github.setToolTip("Abrir repositorio oficial en GitHub")
-        self.btn_github.setStyleSheet(action_green_style)
-        self.btn_github.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
-        bot_layout.addWidget(self.btn_github)
+        # 5. Configuración (Engranaje clásico fa5s.cog - UX06)
+        self.btn_settings = QPushButton("")
+        self.btn_settings.setProperty("class", "tab-action-btn")
+        self.btn_settings.setIcon(qta.icon("fa5s.cog", color="#22C55E"))
+        self.btn_settings.setIconSize(QSize(16, 16))
+        self.btn_settings.setFixedHeight(32)
+        self.btn_settings.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_settings.setToolTip("Ajustes y Preferencias del Sistema")
+        self.btn_settings.setStyleSheet(tab_action_style)
+        self.btn_settings.clicked.connect(self.win.open_settings)
+        bot_layout.addWidget(self.btn_settings)
 
         root_layout.addWidget(self.bottom_row_widget)
 
@@ -737,29 +748,28 @@ class AntigravityDualHeader(QWidget):
                 """)
 
             action_btn_light = """
-                QPushButton {
-                    background-color: #DCFCE7;
-                    border: 1px solid #22C55E;
+                QPushButton.tab-action-btn, QPushButton[class~="tab-action-btn"] {
+                    border-top: 1px solid #22C55E;
+                    border-left: 1px solid #22C55E;
+                    border-right: 1px solid #22C55E;
+                    border-bottom: none;
                     border-top-left-radius: 6px;
                     border-top-right-radius: 6px;
                     border-bottom-left-radius: 0px;
                     border-bottom-right-radius: 0px;
-                    color: #15803D;
-                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                    font-size: 13px;
-                    font-weight: 600;
-                    padding: 5px 14px;
-                    min-height: 28px;
+                    background-color: #DCFCE7;
+                    padding: 6px 12px;
+                    min-width: 24px;
                 }
-                QPushButton:hover {
-                    background-color: #22C55E;
-                    color: #FFFFFF;
+                QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {
+                    background-color: #BBF7D0;
                 }
             """
             for btn in (getattr(self, "btn_website", None),
+                        getattr(self, "btn_github", None),
                         getattr(self, "btn_feedback", None),
                         getattr(self, "btn_open_outputs", None),
-                        getattr(self, "btn_github", None)):
+                        getattr(self, "btn_settings", None)):
                 if btn:
                     btn.setStyleSheet(action_btn_light)
 
@@ -918,29 +928,28 @@ class AntigravityDualHeader(QWidget):
                 """)
 
             action_btn_dark = """
-                QPushButton {
-                    background-color: #143D2A;
-                    border: 1px solid #22C55E;
+                QPushButton.tab-action-btn, QPushButton[class~="tab-action-btn"] {
+                    border-top: 1px solid #22C55E;
+                    border-left: 1px solid #22C55E;
+                    border-right: 1px solid #22C55E;
+                    border-bottom: none;
                     border-top-left-radius: 6px;
                     border-top-right-radius: 6px;
                     border-bottom-left-radius: 0px;
                     border-bottom-right-radius: 0px;
-                    color: #FFFFFF;
-                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                    font-size: 13px;
-                    font-weight: 500;
-                    padding: 5px 14px;
-                    min-height: 28px;
+                    background-color: #064E3B;
+                    padding: 6px 12px;
+                    min-width: 24px;
                 }
-                QPushButton:hover {
-                    background-color: #22C55E;
-                    color: #0B0F19;
+                QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {
+                    background-color: #047857;
                 }
             """
             for btn in (getattr(self, "btn_website", None),
+                        getattr(self, "btn_github", None),
                         getattr(self, "btn_feedback", None),
                         getattr(self, "btn_open_outputs", None),
-                        getattr(self, "btn_github", None)):
+                        getattr(self, "btn_settings", None)):
                 if btn:
                     btn.setStyleSheet(action_btn_dark)
 
@@ -1069,13 +1078,20 @@ class AntigravityDualHeader(QWidget):
 
         self.search_input.setPlaceholderText(tr("header.search_placeholder", "Buscar herramienta o documento... (Ctrl+K)"))
         if hasattr(self, "btn_website"):
-            self.btn_website.setText(tr("header.btn_website", "Sitio Web"))
-            self.btn_website.setToolTip(tr("header.tooltip_website", f"Visitar Sitio Web Oficial ({OFFICIAL_WEBSITE_URL})"))
+            self.btn_website.setText("")
+            self.btn_website.setToolTip(f"Sitio Web Oficial ({OFFICIAL_WEBSITE_URL})")
+        if hasattr(self, "btn_github"):
+            self.btn_github.setText("")
+            self.btn_github.setToolTip("Código Fuente del Proyecto en GitHub")
         if hasattr(self, "btn_feedback"):
-            self.btn_feedback.setText(tr("header.btn_feedback", "Feedback"))
-            self.btn_feedback.setToolTip(tr("header.tooltip_feedback", "Enviar Feedback y Sugerencias"))
-        self.btn_open_outputs.setText(tr("header.btn_outputs", "Carpeta Salidas"))
-        self.btn_github.setText(tr("header.btn_github", "GitHub"))
+            self.btn_feedback.setText("")
+            self.btn_feedback.setToolTip("Enviar Comentarios o Sugerencias")
+        if hasattr(self, "btn_open_outputs"):
+            self.btn_open_outputs.setText("")
+            self.btn_open_outputs.setToolTip("Abrir Carpeta de Salidas")
+        if hasattr(self, "btn_settings"):
+            self.btn_settings.setText("")
+            self.btn_settings.setToolTip("Ajustes y Preferencias del Sistema")
 
     # ── Eventos de ratón para arrastre fluido de la ventana frameless ──
     def mousePressEvent(self, event: QMouseEvent):
@@ -1332,6 +1348,13 @@ class MainWindow(QMainWindow):
         self.sidebar.tool_changed.connect(self._on_sidebar_tool_changed)
         main_layout.addWidget(self.sidebar)
 
+        # Referencias directas a botones inferiores (UX05)
+        self.btn_website = self.header.btn_website
+        self.btn_github = self.header.btn_github
+        self.btn_feedback = self.header.btn_feedback
+        self.btn_open_outputs = self.header.btn_open_outputs
+        self.btn_settings = self.header.btn_settings
+
         self.stack = QStackedWidget()
         self.stack.setStyleSheet("background-color: #18181B; border: none;")
 
@@ -1503,6 +1526,14 @@ class MainWindow(QMainWindow):
             self.showMaximized()
             self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#22C55E"))
 
+    def open_settings(self):
+        """Abre el panel de Configuración y sincroniza el estado de la UI (UX06)."""
+        self.lazy_factory.get_or_create("settings")
+        self._switch_panel(13, record_history=not self._navigating_history)
+        if hasattr(self, "sidebar") and hasattr(self.sidebar, "_buttons"):
+            for btn in self.sidebar._buttons:
+                btn.set_active(False)
+
     def navigate_to_tool(self, target: int | str):
         """Navega programáticamente a una herramienta aceptando índice o ID textual."""
         if isinstance(target, str):
@@ -1510,7 +1541,10 @@ class MainWindow(QMainWindow):
         else:
             idx = target
         if idx is not None:
-            self.sidebar._select_tool(idx, emit_signal=True)
+            if idx == 13 or target in ("settings", "config"):
+                self.open_settings()
+            else:
+                self.sidebar._select_tool(idx, emit_signal=True)
 
     def navigate_to_panel(self, panel_id: str):
         """Método de navegación de alto nivel para puentes entre herramientas."""
@@ -1611,9 +1645,8 @@ class MainWindow(QMainWindow):
             QDesktopServices.openUrl(QUrl.fromLocalFile(norm))
 
     def _open_feedback_dialog(self):
-        """Abre el diálogo corporativo de Feedback & Sugerencias."""
-        dlg = FeedbackDialog(self)
-        dlg.exec()
+        """Abre el canal oficial de Feedback & Sugerencias en el navegador del sistema (UX05)."""
+        QDesktopServices.openUrl(QUrl(FEEDBACK_WEB_URL))
 
     def _show_about_dialog(self):
         """Abre el diálogo Acerca de SupraPDF Studio con visor de licencia y términos."""

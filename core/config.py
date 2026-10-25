@@ -15,8 +15,10 @@ APP_USER_MODEL_ID = "juacortesva.suprapdfstudio.desktop.v110"
 APP_AUTHOR = "Juan Cortés"
 APP_EMAIL = "juacortesva@unal.edu.co"
 APP_SUPPORT_EMAIL = "juacortesva@unal.edu.co"
-GITHUB_REPO_URL = "https://github.com/juacortesva/suprapdf-studio-releases"
-OFFICIAL_WEBSITE_URL = "https://suprapdf-studio-web.juacortesva.workers.dev/"
+GITHUB_REPO_URL = "https://github.com/juacortesva/SupraPDF_Studio"
+GITHUB_ISSUES_URL = "https://github.com/juacortesva/SupraPDF_Studio/issues"
+OFFICIAL_WEBSITE_URL = "https://suprapdf.studio"
+FEEDBACK_WEB_URL = "https://suprapdf.studio/feedback"
 
 
 def get_windows_display_name(first_names_only: bool = True) -> str:

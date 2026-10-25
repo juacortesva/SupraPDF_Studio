@@ -309,6 +309,37 @@ def get_secondary_button_style() -> str:
     """
 
 
+def get_tab_action_button_style(is_dark: bool = True) -> str:
+    """Genera el estilo QSS para los botones/pestañas inferiores emergentes sin borde inferior (UX05)."""
+    bg_col = "#064E3B" if is_dark else "#DCFCE7"
+    bg_hover = "#047857" if is_dark else "#BBF7D0"
+    bg_pressed = "#065F46" if is_dark else "#86EFAC"
+    txt_col = "#FFFFFF" if is_dark else "#15803D"
+    return f"""
+        QPushButton.tab-action-btn, QPushButton[class~="tab-action-btn"] {{
+            border-top: 1px solid #22C55E;
+            border-left: 1px solid #22C55E;
+            border-right: 1px solid #22C55E;
+            border-bottom: none; /* Elimina la línea inferior para fusionar con la base */
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+            border-bottom-left-radius: 0px;
+            border-bottom-right-radius: 0px;
+            background-color: {bg_col};
+            color: {txt_col};
+            padding: 6px 12px;
+            min-width: 24px;
+        }}
+        QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {{
+            background-color: {bg_hover};
+            color: #FFFFFF;
+        }}
+        QPushButton.tab-action-btn:pressed, QPushButton[class~="tab-action-btn"]:pressed {{
+            background-color: {bg_pressed};
+        }}
+    """
+
+
 def get_ghost_button_style() -> str:
     """Genera el estilo QSS para un botón plano/icono (Ghost/Icon)."""
     return f"""
@@ -421,6 +452,24 @@ QPushButton:disabled {{
     background-color: {p['bg_primary']};
     color: {p['text_disabled']};
     border-color: {p['border']};
+}}
+
+/* ===== BOTONES PESTAÑA INFERIOR / TAB ACTION (UX05) ===== */
+QPushButton.tab-action-btn, QPushButton[class~="tab-action-btn"] {{
+    border-top: 1px solid #22C55E;
+    border-left: 1px solid #22C55E;
+    border-right: 1px solid #22C55E;
+    border-bottom: none; /* Elimina la línea inferior para fusionar con la base */
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+    background-color: #064E3B;
+    padding: 6px 12px;
+    min-width: 24px;
+}}
+QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {{
+    background-color: #047857;
 }}
 
 /* ===== INPUTS Y CAMPOS DE TEXTO ===== */

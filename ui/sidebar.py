@@ -2,6 +2,7 @@
 Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v1.1.0 Onyx).
 Iconos vectoriales profesionales usando qtawesome con acento Verde Verdant / Onyx (#22C55E).
 Soporte completo multi-idioma (i18n) en tiempo real.
+Brand Footer informativo con tarjeta Onyx e indicador 100% Offline (UX06).
 """
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
@@ -122,10 +123,12 @@ class SidebarButton(QPushButton):
 
 
 class Sidebar(QWidget):
-    """Panel lateral de navegación con iconos vectoriales Fluent, colores corporativos y soporte i18n."""
+    """Panel lateral de navegación con iconos vectoriales Fluent, herramientas documentales y Brand Footer (UX06)."""
 
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
+    about_requested = Signal()  # Disparado al hacer clic en el Brand Footer Onyx
 
+    # 13 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
     TOOLS = [
         ("fa5s.home",                "sidebar.home",         "Inicio",         TOOL_COLORS["home"]),
         ("fa5s.book-open",           "sidebar.viewer",       "Visor PDF",      TOOL_COLORS.get("viewer", "#06B6D4")),
@@ -140,7 +143,6 @@ class Sidebar(QWidget):
         ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",   TOOL_COLORS["ai_assistant"]),
         ("fa5s.fingerprint",         "sidebar.metadata",     "Metadatos",      TOOL_COLORS.get("metadata", "#22C55E")),
         ("fa5s.columns",             "sidebar.compare",      "Comparar",       TOOL_COLORS.get("compare", "#8B5CF6")),
-        ("fa5s.sliders-h",           "sidebar.settings",     "Configuración",  TOOL_COLORS["settings"]),
     ]
 
     def __init__(self, parent=None):
@@ -158,6 +160,7 @@ class Sidebar(QWidget):
         """)
 
         self._setup_ui()
+        self.about_requested.connect(self.open_about_dialog)
         i18n.language_changed.connect(self.retranslate_ui)
         theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
@@ -178,35 +181,66 @@ class Sidebar(QWidget):
         main_layout.addWidget(self.tools_label)
         main_layout.addSpacing(2)
 
-        # Botones de herramientas operativas (0 a len-2)
-        for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS[:-1]):
+        # Botones de las 13 herramientas operativas
+        for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
             btn = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
             self._buttons.append(btn)
             main_layout.addWidget(btn)
             main_layout.addSpacing(2)
 
-        # Empujar Configuración hacia el fondo absoluto de la barra lateral
+        # Empujar hacia el fondo absoluto de la barra lateral
         main_layout.addStretch()
 
-        # Separador sutil antes de Configuración
-        self.sep_settings = QFrame()
-        self.sep_settings.setFrameShape(QFrame.Shape.HLine)
-        self.sep_settings.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        main_layout.addWidget(self.sep_settings)
+        # Separador sutil antes de la tarjeta Brand Footer
+        self.sep_footer = QFrame()
+        self.sep_footer.setFrameShape(QFrame.Shape.HLine)
+        self.sep_footer.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        main_layout.addWidget(self.sep_footer)
         main_layout.addSpacing(6)
 
-        # Botón de Configuración (índice len(self.TOOLS) - 1)
-        settings_idx = len(self.TOOLS) - 1
-        icon_name, key, default_name, accent_color = self.TOOLS[settings_idx]
-        self.btn_settings = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
-        self.btn_settings.clicked.connect(lambda checked, idx=settings_idx: self._select_tool(idx))
-        self._buttons.append(self.btn_settings)
-        main_layout.addWidget(self.btn_settings)
-        main_layout.addSpacing(6)
+        # Tarjeta de Información Onyx (Brand Footer - UX06)
+        self.brand_footer = QFrame()
+        self.brand_footer.setObjectName("brand_footer")
+        self.brand_footer.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.brand_footer.setToolTip("Ver información del sistema, licencias y términos (Acerca de)")
 
-        # Activar primer botón
+        footer_layout = QVBoxLayout(self.brand_footer)
+        footer_layout.setContentsMargins(12, 8, 12, 8)
+        footer_layout.setSpacing(2)
+
+        self.lbl_brand_name = QLabel(f"SupraPDF {RELEASE_CODENAME} v{APP_VERSION}")
+        self.lbl_brand_name.setObjectName("lbl_brand_name")
+        self.lbl_brand_name.setStyleSheet(
+            "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #FFFFFF;"
+        )
+
+        self.lbl_brand_privacy = QLabel("● 100% Offline")
+        self.lbl_brand_privacy.setObjectName("lbl_brand_privacy")
+        self.lbl_brand_privacy.setStyleSheet(
+            "background: transparent; border: none; font-size: 8pt; font-weight: 600; color: #22C55E;"
+        )
+
+        footer_layout.addWidget(self.lbl_brand_name)
+        footer_layout.addWidget(self.lbl_brand_privacy)
+
+        self.brand_footer.mousePressEvent = self._on_brand_footer_clicked
+        main_layout.addWidget(self.brand_footer)
+        main_layout.addSpacing(4)
+
+        # Activar primer botón por defecto
         self._select_tool(0)
+
+    def _on_brand_footer_clicked(self, event=None):
+        """Maneja el clic en la tarjeta de marca del sidebar."""
+        self.about_requested.emit()
+
+    def open_about_dialog(self):
+        """Instancia y muestra de forma modal el diálogo AboutDialog."""
+        from ui.about_dialog import AboutDialog
+        parent_win = self.window() if self.window() is not None else self
+        dlg = AboutDialog(parent_win)
+        dlg.exec()
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del sidebar cuando cambia el idioma."""
@@ -239,8 +273,26 @@ class Sidebar(QWidget):
                     "background: transparent; border: none; "
                     "color: #475569; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
                 )
-            if hasattr(self, "sep_settings"):
-                self.sep_settings.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
+            if hasattr(self, "sep_footer"):
+                self.sep_footer.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
+            if hasattr(self, "brand_footer"):
+                self.brand_footer.setStyleSheet("""
+                    QFrame#brand_footer {
+                        background-color: #F8FAFC;
+                        border: 1px solid #E2E8F0;
+                        border-radius: 8px;
+                    }
+                    QFrame#brand_footer:hover {
+                        background-color: #F1F5F9;
+                        border: 1px solid #22C55E;
+                    }
+                """)
+                self.lbl_brand_name.setStyleSheet(
+                    "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #0F172A;"
+                )
+                self.lbl_brand_privacy.setStyleSheet(
+                    "background: transparent; border: none; font-size: 8pt; font-weight: 600; color: #16A34A;"
+                )
         else:
             self.setStyleSheet("""
                 QWidget#sidebar {
@@ -253,7 +305,25 @@ class Sidebar(QWidget):
                     "background: transparent; border: none; "
                     "color: #71717A; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
                 )
-            if hasattr(self, "sep_settings"):
-                self.sep_settings.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "sep_footer"):
+                self.sep_footer.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+            if hasattr(self, "brand_footer"):
+                self.brand_footer.setStyleSheet("""
+                    QFrame#brand_footer {
+                        background-color: #1E1E22;
+                        border: 1px solid #27272A;
+                        border-radius: 8px;
+                    }
+                    QFrame#brand_footer:hover {
+                        background-color: #27272A;
+                        border: 1px solid #22C55E;
+                    }
+                """)
+                self.lbl_brand_name.setStyleSheet(
+                    "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #FFFFFF;"
+                )
+                self.lbl_brand_privacy.setStyleSheet(
+                    "background: transparent; border: none; font-size: 8pt; font-weight: 600; color: #22C55E;"
+                )
         for btn in self._buttons:
             btn._apply_style(btn.is_active())

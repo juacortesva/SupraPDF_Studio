@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Panel de Seguridad: Cifrar y Descifrar PDFs — v0.5.0-dev.
 Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
@@ -12,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 
+from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
@@ -20,13 +22,13 @@ from core.pdf_repair import repair_pdf
 from core.watermark_engine import apply_text_watermark
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, format_file_size
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
+from utils.theme import ThemeTokens, get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS["security"]  # #22C55E Verde Verdant
 
 
-class SecurityPanel(QWidget):
+class SecurityPanel(BasePanel):
     """Panel de cifrado y descifrado de PDFs."""
 
     def __init__(self, parent=None):
@@ -42,6 +44,9 @@ class SecurityPanel(QWidget):
         """Actualiza los textos del panel de seguridad al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.security.title", "Seguridad AES-256"))
         self.lbl_subtitle.setText(tr("panels.security.subtitle", "Protege con contraseña o remueve restricciones de seguridad."))
+
+    def apply_theme(self, mode: str, tokens: ThemeTokens):
+        self.update_theme(mode)
 
     def update_theme(self, mode: str):
         """Actualiza el estilo visual del panel de seguridad según el tema activo."""
@@ -224,10 +229,7 @@ class SecurityPanel(QWidget):
             "Introduce la contraseña del PDF protegido para eliminar la protección permanentemente."
         )
         self.decrypt_info.setWordWrap(True)
-        self.decrypt_info.setStyleSheet(
-            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
-            "padding: 12px; color: #94A3B8; font-size: 9pt;"
-        )
+        # Estilo dinámico aplicado por update_theme
 
         pw_label = QLabel("Contraseña del PDF:")
         pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
@@ -270,10 +272,7 @@ class SecurityPanel(QWidget):
             "Estampa una marca de agua tipográfica con rotación y transparencia personalizada en cada página."
         )
         self.watermark_info.setWordWrap(True)
-        self.watermark_info.setStyleSheet(
-            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
-            "padding: 12px; color: #94A3B8; font-size: 9pt;"
-        )
+        # Estilo dinámico aplicado por update_theme
         wm_layout.addWidget(self.watermark_info)
 
         wm_text_row = QHBoxLayout()
@@ -349,10 +348,7 @@ class SecurityPanel(QWidget):
             "reconstrucción profunda y desfragmentación de objetos con pikepdf (recover=True)."
         )
         self.repair_info.setWordWrap(True)
-        self.repair_info.setStyleSheet(
-            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
-            "padding: 12px; color: #94A3B8; font-size: 9pt;"
-        )
+        # Estilo dinámico aplicado por update_theme
         repair_layout.addWidget(self.repair_info)
 
         repair_features = QLabel(

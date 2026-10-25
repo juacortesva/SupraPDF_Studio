@@ -212,13 +212,13 @@ class Sidebar(QWidget):
         self.brand_footer.setToolTip("Ver información del sistema, licencias y términos (Acerca de)")
 
         footer_layout = QVBoxLayout(self.brand_footer)
-        footer_layout.setContentsMargins(12, 8, 12, 8)
-        footer_layout.setSpacing(2)
+        footer_layout.setContentsMargins(12, 8, 12, 10)
+        footer_layout.setSpacing(3)
 
         self.lbl_brand_name = QLabel(f"SupraPDF {RELEASE_CODENAME} v{APP_VERSION}")
         self.lbl_brand_name.setObjectName("lbl_brand_name")
         self.lbl_brand_name.setStyleSheet(
-            "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #FFFFFF;"
+            "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #FFFFFF; padding-bottom: 2px;"
         )
 
         self.lbl_brand_privacy = QLabel("● 100% Offline")
@@ -296,7 +296,7 @@ class Sidebar(QWidget):
                     }
                 """)
                 self.lbl_brand_name.setStyleSheet(
-                    "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #0F172A;"
+                    "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #0F172A; padding-bottom: 2px;"
                 )
                 self.lbl_brand_privacy.setStyleSheet(
                     "background: transparent; border: none; font-size: 8pt; font-weight: 600; color: #16A34A;"
@@ -330,7 +330,7 @@ class Sidebar(QWidget):
                     }
                 """)
                 self.lbl_brand_name.setStyleSheet(
-                    "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #FFFFFF;"
+                    "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #FFFFFF; padding-bottom: 2px;"
                 )
                 self.lbl_brand_privacy.setStyleSheet(
                     "background: transparent; border: none; font-size: 8pt; font-weight: 600; color: #22C55E;"

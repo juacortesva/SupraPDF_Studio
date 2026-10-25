@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Panel de Inicio (Home Dashboard) para SupraPDF Studio (v1.0.2 Verdant).
 Ofrece saludo dinámico por hora del día, splash quotes estilo Minecraft,
@@ -16,7 +17,8 @@ from PySide6.QtGui import QDesktopServices, QColor
 from PySide6.QtCore import QUrl
 import qtawesome as qta
 
-from utils.theme import COLORS, TOOL_COLORS, theme_manager, get_resolved_theme
+from ui.panels.base_panel import BasePanel
+from utils.theme import COLORS, TOOL_COLORS, theme_manager, get_resolved_theme, get_theme_tokens, ThemeTokens
 from core.i18n import tr, tr_list, i18n
 from core.history_repository import history_repo
 from core.config import APP_NAME, APP_AUTHOR, get_windows_display_name
@@ -65,9 +67,10 @@ class QuickActionCard(QFrame):
         # Contenedor de icono circular / redondeado
         self.icon_box = QFrame()
         self.icon_box.setFixedSize(50, 50)
+        ib_init_bg = "#121215" if get_resolved_theme() == "dark" else "#F1F5F9"
         self.icon_box.setStyleSheet(f"""
             QFrame {{
-                background-color: #121215;
+                background-color: {ib_init_bg};
                 border: none;
                 border-radius: 10px;
             }}
@@ -420,7 +423,7 @@ class RecentActivityItem(QFrame):
                 QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
 
 
-class HomePanel(QWidget):
+class HomePanel(BasePanel):
     """
     Panel de Inicio (Dashboard) principal de SupraPDF Studio.
     Index 0 del StackWidget.
@@ -453,7 +456,8 @@ class HomePanel(QWidget):
 
         self.container = QWidget()
         container = self.container
-        container.setStyleSheet("background-color: #121215;")
+        init_bg = "#121215" if get_resolved_theme() == "dark" else "#F8FAFC"
+        container.setStyleSheet(f"background-color: {init_bg};")
         c_layout = QVBoxLayout(container)
         c_layout.setContentsMargins(36, 30, 36, 36)
         c_layout.setSpacing(24)
@@ -735,6 +739,9 @@ class HomePanel(QWidget):
         super().showEvent(event)
         self._update_greeting()
         self.refresh_recent_activity()
+
+    def apply_theme(self, mode: str, tokens: ThemeTokens):
+        self.update_theme(mode)
 
     def update_theme(self, mode: str):
         """Actualiza el esquema cromático del panel de inicio según el tema."""

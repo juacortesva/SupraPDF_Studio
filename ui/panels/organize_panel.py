@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Panel de Organización de PDFs: Rotar páginas y eliminar páginas — v0.5.0-dev.
 Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
@@ -12,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 
+from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
@@ -19,7 +21,7 @@ from core.organizer import rotate_pages, delete_pages
 from core.page_numberer import add_page_numbers
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
+from utils.theme import ThemeTokens, get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 import pymupdf as fitz
 
@@ -41,6 +43,9 @@ class RotationButton(QPushButton):
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.update_theme(get_resolved_theme())
+
+    def apply_theme(self, mode: str, tokens: ThemeTokens):
+        self.update_theme(mode)
 
     def update_theme(self, mode: str):
         if mode == "light":
@@ -87,7 +92,7 @@ class RotationButton(QPushButton):
             """)
 
 
-class OrganizePanel(QWidget):
+class OrganizePanel(BasePanel):
     """Panel para organizar páginas: rotar y eliminar."""
 
     def __init__(self, parent=None):
@@ -104,6 +109,9 @@ class OrganizePanel(QWidget):
         """Actualiza los textos del panel de organizar al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.organize.title", "Organizar Páginas"))
         self.lbl_subtitle.setText(tr("panels.organize.subtitle", "Reordena, rota o elimina páginas visualmente."))
+
+    def apply_theme(self, mode: str, tokens: ThemeTokens):
+        self.update_theme(mode)
 
     def update_theme(self, mode: str):
         """Actualiza el estilo visual del panel según el tema."""
@@ -294,10 +302,7 @@ class OrganizePanel(QWidget):
             "Se guardará una nueva copia del documento."
         )
         self.delete_info.setWordWrap(True)
-        self.delete_info.setStyleSheet(
-            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
-            "padding: 12px; color: #94A3B8; font-size: 9pt;"
-        )
+        # Estilo dinámico aplicado por update_theme
 
         del_pages_label = QLabel("Páginas a eliminar:")
         del_pages_label.setStyleSheet(
@@ -341,10 +346,7 @@ class OrganizePanel(QWidget):
             "Agrega numeración o foliado tipográfico profesional a cada página del documento."
         )
         self.number_info.setWordWrap(True)
-        self.number_info.setStyleSheet(
-            "background: #242628; border: 1px solid #27272A; border-radius: 8px; "
-            "padding: 12px; color: #94A3B8; font-size: 9pt;"
-        )
+        # Estilo dinámico aplicado por update_theme
         number_layout.addWidget(self.number_info)
 
         fmt_row = QHBoxLayout()

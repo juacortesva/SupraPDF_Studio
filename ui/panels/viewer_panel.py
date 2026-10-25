@@ -27,15 +27,16 @@ from PySide6.QtPdf import (
 from PySide6.QtPdfWidgets import QPdfView
 import qtawesome as qta
 
+from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from utils.helpers import get_default_open_dir, remember_last_open_dir, format_file_size
-from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager
+from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager, get_theme_tokens, ThemeTokens
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS.get("viewer", "#06B6D4")
 
 
-class ViewerPanel(QWidget):
+class ViewerPanel(BasePanel):
     """Panel de visualización documental nativa con PySide6.QtPdf."""
 
     # Señal para puentes de integración hacia otros módulos: (target_tool_id, file_path)
@@ -378,7 +379,9 @@ class ViewerPanel(QWidget):
     def _create_v_separator(self) -> QFrame:
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.VLine)
-        sep.setStyleSheet("background-color: #27272A; max-width: 1px; border: none;")
+        is_dark = getattr(self, "_current_theme", "dark") == "dark"
+        bdr = "#27272A" if is_dark else "#E2E8F0"
+        sep.setStyleSheet(f"background-color: {bdr}; max-width: 1px; border: none;")
         self._separators.append(sep)
         return sep
 
@@ -654,6 +657,9 @@ class ViewerPanel(QWidget):
         self.txt_search.setPlaceholderText(tr("panels.viewer.search_placeholder", "Buscar palabra o frase en el documento..."))
         self.btn_bridge_editor.setText(tr("panels.viewer.btn_editor", "Editar"))
         self.btn_bridge_meta.setText(tr("panels.viewer.btn_meta", "Metadatos"))
+
+    def apply_theme(self, mode: str, tokens: ThemeTokens):
+        self.update_theme(mode)
 
     def update_theme(self, mode: str):
         """Ajusta colores y hojas de estilo para temas claro y oscuro."""

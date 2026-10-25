@@ -1,3 +1,5 @@
+from __future__ import annotations
+from ui.panels.base_panel import BasePanel
 """
 Panel de Asistente IA Local Offline para SupraPDF Studio — v1.0.2 Verdant.
 Color de herramienta: Verde Verdant (#22C55E).
@@ -911,7 +913,7 @@ class AttachmentDockWidget(QFrame):
             """)
 
 
-class AIChatPanel(QWidget):
+class AIChatPanel(BasePanel):
     """Panel de Asistente IA 100% Offline con soporte multiformato y nombramiento inteligente."""
 
     def __init__(self, parent=None, repository: Optional[ChatRepository] = None):

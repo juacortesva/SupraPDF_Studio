@@ -1,3 +1,5 @@
+from __future__ import annotations
+from ui.panels.base_panel import BasePanel
 """
 Panel de Compresión de PDFs — v0.5.0-dev.
 Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
@@ -139,7 +141,7 @@ class ProfileCard(QWidget):
         return self.radio.isChecked()
 
 
-class CompressPanel(QWidget):
+class CompressPanel(BasePanel):
     """Panel para comprimir PDFs."""
 
     def __init__(self, parent=None):

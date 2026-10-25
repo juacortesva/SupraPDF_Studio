@@ -1,3 +1,5 @@
+from __future__ import annotations
+from ui.panels.base_panel import BasePanel
 """
 Panel de Historial y Auditoría Local para SupraPDF Studio (v1.0.2 Verdant).
 Color de herramienta: Gris Slate (#64748B).
@@ -26,7 +28,7 @@ from core.i18n import tr, i18n
 ACCENT = TOOL_COLORS.get("history", "#64748B")  # Gris Slate
 
 
-class HistoryPanel(QWidget):
+class HistoryPanel(BasePanel):
     """Panel para visualizar y gestionar el historial local de operaciones."""
 
     TOOL_NAMES = {

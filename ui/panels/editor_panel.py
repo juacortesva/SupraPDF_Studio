@@ -1,3 +1,5 @@
+from __future__ import annotations
+from ui.panels.base_panel import BasePanel
 """
 Panel de Editor y Visor interactivo de PDFs para SupraPDF Studio (v1.0.2 Verdant).
 Color de herramienta: Turquesa (#06B6D4).
@@ -746,7 +748,7 @@ class ResponsiveStackedWidget(QStackedWidget):
         self.updateGeometry()
 
 
-class EditorPanel(QWidget):
+class EditorPanel(BasePanel):
     """Panel interactivo de edición y visor de páginas PDF con QGraphicsView + QGraphicsScene."""
 
     def __init__(self, parent=None):

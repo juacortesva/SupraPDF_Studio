@@ -7,6 +7,7 @@ Soporte completo para temas:
 """
 import os
 import sys
+from dataclasses import dataclass
 from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QPalette, QColor
 from PySide6.QtCore import Qt, QObject, Signal
@@ -14,6 +15,59 @@ from PySide6.QtCore import Qt, QObject, Signal
 COLOR_ACCENT = "#22C55E"
 ACCENT_COLOR = "#22C55E"
 RELEASE_CODENAME = "Onyx"
+
+
+@dataclass(frozen=True)
+class ThemeTokens:
+    bg_app: str          # #0B0F17 (Dark) / #F8FAFC (Light)
+    bg_card: str         # #111827 (Dark) / #FFFFFF (Light)
+    bg_input: str        # #1F2937 (Dark) / #FFFFFF (Light)
+    bg_table: str        # #111827 (Dark) / #FFFFFF (Light)
+    bg_table_alt: str    # #172033 (Dark) / #F1F5F9 (Light)
+    bg_table_header: str # #1F2937 (Dark) / #E2E8F0 (Light)
+    text_primary: str    # #F8FAFC (Dark) / #0F172A (Light)
+    text_secondary: str  # #94A3B8 (Dark) / #475569 (Light)
+    text_muted: str      # #64748B (Dark) / #94A3B8 (Light)
+    border_subtle: str   # #1F2937 (Dark) / #E2E8F0 (Light)
+    accent: str          # #22C55E (Dark) / #16A34A (Light)
+
+
+DARK_TOKENS = ThemeTokens(
+    bg_app="#0B0F17",
+    bg_card="#111827",
+    bg_input="#1F2937",
+    bg_table="#111827",
+    bg_table_alt="#172033",
+    bg_table_header="#1F2937",
+    text_primary="#F8FAFC",
+    text_secondary="#94A3B8",
+    text_muted="#64748B",
+    border_subtle="#1F2937",
+    accent="#22C55E",
+)
+
+LIGHT_TOKENS = ThemeTokens(
+    bg_app="#F8FAFC",
+    bg_card="#FFFFFF",
+    bg_input="#FFFFFF",
+    bg_table="#FFFFFF",
+    bg_table_alt="#F1F5F9",
+    bg_table_header="#E2E8F0",
+    text_primary="#0F172A",
+    text_secondary="#475569",
+    text_muted="#94A3B8",
+    border_subtle="#E2E8F0",
+    accent="#16A34A",
+)
+
+
+def get_theme_tokens(mode: str = None) -> ThemeTokens:
+    """Retorna los tokens semánticos correspondientes al modo especificado ('dark' o 'light')."""
+    if mode is None:
+        resolved = get_resolved_theme()
+    else:
+        resolved = resolve_theme(mode)
+    return DARK_TOKENS if resolved == "dark" else LIGHT_TOKENS
 
 # Paleta Oscura (Verdant Slate)
 DARK_PALETTE = {
@@ -139,6 +193,10 @@ class ThemeManager(QObject):
     @property
     def is_dark(self) -> bool:
         return get_resolved_theme() == "dark"
+
+    @property
+    def tokens(self) -> ThemeTokens:
+        return get_theme_tokens(get_resolved_theme())
 
     def set_theme(self, mode: str, app=None):
         """Establece y aplica el tema activo ('dark', 'light' o 'system')."""
@@ -372,8 +430,19 @@ def get_ghost_button_style() -> str:
     """
 
 
-def generate_stylesheet(p: dict) -> str:
-    """Genera la hoja de estilos QSS global parametrizada con una paleta concreta."""
+def get_theme_stylesheet(mode: str = "dark") -> str:
+    """Genera y retorna la hoja de estilos QSS global parametrizada para el tema solicitado."""
+    resolved = resolve_theme(mode)
+    p = DARK_PALETTE if resolved == "dark" else LIGHT_PALETTE
+    return generate_stylesheet(p, mode=resolved)
+
+
+def generate_stylesheet(p: dict, mode: str = None) -> str:
+    """Genera la hoja de estilos QSS global parametrizada con una paleta concreta y tokens semánticos."""
+    if mode is None:
+        mode = "dark" if p.get("text_primary", "").upper() == "#FFFFFF" else "light"
+    is_dark = mode == "dark"
+    tokens = DARK_TOKENS if is_dark else LIGHT_TOKENS
     return f"""
 /* ===== GLOBAL ===== */
 QWidget {{
@@ -398,9 +467,15 @@ QFrame[frameShape="4"], QFrame[frameShape="5"], QFrame#separator {{
     min-height: 1px;
 }}
 
+/* ===== SCROLL AREA ===== */
+QScrollArea {{
+    background-color: transparent;
+    border: none;
+}}
+
 /* ===== SCROLLBARS ===== */
 QScrollBar:vertical {{
-    background: {p['bg_root']};
+    background: {tokens.bg_app};
     width: 8px;
     border-radius: 4px;
     margin: 0;
@@ -411,13 +486,13 @@ QScrollBar::handle:vertical {{
     min-height: 24px;
 }}
 QScrollBar::handle:vertical:hover {{
-    background: {p['accent_primary']};
+    background: {tokens.accent};
 }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
     height: 0px;
 }}
 QScrollBar:horizontal {{
-    background: {p['bg_root']};
+    background: {tokens.bg_app};
     height: 8px;
     border-radius: 4px;
     margin: 0;
@@ -428,7 +503,7 @@ QScrollBar::handle:horizontal {{
     min-width: 24px;
 }}
 QScrollBar::handle:horizontal:hover {{
-    background: {p['accent_primary']};
+    background: {tokens.accent};
 }}
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
     width: 0px;
@@ -478,26 +553,26 @@ QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {{
 
 /* ===== INPUTS Y CAMPOS DE TEXTO ===== */
 QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox {{
-    background-color: {p['bg_input']};
-    color: {p['text_primary']};
-    border: 1px solid {p['border']};
+    background-color: {tokens.bg_input};
+    color: {tokens.text_primary};
+    border: 1px solid {tokens.border_subtle};
     border-radius: 6px;
     padding: 6px 12px;
     font-size: 10pt;
-    selection-background-color: {p['accent_primary']};
+    selection-background-color: {tokens.accent};
     selection-color: #FFFFFF;
 }}
 QLineEdit:hover, QTextEdit:hover, QPlainTextEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover {{
-    border-color: {p['accent_primary']};
+    border-color: {tokens.accent};
 }}
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
-    border: 1.5px solid {p['accent_primary']};
-    background-color: {p['bg_input']};
+    border: 1.5px solid {tokens.accent};
+    background-color: {tokens.bg_input};
 }}
 QLineEdit:disabled, QTextEdit:disabled, QPlainTextEdit:disabled {{
-    background-color: {p['bg_root']};
-    color: {p['text_disabled']};
-    border-color: {p['border']};
+    background-color: {tokens.bg_app};
+    color: {tokens.text_muted};
+    border-color: {tokens.border_subtle};
 }}
 
 /* ===== COMBOBOX ===== */
@@ -600,20 +675,21 @@ QGroupBox::title {{
 
 /* ===== TABLA / LISTA ===== */
 QTableWidget, QTableView, QListWidget, QListView, QTreeWidget, QTreeView {{
-    background-color: {p['bg_secondary']};
-    color: {p['text_primary']};
-    border: 1px solid {p['border']};
+    background-color: {tokens.bg_table};
+    alternate-background-color: {tokens.bg_table_alt};
+    color: {tokens.text_primary};
+    border: 1px solid {tokens.border_subtle};
     border-radius: 8px;
-    gridline-color: {p['border']};
-    selection-background-color: {p.get('menu_item_selected_bg', '#143D2A')};
-    selection-color: {p.get('menu_item_selected_text', p['accent_primary'])};
+    gridline-color: {tokens.border_subtle};
+    selection-background-color: {p.get('menu_item_selected_bg', '#143D2A' if is_dark else '#DCFCE7')};
+    selection-color: {p.get('menu_item_selected_text', tokens.accent)};
 }}
 QHeaderView::section {{
-    background-color: {p['bg_tertiary']};
-    color: {p['text_secondary']};
+    background-color: {tokens.bg_table_header};
+    color: {tokens.text_secondary};
     padding: 6px 12px;
     border: none;
-    border-bottom: 1px solid {p['border']};
+    border-bottom: 1px solid {tokens.border_subtle};
     font-weight: 600;
 }}
 
@@ -678,12 +754,13 @@ QMenu::separator {{
 
 /* ===== TOOLTIP ===== */
 QToolTip {{
-    background-color: {p['bg_secondary']};
-    color: {p['text_primary']};
-    border: 1px solid {p['border']};
+    background-color: {'#1E293B' if is_dark else '#FFFFFF'};
+    color: {'#F8FAFC' if is_dark else '#0F172A'};
+    border: 1px solid {'#334155' if is_dark else '#CBD5E1'};
     border-radius: 6px;
     padding: 6px 10px;
-    font-size: 9pt;
+    font-size: 11px;
+    font-weight: 500;
 }}
 
 /* ===== SPLITTER ===== */
@@ -728,8 +805,8 @@ def apply_theme(app: QApplication = None, mode: str = "dark"):
         palette.setColor(QPalette.ColorRole.WindowText,      QColor("#FFFFFF"))
         palette.setColor(QPalette.ColorRole.Base,            QColor("#121215"))
         palette.setColor(QPalette.ColorRole.AlternateBase,   QColor("#18181B"))
-        palette.setColor(QPalette.ColorRole.ToolTipBase,     QColor("#18181B"))
-        palette.setColor(QPalette.ColorRole.ToolTipText,     QColor("#FFFFFF"))
+        palette.setColor(QPalette.ColorRole.ToolTipBase,     QColor("#1E293B"))
+        palette.setColor(QPalette.ColorRole.ToolTipText,     QColor("#F8FAFC"))
         palette.setColor(QPalette.ColorRole.Text,            QColor("#FFFFFF"))
         palette.setColor(QPalette.ColorRole.Button,          QColor("#18181B"))
         palette.setColor(QPalette.ColorRole.ButtonText,      QColor("#FFFFFF"))
@@ -761,7 +838,7 @@ def apply_theme(app: QApplication = None, mode: str = "dark"):
         palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, QColor("#94A3B8"))
 
     app.setPalette(palette)
-    app.setStyleSheet(generate_stylesheet(p))
+    app.setStyleSheet(get_theme_stylesheet(resolved))
 
 
 def apply_dark_theme(app: QApplication):

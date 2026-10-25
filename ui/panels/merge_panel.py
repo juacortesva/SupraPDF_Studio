@@ -1,3 +1,5 @@
+from __future__ import annotations
+from ui.panels.base_panel import BasePanel
 """
 Panel de Unión de PDFs (Merge) — v0.5.0-dev.
 Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
@@ -24,7 +26,7 @@ from core.i18n import tr, i18n
 ACCENT = TOOL_COLORS["merge"]  # #22C55E Verde Verdant
 
 
-class MergePanel(QWidget):
+class MergePanel(BasePanel):
     """Panel para unir múltiples PDFs."""
 
     def __init__(self, parent=None):

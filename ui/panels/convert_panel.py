@@ -1,3 +1,5 @@
+from __future__ import annotations
+from ui.panels.base_panel import BasePanel
 """
 Panel de Conversiones Avanzado para SupraPDF Studio (v1.0.2 Verdant).
 Color de herramienta: Verde Verdant (#22C55E).
@@ -746,7 +748,7 @@ class PdfToAnyView(QWidget):
 # PANEL PRINCIPAL DE CONVERSIONES (CONTENEDOR DE AMBOS FLUJOS)
 # ══════════════════════════════════════════════════════════════════════════════
 
-class ConvertPanel(QWidget):
+class ConvertPanel(BasePanel):
     """Panel principal de Conversiones: Flujo 1 (A PDF) y Flujo 2 (Desde PDF)."""
 
     def __init__(self, parent=None):

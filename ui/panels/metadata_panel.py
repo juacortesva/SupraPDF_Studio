@@ -19,10 +19,11 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
 
+from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from core.metadata.metadata_inspector import inspect_metadata, update_metadata, sanitize_metadata
 from utils.helpers import format_file_size, get_default_open_dir, remember_last_open_dir, get_output_path
-from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager
+from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager, get_theme_tokens, ThemeTokens
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS.get("metadata", "#22C55E")
@@ -75,20 +76,19 @@ class StatusBadge(QFrame):
         self.lbl.setStyleSheet(f"background: transparent; border: none; font-size: 8.5pt; font-weight: 600; color: {txt_col};")
 
 
-class MetadataPanel(QWidget):
+class MetadataPanel(BasePanel):
     """Panel visual para la inspección forense, edición y sanitización de metadatos PDF."""
 
     action_completed = Signal(str, str)  # (tool_id, output_path)
 
     def __init__(self, parent=None):
-        super().__init__(parent)
         self._current_file: Optional[str] = None
         self._current_metadata: Optional[Dict[str, Any]] = None
+        super().__init__(parent)
 
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
-        theme_manager.theme_changed.connect(self.update_theme)
-        self.update_theme(get_resolved_theme())
+        self.apply_theme(get_resolved_theme(), get_theme_tokens())
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -123,7 +123,7 @@ class MetadataPanel(QWidget):
         # Separador superior
         self.sep = QFrame()
         self.sep.setFrameShape(QFrame.Shape.HLine)
-        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        self.sep.setStyleSheet("max-height: 1px; border: none;")
         main_layout.addWidget(self.sep)
 
         # DropZone para cargar documentos
@@ -144,25 +144,15 @@ class MetadataPanel(QWidget):
         self.details_layout.setSpacing(12)
 
         # Barra de Resumen del Documento y Badges
-        summary_card = QFrame()
-        summary_card.setObjectName("summary_card")
-        summary_card.setStyleSheet("""
-            QFrame#summary_card {
-                background-color: #1E1E22;
-                border: 1px solid #27272A;
-                border-radius: 8px;
-                padding: 10px;
-            }
-        """)
-        sum_layout = QVBoxLayout(summary_card)
+        self.summary_card = QFrame()
+        self.summary_card.setObjectName("summary_card")
+        sum_layout = QVBoxLayout(self.summary_card)
         sum_layout.setContentsMargins(14, 10, 14, 10)
         sum_layout.setSpacing(8)
 
         sum_top_h = QHBoxLayout()
         self.lbl_filename = QLabel("")
-        self.lbl_filename.setStyleSheet("font-size: 11pt; font-weight: 700; color: #FFFFFF; background: transparent; border: none;")
         self.lbl_filesize = QLabel("")
-        self.lbl_filesize.setStyleSheet("font-size: 9pt; color: #94A3B8; background: transparent; border: none;")
 
         sum_top_h.addWidget(self.lbl_filename)
         sum_top_h.addSpacing(10)
@@ -172,21 +162,6 @@ class MetadataPanel(QWidget):
         # Botón para cambiar archivo
         self.btn_change_file = QPushButton(tr("buttons.change_file", "Cargar otro archivo"))
         self.btn_change_file.setIcon(qta.icon("fa5s.folder-open", color="#94A3B8"))
-        self.btn_change_file.setStyleSheet("""
-            QPushButton {
-                background-color: transparent;
-                border: 1px solid #3F3F46;
-                border-radius: 6px;
-                color: #CBD5E1;
-                font-size: 8.5pt;
-                padding: 4px 10px;
-            }
-            QPushButton:hover {
-                background-color: #27272A;
-                border-color: #22C55E;
-                color: #FFFFFF;
-            }
-        """)
         self.btn_change_file.clicked.connect(self._on_change_file_clicked)
         sum_top_h.addWidget(self.btn_change_file)
 
@@ -212,7 +187,7 @@ class MetadataPanel(QWidget):
         self.badges_layout.addStretch()
 
         sum_layout.addLayout(self.badges_layout)
-        self.details_layout.addWidget(summary_card)
+        self.details_layout.addWidget(self.summary_card)
 
         # Filtro de búsqueda en tiempo real
         filter_h = QHBoxLayout()
@@ -220,19 +195,6 @@ class MetadataPanel(QWidget):
 
         self.txt_filter = QLineEdit()
         self.txt_filter.setPlaceholderText(tr("panels.metadata.filter_placeholder", "Filtrar propiedades o valores..."))
-        self.txt_filter.setStyleSheet("""
-            QLineEdit {
-                background-color: #121215;
-                border: 1px solid #27272A;
-                border-radius: 6px;
-                color: #FFFFFF;
-                font-size: 9pt;
-                padding: 6px 12px;
-            }
-            QLineEdit:focus {
-                border: 1px solid #22C55E;
-            }
-        """)
         self.txt_filter.textChanged.connect(self._filter_table)
         filter_h.addWidget(self.txt_filter)
 
@@ -251,29 +213,6 @@ class MetadataPanel(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self.table.verticalHeader().setVisible(False)
         self.table.setAlternatingRowColors(True)
-        self.table.setStyleSheet("""
-            QTableWidget {
-                background-color: #121215;
-                alternate-background-color: #18181B;
-                border: 1px solid #27272A;
-                border-radius: 8px;
-                gridline-color: #27272A;
-                color: #FFFFFF;
-                font-size: 9pt;
-            }
-            QHeaderView::section {
-                background-color: #1E1E22;
-                color: #CBD5E1;
-                font-weight: 700;
-                font-size: 8.5pt;
-                padding: 8px;
-                border: 1px solid #27272A;
-            }
-            QTableWidget::item:selected {
-                background-color: #143D2A;
-                color: #22C55E;
-            }
-        """)
         self.details_layout.addWidget(self.table, 1)
 
         # Barra de Acciones Inferiores
@@ -285,26 +224,6 @@ class MetadataPanel(QWidget):
         self.btn_save_metadata.setIcon(qta.icon("fa5s.save", color="#FFFFFF"))
         self.btn_save_metadata.setFixedHeight(38)
         self.btn_save_metadata.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_save_metadata.setStyleSheet("""
-            QPushButton {
-                background-color: #22C55E;
-                border: 1px solid #22C55E;
-                border-radius: 6px;
-                color: #FFFFFF;
-                font-size: 9pt;
-                font-weight: 700;
-                padding: 6px 18px;
-            }
-            QPushButton:hover {
-                background-color: #16A34A;
-                border-color: #16A34A;
-            }
-            QPushButton:disabled {
-                background-color: #27272A;
-                border-color: #3F3F46;
-                color: #71717A;
-            }
-        """)
         self.btn_save_metadata.clicked.connect(self._on_save_metadata_clicked)
         actions_h.addWidget(self.btn_save_metadata)
 
@@ -313,26 +232,7 @@ class MetadataPanel(QWidget):
         self.btn_sanitize.setIcon(qta.icon("fa5s.trash-alt", color="#FFFFFF"))
         self.btn_sanitize.setFixedHeight(38)
         self.btn_sanitize.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_sanitize.setStyleSheet("""
-            QPushButton {
-                background-color: #DC2626;
-                border: 1px solid #EF4444;
-                border-radius: 6px;
-                color: #FFFFFF;
-                font-size: 9pt;
-                font-weight: 700;
-                padding: 6px 18px;
-            }
-            QPushButton:hover {
-                background-color: #B91C1C;
-                border-color: #DC2626;
-            }
-            QPushButton:disabled {
-                background-color: #27272A;
-                border-color: #3F3F46;
-                color: #71717A;
-            }
-        """)
+        self.btn_sanitize.clicked.connect(self._on_sanitize_clicked)
         self.btn_sanitize.clicked.connect(self._on_sanitize_clicked)
         actions_h.addWidget(self.btn_sanitize)
 
@@ -571,24 +471,140 @@ class MetadataPanel(QWidget):
         self.txt_filter.setPlaceholderText(tr("panels.metadata.filter_placeholder", "Filtrar propiedades o valores..."))
 
     def update_theme(self, mode: str):
-        """Ajusta las paletas de color ante cambios de tema Claro u Oscuro."""
-        is_dark = mode == "dark"
-        bg_card = "#1E1E22" if is_dark else "#FFFFFF"
-        bdr_card = "#27272A" if is_dark else "#CBD5E1"
-        txt_main = "#FFFFFF" if is_dark else "#111827"
-        txt_sub = "#94A3B8" if is_dark else "#4B5563"
-        sep_col = "#27272A" if is_dark else "#CBD5E1"
+        """Compatibilidad con invocaciones directas de update_theme."""
+        self.apply_theme(mode, get_theme_tokens(mode))
 
-        self.lbl_title.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {txt_main}; background: transparent; border: none;")
-        self.lbl_subtitle.setStyleSheet(f"font-size: 9.5pt; color: {txt_sub}; background: transparent; border: none;")
-        self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
+    def apply_theme(self, mode: str, tokens: ThemeTokens):
+        """Ajusta integralmente todas las paletas ante cambios de tema Claro u Oscuro."""
+        is_dark = mode == "dark"
+
+        self.lbl_title.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {tokens.text_primary}; background: transparent; border: none;")
+        self.lbl_subtitle.setStyleSheet(f"font-size: 9.5pt; color: {tokens.text_secondary}; background: transparent; border: none;")
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {tokens.border_subtle}; max-height: 1px; border: none;")
 
         if hasattr(self, "lbl_filename"):
-            self.lbl_filename.setStyleSheet(f"font-size: 11pt; font-weight: 700; color: {txt_main}; background: transparent; border: none;")
-            self.lbl_filesize.setStyleSheet(f"font-size: 9pt; color: {txt_sub}; background: transparent; border: none;")
+            self.lbl_filename.setStyleSheet(f"font-size: 11pt; font-weight: 700; color: {tokens.text_primary}; background: transparent; border: none;")
+            self.lbl_filesize.setStyleSheet(f"font-size: 9pt; color: {tokens.text_secondary}; background: transparent; border: none;")
+
+        if hasattr(self, "summary_card"):
+            self.summary_card.setStyleSheet(f"""
+                QFrame#summary_card {{
+                    background-color: {tokens.bg_card};
+                    border: 1px solid {tokens.border_subtle};
+                    border-radius: 8px;
+                    padding: 10px;
+                }}
+            """)
+
+        if hasattr(self, "btn_change_file"):
+            self.btn_change_file.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: transparent;
+                    border: 1px solid {tokens.border_subtle};
+                    border-radius: 6px;
+                    color: {tokens.text_primary};
+                    font-size: 8.5pt;
+                    padding: 4px 10px;
+                }}
+                QPushButton:hover {{
+                    background-color: {tokens.bg_app};
+                    border-color: {tokens.accent};
+                    color: {tokens.text_primary};
+                }}
+            """)
+            self.btn_change_file.setIcon(qta.icon("fa5s.folder-open", color=tokens.text_secondary))
+
+        if hasattr(self, "txt_filter"):
+            self.txt_filter.setStyleSheet(f"""
+                QLineEdit {{
+                    background-color: {tokens.bg_input};
+                    border: 1px solid {tokens.border_subtle};
+                    border-radius: 6px;
+                    color: {tokens.text_primary};
+                    font-size: 9pt;
+                    padding: 6px 12px;
+                }}
+                QLineEdit:focus {{
+                    border: 1px solid {tokens.accent};
+                }}
+            """)
+
+        if hasattr(self, "table"):
+            self.table.setStyleSheet(f"""
+                QTableWidget {{
+                    background-color: {tokens.bg_table};
+                    alternate-background-color: {tokens.bg_table_alt};
+                    border: 1px solid {tokens.border_subtle};
+                    border-radius: 8px;
+                    gridline-color: {tokens.border_subtle};
+                    color: {tokens.text_primary};
+                    font-size: 9pt;
+                }}
+                QHeaderView::section {{
+                    background-color: {tokens.bg_table_header};
+                    color: {tokens.text_secondary};
+                    font-weight: 700;
+                    font-size: 8.5pt;
+                    padding: 8px;
+                    border: 1px solid {tokens.border_subtle};
+                }}
+                QTableWidget::item:selected {{
+                    background-color: {'#143D2A' if is_dark else '#DCFCE7'};
+                    color: {'#22C55E' if is_dark else '#15803D'};
+                }}
+            """)
+
+        if hasattr(self, "btn_save_metadata"):
+            self.btn_save_metadata.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #22C55E;
+                    border: 1px solid #22C55E;
+                    border-radius: 6px;
+                    color: #FFFFFF;
+                    font-size: 9pt;
+                    font-weight: 700;
+                    padding: 6px 18px;
+                }}
+                QPushButton:hover {{
+                    background-color: #16A34A;
+                    border-color: #16A34A;
+                }}
+                QPushButton:disabled {{
+                    background-color: {'#27272A' if is_dark else '#E2E8F0'};
+                    border-color: {tokens.border_subtle};
+                    color: {tokens.text_muted};
+                }}
+            """)
+
+        if hasattr(self, "btn_sanitize"):
+            self.btn_sanitize.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #DC2626;
+                    border: 1px solid #EF4444;
+                    border-radius: 6px;
+                    color: #FFFFFF;
+                    font-size: 9pt;
+                    font-weight: 700;
+                    padding: 6px 18px;
+                }}
+                QPushButton:hover {{
+                    background-color: #B91C1C;
+                    border-color: #DC2626;
+                }}
+                QPushButton:disabled {{
+                    background-color: {'#27272A' if is_dark else '#E2E8F0'};
+                    border-color: {tokens.border_subtle};
+                    color: {tokens.text_muted};
+                }}
+            """)
 
         # Badges
-        for badge in (self.badge_version, self.badge_pages, self.badge_encryption,
-                      self.badge_xmp, self.badge_fonts, self.badge_images):
-            if hasattr(badge, "_apply_style"):
+        for badge in (getattr(self, "badge_version", None),
+                      getattr(self, "badge_pages", None),
+                      getattr(self, "badge_encryption", None),
+                      getattr(self, "badge_xmp", None),
+                      getattr(self, "badge_fonts", None),
+                      getattr(self, "badge_images", None)):
+            if badge is not None and hasattr(badge, "_apply_style"):
                 badge._apply_style()

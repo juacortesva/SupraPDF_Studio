@@ -1,3 +1,5 @@
+from __future__ import annotations
+from ui.panels.base_panel import BasePanel
 """
 Panel de División de PDFs (Split) — v0.5.0-dev.
 Color de herramienta: Verde Verdant (#22C55E). Incluye nombramiento inteligente de salida y pipeline continuo.
@@ -25,7 +27,7 @@ import pymupdf as fitz
 ACCENT = TOOL_COLORS["split"]  # #22C55E Verde Verdant
 
 
-class SplitPanel(QWidget):
+class SplitPanel(BasePanel):
     """Panel para dividir PDFs."""
 
     def __init__(self, parent=None):

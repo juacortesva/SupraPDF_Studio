@@ -22,13 +22,14 @@ from PySide6.QtCore import Qt, Signal, QThread, QSize
 from PySide6.QtGui import QIcon, QColor, QFont
 import qtawesome as qta
 
+from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from core.comparison.pdf_comparator import compare_pdfs
 from utils.helpers import (
     format_file_size, get_pdf_page_count,
     get_default_open_dir, remember_last_open_dir
 )
-from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager
+from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager, get_theme_tokens, ThemeTokens
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS.get("compare", "#8B5CF6")
@@ -91,7 +92,7 @@ class MetricCard(QFrame):
             self.lbl_value.setStyleSheet(f"font-size: 14pt; font-weight: 800; color: {color};")
 
 
-class ComparePanel(QWidget):
+class ComparePanel(BasePanel):
     """Panel de comparación visual y textual entre dos documentos PDF."""
 
     # Señal para puentes hacia otros paneles: (target_tool_id, file_path)
@@ -297,7 +298,6 @@ class ComparePanel(QWidget):
 
         # Título
         lbl_col_title = QLabel(title_text)
-        lbl_col_title.setStyleSheet("font-size: 10pt; font-weight: 700; color: #FFFFFF;")
         layout.addWidget(lbl_col_title)
 
         # DropZone
@@ -311,14 +311,6 @@ class ComparePanel(QWidget):
         # Tarjeta informativa de archivo cargado
         info_frame = QFrame()
         info_frame.setVisible(False)
-        info_frame.setStyleSheet("""
-            QFrame {
-                background-color: #121215;
-                border: 1px solid #27272A;
-                border-radius: 8px;
-                padding: 10px;
-            }
-        """)
         h_info = QHBoxLayout(info_frame)
         h_info.setContentsMargins(8, 8, 8, 8)
         h_info.setSpacing(10)
@@ -348,6 +340,7 @@ class ComparePanel(QWidget):
         layout.addWidget(info_frame)
 
         if is_doc_a:
+            self.lbl_col_title_a = lbl_col_title
             self.drop_zone_a = drop_zone
             self.info_frame_a = info_frame
             self.lbl_name_a = lbl_name
@@ -355,6 +348,7 @@ class ComparePanel(QWidget):
             self.drop_zone_a.files_dropped.connect(self._load_doc_a)
             btn_clear.clicked.connect(self._clear_doc_a)
         else:
+            self.lbl_col_title_b = lbl_col_title
             self.drop_zone_b = drop_zone
             self.info_frame_b = info_frame
             self.lbl_name_b = lbl_name
@@ -591,6 +585,9 @@ class ComparePanel(QWidget):
     # TEMA E I18N
     # ══════════════════════════════════════════════════════════════════════════
 
+    def apply_theme(self, mode: str, tokens: ThemeTokens):
+        self.update_theme(mode)
+
     def update_theme(self, mode: str):
         is_dark = mode == "dark"
         bg_card = "#18181B" if is_dark else "#F8FAFC"
@@ -632,6 +629,31 @@ class ComparePanel(QWidget):
 
         self.lbl_title.setStyleSheet(f"font-size: 15pt; font-weight: 800; color: {txt_main};")
         self.lbl_subtitle.setStyleSheet(f"font-size: 9pt; color: {txt_sub};")
+
+        info_frame_style = f"""
+            QFrame {{
+                background-color: {'#121215' if is_dark else '#F1F5F9'};
+                border: 1px solid {bdr_card};
+                border-radius: 8px;
+                padding: 10px;
+            }}
+        """
+        if hasattr(self, "info_frame_a"):
+            self.info_frame_a.setStyleSheet(info_frame_style)
+        if hasattr(self, "info_frame_b"):
+            self.info_frame_b.setStyleSheet(info_frame_style)
+
+        if hasattr(self, "lbl_col_title_a"):
+            self.lbl_col_title_a.setStyleSheet(f"font-size: 10pt; font-weight: 700; color: {txt_main};")
+        if hasattr(self, "lbl_col_title_b"):
+            self.lbl_col_title_b.setStyleSheet(f"font-size: 10pt; font-weight: 700; color: {txt_main};")
+
+        for lbl_name in (getattr(self, "lbl_name_a", None), getattr(self, "lbl_name_b", None)):
+            if lbl_name:
+                lbl_name.setStyleSheet(f"font-size: 9.5pt; font-weight: 700; color: {txt_main}; background: transparent; border: none;")
+        for lbl_meta in (getattr(self, "lbl_meta_a", None), getattr(self, "lbl_meta_b", None)):
+            if lbl_meta:
+                lbl_meta.setStyleSheet(f"font-size: 8.5pt; color: {txt_sub}; background: transparent; border: none;")
 
         self.table_diff.setStyleSheet(f"""
             QTableWidget {{

@@ -1,3 +1,5 @@
+from __future__ import annotations
+from ui.panels.base_panel import BasePanel
 """
 Panel de Configuración Centralizado para SupraPDF Studio (v1.0.2 Verdant).
 Permite personalizar y persistir preferencias del usuario en 'config/user_settings.json':
@@ -70,7 +72,7 @@ class FluentToggleSwitch(QCheckBox):
         painter.end()
 
 
-class SettingsPanel(QWidget):
+class SettingsPanel(BasePanel):
     """Panel de Configuración y Preferencias Persistentes de SupraPDF Studio."""
 
     settings_saved = Signal(dict)
@@ -192,27 +194,28 @@ class SettingsPanel(QWidget):
         layout.addWidget(self.toast_banner)
 
         # Estilo común para comboboxes
-        self.combo_style = """
-            QComboBox {
-                background-color: #121215;
-                border: 1px solid #27272A;
+        init_dark = get_resolved_theme() == "dark"
+        self.combo_style = f"""
+            QComboBox {{
+                background-color: {'#121215' if init_dark else '#FFFFFF'};
+                border: 1px solid {'#27272A' if init_dark else '#CBD5E1'};
                 border-radius: 7px;
-                color: #FFFFFF;
+                color: {'#FFFFFF' if init_dark else '#0F172A'};
                 font-size: 9.5pt;
                 padding: 6px 12px;
                 min-height: 26px;
-            }
-            QComboBox:hover, QComboBox:focus {
+            }}
+            QComboBox:hover, QComboBox:focus {{
                 border-color: #22C55E;
-            }
-            QComboBox QAbstractItemView {
-                background-color: #18181B;
+            }}
+            QComboBox QAbstractItemView {{
+                background-color: {'#18181B' if init_dark else '#FFFFFF'};
                 border: 1px solid #22C55E;
-                color: #FFFFFF;
-                selection-background-color: #143D2A;
-                selection-color: #22C55E;
+                color: {'#FFFFFF' if init_dark else '#0F172A'};
+                selection-background-color: {'#143D2A' if init_dark else '#DCFCE7'};
+                selection-color: {'#22C55E' if init_dark else '#15803D'};
                 padding: 4px;
-            }
+            }}
         """
 
         # ══════════════════════════════════════════════════════════════════════
@@ -291,19 +294,22 @@ class SettingsPanel(QWidget):
         self.input_nickname = QLineEdit()
         self.input_nickname.setPlaceholderText(tr("settings.placeholder_nickname", "Ej: Juan (dejar en blanco para usar el usuario del sistema)"))
         self.input_nickname.setMinimumHeight(34)
-        self.input_nickname.setStyleSheet("""
-            QLineEdit {
-                background-color: #121215;
-                border: 1px solid #27272A;
+        nick_bg = '#121215' if get_resolved_theme() == 'dark' else '#FFFFFF'
+        nick_bdr = '#27272A' if get_resolved_theme() == 'dark' else '#CBD5E1'
+        nick_txt = '#FFFFFF' if get_resolved_theme() == 'dark' else '#0F172A'
+        self.input_nickname.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {nick_bg};
+                border: 1px solid {nick_bdr};
                 border-radius: 6px;
-                color: #FFFFFF;
+                color: {nick_txt};
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 13px;
                 padding: 6px 12px;
-            }
-            QLineEdit:focus {
+            }}
+            QLineEdit:focus {{
                 border: 1.5px solid #22C55E;
-            }
+            }}
         """)
         row_user.addWidget(self.lbl_user_nickname, 1)
         row_user.addWidget(self.input_nickname, 1)
@@ -548,12 +554,14 @@ class SettingsPanel(QWidget):
 
     def _create_section_card(self, icon_name: str, title_text: str, desc_text: str) -> tuple[QFrame, QLabel, QLabel]:
         card = QFrame()
-        card.setStyleSheet("""
-            QFrame {
-                background-color: #18181B;
-                border: 1px solid #27272A;
+        card_bg = '#18181B' if get_resolved_theme() == 'dark' else '#FFFFFF'
+        card_bdr = '#27272A' if get_resolved_theme() == 'dark' else '#CBD5E1'
+        card.setStyleSheet(f"""
+            QFrame {{
+                background-color: {card_bg};
+                border: 1px solid {card_bdr};
                 border-radius: 12px;
-            }
+            }}
         """)
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(18, 16, 18, 16)
@@ -598,19 +606,22 @@ class SettingsPanel(QWidget):
         line_edit = QLineEdit()
         line_edit.setPlaceholderText(placeholder)
         line_edit.setMinimumHeight(36)
-        line_edit.setStyleSheet("""
-            QLineEdit {
-                background-color: #121215;
-                border: 1px solid #27272A;
+        dir_bg = '#121215' if get_resolved_theme() == 'dark' else '#FFFFFF'
+        dir_bdr = '#27272A' if get_resolved_theme() == 'dark' else '#CBD5E1'
+        dir_txt = '#FFFFFF' if get_resolved_theme() == 'dark' else '#0F172A'
+        line_edit.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {dir_bg};
+                border: 1px solid {dir_bdr};
                 border-radius: 6px;
-                color: #FFFFFF;
+                color: {dir_txt};
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 13px;
                 padding: 6px 12px;
-            }
-            QLineEdit:focus {
+            }}
+            QLineEdit:focus {{
                 border: 1.5px solid #22C55E;
-            }
+            }}
         """)
         btn_browse = QPushButton(tr("buttons.browse", "Examinar..."))
         btn_browse.setIcon(get_icon("fa5s.folder-open", color="#22C55E"))
@@ -927,6 +938,9 @@ class SettingsPanel(QWidget):
 
     def _hide_toast(self):
         self.toast_banner.hide()
+
+    def apply_theme(self, mode: str, tokens: ThemeTokens):
+        self.update_theme(mode)
 
     def update_theme(self, mode: str):
         """Actualiza exhaustivamente los estilos de todas las tarjetas y controles para Modo Claro/Oscuro."""

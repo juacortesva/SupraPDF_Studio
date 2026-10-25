@@ -6,7 +6,7 @@ Brand Footer informativo con tarjeta Onyx e indicador 100% Offline (UX06).
 """
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QLabel, QFrame
+    QLabel, QFrame, QSizePolicy
 )
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
@@ -26,7 +26,7 @@ class SidebarButton(QPushButton):
         self._active = False
 
         self.setCheckable(False)
-        self.setFixedHeight(40)
+        self.setFixedHeight(34)
         self.setFixedWidth(200)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -80,6 +80,7 @@ class SidebarButton(QPushButton):
                     border: 1px solid {self.accent_color};
                     border-radius: 8px;
                     text-align: left;
+                    padding: 7px 12px;
                 }}
             """)
             self.text_label.setStyleSheet(
@@ -100,6 +101,7 @@ class SidebarButton(QPushButton):
                     border: 1px solid transparent;
                     border-radius: 8px;
                     text-align: left;
+                    padding: 7px 12px;
                 }}
                 QPushButton:hover {{
                     background-color: {bg_hov};
@@ -167,19 +169,18 @@ class Sidebar(QWidget):
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(8, 8, 8, 10)
-        main_layout.setSpacing(0)
+        main_layout.setContentsMargins(8, 8, 8, 8)
+        main_layout.setSpacing(2)
 
         # === Herramientas ===
         self.tools_label = QLabel(tr("sidebar.section_tools", "MÓDULOS Y HERRAMIENTAS"))
-        self.tools_label.setContentsMargins(14, 6, 0, 8)
+        self.tools_label.setContentsMargins(14, 6, 0, 4)
         self.tools_label.setStyleSheet(
             "background: transparent; border: none; "
             "color: #71717A; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
         )
 
         main_layout.addWidget(self.tools_label)
-        main_layout.addSpacing(2)
 
         # Botones de las 13 herramientas operativas
         for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
@@ -187,13 +188,11 @@ class Sidebar(QWidget):
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
             self._buttons.append(btn)
             main_layout.addWidget(btn)
-            main_layout.addSpacing(2)
             if i == 1:
                 self.sep_ai = QFrame()
                 self.sep_ai.setFrameShape(QFrame.Shape.HLine)
-                self.sep_ai.setStyleSheet("background-color: #27272A; max-height: 1px; border: none; margin: 4px 6px;")
+                self.sep_ai.setStyleSheet("background-color: #27272A; max-height: 1px; border: none; margin: 2px 6px;")
                 main_layout.addWidget(self.sep_ai)
-                main_layout.addSpacing(4)
 
         # Empujar hacia el fondo absoluto de la barra lateral
         main_layout.addStretch()
@@ -203,13 +202,14 @@ class Sidebar(QWidget):
         self.sep_footer.setFrameShape(QFrame.Shape.HLine)
         self.sep_footer.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         main_layout.addWidget(self.sep_footer)
-        main_layout.addSpacing(6)
 
         # Tarjeta de Información Onyx (Brand Footer - UX06)
         self.brand_footer = QFrame()
         self.brand_footer.setObjectName("brand_footer")
         self.brand_footer.setCursor(Qt.CursorShape.PointingHandCursor)
         self.brand_footer.setToolTip("Ver información del sistema, licencias y términos (Acerca de)")
+        self.brand_footer.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.brand_footer.setMinimumHeight(46)
 
         footer_layout = QVBoxLayout(self.brand_footer)
         footer_layout.setContentsMargins(12, 8, 12, 10)
@@ -217,6 +217,8 @@ class Sidebar(QWidget):
 
         self.lbl_brand_name = QLabel(f"SupraPDF {RELEASE_CODENAME} v{APP_VERSION}")
         self.lbl_brand_name.setObjectName("lbl_brand_name")
+        self.lbl_brand_name.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.lbl_brand_name.setMinimumHeight(18)
         self.lbl_brand_name.setStyleSheet(
             "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #FFFFFF; padding-bottom: 2px;"
         )
@@ -232,7 +234,6 @@ class Sidebar(QWidget):
 
         self.brand_footer.mousePressEvent = self._on_brand_footer_clicked
         main_layout.addWidget(self.brand_footer)
-        main_layout.addSpacing(4)
 
         # Activar primer botón por defecto
         self._select_tool(0)

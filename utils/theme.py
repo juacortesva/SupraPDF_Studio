@@ -19,30 +19,30 @@ RELEASE_CODENAME = "Onyx"
 
 @dataclass(frozen=True)
 class ThemeTokens:
-    bg_app: str          # #0B0F17 (Dark) / #F8FAFC (Light)
+    bg_app: str          # #090D14 (Dark) / #F8FAFC (Light)
     bg_card: str         # #111827 (Dark) / #FFFFFF (Light)
-    bg_input: str        # #1F2937 (Dark) / #FFFFFF (Light)
+    bg_input: str        # #18202A (Dark) / #FFFFFF (Light)
     bg_table: str        # #111827 (Dark) / #FFFFFF (Light)
-    bg_table_alt: str    # #172033 (Dark) / #F1F5F9 (Light)
-    bg_table_header: str # #1F2937 (Dark) / #E2E8F0 (Light)
+    bg_table_alt: str    # #18202A (Dark) / #F1F5F9 (Light)
+    bg_table_header: str # #222C38 (Dark) / #E2E8F0 (Light)
     text_primary: str    # #F8FAFC (Dark) / #0F172A (Light)
     text_secondary: str  # #94A3B8 (Dark) / #475569 (Light)
     text_muted: str      # #64748B (Dark) / #94A3B8 (Light)
-    border_subtle: str   # #1F2937 (Dark) / #E2E8F0 (Light)
+    border_subtle: str   # #222C38 (Dark) / #E2E8F0 (Light)
     accent: str          # #22C55E (Dark) / #16A34A (Light)
 
 
 DARK_TOKENS = ThemeTokens(
-    bg_app="#0B0F17",
+    bg_app="#090D14",
     bg_card="#111827",
-    bg_input="#1F2937",
+    bg_input="#18202A",
     bg_table="#111827",
-    bg_table_alt="#172033",
-    bg_table_header="#1F2937",
+    bg_table_alt="#18202A",
+    bg_table_header="#18202A",
     text_primary="#F8FAFC",
     text_secondary="#94A3B8",
     text_muted="#64748B",
-    border_subtle="#1F2937",
+    border_subtle="#222C38",
     accent="#22C55E",
 )
 
@@ -443,7 +443,22 @@ def generate_stylesheet(p: dict, mode: str = None) -> str:
         mode = "dark" if p.get("text_primary", "").upper() == "#FFFFFF" else "light"
     is_dark = mode == "dark"
     tokens = DARK_TOKENS if is_dark else LIGHT_TOKENS
-    return f"""
+
+    tooltip_bg = "#181E24" if is_dark else "#FFFFFF"
+    tooltip_text = "#F8FAFC" if is_dark else "#0F172A"
+    tooltip_border = "#2E3846" if is_dark else "#CBD5E1"
+
+    return f"""/* ===== TOOLTIP ===== */
+QToolTip {{
+    background-color: {tooltip_bg};
+    color: {tooltip_text};
+    border: 1px solid {tooltip_border};
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 500;
+}}
+
 /* ===== GLOBAL ===== */
 QWidget {{
     background-color: {p['bg_primary']};
@@ -752,16 +767,6 @@ QMenu::separator {{
     margin: 4px 6px;
 }}
 
-/* ===== TOOLTIP ===== */
-QToolTip {{
-    background-color: {'#1E293B' if is_dark else '#FFFFFF'};
-    color: {'#F8FAFC' if is_dark else '#0F172A'};
-    border: 1px solid {'#334155' if is_dark else '#CBD5E1'};
-    border-radius: 6px;
-    padding: 6px 10px;
-    font-size: 11px;
-    font-weight: 500;
-}}
 
 /* ===== SPLITTER ===== */
 QSplitter::handle {{
@@ -799,14 +804,17 @@ def apply_theme(app: QApplication = None, mode: str = "dark"):
 
     app.setStyle("Fusion")
 
-    palette = QPalette()
+    tooltip_bg = "#181E24" if resolved == "dark" else "#FFFFFF"
+    tooltip_text = "#F8FAFC" if resolved == "dark" else "#0F172A"
+
+    palette = app.palette()
     if resolved == "dark":
         palette.setColor(QPalette.ColorRole.Window,          QColor("#18181B"))
         palette.setColor(QPalette.ColorRole.WindowText,      QColor("#FFFFFF"))
         palette.setColor(QPalette.ColorRole.Base,            QColor("#121215"))
         palette.setColor(QPalette.ColorRole.AlternateBase,   QColor("#18181B"))
-        palette.setColor(QPalette.ColorRole.ToolTipBase,     QColor("#1E293B"))
-        palette.setColor(QPalette.ColorRole.ToolTipText,     QColor("#F8FAFC"))
+        palette.setColor(QPalette.ColorRole.ToolTipBase,     QColor(tooltip_bg))
+        palette.setColor(QPalette.ColorRole.ToolTipText,     QColor(tooltip_text))
         palette.setColor(QPalette.ColorRole.Text,            QColor("#FFFFFF"))
         palette.setColor(QPalette.ColorRole.Button,          QColor("#18181B"))
         palette.setColor(QPalette.ColorRole.ButtonText,      QColor("#FFFFFF"))
@@ -823,8 +831,8 @@ def apply_theme(app: QApplication = None, mode: str = "dark"):
         palette.setColor(QPalette.ColorRole.WindowText,      QColor("#0F172A"))
         palette.setColor(QPalette.ColorRole.Base,            QColor("#FFFFFF"))
         palette.setColor(QPalette.ColorRole.AlternateBase,   QColor("#F1F5F9"))
-        palette.setColor(QPalette.ColorRole.ToolTipBase,     QColor("#FFFFFF"))
-        palette.setColor(QPalette.ColorRole.ToolTipText,     QColor("#0F172A"))
+        palette.setColor(QPalette.ColorRole.ToolTipBase,     QColor(tooltip_bg))
+        palette.setColor(QPalette.ColorRole.ToolTipText,     QColor(tooltip_text))
         palette.setColor(QPalette.ColorRole.Text,            QColor("#0F172A"))
         palette.setColor(QPalette.ColorRole.Button,          QColor("#FFFFFF"))
         palette.setColor(QPalette.ColorRole.ButtonText,      QColor("#0F172A"))

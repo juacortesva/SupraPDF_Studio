@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
     QListWidget, QListWidgetItem, QTabWidget, QFrame,
     QFileDialog, QMessageBox, QSizePolicy, QHeaderView
 )
-from PySide6.QtCore import Qt, Signal, QPointF, QSize, QModelIndex
+from PySide6.QtCore import Qt, Signal, QPointF, QSize, QModelIndex, QEvent
 from PySide6.QtGui import QIcon, QPixmap, QImage, QKeySequence, QShortcut, QPalette, QColor
 from PySide6.QtPdf import (
     QPdfDocument, QPdfPageNavigator, QPdfSearchModel, QPdfBookmarkModel
@@ -362,6 +362,10 @@ class ViewerPanel(BasePanel):
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
 
+        self.pdf_view.installEventFilter(self)
+        if self.pdf_view.viewport():
+            self.pdf_view.viewport().installEventFilter(self)
+
         v_layout.addWidget(self.splitter, 1)
         main_layout.addWidget(self.viewer_container)
 
@@ -658,8 +662,47 @@ class ViewerPanel(BasePanel):
         self.btn_bridge_editor.setText(tr("panels.viewer.btn_editor", "Editar"))
         self.btn_bridge_meta.setText(tr("panels.viewer.btn_meta", "Metadatos"))
 
+    def _ensure_viewport_background(self):
+        """Garantiza que el viewport interno de QPdfView mantenga el fondo del tema sin revertirse a oscuro."""
+        if not hasattr(self, "pdf_view") or self.pdf_view is None:
+            return
+        is_dark = getattr(self, "_current_theme", "dark") == "dark"
+        canvas_bg = "#0B0F17" if is_dark else "#E2E8F0"
+
+        self.pdf_view.setStyleSheet(f"QPdfView {{ background-color: {canvas_bg}; border: none; }}")
+        pal = self.pdf_view.palette()
+        col = QColor(canvas_bg)
+        pal.setColor(QPalette.ColorRole.Window, col)
+        pal.setColor(QPalette.ColorRole.Base, col)
+        pal.setColor(QPalette.ColorRole.Dark, col)
+        self.pdf_view.setPalette(pal)
+
+        viewport = self.pdf_view.viewport()
+        if viewport:
+            viewport.setAutoFillBackground(True)
+            vp_pal = viewport.palette()
+            vp_pal.setColor(QPalette.ColorRole.Window, col)
+            vp_pal.setColor(QPalette.ColorRole.Base, col)
+            vp_pal.setColor(QPalette.ColorRole.Dark, col)
+            viewport.setPalette(vp_pal)
+            viewport.setStyleSheet(f"background-color: {canvas_bg}; border: none;")
+
+    def resizeEvent(self, event):
+        """Sobrescribe resizeEvent para preservar el fondo del viewport al redimensionar o maximizar."""
+        super().resizeEvent(event)
+        self._ensure_viewport_background()
+
+    def eventFilter(self, obj, event):
+        """Filtro de eventos sobre QPdfView y su viewport para interceptar redimensionados nativos."""
+        if hasattr(self, "pdf_view") and (obj is self.pdf_view or obj is self.pdf_view.viewport()):
+            if event.type() in (QEvent.Type.Resize, QEvent.Type.Paint, QEvent.Type.Show):
+                self._ensure_viewport_background()
+        return super().eventFilter(obj, event)
+
     def apply_theme(self, mode: str, tokens: ThemeTokens):
+        self._current_theme = mode
         self.update_theme(mode)
+        self._ensure_viewport_background()
 
     def update_theme(self, mode: str):
         """Ajusta colores y hojas de estilo para temas claro y oscuro."""
@@ -675,27 +718,7 @@ class ViewerPanel(BasePanel):
         ico_color = "#CBD5E1" if is_dark else "#1E293B"
 
         # 1. Lienzo de QPdfView (Canvas de flotación)
-        canvas_bg = "#0B0F17" if is_dark else "#E2E8F0"
-        self.pdf_view.setStyleSheet(f"""
-            QPdfView {{
-                background-color: {canvas_bg};
-                border: none;
-            }}
-        """)
-        pal = self.pdf_view.palette()
-        pal.setColor(QPalette.ColorRole.Window, QColor(canvas_bg))
-        pal.setColor(QPalette.ColorRole.Base, QColor(canvas_bg))
-        pal.setColor(QPalette.ColorRole.Dark, QColor(canvas_bg))
-        self.pdf_view.setPalette(pal)
-
-        viewport = self.pdf_view.viewport()
-        if viewport:
-            vp_pal = viewport.palette()
-            vp_pal.setColor(QPalette.ColorRole.Window, QColor(canvas_bg))
-            vp_pal.setColor(QPalette.ColorRole.Base, QColor(canvas_bg))
-            vp_pal.setColor(QPalette.ColorRole.Dark, QColor(canvas_bg))
-            viewport.setPalette(vp_pal)
-            viewport.setStyleSheet(f"background-color: {canvas_bg}; border: none;")
+        self._ensure_viewport_background()
 
         # 2. Barra de Herramientas
         self.toolbar_widget.setStyleSheet(f"""

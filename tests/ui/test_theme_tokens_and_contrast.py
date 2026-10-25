@@ -1,15 +1,20 @@
 """
-Pruebas automatizadas de arquitectura de tokens semánticos, tooltips globales y contraste.
+Pruebas automatizadas de arquitectura de tokens semánticos, tooltips globales, contraste y geometría.
 Verifica:
-1. Tooltips con esquinas redondeadas (border-radius: 6px) y contraste garantizado en temas claro y oscuro.
+1. Tooltips con esquinas redondeadas (border-radius: 6px) ubicados al inicio absoluto del QSS y estilos acordes al tema.
 2. Ausencia de fondos oscuros quemados y colores estáticos en llamadas setStyleSheet en ui/panels/*.
-3. Soporte e instanciación de todos los paneles en modo claro con BasePanel y LazyPanelFactory.
+3. Ausencia de tonos azules residuales (#0F172A, #1E293B) en los tokens oscuros y paleta oscura.
+4. Viewport de QPdfView con fondo explícito acorde al tema y persistencia tras redimensionado.
+5. Blindaje geométrico del Brand Footer en Sidebar (minimumHeight >= 46, etiqueta no colapsada).
+6. Soporte e instanciación de todos los paneles en modo claro con BasePanel y LazyPanelFactory.
 """
 
 import os
 import re
 import pytest
 from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QSize
+from PySide6.QtGui import QResizeEvent
 
 from utils.theme import (
     ThemeTokens,
@@ -18,8 +23,11 @@ from utils.theme import (
     theme_manager,
     DARK_TOKENS,
     LIGHT_TOKENS,
+    DARK_PALETTE,
 )
 from ui.panels.base_panel import BasePanel
+from ui.panels.viewer_panel import ViewerPanel
+from ui.sidebar import Sidebar
 from ui.lazy_panel_factory import LazyPanelFactory
 
 
@@ -32,21 +40,28 @@ def qapp():
 
 
 def test_tooltips_have_rounded_corners_and_theme_styles(qapp):
-    """Verifica que el QSS generado para QToolTip contiene border-radius: 6px y estilos acordes al tema."""
+    """Verifica que el QSS generado para QToolTip contiene border-radius: 6px, ubicación al inicio y estilos acordes al tema."""
     # 1. Modo Oscuro
     dark_qss = get_theme_stylesheet("dark")
+    assert dark_qss.strip().startswith("/* ===== TOOLTIP ===== */\nQToolTip") or dark_qss.strip().startswith("QToolTip"), (
+        "QToolTip rule must be at the absolute beginning of dark stylesheet!"
+    )
     match_dark = re.search(r"QToolTip\s*\{([^}]+)\}", dark_qss)
     assert match_dark is not None, "QToolTip rule not found in dark stylesheet!"
     dark_block = match_dark.group(1)
     assert "border-radius: 6px" in dark_block
-    assert "background-color: #1E293B" in dark_block
+    assert "background-color: #181E24" in dark_block
     assert "color: #F8FAFC" in dark_block
-    assert "border: 1px solid #334155" in dark_block
+    assert "border: 1px solid #2E3846" in dark_block
+    assert "padding: 5px 9px" in dark_block
     assert "font-size: 11px" in dark_block
     assert "font-weight: 500" in dark_block
 
     # 2. Modo Claro
     light_qss = get_theme_stylesheet("light")
+    assert light_qss.strip().startswith("/* ===== TOOLTIP ===== */\nQToolTip") or light_qss.strip().startswith("QToolTip"), (
+        "QToolTip rule must be at the absolute beginning of light stylesheet!"
+    )
     match_light = re.search(r"QToolTip\s*\{([^}]+)\}", light_qss)
     assert match_light is not None, "QToolTip rule not found in light stylesheet!"
     light_block = match_light.group(1)
@@ -54,6 +69,7 @@ def test_tooltips_have_rounded_corners_and_theme_styles(qapp):
     assert "background-color: #FFFFFF" in light_block
     assert "color: #0F172A" in light_block
     assert "border: 1px solid #CBD5E1" in light_block
+    assert "padding: 5px 9px" in light_block
     assert "font-size: 11px" in light_block
     assert "font-weight: 500" in light_block
 
@@ -61,17 +77,17 @@ def test_tooltips_have_rounded_corners_and_theme_styles(qapp):
     tokens_dark = get_theme_tokens("dark")
     tokens_light = get_theme_tokens("light")
 
-    assert tokens_dark.bg_app == "#0B0F17"
+    assert tokens_dark.bg_app == "#090D14"
     assert tokens_light.bg_app == "#F8FAFC"
     assert tokens_dark.bg_card == "#111827"
     assert tokens_light.bg_card == "#FFFFFF"
-    assert tokens_dark.bg_input == "#1F2937"
+    assert tokens_dark.bg_input == "#18202A"
     assert tokens_light.bg_input == "#FFFFFF"
     assert tokens_dark.bg_table == "#111827"
     assert tokens_light.bg_table == "#FFFFFF"
-    assert tokens_dark.bg_table_alt == "#172033"
+    assert tokens_dark.bg_table_alt == "#18202A"
     assert tokens_light.bg_table_alt == "#F1F5F9"
-    assert tokens_dark.bg_table_header == "#1F2937"
+    assert tokens_dark.bg_table_header == "#18202A"
     assert tokens_light.bg_table_header == "#E2E8F0"
     assert tokens_dark.text_primary == "#F8FAFC"
     assert tokens_light.text_primary == "#0F172A"
@@ -79,10 +95,79 @@ def test_tooltips_have_rounded_corners_and_theme_styles(qapp):
     assert tokens_light.text_secondary == "#475569"
     assert tokens_dark.text_muted == "#64748B"
     assert tokens_light.text_muted == "#94A3B8"
-    assert tokens_dark.border_subtle == "#1F2937"
+    assert tokens_dark.border_subtle == "#222C38"
     assert tokens_light.border_subtle == "#E2E8F0"
     assert tokens_dark.accent == "#22C55E"
     assert tokens_light.accent == "#16A34A"
+
+
+def test_no_midnight_blues_in_dark_tokens_or_palette():
+    """Verifica la purga total de tonos azules medianoche (#0F172A, #1E293B) en tokens y paleta oscura."""
+    # 1. DARK_TOKENS
+    for field_name in (
+        "bg_app", "bg_card", "bg_input", "bg_table", "bg_table_alt",
+        "bg_table_header", "text_primary", "text_secondary", "text_muted",
+        "border_subtle", "accent"
+    ):
+        val = getattr(DARK_TOKENS, field_name)
+        assert "#0F172A" not in val.upper(), f"Azul residual #0F172A encontrado en DARK_TOKENS.{field_name}"
+        assert "#1E293B" not in val.upper(), f"Azul residual #1E293B encontrado en DARK_TOKENS.{field_name}"
+
+    # 2. DARK_PALETTE
+    for key, val in DARK_PALETTE.items():
+        assert "#0F172A" not in str(val).upper(), f"Azul residual #0F172A encontrado en DARK_PALETTE['{key}']"
+        assert "#1E293B" not in str(val).upper(), f"Azul residual #1E293B encontrado en DARK_PALETTE['{key}']"
+
+
+def test_viewer_viewport_explicit_background_and_resize(qapp):
+    """Verifica que ViewerPanel.pdf_view.viewport() tiene fondo explícito acorde al tema y persiste tras resizeEvent."""
+    panel = ViewerPanel()
+
+    # 1. En Modo Claro
+    panel.update_theme("light")
+    vp_style_light = panel.pdf_view.viewport().styleSheet()
+    assert "background-color: #E2E8F0" in vp_style_light, (
+        f"Fondo claro explícito no encontrado en el viewport de QPdfView: {vp_style_light}"
+    )
+
+    # Simular evento de redimensionado/maximización
+    panel.resizeEvent(QResizeEvent(QSize(1600, 900), QSize(800, 600)))
+    assert "background-color: #E2E8F0" in panel.pdf_view.viewport().styleSheet(), (
+        "El viewport de QPdfView perdió el fondo claro tras resizeEvent!"
+    )
+
+    # 2. En Modo Oscuro
+    panel.update_theme("dark")
+    vp_style_dark = panel.pdf_view.viewport().styleSheet()
+    assert "background-color: #0B0F17" in vp_style_dark, (
+        f"Fondo oscuro explícito no encontrado en el viewport de QPdfView: {vp_style_dark}"
+    )
+
+    panel.resizeEvent(QResizeEvent(QSize(1920, 1080), QSize(1600, 900)))
+    assert "background-color: #0B0F17" in panel.pdf_view.viewport().styleSheet(), (
+        "El viewport de QPdfView perdió el fondo oscuro tras resizeEvent!"
+    )
+
+
+def test_sidebar_brand_footer_geometry_and_protection(qapp):
+    """Verifica que Sidebar.brand_footer mantiene minimumHeight >= 46 y su etiqueta no tiene altura 0."""
+    sidebar = Sidebar()
+
+    # 1. Contenedor brand_footer
+    assert sidebar.brand_footer.minimumHeight() >= 46, (
+        f"brand_footer.minimumHeight() es {sidebar.brand_footer.minimumHeight()}, se esperaba >= 46"
+    )
+
+    # 2. Etiqueta de marca
+    assert sidebar.lbl_brand_name.minimumHeight() >= 18, (
+        f"lbl_brand_name.minimumHeight() es {sidebar.lbl_brand_name.minimumHeight()}, se esperaba >= 18"
+    )
+    assert sidebar.lbl_brand_name.minimumHeight() > 0
+
+    # 3. Botones de herramientas intermedias
+    for btn in sidebar._buttons:
+        assert btn.height() == 34 or btn.minimumHeight() == 34 or btn.maximumHeight() == 34
+        assert "padding: 7px 12px" in btn.styleSheet()
 
 
 def test_no_hardcoded_dark_hex_in_panels():

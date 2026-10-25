@@ -31,12 +31,17 @@ class TestMainWindowLazyIntegration:
             assert win.lazy_factory.is_instantiated("settings") is False
             assert win.lazy_factory.is_instantiated("merge") is False
 
-            # 2. Navegar a Viewer (índice 1)
+            # 2. Navegar a Asistente IA (índice 1)
+            win.navigate_to_tool("ai_assistant")
+            assert win.lazy_factory.is_instantiated(1) is True
+            assert win.lazy_factory.is_instantiated("ai_assistant") is True
+
+            # 2b. Navegar a Viewer (índice 2)
             win.navigate_to_tool("viewer")
 
-            assert win.lazy_factory.is_instantiated(1) is True
+            assert win.lazy_factory.is_instantiated(2) is True
             assert win.lazy_factory.is_instantiated("viewer") is True
-            viewer_panel = win.panels[1]
+            viewer_panel = win.panels[2]
             assert isinstance(viewer_panel, ViewerPanel)
             assert win.stack.currentWidget() is viewer_panel
 

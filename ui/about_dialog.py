@@ -165,7 +165,7 @@ class AboutDialog(QDialog):
         self.btn_privacy.clicked.connect(self._show_privacy)
         nav_h.addWidget(self.btn_privacy)
 
-        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", f"Novedades v{APP_VERSION}"))
+        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", "Novedades Versión 1.1.0 Onyx"))
         self.btn_whats_new.setIcon(qta.icon("fa5s.bullhorn", color="#22C55E"))
         self.btn_whats_new.setStyleSheet(btn_style)
         self.btn_whats_new.setCursor(Qt.CursorShape.PointingHandCursor)

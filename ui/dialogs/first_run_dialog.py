@@ -116,11 +116,11 @@ class ThemeSelectionCard(QFrame):
             radio_icon_name = "fa5s.dot-circle"
             title_color = "#FFFFFF" if is_dark_active else "#065F46"
         else:
-            bdr_color = "#27272A" if is_dark_active else "#E2E8F0"
-            bg_color = "#18181B" if is_dark_active else "#FFFFFF"
-            radio_color = "#71717A" if is_dark_active else "#94A3B8"
+            bdr_color = "#374151" if is_dark_active else "#E5E7EB"
+            bg_color = "#1F2937" if is_dark_active else "#F9FAFB"
+            radio_color = "#9CA3AF" if is_dark_active else "#94A3B8"
             radio_icon_name = "fa5s.circle"
-            title_color = "#E4E4E7" if is_dark_active else "#1E293B"
+            title_color = "#F3F4F6" if is_dark_active else "#111827"
 
         self.setStyleSheet(f"""
             ThemeSelectionCard {{
@@ -154,9 +154,9 @@ class FirstRunDialog(QDialog):
 
     def _setup_ui(self):
         is_dark = get_resolved_theme() == "dark"
-        dialog_bg = "#0F172A" if is_dark else "#F8FAFC"
-        title_color = "#FFFFFF" if is_dark else "#0F172A"
-        subtitle_color = "#94A3B8" if is_dark else "#475569"
+        dialog_bg = "#111827" if is_dark else "#FFFFFF"
+        title_color = "#FFFFFF" if is_dark else "#111827"
+        subtitle_color = "#9CA3AF" if is_dark else "#4B5563"
 
         self.setStyleSheet(f"""
             QDialog {{
@@ -201,7 +201,7 @@ class FirstRunDialog(QDialog):
         self.card_dark = ThemeSelectionCard(
             theme_key="dark",
             title="Tema Oscuro (Recomendado)",
-            description="Paleta profunda esmeralda de alto contraste (#0F172A / #22C55E). Ideal para sesiones de trabajo prolongadas y mínima fatiga ocular.",
+            description="Paleta profunda esmeralda de alto contraste (#111827 / #22C55E). Ideal para sesiones de trabajo prolongadas y mínima fatiga ocular.",
             icon_name="fa5s.moon",
             icon_color=ACCENT,
             recommended=True,
@@ -214,7 +214,7 @@ class FirstRunDialog(QDialog):
         self.card_light = ThemeSelectionCard(
             theme_key="light",
             title="Tema Claro",
-            description="Paleta luminosa y limpia de alta legibilidad (#F8FAFC / #15803D). Óptima para entornos iluminados y lectura documental diurna.",
+            description="Paleta luminosa y limpia de alta legibilidad (#FFFFFF / #16A34A). Óptima para entornos iluminados y lectura documental diurna.",
             icon_name="fa5s.sun",
             icon_color="#F59E0B",
             recommended=False,

@@ -210,7 +210,7 @@ class AntigravityDualHeader(QWidget):
         self.act_max = QAction(qta.icon("fa5s.expand", color="#22C55E"), tr("header.action_toggle_maximize", "Alternar Maximizar / Restaurar"), self)
         self.act_max.triggered.connect(self.win.toggle_maximize)
         self.act_hist = QAction(qta.icon("fa5s.history", color="#22C55E"), tr("header.action_view_history", "Ver Historial de Operaciones"), self)
-        self.act_hist.triggered.connect(lambda: self.win.navigate_to_tool(9))
+        self.act_hist.triggered.connect(lambda: self.win.navigate_to_tool("history"))
         self.menu_ver.addAction(self.act_toggle_sb)
         self.menu_ver.addAction(self.act_max)
         self.menu_ver.addSeparator()
@@ -225,16 +225,16 @@ class AntigravityDualHeader(QWidget):
         configure_floating_menu(self.menu_tools)
         self.tool_entries_meta = [
             (0, "sidebar.home", "Inicio", "fa5s.home"),
-            (1, "sidebar.viewer", "Visor PDF Nativo", "fa5s.book-open"),
-            (2, "sidebar.merge", "Unir PDFs", "fa5s.link"),
-            (3, "sidebar.split", "Dividir PDF", "fa5s.cut"),
-            (4, "sidebar.compress", "Comprimir PDF", "fa5s.compress-arrows-alt"),
-            (5, "sidebar.security", "Seguridad AES-256", "fa5s.lock"),
-            (6, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
-            (7, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
-            (8, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
-            (9, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
-            (10, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
+            (1, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
+            (2, "sidebar.viewer", "Visor PDF Nativo", "fa5s.book-open"),
+            (3, "sidebar.merge", "Unir PDFs", "fa5s.link"),
+            (4, "sidebar.split", "Dividir PDF", "fa5s.cut"),
+            (5, "sidebar.compress", "Comprimir PDF", "fa5s.compress-arrows-alt"),
+            (6, "sidebar.security", "Seguridad AES-256", "fa5s.lock"),
+            (7, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
+            (8, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
+            (9, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
+            (10, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
             (11, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
             (12, "sidebar.compare", "Comparar Documentos", "fa5s.columns"),
             (13, "sidebar.settings", "Configuración y Preferencias", "fa5s.cog"),
@@ -341,7 +341,7 @@ class AntigravityDualHeader(QWidget):
             }
         """)
         bot_layout = QHBoxLayout(self.bottom_row_widget)
-        bot_layout.setContentsMargins(12, 8, 12, 8)
+        bot_layout.setContentsMargins(12, 4, 12, 0)
         bot_layout.setSpacing(8)
         bot_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
@@ -496,11 +496,20 @@ class AntigravityDualHeader(QWidget):
                 background-color: #064E3B;
                 padding: 6px 12px;
                 min-width: 24px;
+                margin: 0px;
+                margin-bottom: 0px;
             }
             QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {
                 background-color: #047857;
             }
         """
+
+        self.tabs_container = QWidget()
+        self.tabs_container.setStyleSheet("background: transparent; border: none; margin: 0px; padding: 0px;")
+        tabs_layout = QHBoxLayout(self.tabs_container)
+        tabs_layout.setContentsMargins(0, 0, 0, 0)
+        tabs_layout.setSpacing(4)
+        tabs_layout.setAlignment(Qt.AlignmentFlag.AlignBottom)
 
         # 1. Sitio Web Oficial
         self.btn_website = QPushButton("")
@@ -512,7 +521,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_website.setToolTip(f"Sitio Web Oficial ({OFFICIAL_WEBSITE_URL})")
         self.btn_website.setStyleSheet(tab_action_style)
         self.btn_website.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(OFFICIAL_WEBSITE_URL)))
-        bot_layout.addWidget(self.btn_website)
+        tabs_layout.addWidget(self.btn_website)
 
         # 2. Repositorio GitHub
         self.btn_github = QPushButton("")
@@ -524,7 +533,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_github.setToolTip("Código Fuente del Proyecto en GitHub")
         self.btn_github.setStyleSheet(tab_action_style)
         self.btn_github.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
-        bot_layout.addWidget(self.btn_github)
+        tabs_layout.addWidget(self.btn_github)
 
         # 3. Feedback Web
         self.btn_feedback = QPushButton("")
@@ -536,7 +545,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_feedback.setToolTip("Enviar Comentarios o Sugerencias")
         self.btn_feedback.setStyleSheet(tab_action_style)
         self.btn_feedback.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(FEEDBACK_WEB_URL)))
-        bot_layout.addWidget(self.btn_feedback)
+        tabs_layout.addWidget(self.btn_feedback)
 
         # 4. Carpeta de Salidas
         self.btn_open_outputs = QPushButton("")
@@ -548,7 +557,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_open_outputs.setToolTip("Abrir Carpeta de Salidas")
         self.btn_open_outputs.setStyleSheet(tab_action_style)
         self.btn_open_outputs.clicked.connect(self.win._open_outputs_folder)
-        bot_layout.addWidget(self.btn_open_outputs)
+        tabs_layout.addWidget(self.btn_open_outputs)
 
         # 5. Configuración (Engranaje clásico fa5s.cog - UX06)
         self.btn_settings = QPushButton("")
@@ -560,7 +569,9 @@ class AntigravityDualHeader(QWidget):
         self.btn_settings.setToolTip("Ajustes y Preferencias del Sistema")
         self.btn_settings.setStyleSheet(tab_action_style)
         self.btn_settings.clicked.connect(self.win.open_settings)
-        bot_layout.addWidget(self.btn_settings)
+        tabs_layout.addWidget(self.btn_settings)
+
+        bot_layout.addWidget(self.tabs_container, 0, Qt.AlignmentFlag.AlignBottom)
 
         root_layout.addWidget(self.bottom_row_widget)
 
@@ -760,6 +771,8 @@ class AntigravityDualHeader(QWidget):
                     background-color: #DCFCE7;
                     padding: 6px 12px;
                     min-width: 24px;
+                    margin: 0px;
+                    margin-bottom: 0px;
                 }
                 QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {
                     background-color: #BBF7D0;
@@ -940,6 +953,8 @@ class AntigravityDualHeader(QWidget):
                     background-color: #064E3B;
                     padding: 6px 12px;
                     min-width: 24px;
+                    margin: 0px;
+                    margin-bottom: 0px;
                 }
                 QPushButton.tab-action-btn:hover, QPushButton[class~="tab-action-btn"]:hover {
                     background-color: #047857;
@@ -990,40 +1005,40 @@ class AntigravityDualHeader(QWidget):
 
         if "inicio" in q or "home" in q or "dashboard" in q:
             self.win.navigate_to_tool(0)
-        elif "visor" in q or "leer" in q or "visualiz" in q or "abrir" in q:
+        elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
             self.win.navigate_to_tool(1)
-        elif "unir" in q or "combinar" in q or "merge" in q:
+        elif "visor" in q or "leer" in q or "visualiz" in q or "abrir" in q:
             self.win.navigate_to_tool(2)
-        elif "dividir" in q or "extraer" in q or "split" in q:
+        elif "unir" in q or "combinar" in q or "merge" in q:
             self.win.navigate_to_tool(3)
-        elif "comprimir" in q or "peso" in q or "compress" in q:
+        elif "dividir" in q or "extraer" in q or "split" in q:
             self.win.navigate_to_tool(4)
-        elif "seguridad" in q or "cifrar" in q or "clave" in q or "desbloquear" in q:
+        elif "comprimir" in q or "peso" in q or "compress" in q:
             self.win.navigate_to_tool(5)
-        elif "organizar" in q or "rotar" in q or "eliminar" in q:
+        elif "seguridad" in q or "cifrar" in q or "clave" in q or "desbloquear" in q:
             self.win.navigate_to_tool(6)
-        elif "powerpoint" in q or "pptx" in q:
+        elif "organizar" in q or "rotar" in q or "eliminar" in q:
             self.win.navigate_to_tool(7)
-            conv_panel = self.win.panels[7]
+        elif "powerpoint" in q or "pptx" in q:
+            self.win.navigate_to_tool(8)
+            conv_panel = self.win.panels[8]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("pptx")
         elif "word" in q or "docx" in q:
-            self.win.navigate_to_tool(7)
-            conv_panel = self.win.panels[7]
+            self.win.navigate_to_tool(8)
+            conv_panel = self.win.panels[8]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("docx")
         elif "excel" in q or "xlsx" in q:
-            self.win.navigate_to_tool(7)
-            conv_panel = self.win.panels[7]
+            self.win.navigate_to_tool(8)
+            conv_panel = self.win.panels[8]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("xlsx")
         elif "conver" in q or "exportar" in q:
-            self.win.navigate_to_tool(7)
-        elif "editor" in q or "anotar" in q or "firmar" in q:
             self.win.navigate_to_tool(8)
-        elif "historial" in q or "auditor" in q:
+        elif "editor" in q or "anotar" in q or "firmar" in q:
             self.win.navigate_to_tool(9)
-        elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
+        elif "historial" in q or "auditor" in q:
             self.win.navigate_to_tool(10)
         elif "metadato" in q or "forense" in q or "xmp" in q or "sanitiz" in q:
             self.win.navigate_to_tool(11)
@@ -1128,20 +1143,20 @@ class MainWindow(QMainWindow):
     TOOL_INDEX_MAP = {
         "home": 0,
         "inicio": 0,
-        "viewer": 1,
-        "visor": 1,
-        "reader": 1,
-        "merge": 2,
-        "split": 3,
-        "compress": 4,
-        "security": 5,
-        "organize": 6,
-        "convert": 7,
-        "editor": 8,
-        "history": 9,
-        "ai_assistant": 10,
-        "ai": 10,
-        "chat": 10,
+        "ai_assistant": 1,
+        "ai": 1,
+        "chat": 1,
+        "viewer": 2,
+        "visor": 2,
+        "reader": 2,
+        "merge": 3,
+        "split": 4,
+        "compress": 5,
+        "security": 6,
+        "organize": 7,
+        "convert": 8,
+        "editor": 9,
+        "history": 10,
         "metadata": 11,
         "metadatos": 11,
         "compare": 12,
@@ -1391,21 +1406,22 @@ class MainWindow(QMainWindow):
             aliases=["inicio"]
         )
 
+        self.lazy_factory.register_panel("ai_assistant", AIChatPanel, index=1, aliases=["ai", "chat"])
+
         def _create_viewer():
             v = ViewerPanel()
             v.action_requested.connect(self._on_viewer_action_requested)
             return v
 
-        self.lazy_factory.register_panel("viewer", _create_viewer, index=1, aliases=["visor", "reader"])
-        self.lazy_factory.register_panel("merge", MergePanel, index=2)
-        self.lazy_factory.register_panel("split", SplitPanel, index=3)
-        self.lazy_factory.register_panel("compress", CompressPanel, index=4)
-        self.lazy_factory.register_panel("security", SecurityPanel, index=5)
-        self.lazy_factory.register_panel("organize", OrganizePanel, index=6)
-        self.lazy_factory.register_panel("convert", ConvertPanel, index=7)
-        self.lazy_factory.register_panel("editor", EditorPanel, index=8)
-        self.lazy_factory.register_panel("history", HistoryPanel, index=9)
-        self.lazy_factory.register_panel("ai_assistant", AIChatPanel, index=10, aliases=["ai", "chat"])
+        self.lazy_factory.register_panel("viewer", _create_viewer, index=2, aliases=["visor", "reader"])
+        self.lazy_factory.register_panel("merge", MergePanel, index=3)
+        self.lazy_factory.register_panel("split", SplitPanel, index=4)
+        self.lazy_factory.register_panel("compress", CompressPanel, index=5)
+        self.lazy_factory.register_panel("security", SecurityPanel, index=6)
+        self.lazy_factory.register_panel("organize", OrganizePanel, index=7)
+        self.lazy_factory.register_panel("convert", ConvertPanel, index=8)
+        self.lazy_factory.register_panel("editor", EditorPanel, index=9)
+        self.lazy_factory.register_panel("history", HistoryPanel, index=10)
         self.lazy_factory.register_panel("metadata", MetadataPanel, index=11, aliases=["metadatos"])
 
         def _create_compare():
@@ -1470,8 +1486,8 @@ class MainWindow(QMainWindow):
 
     def _on_settings_saved(self, new_settings: dict):
         """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""
-        if self.lazy_factory.is_instantiated(4):
-            comp_panel = self.panels[4]
+        if self.lazy_factory.is_instantiated(5):
+            comp_panel = self.panels[5]
             if hasattr(comp_panel, "apply_user_settings"):
                 comp_panel.apply_user_settings()
         if hasattr(self, "home_panel") and hasattr(self.home_panel, "_update_greeting"):
@@ -1655,9 +1671,9 @@ class MainWindow(QMainWindow):
 
     def _open_pdf_repair_flow(self):
         """Abre el flujo de reparación de PDFs dañados navegando a la pestaña de reparación."""
-        self.navigate_to_tool(5)  # Panel de Seguridad (index 5)
-        if hasattr(self, "panels") and len(self.panels) > 4:
-            sec_panel = self.panels[5]
+        self.navigate_to_tool(6)  # Panel de Seguridad (index 6)
+        if hasattr(self, "panels") and len(self.panels) > 6:
+            sec_panel = self.panels[6]
             if hasattr(sec_panel, "tabs"):
                 sec_panel.tabs.setCurrentIndex(3)  # Pestaña 'Reparar PDF'
                 sec_panel._on_tab_changed(3)

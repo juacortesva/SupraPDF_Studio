@@ -131,6 +131,7 @@ class Sidebar(QWidget):
     # 13 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
     TOOLS = [
         ("fa5s.home",                "sidebar.home",         "Inicio",         TOOL_COLORS["home"]),
+        ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",   TOOL_COLORS["ai_assistant"]),
         ("fa5s.book-open",           "sidebar.viewer",       "Visor PDF",      TOOL_COLORS.get("viewer", "#06B6D4")),
         ("fa5s.link",                "sidebar.merge",        "Unir PDFs",      TOOL_COLORS["merge"]),
         ("fa5s.cut",                 "sidebar.split",        "Dividir PDF",    TOOL_COLORS["split"]),
@@ -140,7 +141,6 @@ class Sidebar(QWidget):
         ("fa5s.exchange-alt",        "sidebar.convert",      "Conversiones",   TOOL_COLORS["convert"]),
         ("fa5s.edit",                "sidebar.editor",       "Editor Visual",  TOOL_COLORS["editor"]),
         ("fa5s.history",             "sidebar.history",      "Historial",      TOOL_COLORS["history"]),
-        ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",   TOOL_COLORS["ai_assistant"]),
         ("fa5s.fingerprint",         "sidebar.metadata",     "Metadatos",      TOOL_COLORS.get("metadata", "#22C55E")),
         ("fa5s.columns",             "sidebar.compare",      "Comparar",       TOOL_COLORS.get("compare", "#8B5CF6")),
     ]
@@ -188,6 +188,12 @@ class Sidebar(QWidget):
             self._buttons.append(btn)
             main_layout.addWidget(btn)
             main_layout.addSpacing(2)
+            if i == 1:
+                self.sep_ai = QFrame()
+                self.sep_ai.setFrameShape(QFrame.Shape.HLine)
+                self.sep_ai.setStyleSheet("background-color: #27272A; max-height: 1px; border: none; margin: 4px 6px;")
+                main_layout.addWidget(self.sep_ai)
+                main_layout.addSpacing(4)
 
         # Empujar hacia el fondo absoluto de la barra lateral
         main_layout.addStretch()
@@ -273,6 +279,8 @@ class Sidebar(QWidget):
                     "background: transparent; border: none; "
                     "color: #475569; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
                 )
+            if hasattr(self, "sep_ai"):
+                self.sep_ai.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none; margin: 4px 6px;")
             if hasattr(self, "sep_footer"):
                 self.sep_footer.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
             if hasattr(self, "brand_footer"):
@@ -305,6 +313,8 @@ class Sidebar(QWidget):
                     "background: transparent; border: none; "
                     "color: #71717A; font-size: 8pt; font-weight: 700; letter-spacing: 0.8px;"
                 )
+            if hasattr(self, "sep_ai"):
+                self.sep_ai.setStyleSheet("background-color: #27272A; max-height: 1px; border: none; margin: 4px 6px;")
             if hasattr(self, "sep_footer"):
                 self.sep_footer.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
             if hasattr(self, "brand_footer"):

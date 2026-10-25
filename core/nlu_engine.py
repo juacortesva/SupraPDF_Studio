@@ -1001,7 +1001,7 @@ class LocalNLUEngine:
     ]
 
     PATTERNS_PROTECT = [
-        re.compile(r"\b(?:encript\w*|prot[eé]g\w*|prot[eé]j\w*|cifr\w*|bloque\w*|poner\s*(?:clave|contrase[ñn]a|password))\b", re.IGNORECASE),
+        re.compile(r"\b(?:encript\w*|prot[eé]g\w*|prot[eé]j\w*|cifr(?:ar|ado|ar?lo|ar?la|e|en)?|bloque\w*|poner\s*(?:clave|contrase[ñn]a|password))\b", re.IGNORECASE),
         re.compile(r"\b(?:protect\w*|encrypt\w*|lock\w*|set\s*password|password\s*protect\w*)\b", re.IGNORECASE),
         re.compile(r"\b(?:prot[eé]g\w*|chiffr\w*|verrouill\w*|mot\s*de\s*passe)\b", re.IGNORECASE),
         re.compile(r"\b(?:criptograf\w*|bloque\w*|senha)\b", re.IGNORECASE),
@@ -1049,6 +1049,30 @@ class LocalNLUEngine:
 
     PATTERNS_SINGLE_SHEET = [
         re.compile(r"\b(?:en\s+una\s+sola\s+hoja(?:\s+carta)?|una\s+sola\s+p[aá]gina|hoja\s+carta|tama[ñn]o\s+carta|colocar(?:las|los)?\s+en\s+una\s+(?:sola\s+)?hoja)\b", re.IGNORECASE),
+    ]
+
+    # Patrones para Resumen Documental Extractivo RAG (Sprint 4 / Sprint 7 / QA Audit)
+    PATTERNS_SUMMARIZE = [
+        re.compile(r"\b(?:resum(?:ir|e|en|as)?|res[uú]meme|summar(?:y|ize)|conclusi[oó]n(?:es)?|puntos?\s+clave|principales?\s+puntos?|ideas?\s+principales?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:extrae|extraer)\s+(?:las\s+)?conclusiones\b", re.IGNORECASE),
+        re.compile(r"(?:резюме|краткое\s+содержание|сделать\s+резюме|выводы)", re.IGNORECASE),
+        re.compile(r"(?:总结|摘要|核心要点|主要结论)", re.IGNORECASE),
+    ]
+
+    # Patrones para Auditoría Forense de Metadatos (Sprint 4 / DEC-011)
+    PATTERNS_INSPECT_METADATA = [
+        re.compile(r"\b(?:audit(?:a|ar|or[ií]a)?|inspecciona(?:r)?|revisa(?:r)?)\s+(?:los\s+)?metadatos\b", re.IGNORECASE),
+        re.compile(r"\b(?:metadatos\s+y\s+riesgos|auditor[ií]a\s+forense|ver\s+metadatos|metadata\s+audit)\b", re.IGNORECASE),
+        re.compile(r"(?:аудит\s+метаданных|инспекция\s+метаданных|проверить\s+метаданные)", re.IGNORECASE),
+        re.compile(r"(?:元数据审计|检查元数据|元数据风险)", re.IGNORECASE),
+    ]
+
+    # Patrones para Consultas RAG Local BM25 con Citas (Sprint 7 / DEC-006)
+    PATTERNS_RAG_QUERY = [
+        re.compile(r"\b(?:fechas?\s+y\s+cifras?|fechas?\s+importantes?|cifras?\s+importantes?|datos?\s+clave|cu[aá]les\s+son\s+las\s+fechas)\b", re.IGNORECASE),
+        re.compile(r"\b(?:pregunta|consulta|busca(?:r)?\s+(?:en\s+el|sobre\s+el)\s+(?:documento|pdf)|query)\b", re.IGNORECASE),
+        re.compile(r"(?:даты\s+и\s+цифры|важные\s+даты|ключевые\s+факты)", re.IGNORECASE),
+        re.compile(r"(?:重要日期和数据|关键数字|查询内容)", re.IGNORECASE),
     ]
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -1256,6 +1280,42 @@ class LocalNLUEngine:
                     explanation=f"Anotación dinámica: {', '.join(task_descs)}.",
                     action_label="Aplicar Marcado"
                 )
+
+        # 13. Resumen Estructurado Extractivo (RAG)
+        if any(p.search(lower) for p in self.PATTERNS_SUMMARIZE):
+            params = dict(common_params)
+            params["max_points_per_page"] = 2
+            return NLUResult(
+                intent="SUMMARIZE_DOCUMENT",
+                confidence=0.95,
+                parameters=params,
+                explanation="Resumen estructurado: Extracción de puntos clave y conclusiones por densidad informativa.",
+                action_label="Resumir Documento"
+            )
+
+        # 14. Auditoría Forense de Metadatos
+        if any(p.search(lower) for p in self.PATTERNS_INSPECT_METADATA):
+            params = dict(common_params)
+            return NLUResult(
+                intent="INSPECT_METADATA",
+                confidence=0.95,
+                parameters=params,
+                explanation="Auditoría forense: Inspección de metadatos /Info, XMP, versiones y análisis de riesgos.",
+                action_label="Auditar Metadatos"
+            )
+
+        # 15. Consulta RAG Local con Citas Estrictas
+        if any(p.search(lower) for p in self.PATTERNS_RAG_QUERY):
+            params = dict(common_params)
+            params["query"] = raw
+            params["max_results"] = 3
+            return NLUResult(
+                intent="QUERY_CONTENT",
+                confidence=0.93,
+                parameters=params,
+                explanation="Consulta documental RAG BM25: Búsqueda determinista de fechas, cifras y hechos con citas.",
+                action_label="Consultar Contenido"
+            )
 
         # 1. Auditoría e Inspección de Copy-Paste y Fuentes
         if any(p.search(lower) for p in self.PATTERNS_INSPECTOR):
@@ -1571,15 +1631,9 @@ class LocalNLUEngine:
             confidence=0.20,
             parameters={},
             explanation=(
-                "No pude identificar con certeza la acción solicitada.\n"
-                "Puedes probar comandos como:\n"
-                " • 'Analizar copy paste y metadatos'\n"
-                " • 'Extraer todas las imágenes'\n"
-                " • 'Proteger con contraseña Secret2026'\n"
-                " • 'Eliminar páginas 2, 4'\n"
-                " • '2 páginas por hoja'\n"
-                " • 'Rotar 90 grados a la derecha'\n"
-                " • 'Comprimir y guardar en C:\\Temp'"
+                "No pude identificar con certeza la acción solicitada sobre el documento.\n\n"
+                "Puedes pedirme que resuma el archivo, extraiga fechas y cifras clave, audite los metadatos y riesgos, "
+                "o realice operaciones directas como unir, dividir, comprimir, proteger o convertir tus PDFs."
             ),
             action_label="Consultar"
         )
@@ -2129,6 +2183,51 @@ def execute_nlu_action(
                 status_callback=status_callback
             )
             return out_dir
+
+        # 15. Resumen Estructurado Extractivo (RAG)
+        elif intent == "SUMMARIZE_DOCUMENT":
+            from core.tools.rag_tools import tool_summarize_pdf_document
+            max_pts = params.get("max_points_per_page", 2)
+            if status_callback:
+                status_callback("Generando resumen estructurado extractivo...")
+            res = tool_summarize_pdf_document(pdf_path=working_pdf, max_points_per_page=max_pts)
+            if not res.success:
+                raise RuntimeError(res.error_message or "Error al resumir el documento.")
+            return json.dumps({
+                "type": "summary",
+                "pdf_path": working_pdf,
+                "data": res.data
+            })
+
+        # 16. Auditoría Forense de Metadatos
+        elif intent == "INSPECT_METADATA":
+            from core.tools.analysis_tools import tool_inspect_pdf_metadata
+            if status_callback:
+                status_callback("Ejecutando auditoría forense de metadatos...")
+            res = tool_inspect_pdf_metadata(pdf_path=working_pdf)
+            if not res.success:
+                raise RuntimeError(res.error_message or "Error al auditar metadatos.")
+            return json.dumps({
+                "type": "metadata_inspection",
+                "pdf_path": working_pdf,
+                "data": res.data
+            })
+
+        # 17. Consulta de Contenido RAG BM25
+        elif intent == "QUERY_CONTENT":
+            from core.tools.rag_tools import tool_query_pdf_content
+            query_str = params.get("query", instruction)
+            max_res = params.get("max_results", 3)
+            if status_callback:
+                status_callback("Consultando información con citas estrictas...")
+            res = tool_query_pdf_content(pdf_path=working_pdf, query=query_str, max_results=max_res)
+            if not res.success:
+                raise RuntimeError(res.error_message or "Error al consultar el contenido del PDF.")
+            return json.dumps({
+                "type": "query",
+                "pdf_path": working_pdf,
+                "data": res.data
+            })
 
         else:
             raise ValueError(f"Intención '{intent}' no ejecutable automáticamente.")

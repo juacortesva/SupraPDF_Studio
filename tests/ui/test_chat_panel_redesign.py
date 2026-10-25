@@ -87,6 +87,7 @@ class TestAIOnboardingDialog:
 
     def test_dialog_instantiation_and_structure(self, qapp):
         """Valida que el diálogo se instancia con sus tarjetas y componentes de control."""
+        set_show_ai_onboarding(True)
         dlg = AIHelpDialog()
         assert "Asistente IA" in dlg.windowTitle()
         assert hasattr(dlg, "chk_dont_show")
@@ -136,18 +137,18 @@ class TestAttachmentDockWidget:
 class TestSuggestionChipsCleanText:
     """Pruebas de limpieza tipográfica y ergonomía de chips sugeridos (AI03)."""
 
-    def test_no_trailing_ellipses_in_chips(self, qapp):
+    def test_no_trailing_ellipses_in_chips(self, qapp, temp_chat_repo):
         """Verifica que ningún chip del Asistente IA contenga puntos suspensivos (...) al final."""
-        panel = AIChatPanel()
+        panel = AIChatPanel(repository=temp_chat_repo)
         for btn in panel._chip_buttons:
             text = btn.text()
             assert not text.endswith("..."), f"El chip '{text}' contiene puntos suspensivos residuales"
             assert not text.endswith("…"), f"El chip '{text}' contiene el caracter elipsis residual"
         panel.close()
 
-    def test_chip_click_inserts_clean_prompt(self, qapp):
+    def test_chip_click_inserts_clean_prompt(self, qapp, temp_chat_repo):
         """Hacer clic en un chip inserta el texto limpio en el campo de entrada sin puntos suspensivos."""
-        panel = AIChatPanel()
+        panel = AIChatPanel(repository=temp_chat_repo)
         assert len(panel._chip_buttons) >= 4
 
         first_chip = panel._chip_buttons[0]
@@ -210,9 +211,9 @@ class TestChatThreadsAndFTS5:
 class TestAIChatPanelIntegration:
     """Pruebas integrales del panel AIChatPanel y retrocompatibilidad de alias."""
 
-    def test_panel_initial_state_clean_welcome(self, qapp):
+    def test_panel_initial_state_clean_welcome(self, qapp, temp_chat_repo):
         """El panel arranca con bienvenida limpia erradicando el muro de texto (AI04)."""
-        panel = AIChatPanel()
+        panel = AIChatPanel(repository=temp_chat_repo)
         assert hasattr(panel, "threads_widget")
         assert hasattr(panel, "attachment_dock")
         assert hasattr(panel, "btn_help")
@@ -225,9 +226,9 @@ class TestAIChatPanelIntegration:
         assert panel.chat_layout.count() >= 1
         panel.close()
 
-    def test_panel_message_persistence_in_repo(self, qapp, temp_pdf):
+    def test_panel_message_persistence_in_repo(self, qapp, temp_pdf, temp_chat_repo):
         """Los mensajes enviados por el usuario se guardan en ChatRepository."""
-        panel = AIChatPanel()
+        panel = AIChatPanel(repository=temp_chat_repo)
         panel._load_file([temp_pdf])
 
         panel.txt_input.setText("Resume los aspectos clave")
@@ -240,6 +241,16 @@ class TestAIChatPanelIntegration:
         assert "Resume los aspectos clave" in messages[0]["content"]
         panel.close()
 
+
+    def test_chips_responsive_grid_and_expanding(self, qapp, temp_chat_repo):
+        """Verifica que los chips de sugerencia tengan política Expanding y ancho mínimo 0."""
+        from PySide6.QtWidgets import QSizePolicy
+        panel = AIChatPanel(repository=temp_chat_repo)
+        assert len(panel._chip_buttons) >= 4
+        for btn in panel._chip_buttons:
+            assert btn.minimumWidth() == 0
+            assert btn.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Expanding
+        panel.close()
     def test_backwards_compatibility_module_alias(self):
         """Verifica que ui.panels.chat_panel exporta los mismos símbolos que ui.panels.ai_chat_panel."""
         assert AliasAIChatPanel is AIChatPanel

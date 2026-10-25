@@ -914,9 +914,9 @@ class AttachmentDockWidget(QFrame):
 class AIChatPanel(QWidget):
     """Panel de Asistente IA 100% Offline con soporte multiformato y nombramiento inteligente."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, repository: Optional[ChatRepository] = None):
         super().__init__(parent)
-        self.chat_repo = ChatRepository()
+        self.chat_repo = repository or ChatRepository()
         self._current_conversation_id: Optional[str] = None
         self._onboarding_checked: bool = False
         self._current_file: Optional[str] = None
@@ -1447,19 +1447,22 @@ class AIChatPanel(QWidget):
         self.lbl_chips.setStyleSheet("color: #9CA3AF; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
         chips_box.addWidget(self.lbl_chips)
 
-        chips_row = QHBoxLayout()
-        chips_row.setSpacing(8)
+        chips_grid = QGridLayout()
+        chips_grid.setContentsMargins(0, 0, 0, 0)
+        chips_grid.setSpacing(8)
         starters = [
             ("Resume los puntos clave de este documento", "fa5s.file-alt", "Resume los puntos clave de este documento"),
             ("¿Cuáles son las fechas y cifras más importantes?", "fa5s.calendar-alt", "¿Cuáles son las fechas y cifras más importantes?"),
             ("Audita los metadatos y riesgos de este archivo", "fa5s.fingerprint", "Audita los metadatos y riesgos de este archivo"),
             ("Extrae las conclusiones principales", "fa5s.lightbulb", "Extrae las conclusiones principales"),
         ]
-        for label, icon_name, prompt in starters:
+        self._chip_buttons = []
+        for idx, (label, icon_name, prompt) in enumerate(starters):
             btn_chip = self._make_chip(label, icon_name, prompt)
-            chips_row.addWidget(btn_chip)
-        chips_row.addStretch()
-        chips_box.addLayout(chips_row)
+            row = idx // 2
+            col = idx % 2
+            chips_grid.addWidget(btn_chip, row, col)
+        chips_box.addLayout(chips_grid)
         main_layout.addLayout(chips_box)
 
         # ── Barra de Nombre de Archivo de Salida Inteligente ──
@@ -1564,6 +1567,8 @@ class AIChatPanel(QWidget):
         btn.setIcon(get_icon(icon_name, color=ACCENT))
         btn.setIconSize(QSize(14, 14))
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.setMinimumWidth(0)
+        btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         mode = get_resolved_theme()
         if mode == "light":
             btn.setStyleSheet(f"""
@@ -2140,6 +2145,69 @@ class AIChatPanel(QWidget):
                         f"• Ubicación: {out_p}"
                     )
                     self._active_ai_bubble.attach_result_actions(out_p)
+                    self._scroll_to_bottom()
+                return
+            except Exception:
+                pass
+
+        # Caso especial: Análisis RAG / Resumen / Metadatos Forenses (QA Audit)
+        if result.intent in ("SUMMARIZE_DOCUMENT", "INSPECT_METADATA", "QUERY_CONTENT"):
+            try:
+                res_obj = json.loads(output_or_err)
+                data = res_obj.get("data", {})
+                HistoryRepository().add_record(
+                    tool_id="ai_assistant",
+                    input_path=self._current_file or "",
+                    output_path="",
+                    status="SUCCESS"
+                )
+                if self._active_ai_bubble:
+                    self._active_ai_bubble.prog_bar.hide()
+                    if result.intent == "SUMMARIZE_DOCUMENT":
+                        overall = data.get("overall_summary", "Resumen completado.")
+                        pages = data.get("summary_by_page", [])
+                        text_lines = [overall, ""]
+                        for p in pages:
+                            pg_num = p.get("page", 1)
+                            points = p.get("key_points", [])
+                            if points:
+                                text_lines.append(f"• Página {pg_num}:")
+                                for pt in points:
+                                    text_lines.append(f"   - {pt}")
+                        formatted_text = "\n".join(text_lines)
+                        self._active_ai_bubble.set_status_text(formatted_text)
+                    elif result.intent == "QUERY_CONTENT":
+                        answer = data.get("answer_summary", "Consulta completada.")
+                        citations = data.get("citations", [])
+                        text_lines = [answer, ""]
+                        if citations:
+                            text_lines.append("Citas y evidencia documental:")
+                            for c in citations:
+                                text_lines.append(f"• [Pág. {c.get('page')}] \"{c.get('snippet')}\"")
+                        formatted_text = "\n".join(text_lines)
+                        self._active_ai_bubble.set_status_text(formatted_text)
+                    elif result.intent == "INSPECT_METADATA":
+                        info = data.get("info", {})
+                        risks = data.get("risks", []) or data.get("risks_identified", [])
+                        pdf_ver = data.get("pdf_version", "1.7")
+                        pages = data.get("page_count", 1)
+                        is_enc = "Sí" if data.get("is_encrypted") else "No"
+                        text_lines = [
+                            "Auditoría Forense de Metadatos completada:",
+                            f"• Versión PDF: {pdf_ver} | Páginas: {pages} | Cifrado: {is_enc}",
+                            f"• Título: {info.get('title') or '(No definido)'}",
+                            f"• Autor: {info.get('author') or '(No definido)'}",
+                            f"• Productor: {info.get('producer') or '(No definido)'}",
+                            f"• Creador: {info.get('creator') or '(No definido)'}",
+                        ]
+                        if risks:
+                            text_lines.append("\nRiesgos e información sensible identificada:")
+                            for r in risks:
+                                text_lines.append(f"  ⚠️ {r}")
+                        else:
+                            text_lines.append("\nNo se identificaron riesgos críticos ni metadatos sensibles ocultos.")
+                        formatted_text = "\n".join(text_lines)
+                        self._active_ai_bubble.set_status_text(formatted_text)
                     self._scroll_to_bottom()
                 return
             except Exception:

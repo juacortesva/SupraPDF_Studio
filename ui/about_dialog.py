@@ -1,7 +1,8 @@
 """
-Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.0.3 Verdant).
+Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.1.0 Onyx).
 Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
 y accesos directos para consultar la Licencia Propietaria / EULA, Términos y Privacidad, y Novedades.
+Cumple con el Requisito F16 erradicando fondos sombreados o artefactos en etiquetas.
 """
 import os
 from pathlib import Path
@@ -38,6 +39,10 @@ class AboutDialog(QDialog):
                 color: {txt_dlg};
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
             }}
+            QLabel {{
+                background: transparent;
+                border: none;
+            }}
         """)
         self._setup_ui()
 
@@ -64,6 +69,7 @@ class AboutDialog(QDialog):
 
         icon_lbl = QLabel()
         icon_lbl.setFixedSize(52, 52)
+        icon_lbl.setStyleSheet("background: transparent; border: none;")
         icon_path = get_asset_path("icon.png")
         if os.path.exists(icon_path):
             icon_lbl.setPixmap(
@@ -77,13 +83,13 @@ class AboutDialog(QDialog):
         v_info.setSpacing(3)
 
         title_lbl = QLabel(f"{APP_NAME}")
-        title_lbl.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {txt_col};")
+        title_lbl.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {txt_col}; background: transparent; border: none;")
 
         ver_lbl = QLabel(f"Versión {APP_VERSION} {RELEASE_CODENAME}  •  100% Offline & Private")
-        ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E;")
+        ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E; background: transparent; border: none;")
 
         author_lbl = QLabel(f"Autor: {APP_AUTHOR}  •  Licencia Propietaria / EULA")
-        author_lbl.setStyleSheet(f"font-size: 8.5pt; color: {txt_sub};")
+        author_lbl.setStyleSheet(f"font-size: 8.5pt; color: {txt_sub}; background: transparent; border: none;")
 
         v_info.addWidget(title_lbl)
         v_info.addWidget(ver_lbl)
@@ -138,7 +144,7 @@ class AboutDialog(QDialog):
             }}
         """
 
-        self.btn_info = QPushButton(f"Acerca de")
+        self.btn_info = QPushButton("Acerca de")
         self.btn_info.setIcon(qta.icon("fa5s.info-circle", color="#22C55E"))
         self.btn_info.setStyleSheet(btn_style)
         self.btn_info.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -224,9 +230,9 @@ class AboutDialog(QDialog):
             <h4 style="color: {sub_h_col}; margin-bottom: 6px;">Principios Clave de la Arquitectura:</h4>
             <ul style="color: {list_txt}; margin-top: 0; line-height: 1.5;">
                 <li><b>100% Desconectada (Offline-First):</b> Cero llamadas a APIs en la nube, cero telemetría externa. Tus archivos nunca salen de tu ordenador.</li>
-                <li><b>Rendimiento Nativo en C++:</b> Motores PyMuPDF y pikepdf de ultra alta velocidad.</li>
+                <li><b>Rendimiento Nativo en C++:</b> Motores PyMuPDF y pikepdf de ultra alta velocidad con arquitectura Lazy Loading.</li>
                 <li><b>Soporte Multi-Idioma Permanente:</b> Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.</li>
-                <li><b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual y Asistente IA offline.</li>
+                <li><b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual, Metadatos forenses y Asistente IA offline.</li>
             </ul>
             <p style="color: {foot_txt}; font-size: 8.5pt; margin-top: 14px;">
                 Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Contacto: <b>{APP_EMAIL}</b> • Licencia Propietaria / EULA.
@@ -266,7 +272,15 @@ class AboutDialog(QDialog):
         body_txt = "#E2E8F0" if is_dark else "#1F2937"
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
-            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.0.3 Verdant Mainline</h3>
+            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.1.0 Onyx</h3>
+            <ul style="color: {body_txt}; line-height: 1.5;">
+                <li><b>Arranque Perezoso Instantáneo (Lazy Loading):</b> Factoría desacoplada <code>LazyPanelFactory</code> que reduce drásticamente el tiempo de inicio en frío de la aplicación cargando paneles bajo demanda.</li>
+                <li><b>Inspección y Sanitización Forense de Metadatos:</b> Nueva pestaña especializada para auditar el diccionario /Info, flujos XML XMP, permisos, fuentes e imágenes, con purga destructiva 100% irreversible.</li>
+                <li><b>Comparador Visual y Textual de PDFs:</b> Comparación estructural, textual y de píxeles nativa con mapa de calor diferencial y generación de informe en PDF.</li>
+                <li><b>Motor OCR Offline y Conversión de Imágenes:</b> Procesamiento de imágenes a PDF y extracción óptica local con Tesseract empaquetado.</li>
+                <li><b>NLP y Clasificador Morfosintáctico POS:</b> Análisis gramatical en 6 idiomas y manipulación de contenido guiada por categorías lingüísticas.</li>
+            </ul>
+            <h4 style="color: #22C55E; margin-top: 14px;">Versión 1.0.3 Verdant Mainline</h4>
             <ul style="color: {body_txt}; line-height: 1.5;">
                 <li><b>Hit-Testing Win32 High-DPI:</b> Corrección en intercepción de bordes para pantallas de portátiles y configuraciones multi-monitor con escalado (125%, 150%, 175%, 200%), eliminando falsos cursores de redimensionamiento.</li>
                 <li><b>Selectores de Apertura Seguros:</b> Cascada determinista a carpetas de usuario (último directorio abierto &gt; Descargas &gt; Escritorio &gt; Documentos &gt; Home) en DropZone, Editor y Asistente IA.</li>
@@ -279,12 +293,6 @@ class AboutDialog(QDialog):
                 <li><b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.</li>
                 <li><b>Foliado y Numeración de Páginas:</b> Numeración tipográfica flexible con selección de cuadrantes y formatos dinámicos.</li>
                 <li><b>Motor de Marcas de Agua:</b> Estampado de marcas de agua con rotación y transparencia en interfaz y asistente.</li>
-                <li><b>NLU Resiliente y Diálogos Clarificadores:</b> Manejo interactivo de parámetros faltantes (ej: solicitud conversacional de contraseñas y textos).</li>
-                <li><b>Barra Lateral Desacoplada:</b> Botón de configuración anclado al fondo con separador visual refinado.</li>
-            </ul>
-            <h4 style="color: #22C55E; margin-top: 14px;">Versión 1.0.0 Verdant</h4>
-            <ul style="color: {body_txt}; line-height: 1.5;">
-                <li>Nuevo Dashboard de Inicio, soporte i18n para 6 idiomas y suite legal completa.</li>
             </ul>
         </div>
         """

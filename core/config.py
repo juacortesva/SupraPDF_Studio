@@ -8,10 +8,10 @@ import ctypes
 from pathlib import Path
 
 APP_NAME = "SupraPDF Studio"
-VERSION = "1.0.3"
-APP_VERSION = "1.0.3"
-RELEASE_CODENAME = "Verdant"
-APP_USER_MODEL_ID = "juacortesva.suprapdfstudio.desktop.v103"
+VERSION = "1.1.0"
+APP_VERSION = "1.1.0"
+RELEASE_CODENAME = "Onyx"
+APP_USER_MODEL_ID = "juacortesva.suprapdfstudio.desktop.v110"
 APP_AUTHOR = "Juan Cortés"
 APP_EMAIL = "juacortesva@unal.edu.co"
 APP_SUPPORT_EMAIL = "juacortesva@unal.edu.co"

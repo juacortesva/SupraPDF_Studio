@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt, QObject, Signal
 
 COLOR_ACCENT = "#22C55E"
 ACCENT_COLOR = "#22C55E"
-RELEASE_CODENAME = "Verdant"
+RELEASE_CODENAME = "Onyx"
 
 # Paleta Oscura (Verdant Slate)
 DARK_PALETTE = {
@@ -118,6 +118,8 @@ TOOL_COLORS = {
     "history":      "#64748B",
     "ai_assistant": "#22C55E",
     "ai":           "#22C55E",
+    "metadata":     "#22C55E",
+    "metadatos":    "#22C55E",
     "settings":     "#22C55E",
 }
 

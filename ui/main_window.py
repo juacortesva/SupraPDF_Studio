@@ -75,7 +75,9 @@ from ui.panels.convert_panel import ConvertPanel
 from ui.panels.editor_panel import EditorPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
+from ui.panels.metadata_panel import MetadataPanel
 from ui.panels.settings_panel import SettingsPanel
+from ui.lazy_panel_factory import LazyPanelFactory, LazyPanelList
 from ui.feedback_dialog import FeedbackDialog
 from ui.about_dialog import AboutDialog
 from core.pipeline_manager import pipeline_manager
@@ -230,7 +232,8 @@ class AntigravityDualHeader(QWidget):
             (7, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
             (8, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
             (9, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
-            (10, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
+            (10, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
+            (11, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
         ]
         self.tool_actions = []
         for idx, key, tname, ticon in self.tool_entries_meta:
@@ -1006,8 +1009,10 @@ class AntigravityDualHeader(QWidget):
             self.win.navigate_to_tool(8)
         elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
             self.win.navigate_to_tool(9)
-        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+        elif "metadato" in q or "forense" in q or "xmp" in q or "sanitiz" in q:
             self.win.navigate_to_tool(10)
+        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+            self.win.navigate_to_tool(11)
         elif "cargar" in q or "abrir" in q or "documento" in q:
             self.win._quick_open_document()
 
@@ -1108,7 +1113,11 @@ class MainWindow(QMainWindow):
         "history": 8,
         "ai_assistant": 9,
         "ai": 9,
-        "settings": 10,
+        "chat": 9,
+        "metadata": 10,
+        "metadatos": 10,
+        "settings": 11,
+        "config": 11,
     }
 
     def __init__(self):
@@ -1311,27 +1320,14 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.stack.setStyleSheet("background-color: #18181B; border: none;")
 
-        self.home_panel = HomePanel(on_navigate=self.navigate_to_tool)
-        self.settings_panel = SettingsPanel()
-        self.settings_panel.settings_saved.connect(self._on_settings_saved)
+        self.lazy_factory = LazyPanelFactory(stack_widget=self.stack, main_window=self)
+        self._register_lazy_panels()
+        self.lazy_factory.setup_stack_placeholders(self.stack)
+
+        # Instanciar únicamente HomePanel al inicio (DEC-013)
+        self.home_panel = self.lazy_factory.get_or_create(0)
+        self.panels = LazyPanelList(self.lazy_factory)
         i18n.language_changed.connect(self.retranslate_ui)
-
-        self.panels = [
-            self.home_panel,       # 0 — Inicio
-            MergePanel(),          # 1 — Unir PDFs
-            SplitPanel(),          # 2 — Dividir PDF
-            CompressPanel(),       # 3 — Comprimir PDF
-            SecurityPanel(),       # 4 — Seguridad
-            OrganizePanel(),       # 5 — Organizar
-            ConvertPanel(),        # 6 — Conversiones
-            EditorPanel(),         # 7 — Editor Visual
-            HistoryPanel(),        # 8 — Historial
-            AIChatPanel(),         # 9 — Asistente IA
-            self.settings_panel,   # 10 — Configuración
-        ]
-
-        for panel in self.panels:
-            self.stack.addWidget(panel)
 
         main_layout.addWidget(self.stack, 1)
         root_v.addWidget(body_widget, 1)
@@ -1347,6 +1343,37 @@ class MainWindow(QMainWindow):
         root_v.addLayout(grip_bar)
 
         self._switch_panel(0, record_history=False)
+
+    def _register_lazy_panels(self):
+        """Registra las factorías perezosas para todos los paneles de SupraPDF Studio (DEC-013)."""
+        self.lazy_factory.register_panel(
+            "home",
+            lambda: HomePanel(on_navigate=self.navigate_to_tool),
+            index=0,
+            aliases=["inicio"]
+        )
+        self.lazy_factory.register_panel("merge", MergePanel, index=1)
+        self.lazy_factory.register_panel("split", SplitPanel, index=2)
+        self.lazy_factory.register_panel("compress", CompressPanel, index=3)
+        self.lazy_factory.register_panel("security", SecurityPanel, index=4)
+        self.lazy_factory.register_panel("organize", OrganizePanel, index=5)
+        self.lazy_factory.register_panel("convert", ConvertPanel, index=6)
+        self.lazy_factory.register_panel("editor", EditorPanel, index=7)
+        self.lazy_factory.register_panel("history", HistoryPanel, index=8)
+        self.lazy_factory.register_panel("ai_assistant", AIChatPanel, index=9, aliases=["ai", "chat"])
+        self.lazy_factory.register_panel("metadata", MetadataPanel, index=10, aliases=["metadatos"])
+
+        def _create_settings():
+            p = SettingsPanel()
+            p.settings_saved.connect(self._on_settings_saved)
+            return p
+
+        self.lazy_factory.register_panel("settings", _create_settings, index=11, aliases=["config"])
+
+    @property
+    def settings_panel(self) -> SettingsPanel:
+        """Acceso perezoso a SettingsPanel instanciándolo bajo demanda."""
+        return self.lazy_factory.get_or_create("settings")
 
     def _apply_rounded_frame_style(self, maximized: bool = False):
         """Aplica el estilo Fluent de esquinas redondeadas (14px) o cuadrado al maximizar compensando el offset nativo."""
@@ -1391,9 +1418,10 @@ class MainWindow(QMainWindow):
 
     def _on_settings_saved(self, new_settings: dict):
         """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""
-        comp_panel = self.panels[3]
-        if hasattr(comp_panel, "apply_user_settings"):
-            comp_panel.apply_user_settings()
+        if self.lazy_factory.is_instantiated(3):
+            comp_panel = self.panels[3]
+            if hasattr(comp_panel, "apply_user_settings"):
+                comp_panel.apply_user_settings()
         if hasattr(self, "home_panel") and hasattr(self.home_panel, "_update_greeting"):
             self.home_panel._update_greeting()
         self.retranslate_ui()
@@ -1405,8 +1433,10 @@ class MainWindow(QMainWindow):
             self.header.retranslate_ui()
         if hasattr(self, "sidebar") and hasattr(self.sidebar, "retranslate_ui"):
             self.sidebar.retranslate_ui()
-        if hasattr(self, "settings_panel") and hasattr(self.settings_panel, "retranslate_ui"):
-            self.settings_panel.retranslate_ui()
+        if self.lazy_factory.is_instantiated("settings"):
+            sp = self.lazy_factory.get_or_create("settings")
+            if hasattr(sp, "retranslate_ui"):
+                sp.retranslate_ui()
         if hasattr(self, "panels"):
             for p in self.panels:
                 if hasattr(p, "retranslate_ui"):
@@ -1453,9 +1483,9 @@ class MainWindow(QMainWindow):
 
     def _switch_panel(self, index: int, record_history: bool = True):
         """Cambia el panel visible y actualiza el historial de navegación."""
-        if 0 <= index < self.stack.count():
+        if 0 <= index < len(self.panels):
+            panel = self.lazy_factory.get_or_create(index)
             self.stack.setCurrentIndex(index)
-            panel = self.panels[index]
             if hasattr(panel, "load_history"):
                 panel.load_history()
 

@@ -1,6 +1,6 @@
 """
-Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v1.0.2 Verdant).
-Iconos vectoriales profesionales usando qtawesome con acento Verde Verdant (#22C55E).
+Sidebar de navegación lateral estilo Windows 11 Fluent UI / Antigravity (v1.1.0 Onyx).
+Iconos vectoriales profesionales usando qtawesome con acento Verde Verdant / Onyx (#22C55E).
 Soporte completo multi-idioma (i18n) en tiempo real.
 """
 from PySide6.QtWidgets import (
@@ -137,6 +137,7 @@ class Sidebar(QWidget):
         ("fa5s.edit",                "sidebar.editor",       "Editor Visual",  TOOL_COLORS["editor"]),
         ("fa5s.history",             "sidebar.history",      "Historial",      TOOL_COLORS["history"]),
         ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",   TOOL_COLORS["ai_assistant"]),
+        ("fa5s.fingerprint",         "sidebar.metadata",     "Metadatos",      TOOL_COLORS.get("metadata", "#22C55E")),
         ("fa5s.sliders-h",           "sidebar.settings",     "Configuración",  TOOL_COLORS["settings"]),
     ]
 
@@ -175,7 +176,7 @@ class Sidebar(QWidget):
         main_layout.addWidget(self.tools_label)
         main_layout.addSpacing(2)
 
-        # Botones de herramientas operativas (0 a 9)
+        # Botones de herramientas operativas (0 a len-2)
         for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS[:-1]):
             btn = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
@@ -193,7 +194,7 @@ class Sidebar(QWidget):
         main_layout.addWidget(self.sep_settings)
         main_layout.addSpacing(6)
 
-        # Botón de Configuración (índice 10)
+        # Botón de Configuración (índice len(self.TOOLS) - 1)
         settings_idx = len(self.TOOLS) - 1
         icon_name, key, default_name, accent_color = self.TOOLS[settings_idx]
         self.btn_settings = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)

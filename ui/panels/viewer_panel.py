@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QFileDialog, QMessageBox, QSizePolicy, QHeaderView
 )
 from PySide6.QtCore import Qt, Signal, QPointF, QSize, QModelIndex
-from PySide6.QtGui import QIcon, QPixmap, QImage, QKeySequence, QShortcut
+from PySide6.QtGui import QIcon, QPixmap, QImage, QKeySequence, QShortcut, QPalette, QColor
 from PySide6.QtPdf import (
     QPdfDocument, QPdfPageNavigator, QPdfSearchModel, QPdfBookmarkModel
 )
@@ -47,6 +47,8 @@ class ViewerPanel(QWidget):
         self._rotation_angle: int = 0
         self._current_match_idx: int = 0
         self._rotated_temp_file: Optional[str] = None
+        self._current_theme: str = "dark"
+        self._separators: list[QFrame] = []
 
         # Componentes base del motor QtPdf
         self.pdf_document = QPdfDocument(self)
@@ -62,6 +64,10 @@ class ViewerPanel(QWidget):
         i18n.language_changed.connect(self.retranslate_ui)
         theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
+
+    def load_pdf(self, path: str):
+        """Carga programática de un archivo PDF en el visor."""
+        self._load_file(path)
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -244,44 +250,14 @@ class ViewerPanel(QWidget):
         self.btn_bridge_editor = QPushButton("Editar")
         self.btn_bridge_editor.setIcon(qta.icon("fa5s.edit", color="#06B6D4"))
         self.btn_bridge_editor.setToolTip("Transferir y abrir documento en Editor Visual")
-        self.btn_bridge_editor.setStyleSheet("""
-            QPushButton {
-                background-color: transparent;
-                border: 1px solid #3F3F46;
-                border-radius: 6px;
-                color: #CBD5E1;
-                font-size: 8.5pt;
-                font-weight: 600;
-                padding: 4px 10px;
-            }
-            QPushButton:hover {
-                background-color: #27272A;
-                border-color: #06B6D4;
-                color: #FFFFFF;
-            }
-        """)
         self.btn_bridge_editor.clicked.connect(self._bridge_to_editor)
         tb_layout.addWidget(self.btn_bridge_editor)
 
         self.btn_bridge_meta = QPushButton("Metadatos")
         self.btn_bridge_meta.setIcon(qta.icon("fa5s.fingerprint", color="#22C55E"))
         self.btn_bridge_meta.setToolTip("Auditar metadatos forenses de este documento")
-        self.btn_bridge_meta.setStyleSheet("""
-            QPushButton {
-                background-color: transparent;
-                border: 1px solid #3F3F46;
-                border-radius: 6px;
-                color: #CBD5E1;
-                font-size: 8.5pt;
-                font-weight: 600;
-                padding: 4px 10px;
-            }
-            QPushButton:hover {
-                background-color: #27272A;
-                border-color: #22C55E;
-                color: #FFFFFF;
-            }
-        """)
+        self.btn_bridge_meta.clicked.connect(self._bridge_to_metadata)
+        tb_layout.addWidget(self.btn_bridge_meta)
         self.btn_bridge_meta.clicked.connect(self._bridge_to_metadata)
         tb_layout.addWidget(self.btn_bridge_meta)
 
@@ -308,19 +284,6 @@ class ViewerPanel(QWidget):
 
         self.txt_search = QLineEdit()
         self.txt_search.setPlaceholderText(tr("panels.viewer.search_placeholder", "Buscar palabra o frase en el documento..."))
-        self.txt_search.setStyleSheet("""
-            QLineEdit {
-                background-color: #121215;
-                border: 1px solid #27272A;
-                border-radius: 4px;
-                color: #FFFFFF;
-                font-size: 8.5pt;
-                padding: 3px 8px;
-            }
-            QLineEdit:focus {
-                border-color: #06B6D4;
-            }
-        """)
         self.txt_search.textChanged.connect(self._on_search_text_changed)
         self.txt_search.returnPressed.connect(self._next_match)
         sb_layout.addWidget(self.txt_search, 1)
@@ -362,42 +325,11 @@ class ViewerPanel(QWidget):
         side_layout.setSpacing(0)
 
         self.tabs_side = QTabWidget()
-        self.tabs_side.setStyleSheet("""
-            QTabWidget::pane {
-                border: none;
-                background-color: #18181B;
-            }
-            QTabBar::tab {
-                background: #121215;
-                color: #94A3B8;
-                padding: 6px 12px;
-                font-size: 8.5pt;
-                font-weight: 600;
-                border-bottom: 2px solid transparent;
-            }
-            QTabBar::tab:selected {
-                color: #06B6D4;
-                border-bottom: 2px solid #06B6D4;
-            }
-        """)
 
         # Pestaña 1: Marcadores / Índice
         self.tree_bookmarks = QTreeView()
         self.tree_bookmarks.setModel(self.bookmark_model)
         self.tree_bookmarks.setHeaderHidden(True)
-        self.tree_bookmarks.setStyleSheet("""
-            QTreeView {
-                background-color: #121215;
-                color: #E2E8F0;
-                border: none;
-                font-size: 8.5pt;
-                padding: 6px;
-            }
-            QTreeView::item:selected {
-                background-color: #1E293B;
-                color: #06B6D4;
-            }
-        """)
         self.tree_bookmarks.clicked.connect(self._on_bookmark_clicked)
         self.tabs_side.addTab(self.tree_bookmarks, "Índice")
 
@@ -408,21 +340,6 @@ class ViewerPanel(QWidget):
         self.list_thumbnails.setGridSize(QSize(110, 160))
         self.list_thumbnails.setMovement(QListWidget.Movement.Static)
         self.list_thumbnails.setResizeMode(QListWidget.ResizeMode.Adjust)
-        self.list_thumbnails.setStyleSheet("""
-            QListWidget {
-                background-color: #121215;
-                color: #94A3B8;
-                border: none;
-                font-size: 7.5pt;
-                padding: 4px;
-            }
-            QListWidget::item:selected {
-                background-color: #1E293B;
-                color: #06B6D4;
-                border: 1px solid #06B6D4;
-                border-radius: 4px;
-            }
-        """)
         self.list_thumbnails.itemClicked.connect(self._on_thumbnail_clicked)
         self.tabs_side.addTab(self.list_thumbnails, "Miniaturas")
 
@@ -462,6 +379,7 @@ class ViewerPanel(QWidget):
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.VLine)
         sep.setStyleSheet("background-color: #27272A; max-width: 1px; border: none;")
+        self._separators.append(sep)
         return sep
 
     # ══════════════════════════════════════════════════════════════════════════
@@ -589,12 +507,14 @@ class ViewerPanel(QWidget):
         self.lbl_zoom.setText(f"{int(round(factor * 100))}%")
 
     def _toggle_view_mode(self):
+        is_dark = getattr(self, "_current_theme", "dark") == "dark"
+        ico_color = "#CBD5E1" if is_dark else "#1E293B"
         if self.btn_view_mode.isChecked():
             self.pdf_view.setPageMode(QPdfView.PageMode.MultiPage)
-            self.btn_view_mode.setIcon(qta.icon("fa5s.scroll", color="#CBD5E1"))
+            self.btn_view_mode.setIcon(qta.icon("fa5s.scroll", color=ico_color))
         else:
             self.pdf_view.setPageMode(QPdfView.PageMode.SinglePage)
-            self.btn_view_mode.setIcon(qta.icon("fa5s.file", color="#CBD5E1"))
+            self.btn_view_mode.setIcon(qta.icon("fa5s.file", color=ico_color))
 
     def _rotate_view(self):
         """Rota las páginas del documento 90° en pantalla recargando la vista nativa."""
@@ -737,13 +657,41 @@ class ViewerPanel(QWidget):
 
     def update_theme(self, mode: str):
         """Ajusta colores y hojas de estilo para temas claro y oscuro."""
+        self._current_theme = mode
         is_dark = mode == "dark"
+
+        # Paleta de colores calculada
         bg_tb = "#18181B" if is_dark else "#F8FAFC"
         bdr_tb = "#27272A" if is_dark else "#E2E8F0"
         txt_main = "#FFFFFF" if is_dark else "#0F172A"
         txt_sub = "#94A3B8" if is_dark else "#64748B"
         btn_hover = "#27272A" if is_dark else "#E2E8F0"
+        ico_color = "#CBD5E1" if is_dark else "#1E293B"
 
+        # 1. Lienzo de QPdfView (Canvas de flotación)
+        canvas_bg = "#0B0F17" if is_dark else "#E2E8F0"
+        self.pdf_view.setStyleSheet(f"""
+            QPdfView {{
+                background-color: {canvas_bg};
+                border: none;
+            }}
+        """)
+        pal = self.pdf_view.palette()
+        pal.setColor(QPalette.ColorRole.Window, QColor(canvas_bg))
+        pal.setColor(QPalette.ColorRole.Base, QColor(canvas_bg))
+        pal.setColor(QPalette.ColorRole.Dark, QColor(canvas_bg))
+        self.pdf_view.setPalette(pal)
+
+        viewport = self.pdf_view.viewport()
+        if viewport:
+            vp_pal = viewport.palette()
+            vp_pal.setColor(QPalette.ColorRole.Window, QColor(canvas_bg))
+            vp_pal.setColor(QPalette.ColorRole.Base, QColor(canvas_bg))
+            vp_pal.setColor(QPalette.ColorRole.Dark, QColor(canvas_bg))
+            viewport.setPalette(vp_pal)
+            viewport.setStyleSheet(f"background-color: {canvas_bg}; border: none;")
+
+        # 2. Barra de Herramientas
         self.toolbar_widget.setStyleSheet(f"""
             QFrame#viewer_toolbar {{
                 background-color: {bg_tb};
@@ -766,13 +714,197 @@ class ViewerPanel(QWidget):
             }}
         """)
 
+        # Actualizar iconos de la barra de herramientas
+        self.btn_toggle_sidebar.setIcon(qta.icon("fa5s.columns", color=ico_color))
+        self.btn_first_page.setIcon(qta.icon("fa5s.angle-double-left", color=ico_color))
+        self.btn_prev_page.setIcon(qta.icon("fa5s.angle-left", color=ico_color))
+        self.btn_next_page.setIcon(qta.icon("fa5s.angle-right", color=ico_color))
+        self.btn_last_page.setIcon(qta.icon("fa5s.angle-double-right", color=ico_color))
+
+        vm_icon = "fa5s.scroll" if self.btn_view_mode.isChecked() else "fa5s.file"
+        self.btn_view_mode.setIcon(qta.icon(vm_icon, color=ico_color))
+
+        self.btn_rotate.setIcon(qta.icon("fa5s.redo", color=ico_color))
+        self.btn_zoom_out.setIcon(qta.icon("fa5s.search-minus", color=ico_color))
+        self.btn_zoom_in.setIcon(qta.icon("fa5s.search-plus", color=ico_color))
+        self.btn_fit_width.setIcon(qta.icon("fa5s.arrows-alt-h", color=ico_color))
+        self.btn_fit_page.setIcon(qta.icon("fa5s.expand", color=ico_color))
+        self.btn_toggle_search.setIcon(qta.icon("fa5s.search", color=ico_color))
+        self.btn_open_another.setIcon(qta.icon("fa5s.folder-open", color=ico_color))
+
+        self.btn_prev_match.setIcon(qta.icon("fa5s.chevron-up", color=ico_color))
+        self.btn_next_match.setIcon(qta.icon("fa5s.chevron-down", color=ico_color))
+        self.btn_close_search.setIcon(qta.icon("fa5s.times", color=txt_sub))
+
+        # Controles y etiquetas de barra de herramientas
+        input_bg = "#121215" if is_dark else "#FFFFFF"
+        input_bdr = "#27272A" if is_dark else "#CBD5E1"
+
+        self.spin_page.setStyleSheet(f"""
+            QSpinBox {{
+                background-color: {input_bg};
+                border: 1px solid {input_bdr};
+                border-radius: 4px;
+                color: {txt_main};
+                font-size: 8.5pt;
+                font-weight: 600;
+                padding: 2px 4px;
+            }}
+        """)
+        self.lbl_zoom.setStyleSheet(f"color: {txt_main}; font-size: 8.5pt; font-weight: 600;")
+        self.lbl_total_pages.setStyleSheet(f"color: {txt_sub}; font-size: 9pt; font-weight: 600;")
+        self.btn_zoom_reset.setStyleSheet(f"""
+            QToolButton {{
+                background-color: transparent;
+                border: 1px solid {input_bdr};
+                border-radius: 4px;
+                color: {txt_main};
+                font-size: 8pt;
+                font-weight: 700;
+                padding: 3px 6px;
+            }}
+            QToolButton:hover {{
+                background-color: {btn_hover};
+                border-color: #06B6D4;
+            }}
+        """)
+
+        # Separadores
+        for sep in self._separators:
+            sep.setStyleSheet(f"background-color: {bdr_tb}; max-width: 1px; border: none;")
+
+        # Puentes hacia Editor y Metadatos
+        bridge_border = "#3F3F46" if is_dark else "#CBD5E1"
+        self.btn_bridge_editor.setStyleSheet(f"""
+            QPushButton {{
+                background-color: transparent;
+                border: 1px solid {bridge_border};
+                border-radius: 6px;
+                color: {txt_main};
+                font-size: 8.5pt;
+                font-weight: 600;
+                padding: 4px 10px;
+            }}
+            QPushButton:hover {{
+                background-color: {btn_hover};
+                border-color: #06B6D4;
+                color: {'#FFFFFF' if is_dark else '#0F172A'};
+            }}
+        """)
+
+        self.btn_bridge_meta.setStyleSheet(f"""
+            QPushButton {{
+                background-color: transparent;
+                border: 1px solid {bridge_border};
+                border-radius: 6px;
+                color: {txt_main};
+                font-size: 8.5pt;
+                font-weight: 600;
+                padding: 4px 10px;
+            }}
+            QPushButton:hover {{
+                background-color: {btn_hover};
+                border-color: #22C55E;
+                color: {'#FFFFFF' if is_dark else '#0F172A'};
+            }}
+        """)
+
+        # 3. Barra de Búsqueda
         self.search_bar_frame.setStyleSheet(f"""
             QFrame#search_bar {{
                 background-color: {'#18181B' if is_dark else '#F1F5F9'};
                 border-bottom: 1px solid {bdr_tb};
             }}
         """)
+        self.txt_search.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {input_bg};
+                border: 1px solid {input_bdr};
+                border-radius: 4px;
+                color: {txt_main};
+                font-size: 8.5pt;
+                padding: 3px 8px;
+            }}
+            QLineEdit:focus {{
+                border-color: #06B6D4;
+            }}
+        """)
+        self.lbl_match_count.setStyleSheet(f"color: {txt_sub}; font-size: 8pt; font-weight: 600;")
 
+        # 4. Panel Lateral (side_panel, tabs_side, tree_bookmarks, list_thumbnails)
+        side_panel_bg = "#18181B" if is_dark else "#F8FAFC"
+        side_panel_bdr = "#1F2937" if is_dark else "#E2E8F0"
+        side_content_bg = "#111827" if is_dark else "#FFFFFF"
+        tab_bg = "#121215" if is_dark else "#F1F5F9"
+        tab_txt = "#94A3B8" if is_dark else "#334155"
+        tab_sel_bg = "#18181B" if is_dark else "#FFFFFF"
+        tab_sel_txt = "#06B6D4" if is_dark else "#166534"
+        tab_sel_bdr = "#06B6D4" if is_dark else "#16A34A"
+        item_txt = "#F8FAFC" if is_dark else "#0F172A"
+        item_sub_txt = "#94A3B8" if is_dark else "#475569"
+        item_sel_bg = "#064E3B" if is_dark else "#DCFCE7"
+        item_sel_txt = "#86EFAC" if is_dark else "#166534"
+        item_sel_bdr = "#22C55E" if is_dark else "#16A34A"
+
+        self.side_panel.setStyleSheet(f"""
+            QFrame {{
+                background-color: {side_panel_bg};
+                border-right: 1px solid {side_panel_bdr};
+            }}
+        """)
+
+        self.tabs_side.setStyleSheet(f"""
+            QTabWidget::pane {{
+                border: none;
+                background-color: {side_content_bg};
+            }}
+            QTabBar::tab {{
+                background: {tab_bg};
+                color: {tab_txt};
+                padding: 6px 12px;
+                font-size: 8.5pt;
+                font-weight: 600;
+                border-bottom: 2px solid transparent;
+            }}
+            QTabBar::tab:selected {{
+                background: {tab_sel_bg};
+                color: {tab_sel_txt};
+                border-bottom: 2px solid {tab_sel_bdr};
+            }}
+        """)
+
+        self.tree_bookmarks.setStyleSheet(f"""
+            QTreeView {{
+                background-color: {side_content_bg};
+                color: {item_txt};
+                border: none;
+                font-size: 8.5pt;
+                padding: 6px;
+            }}
+            QTreeView::item:selected {{
+                background-color: {item_sel_bg};
+                color: {item_sel_txt};
+                border-radius: 4px;
+            }}
+        """)
+
+        self.list_thumbnails.setStyleSheet(f"""
+            QListWidget {{
+                background-color: {side_content_bg};
+                color: {item_sub_txt};
+                border: none;
+                font-size: 7.5pt;
+                padding: 4px;
+            }}
+            QListWidget::item:selected {{
+                background-color: {item_sel_bg};
+                color: {item_sel_txt};
+                border: 1px solid {item_sel_bdr};
+                border-radius: 4px;
+            }}
+        """)
+
+        # 5. Cabecera estado inicial
         self.lbl_init_title.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {txt_main}; background: transparent; border: none;")
         self.lbl_init_subtitle.setStyleSheet(f"font-size: 9.5pt; color: {txt_sub}; background: transparent; border: none;")
 

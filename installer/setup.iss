@@ -45,6 +45,7 @@ SolidCompression=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesInstallIn64BitMode=x64compatible
+ChangesAssociations=yes
 
 ; Estilo visual moderno Fluent y selector de idioma
 WizardStyle=modern dark
@@ -61,6 +62,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "t
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "associate_pdf"; Description: "Asociar archivos PDF con SupraPDF Studio"; Flags: unchecked
 
 [Files]
 ; Archivos empaquetados de la distribución compilada por PyInstaller
@@ -83,6 +85,18 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilen
 
 [Registry]
 Root: HKA; Subkey: "Software\Classes\Applications\SupraPDF_Studio.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "SupraPDF Studio"; Flags: uninsdeletekey
+
+; Asociación de archivos .pdf y soporte «Abrir con»
+Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "SupraPDF.AssocFile.PDF"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\SupraPDF.AssocFile.PDF"; ValueType: string; ValueName: ""; ValueData: "Documento PDF (SupraPDF Studio)"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SupraPDF.AssocFile.PDF\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\icon.ico,0"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SupraPDF.AssocFile.PDF\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\.pdf"; ValueType: string; ValueName: ""; ValueData: "SupraPDF.AssocFile.PDF"; Flags: uninsdeletevalue; Tasks: associate_pdf
+
+; Menú contextual del explorador «Abrir con SupraPDF Studio»
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\SupraPDFStudio"; ValueType: string; ValueName: ""; ValueData: "Abrir con SupraPDF Studio"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\SupraPDFStudio"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\icon.ico"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\SupraPDFStudio\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletekey
 
 [Run]
 ; Casilla opcional para iniciar la suite inmediatamente tras finalizar la instalación

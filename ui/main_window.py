@@ -9,6 +9,7 @@ import sys
 import os
 import subprocess
 from pathlib import Path
+from typing import Optional
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QStackedWidget, QLabel, QPushButton, QToolButton,
@@ -1166,8 +1167,9 @@ class MainWindow(QMainWindow):
         "config": 13,
     }
 
-    def __init__(self):
+    def __init__(self, initial_file: Optional[str] = None):
         super().__init__()
+        self._initial_file = os.path.abspath(initial_file) if initial_file else None
         # Registro explícito del AppUserModelID en el proceso nativo de Windows
         if sys.platform == "win32":
             try:
@@ -1218,12 +1220,41 @@ class MainWindow(QMainWindow):
         # Procesar argumentos de línea de comandos para abrir herramientas específicas (--panel=<nombre>)
         self._handle_cli_args()
 
+    def open_pdf_in_viewer(self, pdf_path: str):
+        """Abre un archivo PDF directamente en el Visor PDF Nativo C++."""
+        if not pdf_path or not os.path.exists(pdf_path):
+            return
+        abs_path = os.path.abspath(pdf_path)
+        self.navigate_to_tool("viewer")
+        viewer_idx = self.TOOL_INDEX_MAP.get("viewer", 2)
+        panel = self.lazy_factory.get_or_create(viewer_idx)
+        if hasattr(panel, "load_pdf"):
+            panel.load_pdf(abs_path)
+        elif hasattr(panel, "_load_file"):
+            panel._load_file(abs_path)
+
     def _handle_cli_args(self):
-        """Procesa argumentos de línea de comandos (ej: --panel=<nombre>) para saltar directo a una herramienta."""
+        """Procesa argumentos de línea de comandos (ej: ruta a un PDF o --panel=<nombre>)."""
         from PySide6.QtWidgets import QApplication
         raw_args = QApplication.arguments() if QApplication.instance() else sys.argv
-        # Combinar con sys.argv para máxima robustez
         all_args = list(raw_args) + [a for a in sys.argv if a not in raw_args]
+
+        # 1. Prioridad: Archivo inicial PDF pasado por CLI / «Abrir con...»
+        target_pdf = None
+        if self._initial_file and os.path.exists(self._initial_file) and self._initial_file.lower().endswith(".pdf"):
+            target_pdf = self._initial_file
+        else:
+            for arg in all_args[1:]:
+                if not arg.startswith("-") and arg.lower().endswith(".pdf") and os.path.exists(arg):
+                    target_pdf = os.path.abspath(arg)
+                    self._initial_file = target_pdf
+                    break
+
+        if target_pdf:
+            self.open_pdf_in_viewer(target_pdf)
+            return
+
+        # 2. Argumentos de panel: --panel=<nombre>
         panel_arg = None
         for i, arg in enumerate(all_args[1:], 1):
             if arg.startswith("--panel="):
@@ -1730,6 +1761,8 @@ class MainWindow(QMainWindow):
 
     def _check_first_run_wizard(self):
         """Verifica si es el primer arranque de la suite y lanza FirstRunDialog (F15)."""
+        if getattr(self, "_initial_file", None):
+            return
         from ui.dialogs.first_run_dialog import is_first_run, FirstRunDialog
         if is_first_run():
             dlg = FirstRunDialog(parent=self)

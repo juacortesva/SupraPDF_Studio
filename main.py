@@ -104,7 +104,14 @@ def main():
     saved_theme = settings_manager.get("theme", "dark")
     set_current_theme(saved_theme, app)
 
-    window = MainWindow()
+    # Detectar archivo PDF pasado como argumento de línea de comandos («Abrir con...» o CLI)
+    initial_pdf = None
+    for arg in sys.argv[1:]:
+        if not arg.startswith("-") and arg.lower().endswith(".pdf") and os.path.exists(arg):
+            initial_pdf = os.path.abspath(arg)
+            break
+
+    window = MainWindow(initial_file=initial_pdf)
     # Aplicar icono explícitamente a la ventana principal
     window.setWindowIcon(app_icon)
     window.show()

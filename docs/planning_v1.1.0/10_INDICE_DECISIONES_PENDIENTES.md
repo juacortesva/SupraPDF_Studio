@@ -1,30 +1,48 @@
-# Hoja Ejecutiva de Votación y Registro de Decisiones Pendientes — SupraPDF Studio 1.1.0
-**Documento:** Entregable 10 — Índice Priorizado de Decisiones Atómicas de Arquitectura  
+# Hoja Ejecutiva de Registro y Consolidación de Decisiones de Arquitectura — SupraPDF Studio 1.1.0
+**Documento:** Entregable 10 — Índice de Decisiones Atómicas de Arquitectura Aprobadas  
 **Versión de Destino:** 1.1.0 (Lanzamiento Integral Unificado)  
-**Estado General:** `Propuesto — Pendiente de Selección por el Usuario`  
-**Instrucciones para el Usuario:** Cada decisión atómica es independiente. Para desbloquear la ejecución técnica de cada fase, responde indicando tu elección por código (por ejemplo: `DEC-001: C`, `DEC-002: A`, `DEC-003: B`, `DEC-004: A`, `DEC-005: A`, `DEC-006: A`, `DEC-007: A`, `DEC-008: A`, `DEC-009: A`, `DEC-010: A`, `DEC-011: A`, `DEC-012: A`, `DEC-013: A`, `DEC-014: A`, `DEC-015: A`).
+**Estado General:** `Aceptado — 100% de Decisiones Consolidadas y Aprobadas`  
+**Fecha de Ratificación:** 2026-10-25  
 
 ---
 
-## 1. Guía Rápida de Votación (Plantilla de Respuesta)
+## 1. Matriz Definitiva de Decisiones Aprobadas (100% Aceptadas)
+
+| Código | Área Arquitectónica | Alternativa Aprobada | Justificación y Dictamen Técnico |
+| :---: | :--- | :---: | :--- |
+| **DEC-001** | Motor OCR 100% Offline | **Alternativa A** | Tesseract OCR C++ embebido con `tessdata_fast` (ratificado por probe técnico en Windows: PyMuPDF no incluye Tesseract integrado). |
+| **DEC-002** | Análisis Lingüístico 6 Idiomas | **Alternativa C** | Léxico estructurado SQLite + Trigram Tagger por reglas (~10 MiB, CPU puro, sin pesos neuronales pesados). |
+| **DEC-003** | Motor Traducción Offline | **Alternativa C** | CTranslate2 INT8 para Español ↔ Inglés de alta velocidad + diccionario estructurado con reporte de omisiones para otros pares. |
+| **DEC-004** | Visor PDF Nativo Integrado | **Alternativa A** | PySide6.QtPdf / QPdfView C++ nativo (60 FPS, aceleración hardware, 0 MiB extras). |
+| **DEC-005** | Motor Comparación PDF | **Alternativa B** | Comparador PyMuPDF nativo con diff vectorial de texto y pixmaps en memoria, sin dependencia de OpenCV. |
+| **DEC-006** | Asistente RAG Local con Citas | **Alternativa B** | RAG extractivo BM25 con citas estrictas de página verificables (0 MiB extras, < 50 ms, anti-alucinaciones 100%). |
+| **DEC-007** | Catálogo Herramientas y Orquestador | **Alternativa A** | `ToolRegistry` fuertemente tipado (`@register_tool`) + `ExecutionPlan` para pipelines multitarea con rollback. |
+| **DEC-008** | Persistencia Memoria Conversacional | **Alternativa C** | Tablas dedicadas (`chat_conversations`, `chat_messages`, `chat_messages_fts`) en `history.db`, separadas de `operations`. |
+| **DEC-009** | Manipulación de Contenido PDF | **Alternativa A** | Anotaciones estándar ISO para resaltado visual + `apply_redactions` de PyMuPDF para borrado permanente forense. |
+| **DEC-010** | Editor Visual y Gestión de Firmas | **Alternativa A** | `PDFGraphicsScene` vectorial + `SignaturePadWidget` con splines Catmull-Rom y canal alfa. |
+| **DEC-011** | Pestaña de Metadatos PDF | **Alternativa A** | `pikepdf` QPDF nativo para XMP, sanitización profunda y lectura rápida de UI en PyMuPDF. |
+| **DEC-012** | Conversión Imágenes y Geometría | **Alternativa A** | `img2pdf` sin recodificar JPEG + Pillow para formatos auxiliares + servicio transversal `PageGeometryConfig`. |
+| **DEC-013** | Rendimiento y Carga Perezosa | **Alternativa A** | `LazyPanelFactory` para arranque ultra-rápido en frío (< 1.2s y ~55 MiB RAM inicial). |
+| **DEC-014** | Selección de Tema Primer Inicio | **Alternativa B** | Asistente/detección en primer inicio en PySide6, sincronizando `SettingsManager` y cubriendo `.exe` y `.zip` portable. |
+| **DEC-015** | Alcance e Integración Continua | **Alternativa C** | Enfoque Core-First e integración continua en ramas temáticas hacia el release integral v1.1.0 en `master`. |
 
 ```yaml
-# Copia y pega este bloque en tu respuesta con tus elecciones deseadas:
-DEC-001: C   # Motor OCR (A: Tesseract C++, B: PaddleOCR, C: PyMuPDF-OCR Integrado [Recomendado])
-DEC-002: A   # Análisis Lingüístico 6 Idiomas (A: spaCy Ligeros [Recomendado], B: NLTK Reglas, C: SQLite Léxico)
-DEC-003: B   # Motor Traducción Offline (A: Argos Pivote, B: CTranslate2 Directo [Recomendado], C: Híbrido ES-EN)
-DEC-004: A   # Arquitectura Visor PDF Nativo (A: PySide6.QtPdf C++ [Recomendado], B: Viewport PyMuPDF, C: WebEngine PDF.js)
-DEC-005: A   # Motor Comparación PDF (A: Híbrido OpenCV + Difflib [Recomendado], B: PyMuPDF Puro, C: Solo Texto)
-DEC-006: A   # Asistente RAG Local con Citas (A: ONNX MiniLM Embeddings [Recomendado], B: BM25 Léxico, C: SLM Generativo 1.5B)
-DEC-007: A   # Catálogo y Orquestador Multitarea (A: ToolRegistry + DAG [Recomendado], B: PipelineManager extendido, C: Qt Command)
-DEC-008: A   # Persistencia Memoria Chat (A: chat_history.db FTS5 [Recomendado], B: JSON por Hilo, C: history.db Unificado)
-DEC-009: A   # Manipulación Contenido PDF (A: Anotaciones + Redacción PyMuPDF [Recomendado], B: QPDF Streams, C: DOCX Intermedio)
-DEC-010: A   # Editor Visual y Firmas (A: QGraphicsScene Vectorial + Pad Splines [Recomendado], B: QWidget Paint, C: Web Fabric.js)
-DEC-011: A   # Pestaña Metadatos PDF (A: pikepdf QPDF + XMP Nativo [Recomendado], B: PyMuPDF Básico, C: ExifTool Wrapper)
-DEC-012: A   # Conversión Imágenes y Geometría (A: img2pdf + Pillow + PageGeometry [Recomendado], B: PyMuPDF Puro, C: ReportLab)
-DEC-013: A   # Rendimiento y Lazy Loading (A: LazyPanelFactory Diferida [Recomendado], B: QThreadPool Hilos, C: Splash Screen)
-DEC-014: A   # Selección Tema Instalador (A: Inno Setup Tasks + HKCU [Recomendado], B: Wizard Primer Inicio Qt, C: Pascal Script JSON)
-DEC-015: A   # Gestión Alcance e Integración (A: Fases Temáticas + QA Gateways [Recomendado], B: Monolítico en Rama Única, C: Core-First)
+# Registro canónico consolidado:
+DEC-001: A   # Motor OCR (Tesseract C++ embebido / empaquetado)
+DEC-002: C   # Análisis Lingüístico (SQLite léxico + Trigram Tagger)
+DEC-003: C   # Traducción Offline (CTranslate2 INT8 ES-EN + diccionario estructurado)
+DEC-004: A   # Visor PDF Nativo (PySide6.QtPdf C++)
+DEC-005: B   # Comparador PDF (PyMuPDF nativo + NumPy)
+DEC-006: B   # RAG Local con Citas (BM25 extractivo)
+DEC-007: A   # ToolRegistry + ExecutionPlan DAG
+DEC-008: C   # Tablas dedicadas en history.db con FTS5
+DEC-009: A   # Anotaciones ISO + PyMuPDF apply_redactions
+DEC-010: A   # PDFGraphicsScene vectorial + SignaturePad Catmull-Rom
+DEC-011: A   # pikepdf QPDF XMP nativo + sanitización
+DEC-012: A   # img2pdf passthrough + Pillow + PageGeometryConfig
+DEC-013: A   # LazyPanelFactory diferida
+DEC-014: B   # Asistente primer inicio PySide6 (exe + portable)
+DEC-015: C   # Estrategia Core-First hacia release integral 1.1.0
 ```
 
 ---

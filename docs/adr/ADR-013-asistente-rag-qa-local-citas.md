@@ -1,8 +1,9 @@
 # ADR-013: Arquitectura RAG Local y Asistente Documental con Citas de Página
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-006`  
+**Resolución:** Alternativa B (RAG extractivo BM25 con citas estrictas de página verificables)  
 **Requisitos Vinculados:** `F20` (Asistente RAG / QA Local), `F11` (Memoria de Chat), `TEC02` (100% Offline), `TEC04` (Concurrencia)  
 **Autor:** Especialista en Inteligencia Artificial y Búsqueda Semántica  
 
@@ -86,7 +87,8 @@ Para la versión 1.1.0 se requiere dotar al asistente de una función de **Pregu
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (Embeddings Ligeros ONNX + Cosine RAG)** como la solución moderna ideal que combina comprensión semántica real y citas verificables con solo ~30 MiB adicionales; o **Alternativa B (BM25 Léxico)** si el usuario exige **cero aumento de peso y cero dependencias de ML**. Se descarta la Alternativa C por incompatibilidad con el peso del instalador.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa B (RAG extractivo BM25 con citas estrictas de página verificables)**.  
+*Justificación:* Se adopta la solución basada en BM25 léxico y extracción de oraciones con citas literales de página por su rapidez extrema (< 50 ms), consumo mínimo de RAM (~15 MiB), 0 MiB agregados al instalador y garantía absoluta del 100% contra alucinaciones sin depender de runtimes de machine learning pesados.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

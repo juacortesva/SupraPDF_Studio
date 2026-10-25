@@ -1,8 +1,9 @@
 # ADR-010: Motor de Traducción Documental 100% Offline y Segmentación Inteligente
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-003`  
+**Resolución:** Alternativa C (CTranslate2 INT8 para Español ↔ Inglés + Diccionario Estructurado para otros pares)  
 **Requisitos Vinculados:** `F07` (Corrección Traducción Documental), `F19` (Orquestación), `UX04` (Localización), `TEC02` (Offline), `CAL03` (Calidad)  
 **Autor:** Especialista NLP / Traducción Automática y Arquitectura de Software  
 
@@ -86,7 +87,8 @@ Para la versión 1.1.0 se requiere una solución de traducción automática neur
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa B** si se aprueba un instalador de ~200-240 MiB en total con **traducción neuronal completa en los 6 idiomas**; o **Alternativa C** si la prioridad es **mantener el instalador por debajo de 150 MiB** con máxima fidelidad en Español/Inglés y reporte transparente en los demás idiomas.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa C (Motor Híbrido Escalonado: CTranslate2 INT8 para Español ↔ Inglés + Diccionario Estructurado para Otros Pares)**.  
+*Justificación:* Mantiene el instalador final optimizado (~40 MiB añadidos) con traducción neuronal de máxima velocidad y fidelidad en el par lingüístico más utilizado (ES-EN), proveyendo un motor estructurado con reporte transparente de términos omitidos para francés, portugués, ruso y chino.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

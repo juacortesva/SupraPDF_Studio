@@ -1,8 +1,9 @@
 # ADR-021: Mecanismo de Selección de Tema Visual en el Instalador y Primer Inicio
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-014`  
+**Resolución:** Alternativa B (Asistente/detección en primer inicio en PySide6, sincronizando SettingsManager y cubriendo .exe y .zip portable)  
 **Requisitos Vinculados:** `F15` (Selección de Tema en Instalador), `UX03` (Accesibilidad/Contraste), `REL02` (Inno Setup)  
 **Autor:** Especialista en Empaquetado Windows y Experiencia de Usuario  
 
@@ -97,7 +98,8 @@ Para la versión 1.1.0 se requiere: (1) Permitir que el usuario elija su tema pr
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A como mecanismo principal** para el instalador oficial de Windows (Inno Setup con tareas en `HKCU` limpias), complementada con la lógica de inicialización en `core/settings_manager.py` que detecta la clave y la sincroniza al archivo JSON. Para la versión portable, mantendrá de forma segura el valor predeterminado del sistema.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa B (Asistente/detección en primer inicio en PySide6, sincronizando SettingsManager y cubriendo .exe y .zip portable)**.  
+*Justificación:* Se adopta la configuración y detección en el primer arranque dentro de la interfaz PySide6 para garantizar una experiencia uniforme tanto si el usuario instala la aplicación mediante el instalador `.exe` como si la ejecuta desde el paquete portable `.zip`, sincronizando limpiamente con `SettingsManager`.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

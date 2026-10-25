@@ -1,8 +1,9 @@
 # ADR-018: Arquitectura de la Pestaña Dedicada de Metadatos PDF e Inspección Forense
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-011`  
+**Resolución:** Alternativa A (pikepdf QPDF nativo para XMP, sanitización profunda y lectura rápida de UI en PyMuPDF)  
 **Requisitos Vinculados:** `F18` (Pestaña de Metadatos), `TEC01` (Separación Capas), `REL03` (Seguridad/Privacidad)  
 **Autor:** Especialista en Criptografía, Metadatos Documentales y UX  
 
@@ -84,7 +85,8 @@ En SupraPDF Studio v1.0.3, la visualización de metadatos está restringida a un
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (`pikepdf` QPDF + Modelo XMP Nativo)**. Ofrece rigor técnico de grado pericial y forense, sincroniza automáticamente los estándares Dublin Core / XMP, asegura la eliminación total de datos personales al sanitizar y aprovecha la presencia de `pikepdf` ya estabilizada en el proyecto con cero impacto en el instalador.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa A (pikepdf QPDF nativo para XMP, sanitización profunda y lectura rápida de UI en PyMuPDF)**.  
+*Justificación:* Utiliza pikepdf / QPDF para inspección forense de bajo nivel, manipulación y sanitización profunda de paquetes XMP sin recodificación destructiva, combinada con PyMuPDF para lecturas instantáneas en UI, garantizando 0 MiB adicionales y cumplimiento forense estricto.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

@@ -1,8 +1,9 @@
 # ADR-008: Selección del Motor de Reconocimiento Óptico de Caracteres (OCR) 100% Offline
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-001`  
+**Resolución:** Alternativa A (Tesseract OCR C++ Embebido / Empaquetado)  
 **Requisitos Vinculados:** `F08` (OCR de Alta Calidad), `F17` (Comparador), `F20` (RAG/QA Local), `TEC02` (100% Offline), `REL01` (Empaquetado)  
 **Autor:** Equipo de Arquitectura e Inteligencia de Documentos  
 
@@ -88,7 +89,8 @@ Para la versión 1.1.0 se requiere dotar al sistema de una capacidad de OCR de a
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa C como opción primaria** (por máxima eficiencia, cero dependencias nuevas y mínima huella en disco), con **Alternativa A como arquitectura de respaldo (fallback)** en caso de que alguna compilación específica de Windows carezca de los símbolos enlazados de Tesseract en la DLL de MuPDF.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa A (Tesseract OCR C++ Embebido / Empaquetado)**.  
+*Justificación:* El probe técnico ejecutado en Windows en el entorno virtual (`python -c "import fitz; page.get_textpage_ocr(language='spa')"`) arrojó `RuntimeError: No tessdata specified and Tesseract is not installed`, confirmando que el runtime de PyMuPDF en Windows x64 requiere binarios y datos `tessdata` externos. Conforme a la regla de decisión, se adopta formalmente la Alternativa A empaquetando Tesseract C++ y `tessdata_fast` multilingüe, garantizando ejecución 100% offline y generación nativa de sandwich PDF.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

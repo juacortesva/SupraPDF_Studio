@@ -1,8 +1,9 @@
 # ADR-019: Conversión Bidireccional de Imágenes a PDF y Servicio Transversal de Geometría de Página
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-012`  
+**Resolución:** Alternativa A (img2pdf sin recodificar JPEG + Pillow para formatos auxiliares + PageGeometryConfig)  
 **Requisitos Vinculados:** `F02` (Conversión Imágenes-PDF), `F03` (Configuración de Página Transversal), `TEC03` (Memoria), `UX01` (Ergonomía)  
 **Autor:** Especialista en Procesamiento de Imágenes y Formatos PDF  
 
@@ -86,7 +87,8 @@ Para la versión 1.1.0 se requiere: (1) Un conversor bidireccional de alto rendi
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (`img2pdf` + `Pillow` + `PyMuPDF` con `PageGeometryConfig`)**. Entrega la mayor velocidad de conversión y el menor tamaño de archivo del mercado para imágenes JPEG, garantiza compatibilidad total con formatos modernos y crea un módulo transversal de geometría que resuelve múltiples requerimientos de la suite al mismo tiempo.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa A (img2pdf sin recodificar JPEG + Pillow para formatos auxiliares + PageGeometryConfig)**.  
+*Justificación:* Garantiza el menor tamaño de archivo y máxima velocidad mediante inyección directa byte a byte sin recompresión de imágenes JPEG con `img2pdf`, compatibilidad ampliada con WEBP y TIFF vía Pillow, y unifica la gestión de márgenes, tamaños canónicos y orientación en un módulo transversal reutilizable `core/geometry.py`.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

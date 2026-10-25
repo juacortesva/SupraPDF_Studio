@@ -1,8 +1,9 @@
 # ADR-020: Optimización de Rendimiento, Tiempo de Arranque y Carga Perezosa (*Lazy Loading*) de Paneles
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-013`  
+**Resolución:** Alternativa A (LazyPanelFactory para arranque ultra-rápido en frío < 1.2s)  
 **Requisitos Vinculados:** `F14` (Rendimiento Arranque), `TEC04` (Concurrencia), `CAL04` (Métricas de Arranque)  
 **Autor:** Especialista en Rendimiento de Software y Arquitectura de Sistemas  
 
@@ -100,7 +101,8 @@ Esto provoca que librerías pesadas (`pdf2docx`, `python-docx`, `openpyxl`, `pyt
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (`LazyPanelFactory` con Instanciación Diferida)**. Es la solución canónica en ingeniería de software para interfaces ricas en desktop: divide el tiempo de arranque en frío a la mitad, consume un 40% menos de memoria en reposo, respeta estrictamente las invariantes de un solo hilo de Qt6 y elimina la deuda técnica heredada de la v1.0.3 sin riesgo alguno.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa A (LazyPanelFactory para arranque ultra-rápido en frío < 1.2s)**.  
+*Justificación:* Solución canónica para GUIs de escritorio ricas: elimina la instanciación sincrónica de los 11 paneles al iniciar la aplicación en el constructor `MainWindow`, instanciando únicamente `HomePanel` y difiriendo el resto bajo demanda mediante `LazyPanelFactory`. Reduce el tiempo de arranque en frío a < 1.2s y la memoria inicial a ~55 MiB sin riesgo de colisiones entre hilos en Qt.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

@@ -1,8 +1,9 @@
 # ADR-011: Arquitectura del Visor PDF Nativo Integrado
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-004`  
+**Resolución:** Alternativa A (PySide6.QtPdf / QPdfView Nativo C++)  
 **Requisitos Vinculados:** `F21` (Visor PDF Nativo), `UX01` (Responsividad/High-DPI), `TEC04` (Concurrencia), `REL01` (Empaquetado)  
 **Autor:** Especialista UI/UX y Arquitectura Qt6/PySide6  
 
@@ -87,7 +88,8 @@ Para la versión 1.1.0 se requiere una nueva pestaña principal en la barra late
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (`PySide6.QtPdf` / `QPdfView`) de forma contundente**. Proporciona el máximo rendimiento, aceleración por hardware, cero peso adicional al instalador, selección nativa de texto y navegación por bookmarks con el menor coste de desarrollo y máxima estabilidad en Windows x64.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa A (`PySide6.QtPdf` / `QPdfView` Nativo C++)**.  
+*Justificación:* Aprobada por unanimidad. Proporciona aceleración por hardware (60 FPS), selección nativa de texto, soporte de bookmarks y cero peso añadido (0 MiB extras por estar ya en el runtime de PySide6).
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

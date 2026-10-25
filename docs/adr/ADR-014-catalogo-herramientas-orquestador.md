@@ -1,8 +1,9 @@
 # ADR-014: Arquitectura del Catálogo Unificado de Herramientas (`ToolRegistry`) y Orquestador Multitarea (`ExecutionPlan`)
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-007`  
+**Resolución:** Alternativa A (ToolRegistry fuertemente tipado + ExecutionPlan para pipelines multitarea)  
 **Requisitos Vinculados:** `F09` (Editor en Asistente), `F12` (Desambiguación), `F13` (ToolRegistry), `F19` (Orquestación), `TEC01` (Arquitectura)  
 **Autor:** Arquitecto de Software y Líder Técnico  
 
@@ -86,7 +87,8 @@ Para la versión 1.1.0 se requiere: (1) Un catálogo central desacoplado de herr
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (`ToolRegistry` Tipado + `ExecutionPlan` DAG)**. Es la decisión con mayor retorno arquitectónico para la versión 1.1.0: elimina el código espagueti de `nlu_engine.py`, garantiza cero respuestas simuladas de herramientas inexistentes y proporciona una base sólida para orquestar cualquier flujo complejo de trabajo.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa A (ToolRegistry fuertemente tipado + ExecutionPlan para pipelines multitarea)**.  
+*Justificación:* Elimina el acoplamiento procedimental en `nlu_engine.py`, garantiza un catálogo desacoplado y estrictamente tipado sin dependencias de GUI, proporciona validación robusta de parámetros y permite la orquestación segura de pasos con gestión de temporales y rollback ante fallos.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

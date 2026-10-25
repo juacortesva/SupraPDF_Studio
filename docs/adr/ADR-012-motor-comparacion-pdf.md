@@ -1,8 +1,9 @@
 # ADR-012: Motor de Comparación de Documentos PDF (Visual, Textual y Estructural)
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-005`  
+**Resolución:** Alternativa B (Comparador PyMuPDF nativo con diff vectorial de texto y pixmaps, sin dependencia de OpenCV)  
 **Requisitos Vinculados:** `F17` (Herramienta de Comparación PDF), `TEC01` (Arquitectura Desacoplada), `CAL02` (Corpus QA)  
 **Autor:** Especialista QA / Visión por Computador y Arquitectura de Software  
 
@@ -86,7 +87,8 @@ Para la versión 1.1.0 se requiere un motor de comparación que distinga tres ca
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (Comparador Híbrido OpenCV + Difflib)**. Aprovecha que `opencv-python-headless` ya está presente en el entorno, elimina los falsos positivos por anti-aliasing tipográfico y ofrece al usuario la solución más completa y profesional de la industria.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa B (Comparador PyMuPDF nativo con diff vectorial de texto y pixmaps, sin dependencia de OpenCV)**.  
+*Justificación:* Se adopta la alternativa nativa basada en PyMuPDF y NumPy para minimizar dependencias externas adicionales, manteniendo una huella en memoria ultraligera y garantizando comparaciones rápidas tanto a nivel textual estructurado como de pixmaps en memoria con tolerancia calibrada.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

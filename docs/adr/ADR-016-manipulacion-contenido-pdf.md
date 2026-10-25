@@ -1,8 +1,9 @@
 # ADR-016: Manipulación, Redacción y Operaciones Nativas sobre Contenido PDF
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-009`  
+**Resolución:** Alternativa A (Anotaciones ISO para resaltado visual + apply_redactions de PyMuPDF para borrado permanente)  
 **Requisitos Vinculados:** `F10` (Operaciones Nativas de Contenido), `F01` (Lingüística), `TEC01` (Arquitectura), `CAL02` (Calidad)  
 **Autor:** Especialista en Formato PDF (ISO 32000) y Arquitectura de Software  
 
@@ -89,7 +90,8 @@ El formato PDF (ISO 32000-1) es un lenguaje de descripción de página estático
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (Anotaciones Oficiales + Redacciones Nativas PyMuPDF)** de forma unánime. Garantiza la seguridad forense estricta en eliminaciones, preserva la belleza y diseño del documento original al 100% sin riesgo de corrupción binaria, y ofrece una velocidad de procesamiento inigualable en CPU.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa A (Anotaciones ISO para resaltado visual + apply_redactions de PyMuPDF para borrado permanente)**.  
+*Justificación:* Garantiza seguridad forense certificada en eliminaciones mediante borrado binario destructivo irreversible (`apply_redactions`), preserva el diseño y layout original píxel por píxel sin riesgo de corrupción binaria, y ofrece operaciones instantáneas (< 150 ms) distinguiendo claramente anotaciones reversibles de redacciones definitivas.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

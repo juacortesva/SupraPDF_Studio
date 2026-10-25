@@ -1,8 +1,9 @@
 # ADR-015: Persistencia y Aislamiento de Memoria Conversacional del Asistente IA
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-008`  
+**Resolución:** Alternativa C (Tablas dedicadas en history.db con FTS5 para chats, separadas de la tabla de archivos recientes)  
 **Requisitos Vinculados:** `F11` (Historial y Memoria por Chat), `F20` (RAG/QA Local), `TEC07` (Persistencia ACID)  
 **Autor:** Especialista en Bases de Datos y Experiencia Conversacional  
 
@@ -86,7 +87,8 @@ Para la versión 1.1.0 se requiere: (1) Persistencia local estructurada y transa
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (`chat_history.db` Dedicada con SQLite y FTS5)**. Proporciona máxima robustez, búsqueda instantánea de mensajes y protege las conversaciones del usuario frente a las limpiezas de la tabla de auditoría operativa de la suite.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa C (Tablas dedicadas en history.db con FTS5 para chats, separadas de la tabla de archivos recientes)**.  
+*Justificación:* Se aprueba mantener un único archivo de base de datos SQLite `history.db` en el perfil de usuario para centralizar la persistencia de la aplicación, implementando tablas dedicadas e independientes (`chat_conversations`, `chat_messages`) con índice `chat_messages_fts` (FTS5). Las rutinas de limpieza de archivos recientes (`operations`) no afectarán las tablas de chat, manteniendo simplicidad operativa sin dispersión de archivos en disco.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

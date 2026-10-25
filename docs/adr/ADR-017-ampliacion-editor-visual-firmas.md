@@ -1,8 +1,9 @@
 # ADR-017: Arquitectura de Ampliación del Editor Visual, Formas Geométricas Avanzadas y Gestión de Firmas
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-010`  
+**Resolución:** Alternativa A (PDFGraphicsScene vectorial + SignaturePadWidget con splines Catmull-Rom y canal alfa)  
 **Requisitos Vinculados:** `F04` (Encabezados/Pies), `F05` (Firmas), `F06` (Editor Visual), `F09` (Editor en Asistente), `UX01` (Responsividad)  
 **Autor:** Especialista en Interfaces Gráficas Vectoriales y Experiencia de Usuario  
 
@@ -91,7 +92,8 @@ Asimismo, en el área de firmas (Pestaña 3), solo permite cargar un archivo PNG
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (Ampliación Vectorial de `QGraphicsScene` + `SignaturePadWidget` Nativo)**. Construye sobre el trabajo ya estabilizado en v1.0.3, mantiene el consumo de memoria mínimo, garantiza vectores nítidos en el PDF final y entrega la experiencia de diseño ergonómica y profesional solicitada.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa A (PDFGraphicsScene vectorial + SignaturePadWidget con splines Catmull-Rom y canal alfa)**.  
+*Justificación:* Extiende directamente la arquitectura validada en v1.0.3 manteniendo 0 MiB adicionales en el instalador, asegura renderizado vectorial fluido a 60 FPS, permite curvas suaves Catmull-Rom en firmas manuscritas con canal alfa y advertencia legal de rúbrica visual frente a firma criptográfica.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

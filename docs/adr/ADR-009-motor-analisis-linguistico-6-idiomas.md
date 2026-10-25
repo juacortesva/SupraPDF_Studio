@@ -1,8 +1,9 @@
 # ADR-009: Motor de Análisis Morfosintáctico y Clasificación Gramatical en 6 Idiomas
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-002`  
+**Resolución:** Alternativa C (Léxico Estructurado SQLite + Trigram Tagger por Reglas)  
 **Requisitos Vinculados:** `F01` (Análisis Lingüístico 6 Idiomas), `F10` (Operaciones Nativas de Contenido), `UX04` (Localización), `TEC02` (Offline), `CAL03` (Métricas)  
 **Autor:** Especialista NLP y Arquitectura de Software  
 
@@ -87,7 +88,8 @@ Para la versión 1.1.0, el usuario requiere analizar y categorizar con rigor lin
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (spaCy Ligeros)** si el usuario prioriza la **máxima precisión lingüística profesional y desambiguación contextual** aceptando ~45 MiB en el instalador; o **Alternativa C (SQLite Léxico)** si el usuario prioriza un **instalador ultra-compacto, cero dependencias binarias y estabilidad absoluta en PyInstaller**.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa C (Léxico Estructurado SQLite + Trigram Tagger por Reglas)**.  
+*Justificación:* Prioriza una arquitectura ultra-ligera y predecible (~10 MiB, CPU puro), sin dependencias binarias C++ pesadas, con arranque instantáneo y cero riesgo de incompatibilidad en PyInstaller. La base léxica indexada en SQLite cubre las 11 categorías gramaticales en los 6 idiomas con precisión F1-Score ~89%.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

@@ -1,8 +1,9 @@
 # ADR-022: Gestión Estratégica del Alcance, Integración y Lanzamiento Unificado de la Versión 1.1.0
 
-**Estado:** Propuesto  
-**Fecha:** 2026-10-24  
+**Estado:** Aceptado  
+**Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-015`  
+**Resolución:** Alternativa C (Enfoque Core-First e integración continua en ramas temáticas hacia el release integral v1.1.0)  
 **Requisitos Vinculados:** `REL04` (Lanzamiento Integral Único v1.1.0), `CAL01` (Plan de Pruebas), `DOC04` (Bitácora de Release)  
 **Autor:** Comité de Arquitectura, Líder Técnico y Gestor de Riesgos  
 
@@ -88,7 +89,8 @@ Se requiere definir la estrategia de desarrollo, integración y control de riesg
 
 ---
 
-### Recomendación Técnica Razonada
-**Recomendación:** **Alternativa A (Integración por Fases en Ramas Temáticas con Pasarelas QA hacia `release/v1.1.0`)**. Es la metodología de ingeniería de software más contrastada y segura para coordinar la totalidad de los requisitos de la versión 1.1.0, asegurando que la rama principal `master` permanezca intachable hasta el momento culminante del lanzamiento público unificado e integral.
+### Decisión Adoptada y Dictamen Técnico
+**Decisión Aprobada:** **Alternativa C (Enfoque Core-First e integración continua en ramas temáticas hacia el release integral v1.1.0)**.  
+*Justificación:* Se adopta la estrategia Core-First construyendo e independizando primero la base lógica de dominio, persistencia, contratos y herramientas con cobertura exhaustiva de pruebas unitarias antes de acoplar capas de presentación o UI, avanzando ordenadamente en ramas temáticas hacia el lanzamiento público e integral de SupraPDF Studio 1.1.0 en `master`.
 
-*Estado de la Decisión: Propuesto — Pendiente de elección formal por el usuario.*
+*Estado de la Decisión: Aceptado.*

@@ -1,24 +1,30 @@
-; Script de Inno Setup para SupraPDF Studio (v1.0.3 Verdant)
+; Script de Inno Setup para SupraPDF Studio (v1.1.0 Onyx)
 ; Generador oficial de instalador profesional para Windows (100% Offline)
-; Autor: Juan Cortés
+; Autor: Juan David Cortés Vaca
 
 #define MyAppName "SupraPDF Studio"
-#define MyAppVersion "1.0.3"
-#define MyAppPublisher "Juan Cortés"
-#define MyAppURL "https://github.com/juacortesva/suprapdf-studio-releases"
+#define MyAppVersion "1.1.0"
+#define MyAppCodename "Onyx"
+#define MyAppPublisher "Juan David Cortés Vaca"
+#define MyAppURL "https://suprapdf.studio"
+#define MyAppSupportURL "https://suprapdf.studio/docs"
+#define MyAppUpdatesURL "https://suprapdf.studio/downloads"
+#define MyAppFeedbackURL "https://suprapdf.studio/feedback"
 #define MyAppExeName "SupraPDF_Studio.exe"
+#define GA4MeasurementId "G-CZQPY904NN"
+#define GA4ApiSecret "OnyxInstall2026"
 
 [Setup]
 ; Identificador de aplicación único para upgrades y desinstalaciones limpias
 AppId={{C6B5E86E-A2E8-49A4-BD8C-8D4C868C697F}
-AppName=SupraPDF Studio
-AppVerName=SupraPDF Studio
+AppName={#MyAppName}
+AppVerName={#MyAppName} {#MyAppVersion} ({#MyAppCodename})
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-AppCopyright=Copyright © 2026 Juan Cortés
+AppCopyright=Copyright © 2026 {#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
-AppSupportURL={#MyAppURL}
-AppUpdatesURL={#MyAppURL}
+AppSupportURL={#MyAppSupportURL}
+AppUpdatesURL={#MyAppUpdatesURL}
 
 ; Rutas de instalación por defecto
 DefaultDirName={autopf}\SupraPDF Studio
@@ -31,7 +37,7 @@ UninstallDisplayIcon={app}\installer_setup.ico
 
 ; Parámetros de salida y compresión ultra
 OutputDir=Output
-OutputBaseFilename=SupraPDF_Studio_Setup_v1.0.3
+OutputBaseFilename=SupraPDF_Studio_Setup_v1.1.0_Onyx
 Compression=lzma2/ultra64
 SolidCompression=yes
 
@@ -67,13 +73,13 @@ Source: "..\assets\icons\*"; DestDir: "{app}\assets\icons"; Flags: ignoreversion
 
 [Icons]
 ; Acceso directo en el Menú Inicio (Programas)
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v103"
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v110"
 ; Acceso directo en la carpeta del grupo
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v103"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v110"
 ; Acceso directo para desinstalar
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; IconFilename: "{app}\installer_setup.ico"
 ; Acceso directo opcional en el Escritorio
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v103"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon; AppUserModelID: "juacortesva.suprapdfstudio.desktop.v110"
 
 [Registry]
 Root: HKA; Subkey: "Software\Classes\Applications\SupraPDF_Studio.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "SupraPDF Studio"; Flags: uninsdeletekey
@@ -81,3 +87,61 @@ Root: HKA; Subkey: "Software\Classes\Applications\SupraPDF_Studio.exe"; ValueTyp
 [Run]
 ; Casilla opcional para iniciar la suite inmediatamente tras finalizar la instalación
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// Telemetría Anónima de Instalación Segura y No Bloqueante (ADR-016)
+
+function GetRandomHex(const Len: Integer): string;
+var
+  I: Integer;
+  HexDigits: string;
+begin
+  HexDigits := '0123456789abcdef';
+  Result := '';
+  for I := 1 to Len do
+    Result := Result + HexDigits[Random(16) + 1];
+end;
+
+function GenerateEphemeralUUID(): string;
+begin
+  Result := GetRandomHex(8) + '-' + GetRandomHex(4) + '-4' + GetRandomHex(3) +
+            '-a' + GetRandomHex(3) + '-' + GetRandomHex(12);
+end;
+
+procedure SendAnonymousInstallPing();
+var
+  WinHttpReq: Variant;
+  ClientId: string;
+  EndpointUrl: string;
+  Payload: string;
+begin
+  try
+    ClientId := GenerateEphemeralUUID();
+    EndpointUrl := 'https://www.google-analytics.com/mp/collect?measurement_id=' +
+                   '{#GA4MeasurementId}' + '&api_secret=' + '{#GA4ApiSecret}';
+
+    Payload := '{"client_id":"' + ClientId + '",' +
+               '"events":[{"name":"installer_completed",' +
+               '"params":{"app_version":"{#MyAppVersion}",' +
+               '"app_codename":"{#MyAppCodename}",' +
+               '"os_platform":"Windows"}}]}';
+
+    WinHttpReq := CreateOleObject('WinHttp.WinHttpRequest.5.1');
+    // SetTimeouts(resolveTimeout, connectTimeout, sendTimeout, receiveTimeout) en ms: máximo 1500 ms
+    WinHttpReq.SetTimeouts(500, 1500, 1500, 1500);
+    // Asynchronous = True (petición HTTP asíncrona no bloqueante)
+    WinHttpReq.Open('POST', EndpointUrl, True);
+    WinHttpReq.SetRequestHeader('Content-Type', 'application/json');
+    WinHttpReq.Send(Payload);
+  except
+    // Manejo estricto de fallos: Falla silenciosa con cero impacto en la experiencia de instalación
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    SendAnonymousInstallPing();
+  end;
+end;

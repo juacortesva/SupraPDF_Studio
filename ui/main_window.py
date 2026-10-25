@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QCompleter, QSizeGrip, QFrame, QSizePolicy,
     QAbstractButton, QTabBar, QComboBox, QMenuBar
 )
-from PySide6.QtCore import Qt, QPoint, QSize, QUrl, QStringListModel, QEvent
+from PySide6.QtCore import Qt, QPoint, QSize, QUrl, QStringListModel, QEvent, QTimer
 from PySide6.QtGui import (
     QIcon, QPixmap, QAction, QDesktopServices,
     QShortcut, QKeySequence, QMouseEvent
@@ -1705,11 +1705,19 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def showEvent(self, event):
-        """Al mostrarse por primera vez, asegura el centrado seguro dentro del area visible."""
+        """Al mostrarse por primera vez, asegura el centrado seguro dentro del area visible y verifica primer inicio."""
         super().showEvent(event)
         if not getattr(self, "_first_show_completed", False):
             self._first_show_completed = True
             self._center_on_screen()
+            QTimer.singleShot(150, self._check_first_run_wizard)
+
+    def _check_first_run_wizard(self):
+        """Verifica si es el primer arranque de la suite y lanza FirstRunDialog (F15)."""
+        from ui.dialogs.first_run_dialog import is_first_run, FirstRunDialog
+        if is_first_run():
+            dlg = FirstRunDialog(parent=self)
+            dlg.exec()
 
     def resizeEvent(self, event):
         """Asegura márgenes dinámicos a 0px al maximizar para ocupar el 100% de la pantalla sin cortes."""

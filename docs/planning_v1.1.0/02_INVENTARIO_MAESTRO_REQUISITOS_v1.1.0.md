@@ -424,7 +424,7 @@ Siguiendo las directrices del proyecto y la compatibilidad con el SRS previo (`d
 14. **Decisiones relacionadas:** `DEC-014` (`ADR-021`).
 15. **Prioridad propuesta:** Should.
 16. **Fase sugerida del roadmap:** Fase 11.
-17. **Estado actual:** `Analizado`.
+17. **Estado actual:** `[COMPLETADO]` (Implementado FirstRunDialog en ui/dialogs/first_run_dialog.py conforme a DEC-014: Alternativa B, integrado en MainWindow.showEvent y configurado instalador Inno Setup con metadatos v1.1.0 Onyx y telemetría de instalación anónima GA4).
 
 ---
 

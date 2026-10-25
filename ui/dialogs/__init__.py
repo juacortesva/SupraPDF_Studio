@@ -5,6 +5,7 @@ from ui.about_dialog import AboutDialog
 from ui.dialogs.signature_dialog import SignatureDialog, SignaturePadCanvas, remove_white_background
 from ui.dialogs.header_footer_dialog import HeaderFooterDialog
 from ui.dialogs.ai_help_dialog import AIHelpDialog, should_show_ai_onboarding, set_show_ai_onboarding
+from ui.dialogs.first_run_dialog import FirstRunDialog, is_first_run, set_first_run_completed
 
 __all__ = [
     "AboutDialog",
@@ -15,4 +16,7 @@ __all__ = [
     "AIHelpDialog",
     "should_show_ai_onboarding",
     "set_show_ai_onboarding",
+    "FirstRunDialog",
+    "is_first_run",
+    "set_first_run_completed",
 ]

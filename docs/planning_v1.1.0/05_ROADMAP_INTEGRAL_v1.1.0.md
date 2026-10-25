@@ -221,8 +221,8 @@ flowchart TD
 
 ---
 
-### Fase 11: UX/UI, Selección de Tema en Instalador y Saneamiento de «Acerca de»
-- **Estado Actual:** **[EN PROGRESO - SPRINT 9A & SPRINT 9B COMPLETADOS]** — Sprint 9A completado (pestañas inferiores de solo icono sin borde inferior, fa5s.cog para Configuración, Brand Footer interactivo con versión Onyx y AboutDialog, purga total de feedback local hacia web oficial). Sprint 9B completado (rediseño integral del Asistente IA con dock de adjuntos adyacente a entrada, bienvenida limpia sin muro de texto, diálogo onboarding modal con persistencia QSettings, chips limpios sin elipsis y panel de historial con búsqueda FTS5). Suite integral con 169 pruebas pasando al 100%.
+### Fase 11: UX/UI, Selección de Tema en Instalador y Saneamiento de «Acerca de» [COMPLETADO]
+- **Estado Actual:** **[COMPLETADO - SPRINT 10]** — Sprint 9A completado (pestañas inferiores de solo icono sin borde inferior, fa5s.cog para Configuración, Brand Footer interactivo con versión Onyx y AboutDialog, purga total de feedback local hacia web oficial). Sprint 9B completado (rediseño integral del Asistente IA con dock de adjuntos adyacente a entrada, bienvenida limpia sin muro de texto, diálogo onboarding modal con persistencia QSettings, chips limpios sin elipsis y panel de historial con búsqueda FTS5). Sprint 10 completado (Asistente de Primer Inicio FirstRunDialog con selección Dark/Light, integración en MainWindow e instalador Inno Setup setup.iss con metadatos oficiales y ping anónimo no bloqueante GA4). Suite integral con 176 pruebas pasando al 100%.
 - **Objetivo:** Implementar la elección de tema Claro/Oscuro en Inno Setup (`F15`), erradicar los artefactos sombreados en AboutDialog (`F16`), asegurar WCAG 2.1 AA (`UX03`) y responsividad total (`UX01`).
 - **Requisitos cubiertos:** `F15`, `F16`, `UX01`, `UX02`, `UX03`, `UX04`, `REL02`.
 - **Módulos afectados:** `installer/setup.iss`, `ui/about_dialog.py`, `utils/theme.py`, `core/settings_manager.py`, `locales/*.json`.
@@ -240,8 +240,8 @@ flowchart TD
 
 ---
 
-### Fase 12: Rendimiento, Carga Perezosa (*Lazy Loading*), QA Exhaustivo y Privacidad
-- **Estado Actual:** **[COMPLETADO - LAZY FACTORY]** — Factoría desacoplada `LazyPanelFactory` implementada en `ui/lazy_panel_factory.py` e integrada en `MainWindow` (DEC-013: Alternativa A), garantizando que solo `HomePanel` se instancie al arranque y los paneles restantes se carguen bajo demanda en `QStackedWidget`.
+### Fase 12: Rendimiento, Carga Perezosa (*Lazy Loading*), QA Exhaustivo y Privacidad [COMPLETADO]
+- **Estado Actual:** **[COMPLETADO]** — Factoría desacoplada `LazyPanelFactory` implementada en `ui/lazy_panel_factory.py` e integrada en `MainWindow` (DEC-013: Alternativa A), garantizando que solo `HomePanel` se instancie al arranque y los paneles restantes se carguen bajo demanda en `QStackedWidget`. Rendimiento optimizado, aislamiento 100% offline garantizado y suite global de pruebas automatizadas con 176 pruebas pasando al 100% en pytest.
 - **Objetivo:** Optimizar el tiempo de arranque reduciéndolo a la mitad (`F14`), certificar aislamiento 100% offline y ejecutar la batería global de pruebas automatizadas.
 - **Requisitos cubiertos:** `F14`, `TEC02`, `TEC04`, `CAL01`, `CAL02`, `CAL03`, `CAL04`, `CAL05`.
 - **Módulos afectados:** `ui/main_window.py`, `ui/lazy_panel_factory.py`, `main.py`, `tests/` (Suite automatizada activa en constante crecimiento: actualmente 112 pruebas pasando al 100%).

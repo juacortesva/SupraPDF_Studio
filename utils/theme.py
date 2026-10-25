@@ -140,6 +140,10 @@ class ThemeManager(QObject):
     def is_dark(self) -> bool:
         return get_resolved_theme() == "dark"
 
+    def set_theme(self, mode: str, app=None):
+        """Establece y aplica el tema activo ('dark', 'light' o 'system')."""
+        set_current_theme(mode, app)
+
 
 theme_manager = ThemeManager()
 _CURRENT_THEME_SETTING = "dark"

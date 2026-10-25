@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QMessageBox,
     QFrame, QTabWidget, QCheckBox, QScrollArea,
-    QComboBox, QSpinBox, QDoubleSpinBox
+    QComboBox, QSpinBox, QDoubleSpinBox, QSizePolicy
 )
 from PySide6.QtCore import Qt
 
@@ -91,15 +91,18 @@ class SecurityPanel(QWidget):
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setSpacing(0)
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
-        container = QWidget()
-        layout = QVBoxLayout(container)
-        layout.setContentsMargins(28, 22, 28, 22)
+        self.container = QWidget()
+        layout = QVBoxLayout(self.container)
+        layout.setContentsMargins(24, 20, 24, 24)
         layout.setSpacing(14)
 
         # === Encabezado ===
@@ -147,12 +150,14 @@ class SecurityPanel(QWidget):
             label_text="Nombre del PDF resultante:",
             parent=self
         )
+        self.output_name_bar.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.output_name_bar.enter_pressed.connect(self._trigger_active_tab_action)
         layout.addWidget(self.output_name_bar)
 
         # === Tabs: Cifrar / Descifrar ===
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
+        self.tabs.setMinimumHeight(300)
         self.tabs.setStyleSheet(f"""
             QTabBar::tab:selected {{
                 color: {ACCENT};
@@ -378,8 +383,8 @@ class SecurityPanel(QWidget):
         self.progress_panel.cancelled.connect(self._cancel_operation)
         layout.addWidget(self.progress_panel)
 
-        scroll.setWidget(container)
-        outer_layout.addWidget(scroll)
+        self.scroll.setWidget(self.container)
+        outer_layout.addWidget(self.scroll)
 
     def _on_tab_changed(self, idx: int):
         stem = Path(self._current_file).stem if self._current_file else "Documento"

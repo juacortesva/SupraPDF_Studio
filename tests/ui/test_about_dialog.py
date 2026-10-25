@@ -1,15 +1,17 @@
 """
 Pruebas unitarias para AboutDialog (ui/about_dialog.py).
-Certifica el cumplimiento de F16 (cero fondos sombreados indeseados) y versión 1.1.0 Onyx.
+Certifica el cumplimiento de F16 (cero fondos sombreados indeseados), versión 1.1.0 Onyx,
+y dimensiones elásticas sin desborde horizontal de botones.
 """
-
-from PySide6.QtWidgets import QLabel
+import os
+import json
+from PySide6.QtWidgets import QLabel, QSizePolicy
 from ui.about_dialog import AboutDialog
 from core.config import APP_VERSION, RELEASE_CODENAME
 
 
 class TestAboutDialog:
-    """Verificación de estilos limpios y datos visibles en AboutDialog."""
+    """Verificación de estilos limpios, datos visibles y responsividad en AboutDialog."""
 
     def test_about_dialog_version_branding(self, qapp):
         dlg = AboutDialog()
@@ -38,6 +40,7 @@ class TestAboutDialog:
                 assert "border: none" in lbl_style
 
         assert found_ver is True
+        dlg.close()
 
     def test_about_dialog_sections(self, qapp):
         dlg = AboutDialog()
@@ -49,3 +52,40 @@ class TestAboutDialog:
         dlg._show_whats_new()
         html_whats_new = dlg.browser.toHtml()
         assert "1.1.0 Onyx" in html_whats_new
+        dlg.close()
+
+    def test_about_dialog_buttons_sizing_and_concise_label(self, qapp):
+        """Valida que los 4 botones de navegación sean elásticos y no colapsen el layout."""
+        dlg = AboutDialog()
+        assert dlg.minimumWidth() >= 600
+        assert dlg.width() >= 600
+
+        nav_buttons = [dlg.btn_info, dlg.btn_license, dlg.btn_privacy, dlg.btn_whats_new]
+        for btn in nav_buttons:
+            assert btn.minimumWidth() == 0
+            assert btn.sizePolicy().horizontalPolicy() in (
+                QSizePolicy.Policy.Preferred,
+                QSizePolicy.Policy.Expanding
+            )
+
+        # Verificar aliases
+        assert dlg.btn_about is dlg.btn_info
+        assert dlg.btn_terms is dlg.btn_privacy
+
+        # Etiqueta concisa de novedades
+        txt = dlg.btn_whats_new.text()
+        assert "v1.1.0" in txt
+        assert len(txt) <= 24, f"Texto demasiado largo ('{txt}') puede causar truncamiento"
+
+        # Verificar todos los locales
+        locales_dir = "locales"
+        for fname in os.listdir(locales_dir):
+            if fname.endswith(".json"):
+                fpath = os.path.join(locales_dir, fname)
+                with open(fpath, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    btn_text = data.get("about", {}).get("btn_whats_new", "")
+                    assert "1.1.0" in btn_text, f"Falta 1.1.0 en {fname}"
+                    assert len(btn_text) <= 25, f"Texto demasiado largo en {fname}: '{btn_text}'"
+
+        dlg.close()

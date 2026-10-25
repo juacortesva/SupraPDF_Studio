@@ -28,7 +28,9 @@ class AboutDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("dialogs.about_title", f"Acerca de {APP_NAME}", name=APP_NAME))
-        self.setFixedSize(580, 520)
+        self.setMinimumWidth(620)
+        self.setMinimumHeight(500)
+        self.resize(640, 540)
         self.setModal(True)
         is_dark = get_resolved_theme() == "dark"
         bg_dlg = "#121215" if is_dark else "#FFFFFF"
@@ -144,17 +146,24 @@ class AboutDialog(QDialog):
             }}
         """
 
+        from PySide6.QtWidgets import QSizePolicy
+
         self.btn_info = QPushButton("Acerca de")
         self.btn_info.setIcon(qta.icon("fa5s.info-circle", color="#22C55E"))
         self.btn_info.setStyleSheet(btn_style)
         self.btn_info.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_info.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_info.setMinimumWidth(0)
         self.btn_info.clicked.connect(self._show_general_info)
+        self.btn_about = self.btn_info
         nav_h.addWidget(self.btn_info)
 
         self.btn_license = QPushButton(tr("about.btn_license", "Ver Licencia MIT"))
         self.btn_license.setIcon(qta.icon("fa5s.certificate", color="#22C55E"))
         self.btn_license.setStyleSheet(btn_style)
         self.btn_license.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_license.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_license.setMinimumWidth(0)
         self.btn_license.clicked.connect(self._show_license)
         nav_h.addWidget(self.btn_license)
 
@@ -162,13 +171,18 @@ class AboutDialog(QDialog):
         self.btn_privacy.setIcon(qta.icon("fa5s.user-shield", color="#22C55E"))
         self.btn_privacy.setStyleSheet(btn_style)
         self.btn_privacy.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_privacy.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_privacy.setMinimumWidth(0)
         self.btn_privacy.clicked.connect(self._show_privacy)
+        self.btn_terms = self.btn_privacy
         nav_h.addWidget(self.btn_privacy)
 
-        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", "Novedades Versión 1.1.0 Onyx"))
+        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", "Novedades v1.1.0"))
         self.btn_whats_new.setIcon(qta.icon("fa5s.bullhorn", color="#22C55E"))
         self.btn_whats_new.setStyleSheet(btn_style)
         self.btn_whats_new.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_whats_new.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_whats_new.setMinimumWidth(0)
         self.btn_whats_new.clicked.connect(self._show_whats_new)
         nav_h.addWidget(self.btn_whats_new)
 

@@ -181,7 +181,9 @@ class SmartOutputNameWidget(QWidget):
         self.btn_folder.setToolTip(tr("dialogs.select_output_folder", "Seleccionar carpeta de salida personalizada (opcional)"))
         self.btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_folder.setFixedHeight(32)
-        self.btn_folder.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_folder.setMinimumWidth(110)
+        self.btn_folder.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.btn_change_dir = self.btn_folder  # Alias explícito de compatibilidad
         self.btn_folder.setStyleSheet("""
             QPushButton {
                 background-color: #18181B;

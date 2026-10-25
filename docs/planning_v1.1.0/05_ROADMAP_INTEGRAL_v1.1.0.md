@@ -1,7 +1,7 @@
 # Roadmap Integral de Ingeniería — SupraPDF Studio 1.1.0 Onyx (13 Fases)
 **Documento:** Entregable 5 — Plan Maestro de Ejecución e Integración Técnica  
 **Versión de Destino:** SupraPDF Studio 1.1.0 Onyx (Lanzamiento Integral Unificado — Sucesor oficial de Verdant Mainline)  
-**Estado General:** `En Ejecución Activa (Sprints 1 al 7 Completados — 135 Pruebas Pasando al 100%)`  
+**Estado General:** `En Ejecución Activa (Sprints 1 al 8 Completados — 151 Pruebas Pasando al 100%)`  
 **Metodología:** Integración por Fases con Pasarelas de Calidad (*Feature Branches + QA Gateways*)  
 **Estimación de Esfuerzo:** T-Shirt Sizing Justificado (S: 1-2 días, M: 3-5 días, L: 6-10 días, XL: 11-15 días)  
 
@@ -165,6 +165,7 @@ flowchart TD
 ---
 
 ### Fase 8: Ampliación del Editor Visual, Formas Geométricas Avanzadas, Firmas y Membretes
+- **Estado Actual:** **[COMPLETADO - FORMAS VECTORIALES, PAD DE FIRMA & ENCABEZADOS]** — Items vectoriales ArrowItem, StarItem, LineItem, EllipseItem implementados con opacidad en lienzo interactivo y aplanado fiel en PyMuPDF (draw_line, draw_polyline, draw_oval, draw_rect). Pad de firmas avanzado SignatureDialog con curvas de Bézier cuadráticas, extracción de tinta y remoción de fondo blanco vía NumPy, guardado en %APPDATA%/SupraPDF_Studio/signatures/ y aviso de rúbrica visual. Generador de encabezados, pies de página y numeración dinámica apply_headers_footers en core/pdf/headers_footers.py con variables {page}/{total}, alineación y diálogo modal HeaderFooterDialog en el editor. Herramienta add_page_numbers_headers registrada en ToolRegistry con 151 pruebas pasando al 100%.
 - **Objetivo:** Ampliar el catálogo de figuras vectoriales del Editor (`F06`), el lienzo de firma manuscrita y gestión de rúbricas (`F05`), encabezados/pies (`F04`) y puente con Asistente (`F09`).
 - **Requisitos cubiertos:** `F04`, `F05`, `F06`, `F09`, `UX01`.
 - **Módulos afectados:** `ui/panels/editor_panel.py`, `ui/canvas_items.py`, `ui/signature_pad.py`, `core/editor.py`, `core/page_numberer.py`.

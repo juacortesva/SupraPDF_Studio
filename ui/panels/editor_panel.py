@@ -47,6 +47,12 @@ from core.editor import (
 )
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, get_default_open_dir, remember_last_open_dir
+from ui.canvas_items import (
+    ArrowItem, StarItem, LineItem, EllipseItem, SignatureItem,
+    ROLE_ITEM_TYPE as CANVAS_ROLE_TYPE, ROLE_OPACITY
+)
+from ui.dialogs.signature_dialog import SignatureDialog
+from ui.dialogs.header_footer_dialog import HeaderFooterDialog
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 from core.i18n import tr, i18n
 import pymupdf as fitz
@@ -128,6 +134,7 @@ class PDFGraphicsScene(QGraphicsScene):
         self.fill_enabled: bool = False
         self.font_size: int = 16
         self.default_text: str = "Texto de nota"
+        self.opacity: float = 1.0
 
         self._bg_item: Optional[QGraphicsPixmapItem] = None
         self._drawing: bool = False
@@ -256,6 +263,15 @@ class PDFGraphicsScene(QGraphicsScene):
         self.scene_modified.emit()
         return item
 
+    def add_signature_item(self, pixmap: QPixmap, x: float = 60.0, y: float = 60.0) -> SignatureItem:
+        item = SignatureItem(pixmap)
+        item.setPos(QPointF(x, y))
+        item.setOpacity(self.opacity)
+        self._apply_interactive_flags(item)
+        self.addItem(item)
+        self.scene_modified.emit()
+        return item
+
     def add_shape_item(
         self,
         shape_type: str,
@@ -279,21 +295,29 @@ class PDFGraphicsScene(QGraphicsScene):
 
         st = shape_type.lower()
         if st == "line":
-            item = QGraphicsLineItem(x0, y0, x1, y1)
+            item = LineItem(x0, y0, x1, y1)
             item.setPen(pen)
-            item.setData(ROLE_ITEM_TYPE, "line")
+        elif st == "arrow":
+            item = ArrowItem(QPointF(x0, y0), QPointF(x1, y1))
+            item.setPen(pen)
         elif st in ("circle", "ellipse"):
             rect = QRectF(QPointF(x0, y0), QPointF(x1, y1)).normalized()
-            item = QGraphicsEllipseItem(rect)
+            item = EllipseItem(rect)
             item.setPen(pen)
             item.setBrush(brush)
-            item.setData(ROLE_ITEM_TYPE, "circle")
+        elif st in ("star", "polygon"):
+            rect = QRectF(QPointF(x0, y0), QPointF(x1, y1)).normalized()
+            item = StarItem(rect)
+            item.setPen(pen)
+            item.setBrush(brush)
         else:
             rect = QRectF(QPointF(x0, y0), QPointF(x1, y1)).normalized()
             item = QGraphicsRectItem(rect)
             item.setPen(pen)
             item.setBrush(brush)
             item.setData(ROLE_ITEM_TYPE, "rect")
+
+        item.setOpacity(self.opacity)
 
         self._apply_interactive_flags(item)
         self.addItem(item)
@@ -306,7 +330,7 @@ class PDFGraphicsScene(QGraphicsScene):
         mode = self.tool_mode.upper()
         if mode == "SHAPE":
             return self.shape_kind.lower()
-        if mode in ("RECT", "CIRCLE", "LINE"):
+        if mode in ("RECT", "CIRCLE", "LINE", "ARROW", "STAR"):
             return mode.lower()
         return None
 
@@ -353,19 +377,25 @@ class PDFGraphicsScene(QGraphicsScene):
             brush = self._make_brush()
 
             if shape_kind == "line":
-                item = QGraphicsLineItem(pt.x(), pt.y(), pt.x(), pt.y())
+                item = LineItem(pt.x(), pt.y(), pt.x(), pt.y())
                 item.setPen(pen)
-                item.setData(ROLE_ITEM_TYPE, "line")
+            elif shape_kind == "arrow":
+                item = ArrowItem(pt, pt)
+                item.setPen(pen)
             elif shape_kind == "circle":
-                item = QGraphicsEllipseItem(QRectF(pt, pt))
+                item = EllipseItem(QRectF(pt, pt))
                 item.setPen(pen)
                 item.setBrush(brush)
-                item.setData(ROLE_ITEM_TYPE, "circle")
+            elif shape_kind == "star":
+                item = StarItem(QRectF(pt, pt))
+                item.setPen(pen)
+                item.setBrush(brush)
             else:
                 item = QGraphicsRectItem(QRectF(pt, pt))
                 item.setPen(pen)
                 item.setBrush(brush)
                 item.setData(ROLE_ITEM_TYPE, "rect")
+            item.setOpacity(self.opacity)
 
             self.addItem(item)
             self._active_item = item
@@ -388,6 +418,20 @@ class PDFGraphicsScene(QGraphicsScene):
             event.accept()
             return
 
+        if isinstance(self._active_item, ArrowItem):
+            self._active_item.set_points(self._start_pt, pt)
+            event.accept()
+            return
+
+        if isinstance(self._active_item, StarItem):
+            rect = QRectF(self._start_pt, pt).normalized()
+            if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                side = max(rect.width(), rect.height())
+                rect = QRectF(self._start_pt.x(), self._start_pt.y(), side, side)
+            self._active_item.set_rect(rect)
+            event.accept()
+            return
+
         if isinstance(self._active_item, QGraphicsLineItem):
             self._active_item.setLine(self._start_pt.x(), self._start_pt.y(), pt.x(), pt.y())
             event.accept()
@@ -395,6 +439,9 @@ class PDFGraphicsScene(QGraphicsScene):
 
         if isinstance(self._active_item, (QGraphicsRectItem, QGraphicsEllipseItem)):
             rect = QRectF(self._start_pt, pt).normalized()
+            if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                side = max(rect.width(), rect.height())
+                rect = QRectF(self._start_pt.x(), self._start_pt.y(), side, side)
             self._active_item.setRect(rect)
             event.accept()
             return
@@ -497,6 +544,63 @@ class PDFGraphicsScene(QGraphicsScene):
                     "end": (float(p2.x()), float(p2.y())),
                     "stroke_color": self._qcolor_to_rgb(pen.color()),
                     "stroke_width": float(pen.widthF()),
+                    "opacity": float(item.opacity()),
+                    "canvas_size": canvas_size,
+                })
+
+            elif itype == "arrow" and isinstance(item, ArrowItem):
+                p1, p2 = item.points()
+                sp1 = item.mapToScene(p1)
+                sp2 = item.mapToScene(p2)
+                pen = item.pen()
+                result.append({
+                    "type": "arrow",
+                    "start": (float(sp1.x()), float(sp1.y())),
+                    "end": (float(sp2.x()), float(sp2.y())),
+                    "stroke_color": self._qcolor_to_rgb(pen.color()),
+                    "stroke_width": float(pen.widthF()),
+                    "opacity": float(item.opacity()),
+                    "canvas_size": canvas_size,
+                })
+
+            elif itype == "star" and isinstance(item, StarItem):
+                r = item.rect()
+                tl = item.mapToScene(r.topLeft())
+                br = item.mapToScene(r.bottomRight())
+                pen = item.pen()
+                brush = item.brush()
+                fill_rgb = (
+                    self._qcolor_to_rgb(brush.color())
+                    if brush.style() != Qt.BrushStyle.NoBrush
+                    else None
+                )
+                result.append({
+                    "type": "star",
+                    "start": (float(tl.x()), float(tl.y())),
+                    "end": (float(br.x()), float(br.y())),
+                    "stroke_color": self._qcolor_to_rgb(pen.color()),
+                    "fill_color": fill_rgb,
+                    "stroke_width": float(pen.widthF()),
+                    "opacity": float(item.opacity()),
+                    "canvas_size": canvas_size,
+                })
+
+            elif itype == "signature" and isinstance(item, QGraphicsPixmapItem):
+                sp = item.scenePos()
+                pix = item.pixmap()
+                from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+                ba = QByteArray()
+                buf = QBuffer(ba)
+                buf.open(QIODevice.OpenModeFlag.WriteOnly)
+                pix.save(buf, "PNG")
+                buf.close()
+                result.append({
+                    "type": "signature",
+                    "pos": (float(sp.x()), float(sp.y())),
+                    "width": float(pix.width()),
+                    "height": float(pix.height()),
+                    "image_bytes": bytes(ba),
+                    "opacity": float(item.opacity()),
                     "canvas_size": canvas_size,
                 })
 
@@ -547,14 +651,27 @@ class PDFGraphicsScene(QGraphicsScene):
                     fs = int(ann.get("fontsize", 16))
                     self.add_text_box(ann.get("text", ""), pos[0], pos[1], color=col, font_size=fs, focus=False)
 
-                elif atype in ("rect", "circle", "ellipse", "line"):
+                elif atype in ("rect", "circle", "ellipse", "line", "arrow", "star", "polygon"):
                     s = _to_scene_pt(ann.get("start", (0.0, 0.0)), ann_cs)
                     e = _to_scene_pt(ann.get("end", (0.0, 0.0)), ann_cs)
                     sc = _to_qcolor(ann.get("stroke_color", ann.get("color", ACCENT)))
                     fc_raw = ann.get("fill_color")
                     fc = _to_qcolor(fc_raw) if fc_raw else None
                     w = float(ann.get("stroke_width", ann.get("width", 3.0)))
-                    self.add_shape_item(atype, s, e, stroke_color=sc, fill_color=fc, width=w)
+                    op = float(ann.get("opacity", 1.0))
+                    item = self.add_shape_item(atype, s, e, stroke_color=sc, fill_color=fc, width=w)
+                    if item:
+                        item.setOpacity(op)
+
+                elif atype in ("signature", "image", "stamp"):
+                    pos = _to_scene_pt(ann.get("pos", (50.0, 50.0)), ann_cs)
+                    img_bytes = ann.get("image_bytes")
+                    if img_bytes:
+                        pix = QPixmap()
+                        pix.loadFromData(img_bytes)
+                        if not pix.isNull():
+                            sig_item = self.add_signature_item(pix, pos[0], pos[1])
+                            sig_item.setOpacity(float(ann.get("opacity", 1.0)))
         finally:
             self.blockSignals(False)
 
@@ -1007,6 +1124,8 @@ class EditorPanel(QWidget):
             ("RECT",   "fa5s.vector-square", "Insertar Rectángulo (SHAPE - Rect)"),
             ("CIRCLE", "fa5s.circle",        "Insertar Círculo (SHAPE - Circle)"),
             ("LINE",   "fa5s.slash",         "Insertar Línea (SHAPE - Line)"),
+            ("ARROW",  "fa5s.arrow-right",   "Insertar Flecha Vectorial (ARROW)"),
+            ("STAR",   "fa5s.star",          "Insertar Estrella Poligonal (STAR)"),
         ]
         self._tool_buttons: dict[str, QToolButton] = {}
         for idx, (mode_key, icon_name, tip) in enumerate(canvas_tools):
@@ -1025,8 +1144,12 @@ class EditorPanel(QWidget):
 
         self.btn_undo_ann = _mini_btn("fa5s.undo", "Deshacer último elemento", self._undo_annotation, "#94A3B8")
         self.btn_clear_ann = _mini_btn("fa5s.eraser", "Limpiar elementos de la página", self._clear_page_annotations, "#EF4444")
+        self.btn_nav_signature = _mini_btn("fa5s.signature", "Firmar Documento...", self._open_signature_dialog, ACCENT)
+        self.btn_nav_hf = _mini_btn("fa5s.heading", "Encabezados y Numeración...", self._open_header_footer_dialog, ACCENT)
         nav_bar.addWidget(self.btn_undo_ann)
         nav_bar.addWidget(self.btn_clear_ann)
+        nav_bar.addWidget(self.btn_nav_signature)
+        nav_bar.addWidget(self.btn_nav_hf)
 
         nav_bar.addStretch()
         center_layout.addLayout(nav_bar)
@@ -1146,6 +1269,8 @@ class EditorPanel(QWidget):
         self.combo_shape_kind.addItem("Rectángulo", "rect")
         self.combo_shape_kind.addItem("Círculo / Elipse", "circle")
         self.combo_shape_kind.addItem("Línea Recta", "line")
+        self.combo_shape_kind.addItem("Flecha Vectorial", "arrow")
+        self.combo_shape_kind.addItem("Estrella Poligonal", "star")
         self.combo_shape_kind.currentIndexChanged.connect(self._on_shape_kind_changed)
         tab_ann_layout.addWidget(self.combo_shape_kind)
 
@@ -1201,6 +1326,29 @@ class EditorPanel(QWidget):
         self.chk_ann_fill = QCheckBox("Rellenar formas geométricas")
         self.chk_ann_fill.toggled.connect(lambda c: setattr(self.canvas_scene, "fill_enabled", c))
         tab_ann_layout.addWidget(self.chk_ann_fill)
+
+        tab_ann_layout.addWidget(_label("Opacidad del trazo / relleno:"))
+        opac_row = QHBoxLayout()
+        self.slider_ann_opacity = QSlider(Qt.Orientation.Horizontal)
+        self.slider_ann_opacity.setRange(10, 100)
+        self.slider_ann_opacity.setValue(100)
+        self.lbl_ann_opacity = QLabel("100%")
+        self.lbl_ann_opacity.setFixedWidth(36)
+        self.slider_ann_opacity.valueChanged.connect(self._on_opacity_changed)
+        opac_row.addWidget(self.slider_ann_opacity, 1)
+        opac_row.addWidget(self.lbl_ann_opacity)
+        tab_ann_layout.addLayout(opac_row)
+
+        h_tab_acts = QHBoxLayout()
+        self.btn_tab_sig = QPushButton("Insertar Firma...")
+        self.btn_tab_sig.setIcon(get_icon("fa5s.signature", color=ACCENT))
+        self.btn_tab_sig.clicked.connect(self._open_signature_dialog)
+        self.btn_tab_hf = QPushButton("Encabezados...")
+        self.btn_tab_hf.setIcon(get_icon("fa5s.heading", color=ACCENT))
+        self.btn_tab_hf.clicked.connect(self._open_header_footer_dialog)
+        h_tab_acts.addWidget(self.btn_tab_sig)
+        h_tab_acts.addWidget(self.btn_tab_hf)
+        tab_ann_layout.addLayout(h_tab_acts)
 
         tab_ann_layout.addStretch()
         self.btn_save_annotations = QPushButton("Guardar / Exportar PDF")
@@ -1410,7 +1558,7 @@ class EditorPanel(QWidget):
         if mode_up == "VIEW":
             mode_up = "SELECT"
 
-        if mode_up in ("RECT", "CIRCLE", "LINE"):
+        if mode_up in ("RECT", "CIRCLE", "LINE", "ARROW", "STAR"):
             self.canvas_scene.tool_mode = "SHAPE"
             self.canvas_scene.shape_kind = mode_up.lower()
             idx = self.combo_shape_kind.findData(mode_up.lower())
@@ -1449,6 +1597,32 @@ class EditorPanel(QWidget):
         if kind:
             self.canvas_scene.shape_kind = kind
             self._set_canvas_tool(kind.upper())
+
+    def _on_opacity_changed(self, val: int):
+        op = max(0.1, min(1.0, val / 100.0))
+        self.canvas_scene.opacity = op
+        if hasattr(self, "lbl_ann_opacity"):
+            self.lbl_ann_opacity.setText(f"{val}%")
+        for item in self.canvas_scene.selectedItems():
+            item.setOpacity(op)
+
+    def _open_signature_dialog(self):
+        dlg = SignatureDialog(self)
+        if dlg.exec():
+            pix = dlg.get_signature_pixmap()
+            if pix and not pix.isNull():
+                cw, ch = self.canvas_scene.canvas_dimensions()
+                x = max(20.0, (cw - pix.width()) / 2.0)
+                y = max(20.0, ch * 0.7)
+                self.canvas_scene.add_signature_item(pix, x, y)
+
+    def _open_header_footer_dialog(self):
+        if not self._current_file:
+            QMessageBox.information(self, "Aviso", "Primero debe cargar un archivo PDF en el editor.")
+            return
+        dlg = HeaderFooterDialog(self._current_file, self)
+        if dlg.exec() and dlg.output_pdf and os.path.exists(dlg.output_pdf):
+            self._load_file([dlg.output_pdf])
 
     def _apply_quick_color(self, hex_color: str):
         col = QColor(hex_color)

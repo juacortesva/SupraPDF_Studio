@@ -11,6 +11,7 @@ Funcionalidades:
 """
 
 import io
+import math
 import os
 from pathlib import Path
 from typing import Callable, Optional
@@ -602,7 +603,72 @@ def apply_annotations_to_page(page: fitz.Page, annotations: list[dict]):
             fill_color = _normalize_color(raw_fill) if raw_fill else None
             raw_w = float(ann.get("stroke_width", ann.get("width", 2.0)))
             width = max(0.75, raw_w * scale_ratio if canvas_size else raw_w)
-            page.draw_oval(rect, color=stroke_color, fill=fill_color, width=width, overlay=True)
+            opacity = float(ann.get("opacity", 1.0))
+            page.draw_oval(rect, color=stroke_color, fill=fill_color, width=width, stroke_opacity=opacity, fill_opacity=opacity, overlay=True)
+
+        elif ann_type == "arrow":
+            x0, y0 = ann.get("start", (0, 0))
+            x1, y1 = ann.get("end", (0, 0))
+            px0, py0 = _map_coord(x0, y0, pw, ph, canvas_size)
+            px1, py1 = _map_coord(x1, y1, pw, ph, canvas_size)
+            color = _normalize_color(ann.get("stroke_color", ann.get("color", (0.02, 0.71, 0.83))))
+            raw_w = float(ann.get("stroke_width", ann.get("width", 2.0)))
+            width = max(0.75, raw_w * scale_ratio if canvas_size else raw_w)
+            opacity = float(ann.get("opacity", 1.0))
+
+            page.draw_line(fitz.Point(px0, py0), fitz.Point(px1, py1), color=color, width=width, stroke_opacity=opacity, overlay=True)
+            dx, dy = px1 - px0, py1 - py0
+            length = math.hypot(dx, dy)
+            if length > 2.0:
+                angle = math.atan2(dy, dx)
+                head_len = min(length * 0.35, max(12.0, width * 3.5))
+                w1_x = px1 - head_len * math.cos(angle - math.pi / 6.0)
+                w1_y = py1 - head_len * math.sin(angle - math.pi / 6.0)
+                w2_x = px1 - head_len * math.cos(angle + math.pi / 6.0)
+                w2_y = py1 - head_len * math.sin(angle + math.pi / 6.0)
+                page.draw_line(fitz.Point(px1, py1), fitz.Point(w1_x, w1_y), color=color, width=width, stroke_opacity=opacity, overlay=True)
+                page.draw_line(fitz.Point(px1, py1), fitz.Point(w2_x, w2_y), color=color, width=width, stroke_opacity=opacity, overlay=True)
+
+        elif ann_type in ("star", "polygon"):
+            x0, y0 = ann.get("start", (0, 0))
+            x1, y1 = ann.get("end", (0, 0))
+            px0, py0 = _map_coord(x0, y0, pw, ph, canvas_size)
+            px1, py1 = _map_coord(x1, y1, pw, ph, canvas_size)
+            rx0, rx1 = min(px0, px1), max(px0, px1)
+            ry0, ry1 = min(py0, py1), max(py0, py1)
+            cx, cy = (rx0 + rx1) / 2.0, (ry0 + ry1) / 2.0
+            r_outer = min(rx1 - rx0, ry1 - ry0) / 2.0
+            r_inner = r_outer * 0.42
+            color = _normalize_color(ann.get("stroke_color", ann.get("color", (0.02, 0.71, 0.83))))
+            raw_fill = ann.get("fill_color")
+            fill_color = _normalize_color(raw_fill) if raw_fill else None
+            raw_w = float(ann.get("stroke_width", ann.get("width", 2.0)))
+            width = max(0.75, raw_w * scale_ratio if canvas_size else raw_w)
+            opacity = float(ann.get("opacity", 1.0))
+
+            if r_outer > 1.0:
+                star_pts = []
+                for i in range(10):
+                    ang = (i * math.pi / 5.0) - (math.pi / 2.0)
+                    r = r_outer if (i % 2 == 0) else r_inner
+                    star_pts.append(fitz.Point(cx + r * math.cos(ang), cy + r * math.sin(ang)))
+                star_pts.append(star_pts[0])
+                page.draw_polyline(star_pts, color=color, fill=fill_color, width=width, stroke_opacity=opacity, fill_opacity=opacity, overlay=True)
+
+        elif ann_type in ("image", "signature", "stamp"):
+            x, y = ann.get("pos", (0, 0))
+            w = float(ann.get("width", 120))
+            h = float(ann.get("height", 60))
+            px, py = _map_coord(x, y, pw, ph, canvas_size)
+            pw_scaled = w * scale_ratio if canvas_size else w
+            ph_scaled = h * scale_ratio if canvas_size else h
+            rect = fitz.Rect(px, py, px + pw_scaled, py + ph_scaled)
+            img_bytes = ann.get("image_bytes")
+            img_path = ann.get("image_path")
+            if img_bytes:
+                page.insert_image(rect, stream=img_bytes, overlay=True)
+            elif img_path and os.path.exists(img_path):
+                page.insert_image(rect, filename=img_path, overlay=True)
 
         elif ann_type == "text":
             x, y = ann.get("pos", (0.1, 0.1))

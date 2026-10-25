@@ -1,5 +1,5 @@
 # Informe de Inspección Técnica y Línea Base del Repositorio (Baseline v1.0.3)
-**SupraPDF Studio — Fase 0: Auditoría Integral y Diagnóstico de Estado**  
+**SupraPDF Studio 1.1.0 Onyx — Fase 0: Auditoría Integral y Diagnóstico de Estado (Sucesor oficial de Verdant Mainline)**  
 **Fecha de Inspección:** 24 de Octubre de 2026  
 **Equipo Auditor:** Equipo Multidisciplinario Sénior de Ingeniería de Software (Arquitectura, Requisitos, QA, Git/GitHub, NLU/PDF, UX)  
 **Versión Canónica Auditada:** `v1.0.3 Verdant Mainline` (Commit `8fa7e0f`)  

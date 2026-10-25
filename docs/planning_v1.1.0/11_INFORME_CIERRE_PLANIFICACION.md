@@ -1,7 +1,7 @@
-# Informe Ejecutivo de Cierre de Planificación — SupraPDF Studio 1.1.0
+# Informe Ejecutivo de Cierre de Planificación — SupraPDF Studio 1.1.0 Onyx
 **Documento:** Entregable 11 — Certificación de Fase 0 y Planificación Integral  
 **Versión Auditada de Origen:** `v1.0.3 Verdant Mainline` (Commit `8fa7e0f`)  
-**Versión Objetivo Planificada:** `1.1.0` (Lanzamiento Integral Unificado)  
+**Versión Objetivo Planificada:** `1.1.0 Onyx` (Lanzamiento Integral Unificado — Sucesor oficial de Verdant Mainline)  
 **Rama de Planificación:** `plan/v1.1.0-architecture`  
 **Fecha de Emisión:** 24 de Octubre de 2026  
 **Equipo Responsable:** Equipo Multidisciplinario Sénior de Ingeniería de Software (Arquitectura, Requisitos, QA, Git/GitHub, NLU/PDF, UX)  

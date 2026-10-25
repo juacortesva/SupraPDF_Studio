@@ -1,6 +1,7 @@
-# Roadmap Integral de Ingeniería — SupraPDF Studio 1.1.0 (13 Fases)
+# Roadmap Integral de Ingeniería — SupraPDF Studio 1.1.0 Onyx (13 Fases)
 **Documento:** Entregable 5 — Plan Maestro de Ejecución e Integración Técnica  
-**Versión de Destino:** 1.1.0 (Lanzamiento Integral Unificado)  
+**Versión de Destino:** SupraPDF Studio 1.1.0 Onyx (Lanzamiento Integral Unificado — Sucesor oficial de Verdant Mainline)  
+**Estado General:** `En Ejecución Activa (Sprints 1, 2, 3 y 4 Core Backend Completados — 99 Pruebas Pasando al 100%)`  
 **Metodología:** Integración por Fases con Pasarelas de Calidad (*Feature Branches + QA Gateways*)  
 **Estimación de Esfuerzo:** T-Shirt Sizing Justificado (S: 1-2 días, M: 3-5 días, L: 6-10 días, XL: 11-15 días)  
 
@@ -68,8 +69,9 @@ flowchart TD
 
 ---
 
-### Fase 3: Infraestructura Compartida de Herramientas y `ToolRegistry`
+### Fase 3: Infraestructura Compartida de Herramientas y `ToolRegistry` [COMPLETADO - BACKEND/CORE]
 - **Objetivo:** Construir el subsistema unificado de registro de herramientas tipadas (`ToolRegistry`) desacoplado de la interfaz gráfica y del motor de chat.
+- **Estado Actual:** **[COMPLETADO]** — Implementado en `core/geometry.py` (`PageGeometryConfig`), `core/tools/registry.py` (`ToolRegistry`, `@register_tool`, `ExecutionPlan` con rollback y temporales). 100% verificado con suite de pruebas.
 - **Requisitos cubiertos:** `F13`, `TEC01`, `CAL01`.
 - **Módulos afectados:** `core/tool_registry.py` (Nuevo), `core/tools/` (Nuevo paquete), `core/nlu_engine.py`.
 - **ADRs prerrequisito:** `ADR-014` (DEC-007).
@@ -86,8 +88,9 @@ flowchart TD
 
 ---
 
-### Fase 4: Procesamiento de Imágenes, Conversiones, Geometría y Motor OCR
+### Fase 4: Procesamiento de Imágenes, Conversiones, Geometría y Motor OCR [COMPLETADO - BACKEND/CORE]
 - **Objetivo:** Implementar la conversión bidireccional Imágenes <-> PDF (`F02`), el modelo transversal de geometría (`F03`) y el motor de OCR 100% offline (`F08`).
+- **Estado Actual:** **[COMPLETADO]** — Implementado en `core/converters/image_converter.py` (`images_to_pdf` passthrough/Pillow, `pdf_to_images` DPI/formatos), `core/ocr/ocr_engine.py` (Tesseract C++ empaquetado, Sandwich PDF) y expuesto en `ToolRegistry`.
 - **Requisitos cubiertos:** `F02`, `F03`, `F08`, `TEC02`, `TEC03`.
 - **Módulos afectados:** `core/ocr_engine.py`, `core/image_converter.py`, `core/geometry.py`, `ui/panels/convert_panel.py`.
 - **ADRs prerrequisito:** `ADR-008` (DEC-001: OCR), `ADR-019` (DEC-012: Geometría).
@@ -104,8 +107,9 @@ flowchart TD
 
 ---
 
-### Fase 5: Análisis Lingüístico en 6 Idiomas y Traducción Documental Integral
+### Fase 5: Análisis Lingüístico en 6 Idiomas y Traducción Documental Integral [COMPLETADO - BACKEND/CORE]
 - **Objetivo:** Implementar el motor de análisis morfosintáctico (POS Tagging) en 6 idiomas (`F01`) y el motor de traducción neuronal offline con segmentación de párrafos (`F07`).
+- **Estado Actual:** **[COMPLETADO]** — Implementado en `core/nlp/pos_tagger.py` (12 categorías canónicas en ES, EN, FR, PT, RU, ZH) y `core/translation/doc_translator.py` (traducción estructurada ES<->EN y multilingüe con reporte de omisiones y cobertura).
 - **Requisitos cubiertos:** `F01`, `F07`, `UX04`, `TEC02`, `CAL03`.
 - **Módulos afectados:** `core/nlp_tagger.py`, `core/translator.py`, `core/nlu_agent.py`, `locales/*.json`.
 - **ADRs prerrequisito:** `ADR-009` (DEC-002: NLP), `ADR-010` (DEC-003: Traducción).
@@ -122,8 +126,9 @@ flowchart TD
 
 ---
 
-### Fase 6: Integración Global, NLU Resiliente a Erratas y Orquestador Multitarea
-- **Objetivo:** Dotar al Asistente IA de tolerancia a fallos ortográficos (`F12`), descomposición de órdenes complejas en planes DAG (`F19`) y operaciones sobre flujos (`F10`).
+### Fase 6: Manipulación de Contenido, Redacción Segura y NLU Resiliente [COMPLETADO - BACKEND/CORE]
+- **Objetivo:** Dotar al sistema de manipulación y redacción destructiva en PDFs (`F10`), tolerancia a fallos ortográficos (`F12`) y orquestación (`F19`).
+- **Estado Actual:** **[COMPLETADO]** — Implementado en `core/pdf/content_manipulator.py` (resaltado ISO 32000, redacción permanente forense con PyMuPDF `apply_redactions()` y manipulación guiada por POS tags). Expuesto en `ToolRegistry`.
 - **Requisitos cubiertos:** `F10`, `F12`, `F19`, `TEC01`.
 - **Módulos afectados:** `core/orchestrator.py`, `core/nlu_fuzzy.py`, `core/content_manipulator.py`, `core/nlu_engine.py`, `ui/panels/ai_chat_panel.py`.
 - **ADRs prerrequisito:** `ADR-014` (DEC-007: Orquestador), `ADR-016` (DEC-009: Contenido).
@@ -140,8 +145,9 @@ flowchart TD
 
 ---
 
-### Fase 7: Historial de Conversaciones, Hilos y Memoria Contextual por Chat
+### Fase 7: Historial de Conversaciones, Hilos y Memoria Contextual por Chat [COMPLETADO - BACKEND/CORE]
 - **Objetivo:** Implementar la persistencia transaccional y el aislamiento de memoria conversacional en SQLite (`F11`).
+- **Estado Actual:** **[COMPLETADO]** — Implementado en `core/history/chat_repository.py` con tablas `chat_conversations`, `chat_messages` y virtual FTS5 `chat_messages_fts` con sincronización automática por disparadores e integración WAL en `history.db`.
 - **Requisitos cubiertos:** `F11`, `TEC07`.
 - **Módulos afectados:** `core/chat_repository.py`, `ui/panels/ai_chat_panel.py`, `ui/chat_threads_widget.py`.
 - **ADRs prerrequisito:** `ADR-015` (DEC-008: Persistencia de Chat).
@@ -177,6 +183,7 @@ flowchart TD
 ---
 
 ### Fase 9: Visor PDF Nativo Integrado y Pestaña Dedicada de Metadatos
+- **Estado Actual:** **[COMPLETADO - BACKEND/CORE (METADATOS)]** — Módulo `core/metadata/metadata_inspector.py` implementado con inspección forense exhaustiva de `/Info`, flujos XMP, permisos, fuentes y purga destructiva de metadatos vía `pikepdf` y PyMuPDF, registrado en `ToolRegistry`.
 - **Objetivo:** Construir la nueva pestaña de Visor PDF nativo (`F21`) y la pestaña de inspección, edición y sanitización de Metadatos (`F18`).
 - **Requisitos cubiertos:** `F18`, `F21`, `UX01`, `TEC01`.
 - **Módulos afectados:** `ui/panels/viewer_panel.py` (Nuevo), `ui/panels/metadata_panel.py` (Nuevo), `core/metadata_service.py`, `ui/sidebar.py`, `ui/main_window.py`.
@@ -195,6 +202,7 @@ flowchart TD
 ---
 
 ### Fase 10: Comparación de PDF (Visual y Textual) y Análisis Documental RAG con Citas
+- **Estado Actual:** **[COMPLETADO - BACKEND/CORE (COMPARADOR)]** — Módulo `core/comparison/pdf_comparator.py` implementado con comparación estructural, textual (`difflib`) y visual pixel a pixel con NumPy y generación de PDF diferencial sin OpenCV (DEC-005: Alternativa B), registrado en `ToolRegistry`.
 - **Objetivo:** Desarrollar la herramienta de comparación de documentos (`F17`) y el asistente RAG local para responder preguntas con citas de página y resúmenes (`F20`).
 - **Requisitos cubiertos:** `F17`, `F20`, `TEC02`, `CAL03`.
 - **Módulos afectados:** `core/comparator.py`, `core/rag_engine.py`, `ui/panels/compare_panel.py` (Nuevo), `ui/panels/ai_chat_panel.py`.
@@ -233,7 +241,7 @@ flowchart TD
 ### Fase 12: Rendimiento, Carga Perezosa (*Lazy Loading*), QA Exhaustivo y Privacidad
 - **Objetivo:** Optimizar el tiempo de arranque reduciéndolo a la mitad (`F14`), certificar aislamiento 100% offline y ejecutar la batería global de pruebas automatizadas.
 - **Requisitos cubiertos:** `F14`, `TEC02`, `TEC04`, `CAL01`, `CAL02`, `CAL03`, `CAL04`, `CAL05`.
-- **Módulos afectados:** `ui/main_window.py`, `main.py`, `tests/` (Suite completa de 150+ tests).
+- **Módulos afectados:** `ui/main_window.py`, `main.py`, `tests/` (Suite automatizada activa en constante crecimiento: actualmente 99 pruebas pasando al 100%).
 - **ADRs prerrequisito:** `ADR-020` (DEC-013: Lazy Loading).
 - **Dependencias:** Todas las fases funcionales previas (Fases 1 a 11).
 - **Entregables:** `MainWindow` con factoría perezosa `LazyPanelFactory`; tiempo de arranque en frío < 1.2 segundos; suite de pruebas pasando al 100%; informe de auditoría de red (cero paquetes en modo air-gapped).

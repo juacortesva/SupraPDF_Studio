@@ -1,6 +1,6 @@
-# Hoja Ejecutiva de Registro y Consolidación de Decisiones de Arquitectura — SupraPDF Studio 1.1.0
+# Hoja Ejecutiva de Registro y Consolidación de Decisiones de Arquitectura — SupraPDF Studio 1.1.0 Onyx
 **Documento:** Entregable 10 — Índice de Decisiones Atómicas de Arquitectura Aprobadas  
-**Versión de Destino:** 1.1.0 (Lanzamiento Integral Unificado)  
+**Versión de Destino:** SupraPDF Studio 1.1.0 Onyx (Lanzamiento Integral Unificado — Sucesor oficial de Verdant Mainline)  
 **Estado General:** `Aceptado — 100% de Decisiones Consolidadas y Aprobadas`  
 **Fecha de Ratificación:** 2026-10-25  
 

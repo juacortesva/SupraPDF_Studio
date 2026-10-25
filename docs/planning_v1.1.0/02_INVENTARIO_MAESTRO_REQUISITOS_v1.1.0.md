@@ -1,6 +1,6 @@
-# Inventario Maestro de Requisitos — SupraPDF Studio 1.1.0
+# Inventario Maestro de Requisitos — SupraPDF Studio 1.1.0 Onyx
 **Estándar Aplicado:** ISO/IEC/IEEE 29148:2018 (Systems and software engineering — Requirements engineering)  
-**Versión Objetivo:** SupraPDF Studio 1.1.0 (Lanzamiento Integral Unificado)  
+**Versión Objetivo:** SupraPDF Studio 1.1.0 Onyx (Lanzamiento Integral Unificado — Sucesor oficial de Verdant Mainline)  
 **Estado General de Requisitos:** `Analizado` / `Pendiente de decisión` (Ningún requisito en estado Implementado ni Aprobado)  
 **Línea Base Técnica:** v1.0.3 Verdant Mainline (Commit `8fa7e0f`)  
 **Filosofía:** 100% Offline (Air-Gapped), Cero Nube, Procesamiento en RAM Volátil, Licencia Personal  

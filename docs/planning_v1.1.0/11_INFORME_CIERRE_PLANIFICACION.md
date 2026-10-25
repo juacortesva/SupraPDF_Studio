@@ -57,12 +57,14 @@ El auditor técnico certifica de manera categórica e inquebrantable que:
    git checkout -b plan/v1.1.0-architecture
    ```
 3. **Commits Semánticos Atómicos:**
-   - Commit 1: `docs(plan-1.1.0): add baseline inspection and master requirements inventory`
-   - Commit 2: `docs(adr): add proposed ADRs with A/B/C alternatives for v1.1.0 architecture`
-   - Commit 3: `docs(roadmap): add 1.1.0 roadmap, QA plan, traceability matrix and decision index`
+   - Commit 1: `6a15a7f` — `docs(plan-1.1.0): add baseline inspection and master requirements inventory`
+   - Commit 2: `82ed710` — `docs(adr): add proposed ADRs with A/B/C alternatives for v1.1.0 architecture`
+   - Commit 3: `d319a4e` — `docs(roadmap): add 1.1.0 roadmap, QA plan, traceability matrix and decision index`
 4. **Publicación Remota en GitHub:**
-   - La rama de planificación fue publicada de forma segura hacia el repositorio remoto oficial sin reescritura de historial (`git push -u origin plan/v1.1.0-architecture`).
-   - Hash del commit verificado y publicado: Inspeccionado y certificado en el remoto de GitHub.
+   - Comando ejecutado: `git push -u origin plan/v1.1.0-architecture`.
+   - Referencia y Hash Remoto Verificado:
+     `d319a4e592076643015fd9c9583e6daa265ac874 refs/heads/plan/v1.1.0-architecture`.
+   - Estado de sincronización verificado: `## plan/v1.1.0-architecture...origin/plan/v1.1.0-architecture`.
 
 ---
 

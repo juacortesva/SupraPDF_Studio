@@ -108,6 +108,8 @@ COLORS = dict(DARK_PALETTE)
 # Paleta corporativa unificada por herramienta
 TOOL_COLORS = {
     "home":         "#22C55E",
+    "viewer":       "#06B6D4",
+    "visor":        "#06B6D4",
     "merge":        "#22C55E",
     "split":        "#22C55E",
     "compress":     "#22C55E",

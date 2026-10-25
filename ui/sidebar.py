@@ -128,6 +128,7 @@ class Sidebar(QWidget):
 
     TOOLS = [
         ("fa5s.home",                "sidebar.home",         "Inicio",         TOOL_COLORS["home"]),
+        ("fa5s.book-open",           "sidebar.viewer",       "Visor PDF",      TOOL_COLORS.get("viewer", "#06B6D4")),
         ("fa5s.link",                "sidebar.merge",        "Unir PDFs",      TOOL_COLORS["merge"]),
         ("fa5s.cut",                 "sidebar.split",        "Dividir PDF",    TOOL_COLORS["split"]),
         ("fa5s.compress-arrows-alt", "sidebar.compress",     "Comprimir PDF",  TOOL_COLORS["compress"]),

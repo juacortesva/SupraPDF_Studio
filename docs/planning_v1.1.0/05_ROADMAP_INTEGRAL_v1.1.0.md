@@ -1,7 +1,7 @@
 # Roadmap Integral de Ingeniería — SupraPDF Studio 1.1.0 Onyx (13 Fases)
 **Documento:** Entregable 5 — Plan Maestro de Ejecución e Integración Técnica  
 **Versión de Destino:** SupraPDF Studio 1.1.0 Onyx (Lanzamiento Integral Unificado — Sucesor oficial de Verdant Mainline)  
-**Estado General:** `En Ejecución Activa (Sprints 1 al 5 Completados — 112 Pruebas Pasando al 100%)`  
+**Estado General:** `En Ejecución Activa (Sprints 1 al 6 Completados — 118 Pruebas Pasando al 100%)`  
 **Metodología:** Integración por Fases con Pasarelas de Calidad (*Feature Branches + QA Gateways*)  
 **Estimación de Esfuerzo:** T-Shirt Sizing Justificado (S: 1-2 días, M: 3-5 días, L: 6-10 días, XL: 11-15 días)  
 
@@ -183,7 +183,7 @@ flowchart TD
 ---
 
 ### Fase 9: Visor PDF Nativo Integrado y Pestaña Dedicada de Metadatos
-- **Estado Actual:** **[COMPLETADO - METADATOS CORE & UI]** — Módulo `core/metadata/metadata_inspector.py` implementado con inspección forense exhaustiva de `/Info`, flujos XMP, permisos, fuentes y purga destructiva de metadatos vía `pikepdf` y PyMuPDF, registrado en `ToolRegistry`. Panel visual `ui/panels/metadata_panel.py` e integración en Sidebar y navegación completados con cobertura de pruebas.
+- **Estado Actual:** **[COMPLETADO - VISOR & METADATOS CORE & UI]** — Módulo `core/metadata/metadata_inspector.py` implementado con inspección forense exhaustiva de `/Info`, flujos XMP, permisos, fuentes y purga destructiva de metadatos vía `pikepdf` y PyMuPDF, registrado en `ToolRegistry`. Panel de Metadatos Forenses (`ui/panels/metadata_panel.py`) y Visor PDF Nativo C++ (`ui/panels/viewer_panel.py` con `QPdfView`, `QPdfDocument`, búsqueda reactiva `QPdfSearchModel`, marcadores `QPdfBookmarkModel`, miniaturas y puentes de navegación) totalmente implementados e integrados en `LazyPanelFactory`, `Sidebar` y `MainWindow` con suite de pruebas unitarias 100% pasando.
 - **Objetivo:** Construir la nueva pestaña de Visor PDF nativo (`F21`) y la pestaña de inspección, edición y sanitización de Metadatos (`F18`).
 - **Requisitos cubiertos:** `F18`, `F21`, `UX01`, `TEC01`.
 - **Módulos afectados:** `ui/panels/viewer_panel.py` (Nuevo), `ui/panels/metadata_panel.py` (Nuevo), `core/metadata_service.py`, `ui/sidebar.py`, `ui/main_window.py`.

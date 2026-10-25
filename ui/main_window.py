@@ -66,6 +66,7 @@ if sys.platform == "win32":
 
 from ui.sidebar import Sidebar
 from ui.panels.home_panel import HomePanel
+from ui.panels.viewer_panel import ViewerPanel
 from ui.panels.merge_panel import MergePanel
 from ui.panels.split_panel import SplitPanel
 from ui.panels.compress_panel import CompressPanel
@@ -208,7 +209,7 @@ class AntigravityDualHeader(QWidget):
         self.act_max = QAction(qta.icon("fa5s.expand", color="#22C55E"), tr("header.action_toggle_maximize", "Alternar Maximizar / Restaurar"), self)
         self.act_max.triggered.connect(self.win.toggle_maximize)
         self.act_hist = QAction(qta.icon("fa5s.history", color="#22C55E"), tr("header.action_view_history", "Ver Historial de Operaciones"), self)
-        self.act_hist.triggered.connect(lambda: self.win.navigate_to_tool(8))
+        self.act_hist.triggered.connect(lambda: self.win.navigate_to_tool(9))
         self.menu_ver.addAction(self.act_toggle_sb)
         self.menu_ver.addAction(self.act_max)
         self.menu_ver.addSeparator()
@@ -223,17 +224,18 @@ class AntigravityDualHeader(QWidget):
         configure_floating_menu(self.menu_tools)
         self.tool_entries_meta = [
             (0, "sidebar.home", "Inicio", "fa5s.home"),
-            (1, "sidebar.merge", "Unir PDFs", "fa5s.link"),
-            (2, "sidebar.split", "Dividir PDF", "fa5s.cut"),
-            (3, "sidebar.compress", "Comprimir PDF", "fa5s.compress-arrows-alt"),
-            (4, "sidebar.security", "Seguridad AES-256", "fa5s.lock"),
-            (5, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
-            (6, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
-            (7, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
-            (8, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
-            (9, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
-            (10, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
-            (11, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
+            (1, "sidebar.viewer", "Visor PDF Nativo", "fa5s.book-open"),
+            (2, "sidebar.merge", "Unir PDFs", "fa5s.link"),
+            (3, "sidebar.split", "Dividir PDF", "fa5s.cut"),
+            (4, "sidebar.compress", "Comprimir PDF", "fa5s.compress-arrows-alt"),
+            (5, "sidebar.security", "Seguridad AES-256", "fa5s.lock"),
+            (6, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
+            (7, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
+            (8, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
+            (9, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
+            (10, "sidebar.ai_assistant", "Asistente IA (Motor NLU)", "fa5s.robot"),
+            (11, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
+            (12, "sidebar.settings", "Configuración y Preferencias", "fa5s.sliders-h"),
         ]
         self.tool_actions = []
         for idx, key, tname, ticon in self.tool_entries_meta:
@@ -976,43 +978,45 @@ class AntigravityDualHeader(QWidget):
 
         if "inicio" in q or "home" in q or "dashboard" in q:
             self.win.navigate_to_tool(0)
-        elif "unir" in q or "combinar" in q or "merge" in q:
+        elif "visor" in q or "leer" in q or "visualiz" in q or "abrir" in q:
             self.win.navigate_to_tool(1)
-        elif "dividir" in q or "extraer" in q or "split" in q:
+        elif "unir" in q or "combinar" in q or "merge" in q:
             self.win.navigate_to_tool(2)
-        elif "comprimir" in q or "peso" in q or "compress" in q:
+        elif "dividir" in q or "extraer" in q or "split" in q:
             self.win.navigate_to_tool(3)
-        elif "seguridad" in q or "cifrar" in q or "clave" in q or "desbloquear" in q:
+        elif "comprimir" in q or "peso" in q or "compress" in q:
             self.win.navigate_to_tool(4)
-        elif "organizar" in q or "rotar" in q or "eliminar" in q:
+        elif "seguridad" in q or "cifrar" in q or "clave" in q or "desbloquear" in q:
             self.win.navigate_to_tool(5)
-        elif "powerpoint" in q or "pptx" in q:
+        elif "organizar" in q or "rotar" in q or "eliminar" in q:
             self.win.navigate_to_tool(6)
-            conv_panel = self.win.panels[6]
+        elif "powerpoint" in q or "pptx" in q:
+            self.win.navigate_to_tool(7)
+            conv_panel = self.win.panels[7]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("pptx")
         elif "word" in q or "docx" in q:
-            self.win.navigate_to_tool(6)
-            conv_panel = self.win.panels[6]
+            self.win.navigate_to_tool(7)
+            conv_panel = self.win.panels[7]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("docx")
         elif "excel" in q or "xlsx" in q:
-            self.win.navigate_to_tool(6)
-            conv_panel = self.win.panels[6]
+            self.win.navigate_to_tool(7)
+            conv_panel = self.win.panels[7]
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("xlsx")
         elif "conver" in q or "exportar" in q:
-            self.win.navigate_to_tool(6)
-        elif "editor" in q or "anotar" in q or "firmar" in q:
             self.win.navigate_to_tool(7)
-        elif "historial" in q or "auditor" in q:
+        elif "editor" in q or "anotar" in q or "firmar" in q:
             self.win.navigate_to_tool(8)
-        elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
+        elif "historial" in q or "auditor" in q:
             self.win.navigate_to_tool(9)
-        elif "metadato" in q or "forense" in q or "xmp" in q or "sanitiz" in q:
+        elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
             self.win.navigate_to_tool(10)
-        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+        elif "metadato" in q or "forense" in q or "xmp" in q or "sanitiz" in q:
             self.win.navigate_to_tool(11)
+        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+            self.win.navigate_to_tool(12)
         elif "cargar" in q or "abrir" in q or "documento" in q:
             self.win._quick_open_document()
 
@@ -1103,21 +1107,24 @@ class MainWindow(QMainWindow):
     TOOL_INDEX_MAP = {
         "home": 0,
         "inicio": 0,
-        "merge": 1,
-        "split": 2,
-        "compress": 3,
-        "security": 4,
-        "organize": 5,
-        "convert": 6,
-        "editor": 7,
-        "history": 8,
-        "ai_assistant": 9,
-        "ai": 9,
-        "chat": 9,
-        "metadata": 10,
-        "metadatos": 10,
-        "settings": 11,
-        "config": 11,
+        "viewer": 1,
+        "visor": 1,
+        "reader": 1,
+        "merge": 2,
+        "split": 3,
+        "compress": 4,
+        "security": 5,
+        "organize": 6,
+        "convert": 7,
+        "editor": 8,
+        "history": 9,
+        "ai_assistant": 10,
+        "ai": 10,
+        "chat": 10,
+        "metadata": 11,
+        "metadatos": 11,
+        "settings": 12,
+        "config": 12,
     }
 
     def __init__(self):
@@ -1352,23 +1359,30 @@ class MainWindow(QMainWindow):
             index=0,
             aliases=["inicio"]
         )
-        self.lazy_factory.register_panel("merge", MergePanel, index=1)
-        self.lazy_factory.register_panel("split", SplitPanel, index=2)
-        self.lazy_factory.register_panel("compress", CompressPanel, index=3)
-        self.lazy_factory.register_panel("security", SecurityPanel, index=4)
-        self.lazy_factory.register_panel("organize", OrganizePanel, index=5)
-        self.lazy_factory.register_panel("convert", ConvertPanel, index=6)
-        self.lazy_factory.register_panel("editor", EditorPanel, index=7)
-        self.lazy_factory.register_panel("history", HistoryPanel, index=8)
-        self.lazy_factory.register_panel("ai_assistant", AIChatPanel, index=9, aliases=["ai", "chat"])
-        self.lazy_factory.register_panel("metadata", MetadataPanel, index=10, aliases=["metadatos"])
+
+        def _create_viewer():
+            v = ViewerPanel()
+            v.action_requested.connect(self._on_viewer_action_requested)
+            return v
+
+        self.lazy_factory.register_panel("viewer", _create_viewer, index=1, aliases=["visor", "reader"])
+        self.lazy_factory.register_panel("merge", MergePanel, index=2)
+        self.lazy_factory.register_panel("split", SplitPanel, index=3)
+        self.lazy_factory.register_panel("compress", CompressPanel, index=4)
+        self.lazy_factory.register_panel("security", SecurityPanel, index=5)
+        self.lazy_factory.register_panel("organize", OrganizePanel, index=6)
+        self.lazy_factory.register_panel("convert", ConvertPanel, index=7)
+        self.lazy_factory.register_panel("editor", EditorPanel, index=8)
+        self.lazy_factory.register_panel("history", HistoryPanel, index=9)
+        self.lazy_factory.register_panel("ai_assistant", AIChatPanel, index=10, aliases=["ai", "chat"])
+        self.lazy_factory.register_panel("metadata", MetadataPanel, index=11, aliases=["metadatos"])
 
         def _create_settings():
             p = SettingsPanel()
             p.settings_saved.connect(self._on_settings_saved)
             return p
 
-        self.lazy_factory.register_panel("settings", _create_settings, index=11, aliases=["config"])
+        self.lazy_factory.register_panel("settings", _create_settings, index=12, aliases=["config"])
 
     @property
     def settings_panel(self) -> SettingsPanel:
@@ -1418,8 +1432,8 @@ class MainWindow(QMainWindow):
 
     def _on_settings_saved(self, new_settings: dict):
         """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""
-        if self.lazy_factory.is_instantiated(3):
-            comp_panel = self.panels[3]
+        if self.lazy_factory.is_instantiated(4):
+            comp_panel = self.panels[4]
             if hasattr(comp_panel, "apply_user_settings"):
                 comp_panel.apply_user_settings()
         if hasattr(self, "home_panel") and hasattr(self.home_panel, "_update_greeting"):
@@ -1474,9 +1488,29 @@ class MainWindow(QMainWindow):
             self.showMaximized()
             self.header.btn_max.setIcon(qta.icon("fa5s.compress", color="#22C55E"))
 
-    def navigate_to_tool(self, index: int):
-        """Navega programáticamente a una herramienta actualizando el Sidebar."""
-        self.sidebar._select_tool(index, emit_signal=True)
+    def navigate_to_tool(self, target: int | str):
+        """Navega programáticamente a una herramienta aceptando índice o ID textual."""
+        if isinstance(target, str):
+            idx = self.TOOL_INDEX_MAP.get(target.lower())
+        else:
+            idx = target
+        if idx is not None:
+            self.sidebar._select_tool(idx, emit_signal=True)
+
+    def navigate_to_panel(self, panel_id: str):
+        """Método de navegación de alto nivel para puentes entre herramientas."""
+        self.navigate_to_tool(panel_id)
+
+    def _on_viewer_action_requested(self, target_tool: str, file_path: str):
+        """Maneja solicitudes de transferencia continua desde el Visor PDF hacia Editor o Metadatos."""
+        self.navigate_to_tool(target_tool)
+        idx = self.TOOL_INDEX_MAP.get(target_tool.lower())
+        if idx is not None and 0 <= idx < len(self.panels):
+            panel = self.panels[idx]
+            if hasattr(panel, "_load_file"):
+                panel._load_file([file_path])
+            elif hasattr(panel, "_add_files"):
+                panel._add_files([file_path])
 
     def _on_sidebar_tool_changed(self, index: int):
         self._switch_panel(index, record_history=not self._navigating_history)
@@ -1573,9 +1607,9 @@ class MainWindow(QMainWindow):
 
     def _open_pdf_repair_flow(self):
         """Abre el flujo de reparación de PDFs dañados navegando a la pestaña de reparación."""
-        self.navigate_to_tool(4)  # Panel de Seguridad (index 4)
+        self.navigate_to_tool(5)  # Panel de Seguridad (index 5)
         if hasattr(self, "panels") and len(self.panels) > 4:
-            sec_panel = self.panels[4]
+            sec_panel = self.panels[5]
             if hasattr(sec_panel, "tabs"):
                 sec_panel.tabs.setCurrentIndex(3)  # Pestaña 'Reparar PDF'
                 sec_panel._on_tab_changed(3)

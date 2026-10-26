@@ -67,6 +67,8 @@ Name: "associate_pdf"; Description: "Asociar archivos PDF con SupraPDF Studio"; 
 [Files]
 ; Archivos empaquetados de la distribución compilada por PyInstaller
 Source: "..\dist\SupraPDF_Studio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Motor OCR Autónomo y Portable (Tesseract OCR + tessdata)
+Source: "..\bin\tesseract\*"; DestDir: "{app}\bin\tesseract"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Iconos de la aplicación y del instalador/desinstalador
 Source: "..\assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\installer_setup.ico"; DestDir: "{app}"; Flags: ignoreversion

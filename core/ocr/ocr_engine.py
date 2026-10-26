@@ -40,51 +40,111 @@ class OCREngine:
 
     def get_tesseract_path(self) -> Optional[str]:
         """
-        Resuelve la ruta absoluta del ejecutable de Tesseract consultando en orden:
-        1. Ruta explícita o configurada en SettingsManager.
-        2. Ruta local del proyecto o bundle PyInstaller (sys._MEIPASS).
-        3. Fallback al PATH del sistema y ubicaciones estándar de Windows.
+        Resuelve la ruta absoluta del ejecutable de Tesseract priorizando runtime portable:
+        1. Ruta explícita personalizada o configurada en SettingsManager.
+        2. Ruta 1 (Modo Desarrollo / Portable en el repositorio):
+           Path(__file__).resolve().parents[2] / "bin" / "tesseract" / "tesseract.exe"
+        3. Ruta 2 (Modo Binario PyInstaller / Frozen):
+           Path(sys.executable).parent / "bin" / "tesseract" / "tesseract.exe"
+           o Path(sys._MEIPASS) / "bin" / "tesseract" / "tesseract.exe"
+        4. Rutas relativas del bundle legacy.
+        5. Ruta 3 (Fallback del sistema):
+           C:\Program Files\Tesseract-OCR\tesseract.exe, C:\Program Files (x86)\Tesseract-OCR\tesseract.exe,
+           %LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe y búsqueda en PATH.
         """
-        # 1. Ruta personalizada o de configuración
-        if self._custom_path and os.path.isfile(self._custom_path):
-            return os.path.abspath(self._custom_path)
+        resolved: Optional[Path] = None
 
+        # 1. Ruta personalizada explícita
+        if self._custom_path is not None:
+            if os.path.isfile(self._custom_path):
+                p = Path(self._custom_path).resolve()
+                self._ensure_tessdata_env(p)
+                return str(p)
+            return None
+
+        # Configuración persistida en SettingsManager
         setting_path = settings_manager.get("ocr.tesseract_path") or settings_manager.get("tesseract_path")
         if setting_path and os.path.isfile(setting_path):
-            return os.path.abspath(setting_path)
+            p = Path(setting_path).resolve()
+            self._ensure_tessdata_env(p)
+            return str(p)
 
-        # 2. Rutas relativas al bundle o proyecto
-        app_root = getattr(sys, "_MEIPASS", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-        candidate_bundle_paths = [
-            os.path.join(app_root, "tesseract", "tesseract.exe"),
-            os.path.join(app_root, "installer", "tesseract", "tesseract.exe"),
-            os.path.join(app_root, "utils", "tesseract", "tesseract.exe"),
-            os.path.join(app_root, "core", "ocr", "tesseract.exe"),
-        ]
-        for p in candidate_bundle_paths:
-            if os.path.isfile(p):
-                return os.path.abspath(p)
+        # 2. Ruta 1 (Modo Desarrollo / Portable en repositorio)
+        dev_portable = Path(__file__).resolve().parents[2] / "bin" / "tesseract" / "tesseract.exe"
+        if dev_portable.is_file():
+            resolved = dev_portable
 
-        # 3. Fallback a PATH y rutas típicas de Windows
-        which_path = shutil.which("tesseract")
-        if which_path and os.path.isfile(which_path):
-            return os.path.abspath(which_path)
+        # 3. Ruta 2 (Modo Binario PyInstaller / Frozen)
+        if resolved is None:
+            frozen_candidates = []
+            if getattr(sys, "frozen", False):
+                frozen_candidates.append(Path(sys.executable).resolve().parent / "bin" / "tesseract" / "tesseract.exe")
+            meipass = getattr(sys, "_MEIPASS", None)
+            if meipass:
+                frozen_candidates.append(Path(meipass) / "bin" / "tesseract" / "tesseract.exe")
+                frozen_candidates.append(Path(meipass) / "tesseract" / "tesseract.exe")
+            frozen_candidates.append(Path(sys.executable).resolve().parent / "bin" / "tesseract" / "tesseract.exe")
 
-        common_windows_paths = [
-            r"C:\Program Files\Tesseract-OCR\tesseract.exe",
-            r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
-            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe"),
-        ]
-        for p in common_windows_paths:
-            if os.path.isfile(p):
-                return os.path.abspath(p)
+            for c in frozen_candidates:
+                if c.is_file():
+                    resolved = c
+                    break
+
+        # 4. Rutas relativas legacy
+        if resolved is None:
+            app_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
+            candidate_bundle_paths = [
+                app_root / "tesseract" / "tesseract.exe",
+                app_root / "installer" / "tesseract" / "tesseract.exe",
+                app_root / "utils" / "tesseract" / "tesseract.exe",
+                app_root / "core" / "ocr" / "tesseract.exe",
+            ]
+            for c in candidate_bundle_paths:
+                if c.is_file():
+                    resolved = c
+                    break
+
+        # 5. Ruta 3 (Fallback del sistema)
+        if resolved is None:
+            which_path = shutil.which("tesseract")
+            if which_path and Path(which_path).is_file():
+                resolved = Path(which_path).resolve()
+
+        if resolved is None:
+            common_windows_paths = [
+                Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
+                Path(r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"),
+                Path(os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe")),
+            ]
+            for p in common_windows_paths:
+                if p.is_file():
+                    resolved = p.resolve()
+                    break
+
+        if resolved is not None:
+            self._ensure_tessdata_env(resolved)
+            return str(resolved)
 
         return None
+
+    def _ensure_tessdata_env(self, tesseract_path: Path):
+        """Configura automáticamente TESSDATA_PREFIX apuntando a la subcarpeta tessdata si existe."""
+        candidate = tesseract_path.parent / "tessdata"
+        if candidate.is_dir():
+            os.environ["TESSDATA_PREFIX"] = str(candidate.resolve())
+        elif "TESSDATA_PREFIX" not in os.environ:
+            repo_tessdata = Path(__file__).resolve().parents[2] / "bin" / "tesseract" / "tessdata"
+            if repo_tessdata.is_dir():
+                os.environ["TESSDATA_PREFIX"] = str(repo_tessdata.resolve())
 
     def is_available(self) -> bool:
         """Determina si el ejecutable de Tesseract está instalado y accesible."""
         path = self.get_tesseract_path()
         return path is not None and os.path.isfile(path)
+
+    def is_tesseract_available(self) -> bool:
+        """Alias para is_available() asegurando compatibilidad."""
+        return self.is_available()
 
     def _get_subprocess_flags(self) -> Tuple[Optional[subprocess.STARTUPINFO], int]:
         """Configura flags de subproceso en Windows para ocultar ventanas de consola emergentes."""
@@ -100,11 +160,16 @@ class OCREngine:
     def _get_env_with_tessdata(self, tesseract_path: str) -> dict:
         """Configura variable de entorno TESSDATA_PREFIX si se encuentra carpeta tessdata."""
         env = os.environ.copy()
-        if "TESSDATA_PREFIX" not in env:
-            bin_dir = os.path.dirname(tesseract_path)
-            candidate_tessdata = os.path.join(bin_dir, "tessdata")
-            if os.path.isdir(candidate_tessdata):
-                env["TESSDATA_PREFIX"] = candidate_tessdata
+        bin_dir = Path(tesseract_path).resolve().parent
+        candidate_tessdata = bin_dir / "tessdata"
+        if candidate_tessdata.is_dir():
+            env["TESSDATA_PREFIX"] = str(candidate_tessdata.resolve())
+        elif "TESSDATA_PREFIX" in os.environ:
+            env["TESSDATA_PREFIX"] = os.environ["TESSDATA_PREFIX"]
+        else:
+            repo_tessdata = Path(__file__).resolve().parents[2] / "bin" / "tesseract" / "tessdata"
+            if repo_tessdata.is_dir():
+                env["TESSDATA_PREFIX"] = str(repo_tessdata.resolve())
         return env
 
     def get_tesseract_version(self) -> str:

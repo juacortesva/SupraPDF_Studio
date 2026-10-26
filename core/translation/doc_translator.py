@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import string
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from core.translator import LANGUAGE_ALIASES, normalize_lang_code
 
@@ -341,6 +341,113 @@ class DocumentTranslator:
             "coverage_pct": coverage
         }
 
+    def translate_text(self, text: str, source_lang: str = "es", target_lang: str = "en") -> Dict[str, Any]:
+        """Alias compatible con las convenciones source_lang / target_lang."""
+        return self.translate_document_text(text, src_lang=source_lang, tgt_lang=target_lang)
+
 
 # Instancia singleton predeterminada
 doc_translator = DocumentTranslator()
+
+
+def translate_pdf_document(
+    input_pdf: str,
+    output_pdf: str,
+    source_lang: str = "auto",
+    target_lang: str = "es",
+    progress_callback: Optional[Callable[[int], None]] = None,
+    status_callback: Optional[Callable[[str], None]] = None,
+) -> str:
+    """
+    Traduce un documento PDF página por página de forma 100% offline y limpia.
+    Preserva las dimensiones originales de cada página, fuentes proporcionales y 
+    no inserta marcas de agua, cabeceras espurias ni rótulos parasitarios.
+    """
+    import os
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz
+
+    if not os.path.exists(input_pdf):
+        raise FileNotFoundError(f"Archivo PDF de entrada no encontrado: '{input_pdf}'")
+
+    doc = fitz.open(input_pdf)
+    total_pages = len(doc)
+    if total_pages == 0:
+        doc.close()
+        raise ValueError("El documento PDF no contiene páginas.")
+
+    out_doc = fitz.open()
+
+    src = normalize_lang_code(source_lang) if source_lang and source_lang != "auto" else "es"
+    tgt = normalize_lang_code(target_lang) if target_lang else "en"
+
+    for p_idx in range(total_pages):
+        page = doc[p_idx]
+        new_page = out_doc.new_page(width=page.rect.width, height=page.rect.height)
+
+        # Copiar imágenes si existen en la página original
+        try:
+            for info in page.get_image_info(xrefs=True):
+                xref = info.get("xref")
+                bbox = info.get("bbox")
+                if xref and bbox:
+                    extracted = doc.extract_image(xref)
+                    if extracted and "image" in extracted:
+                        new_page.insert_image(fitz.Rect(bbox), stream=extracted["image"])
+        except Exception:
+            pass
+
+        # Procesar bloques de texto limpios
+        blocks = page.get_text("blocks")
+        for b in blocks:
+            # Tupla: (x0, y0, x1, y1, text, block_no, block_type)
+            if len(b) >= 7 and b[6] == 0:
+                raw_text = b[4].strip()
+                if not raw_text:
+                    continue
+
+                res = doc_translator.translate_document_text(raw_text, src_lang=src, tgt_lang=tgt)
+                trans_text = res.get("translated_text", raw_text)
+
+                block_rect = fitz.Rect(b[0], b[1], b[2], b[3])
+                lines = [l for l in raw_text.splitlines() if l.strip()]
+                num_lines = max(1, len(lines))
+                initial_fsize = max(7.0, min(14.0, (block_rect.height / num_lines) * 0.85))
+
+                fsize = initial_fsize
+                while fsize > 6.0:
+                    rc = new_page.insert_textbox(block_rect, trans_text, fontsize=fsize, fontname="helv", render_mode=3)
+                    if rc >= 0:
+                        break
+                    fsize -= 0.5
+
+                new_page.insert_textbox(
+                    block_rect,
+                    trans_text,
+                    fontsize=fsize,
+                    fontname="helv",
+                    color=(0.1, 0.1, 0.1),
+                    render_mode=0
+                )
+
+        if progress_callback:
+            progress_callback(int((p_idx + 1) / total_pages * 90))
+        if status_callback:
+            status_callback(f"Traduciendo página {p_idx + 1} de {total_pages}...")
+
+    out_dir = os.path.dirname(os.path.abspath(output_pdf))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+
+    out_doc.save(output_pdf, garbage=4, deflate=True)
+    out_doc.close()
+    doc.close()
+
+    if progress_callback:
+        progress_callback(100)
+    if status_callback:
+        status_callback("Traducción completada exitosamente.")
+
+    return output_pdf

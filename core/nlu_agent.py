@@ -75,6 +75,7 @@ def extract_color(text: str, default_action: str = "highlight") -> tuple[str, tu
 # ──────────────────────────────────────────────────────────────────────────────
 
 PATTERNS_CRITERIA = {
+    "numbers": re.compile(r"\b\d+(?:[.,]\d+)?\b"),
     "emails": re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
     "dates": re.compile(
         r"\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s+de\s+\d{2,4})?)\b",
@@ -115,6 +116,7 @@ class AnnotationTask:
             "redact":    "censurar",
         }
         criterion_names = {
+            "numbers":    "los números",
             "dates":      "fechas",
             "amounts":    "montos",
             "emails":     "correos",
@@ -144,6 +146,7 @@ class DynamicNLUParser:
     ]
 
     CRITERION_PATTERNS = [
+        ("numbers",    re.compile(r"\b(?:n[uú]meros?|d[ií]gitos?|cantidades?)\b", re.IGNORECASE)),
         ("emails",     re.compile(r"\b(?:correos?|emails?|e-mails?|direcciones?\s*de\s*correo)\b", re.IGNORECASE)),
         ("dates",      re.compile(r"\b(?:fechas?|d[ií]as?|a[ñn]os?)\b", re.IGNORECASE)),
         ("amounts",    re.compile(r"\b(?:montos?|precios?|cifras?|valores?|dinero|monedas?|pagos?)\b", re.IGNORECASE)),
@@ -300,7 +303,7 @@ def apply_nlu_annotations(
                 pat = PATTERNS_CRITERIA[task.criterion]
                 for match in pat.finditer(page_text):
                     match_str = match.group(0).strip()
-                    if match_str and len(match_str) >= 2:
+                    if match_str and len(match_str) >= 1:
                         # Buscar coordenadas exactas en la página
                         rects = page.search_for(match_str)
                         for r in rects:
@@ -385,12 +388,14 @@ def apply_nlu_annotations(
         "redact":    "censurado",
     }
     singular_criterion = {
+        "numbers": "número",
         "dates": "fecha",
         "amounts": "monto",
         "emails": "correo",
         "nouns": "sustantivo",
     }
     plural_criterion = {
+        "numbers": "números",
         "dates": "fechas",
         "amounts": "montos",
         "emails": "correos",

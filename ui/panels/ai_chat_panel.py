@@ -1350,6 +1350,11 @@ class AIChatPanel(BasePanel):
 
         # ── Panel lateral de historial de conversaciones con FTS5 (Sprint 9B - AI02) ──
         self.threads_widget = ChatThreadsWidget(repository=self.chat_repo, parent=self)
+        try:
+            self.threads_widget.btn_new_conversation.clicked.disconnect()
+        except Exception:
+            pass
+        self.threads_widget.btn_new_conversation.clicked.connect(lambda: self.create_new_chat())
         self.threads_widget.conversation_selected.connect(self._on_conversation_selected)
         outer_layout.addWidget(self.threads_widget)
 
@@ -1393,13 +1398,6 @@ class AIChatPanel(BasePanel):
         self.btn_help.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_help.clicked.connect(self._open_help_dialog)
 
-        self.btn_new_chat = QPushButton(tr("buttons.new_chat", "Nuevo Chat"))
-        self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
-        self.btn_new_chat.setMinimumHeight(32)
-        self.btn_new_chat.setToolTip("Iniciar una nueva sesión limpia (AI02)")
-        self.btn_new_chat.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_new_chat.clicked.connect(self._start_new_chat)
-
         self.btn_clear_chat = QPushButton(tr("buttons.clear", "Limpiar"))
         self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
         self.btn_clear_chat.setMinimumHeight(32)
@@ -1417,7 +1415,6 @@ class AIChatPanel(BasePanel):
         self.btn_toggle_threads.clicked.connect(self._toggle_threads_panel)
 
         header_row.addWidget(self.btn_help)
-        header_row.addWidget(self.btn_new_chat)
         header_row.addWidget(self.btn_clear_chat)
         header_row.addWidget(self.btn_toggle_threads)
         main_layout.addLayout(header_row)
@@ -1792,8 +1789,8 @@ class AIChatPanel(BasePanel):
         if self._current_file:
             self._on_send_clicked()
 
-    def _start_new_chat(self):
-        """Inicia una nueva conversación limpia persistente en ChatRepository (AI02)."""
+    def create_new_chat(self) -> str:
+        """Inicia una nueva sesión limpia persistente en ChatRepository (AI02)."""
         self._session_counter += 1
         self.last_generated_artifact = None
         self._waiting_parameter = None
@@ -1806,6 +1803,8 @@ class AIChatPanel(BasePanel):
             "last_output_file": None,
         }
         self._remove_file()
+        if hasattr(self, "attachment_dock"):
+            self.attachment_dock.clear_file()
         self.txt_input.clear()
         self.output_name_bar.name_edit.clear()
         self.output_name_bar.set_suggested_name("Documento_Procesado", ".pdf")
@@ -1824,6 +1823,9 @@ class AIChatPanel(BasePanel):
                         child.widget().deleteLater()
 
         self._show_clean_welcome()
+        return new_conv_id
+
+    _start_new_chat = create_new_chat
 
     def _clear_chat(self):
         """Limpia los mensajes visibles en pantalla mostrando el saludo limpio (AI04)."""

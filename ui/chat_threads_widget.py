@@ -40,6 +40,7 @@ class ChatThreadsWidget(QWidget):
 
         # 1. Botón + Nueva Conversación
         self.btn_new_chat = QPushButton("+ Nueva Conversación")
+        self.btn_new_conversation = self.btn_new_chat
         self.btn_new_chat.setIcon(qta.icon("fa5s.plus", color="#FFFFFF"))
         self.btn_new_chat.setMinimumHeight(34)
         self.btn_new_chat.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -58,7 +59,7 @@ class ChatThreadsWidget(QWidget):
                 background-color: #16A34A;
             }}
         """)
-        self.btn_new_chat.clicked.connect(self.create_conversation)
+        self.btn_new_chat.clicked.connect(lambda: self.create_conversation())
         layout.addWidget(self.btn_new_chat)
 
         # 2. Barra de Búsqueda FTS5
@@ -165,6 +166,8 @@ class ChatThreadsWidget(QWidget):
 
     def create_conversation(self, title: str = "Nueva conversación") -> str:
         """Crea un nuevo hilo, lo selecciona y emite la señal."""
+        if isinstance(title, bool) or not title:
+            title = "Nueva conversación"
         conv_id = self.repo.create_conversation(title=title)
         self._current_conv_id = conv_id
         self.refresh_list()

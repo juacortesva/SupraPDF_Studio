@@ -251,6 +251,67 @@ class TestAIChatPanelIntegration:
             assert btn.minimumWidth() == 0
             assert btn.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Expanding
         panel.close()
+    def test_new_chat_button_unified_in_threads_widget(self, qapp, temp_pdf, temp_chat_repo):
+        """Verifica que el botón de Nuevo Chat está unificado en threads_widget y no en la cabecera."""
+        panel = AIChatPanel(repository=temp_chat_repo)
+        panel.show()
+        assert not hasattr(panel, "btn_new_chat")
+        assert hasattr(panel.threads_widget, "btn_new_conversation")
+
+        # Cargar archivo y simular estado activo
+        panel._load_file([temp_pdf])
+        assert panel.attachment_dock.is_attached()
+        assert panel.attachment_dock.isVisible()
+
+        # Iniciar nuevo chat desde create_new_chat()
+        new_id = panel.create_new_chat()
+        assert new_id is not None
+        assert not panel.attachment_dock.is_attached()
+        assert not panel.attachment_dock.isVisible()
+        assert panel._current_file is None
+        assert panel.chat_layout.count() >= 1
+
+        conv = temp_chat_repo.get_conversation(new_id)
+        assert conv is not None
+        assert conv["title"] == "Nueva conversación"
+        panel.close()
+
+    def test_nlu_numbers_highlighting(self, temp_pdf):
+        """Verifica que NLU reconoce 'resaltar de verde los números' y ejecuta highlight_numbers."""
+        from core.nlu_agent import DynamicNLUParser
+        from core.pdf.content_manipulator import highlight_numbers
+        import pymupdf as fitz
+
+        tasks = DynamicNLUParser.parse("resaltar de verde los números de este PDF")
+        assert len(tasks) == 1
+        t = tasks[0]
+        assert t.action == "highlight"
+        assert t.criterion == "numbers"
+        assert t.color_name == "verde"
+
+        # Aplicar highlight_numbers
+        out_pdf = temp_pdf.replace(".pdf", "_num_annot.pdf")
+        res = highlight_numbers(temp_pdf, out_pdf)
+        assert "matches_count" in res
+        assert os.path.exists(out_pdf)
+
+        doc = fitz.open(out_pdf)
+        assert len(doc) >= 1
+        doc.close()
+        if os.path.exists(out_pdf):
+            os.remove(out_pdf)
+
+    def test_nlu_ocr_intent_recognition(self):
+        """Verifica que NLU reconoce solicitudes de OCR y digitalización."""
+        from core.nlu_engine import LocalNLUEngine, get_intent_output_suggestion
+        engine = LocalNLUEngine()
+        res = engine.parse("por favor aplicar OCR a este documento")
+        assert res.intent == "APPLY_OCR"
+        assert res.confidence >= 0.90
+        sug_stem, sug_ext = get_intent_output_suggestion(res.intent, "DocumentoEscaneado")
+        assert sug_stem == "DocumentoEscaneado_OCR"
+        assert sug_ext == ".pdf"
+
     def test_backwards_compatibility_module_alias(self):
         """Verifica que ui.panels.chat_panel exporta los mismos símbolos que ui.panels.ai_chat_panel."""
         assert AliasAIChatPanel is AIChatPanel

@@ -76,6 +76,7 @@ from ui.panels.security_panel import SecurityPanel
 from ui.panels.organize_panel import OrganizePanel
 from ui.panels.convert_panel import ConvertPanel
 from ui.panels.editor_panel import EditorPanel
+from ui.panels.translator_panel import TranslatorPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
 from ui.panels.metadata_panel import MetadataPanel
@@ -235,10 +236,11 @@ class AntigravityDualHeader(QWidget):
             (7, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
             (8, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
             (9, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
-            (10, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
-            (11, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
-            (12, "sidebar.compare", "Comparar Documentos", "fa5s.columns"),
-            (13, "sidebar.settings", "Configuración y Preferencias", "fa5s.cog"),
+            (10, "sidebar.translator", "Traductor Documental", "fa5s.language"),
+            (11, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
+            (12, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
+            (13, "sidebar.compare", "Comparar Documentos", "fa5s.columns"),
+            (14, "sidebar.settings", "Configuración y Preferencias", "fa5s.cog"),
         ]
         self.tool_actions = []
         for idx, key, tname, ticon in self.tool_entries_meta:
@@ -1039,14 +1041,16 @@ class AntigravityDualHeader(QWidget):
             self.win.navigate_to_tool(8)
         elif "editor" in q or "anotar" in q or "firmar" in q:
             self.win.navigate_to_tool(9)
-        elif "historial" in q or "auditor" in q:
+        elif "traduc" in q or "idioma" in q or "lenguaje" in q:
             self.win.navigate_to_tool(10)
-        elif "metadato" in q or "forense" in q or "xmp" in q or "sanitiz" in q:
+        elif "historial" in q or "auditor" in q:
             self.win.navigate_to_tool(11)
-        elif "compar" in q or "diferencia" in q or "diff" in q:
+        elif "metadato" in q or "forense" in q or "xmp" in q or "sanitiz" in q:
             self.win.navigate_to_tool(12)
-        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+        elif "compar" in q or "diferencia" in q or "diff" in q:
             self.win.navigate_to_tool(13)
+        elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
+            self.win.navigate_to_tool(14)
         elif "cargar" in q or "abrir" in q or "documento" in q:
             self.win._quick_open_document()
 
@@ -1157,14 +1161,16 @@ class MainWindow(QMainWindow):
         "organize": 7,
         "convert": 8,
         "editor": 9,
-        "history": 10,
-        "metadata": 11,
-        "metadatos": 11,
-        "compare": 12,
-        "comparar": 12,
-        "comparator": 12,
-        "settings": 13,
-        "config": 13,
+        "translator": 10,
+        "traductor": 10,
+        "history": 11,
+        "metadata": 12,
+        "metadatos": 12,
+        "compare": 13,
+        "comparar": 13,
+        "comparator": 13,
+        "settings": 14,
+        "config": 14,
     }
 
     def __init__(self, initial_file: Optional[str] = None):
@@ -1452,22 +1458,29 @@ class MainWindow(QMainWindow):
         self.lazy_factory.register_panel("organize", OrganizePanel, index=7)
         self.lazy_factory.register_panel("convert", ConvertPanel, index=8)
         self.lazy_factory.register_panel("editor", EditorPanel, index=9)
-        self.lazy_factory.register_panel("history", HistoryPanel, index=10)
-        self.lazy_factory.register_panel("metadata", MetadataPanel, index=11, aliases=["metadatos"])
+
+        def _create_translator():
+            p = TranslatorPanel()
+            p.action_requested.connect(self._on_viewer_action_requested)
+            return p
+
+        self.lazy_factory.register_panel("translator", _create_translator, index=10, aliases=["traductor"])
+        self.lazy_factory.register_panel("history", HistoryPanel, index=11)
+        self.lazy_factory.register_panel("metadata", MetadataPanel, index=12, aliases=["metadatos"])
 
         def _create_compare():
             p = ComparePanel()
             p.action_requested.connect(self._on_viewer_action_requested)
             return p
 
-        self.lazy_factory.register_panel("compare", _create_compare, index=12, aliases=["comparar", "comparator"])
+        self.lazy_factory.register_panel("compare", _create_compare, index=13, aliases=["comparar", "comparator"])
 
         def _create_settings():
             p = SettingsPanel()
             p.settings_saved.connect(self._on_settings_saved)
             return p
 
-        self.lazy_factory.register_panel("settings", _create_settings, index=13, aliases=["config"])
+        self.lazy_factory.register_panel("settings", _create_settings, index=14, aliases=["config"])
 
     @property
     def settings_panel(self) -> SettingsPanel:
@@ -1576,7 +1589,7 @@ class MainWindow(QMainWindow):
     def open_settings(self):
         """Abre el panel de Configuración y sincroniza el estado de la UI (UX06)."""
         self.lazy_factory.get_or_create("settings")
-        self._switch_panel(13, record_history=not self._navigating_history)
+        self._switch_panel(14, record_history=not self._navigating_history)
         if hasattr(self, "sidebar") and hasattr(self.sidebar, "_buttons"):
             for btn in self.sidebar._buttons:
                 btn.set_active(False)
@@ -1588,7 +1601,7 @@ class MainWindow(QMainWindow):
         else:
             idx = target
         if idx is not None:
-            if idx == 13 or target in ("settings", "config"):
+            if idx == 14 or target in ("settings", "config"):
                 self.open_settings()
             else:
                 self.sidebar._select_tool(idx, emit_signal=True)

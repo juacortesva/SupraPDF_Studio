@@ -89,19 +89,21 @@ class TestShellErgonomics:
             win.close()
 
     def test_sidebar_excludes_settings_as_document_tool(self, qapp):
-        """Verifica que el Sidebar contiene únicamente 13 herramientas operativas documentales."""
+        """Verifica que el Sidebar contiene únicamente 14 herramientas operativas documentales."""
         sidebar = Sidebar()
         try:
-            assert len(sidebar.TOOLS) == 13
+            assert len(sidebar.TOOLS) == 14
             tool_keys = [t[1] for t in sidebar.TOOLS]
             assert "sidebar.settings" not in tool_keys
             assert "settings" not in tool_keys
+            assert "sidebar.translator" in tool_keys
 
             tool_names = [t[2] for t in sidebar.TOOLS]
             assert "Configuración" not in tool_names
+            assert "Traductor" in tool_names
 
-            # Los botones visuales también deben ser 13
-            assert len(sidebar._buttons) == 13
+            # Los botones visuales también deben ser 14
+            assert len(sidebar._buttons) == 14
             for btn in sidebar._buttons:
                 assert btn.label_text != "Configuración"
         finally:

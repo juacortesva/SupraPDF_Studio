@@ -8,6 +8,7 @@ físicamente los glifos de texto de los content streams.
 from __future__ import annotations
 
 import os
+import re
 import string
 from typing import Any, Dict, List, Optional, Tuple, Union
 
@@ -291,3 +292,101 @@ def manipulate_by_pos(
 
     finally:
         doc.close()
+
+
+def highlight_by_pattern(
+    input_pdf: str,
+    output_pdf: str,
+    pattern: Union[str, re.Pattern],
+    color: Union[str, Tuple[float, float, float]] = (0.13, 0.77, 0.37),
+    page_range: Optional[List[int]] = None
+) -> Dict[str, Any]:
+    """
+    Busca coincidencias basadas en una expresión regular en el PDF
+    e inserta anotaciones de resaltado ISO 32000.
+    """
+    if fitz is None:
+        raise RuntimeError("PyMuPDF no está disponible en el entorno.")
+    if not os.path.exists(input_pdf):
+        raise FileNotFoundError(f"Archivo PDF de entrada no encontrado: '{input_pdf}'")
+
+    if isinstance(pattern, str):
+        pat = re.compile(pattern)
+    else:
+        pat = pattern
+
+    rgb_color = _resolve_color(color)
+    doc = fitz.open(input_pdf)
+    matches_count = 0
+    pages_affected: List[int] = []
+
+    try:
+        total_pages = len(doc)
+        if total_pages == 0:
+            raise ValueError(f"El documento PDF '{input_pdf}' no tiene páginas.")
+
+        indices = _resolve_page_indices(total_pages, page_range)
+
+        for p_idx in indices:
+            page = doc.load_page(p_idx)
+            page_text = page.get_text("text")
+            page_matched = False
+            matched_rects: List[fitz.Rect] = []
+
+            for match in pat.finditer(page_text):
+                match_str = match.group(0).strip()
+                if not match_str:
+                    continue
+                found_rects = page.search_for(match_str)
+                for r in found_rects:
+                    if not any(abs(r.x0 - mr.x0) < 1.0 and abs(r.y0 - mr.y0) < 1.0 for mr in matched_rects):
+                        matched_rects.append(r)
+
+            for rect in matched_rects:
+                if rect.is_empty or rect.is_infinite:
+                    continue
+                annot = page.add_highlight_annot(rect)
+                annot.set_colors(stroke=rgb_color)
+                annot.update()
+                matches_count += 1
+                page_matched = True
+
+            if page_matched:
+                pages_affected.append(p_idx + 1)
+
+        out_dir = os.path.dirname(os.path.abspath(output_pdf))
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+
+        doc.save(output_pdf)
+
+        return {
+            "pattern": pat.pattern,
+            "matches_count": matches_count,
+            "pages_affected": pages_affected,
+            "output_pdf": os.path.abspath(output_pdf)
+        }
+    finally:
+        doc.close()
+
+
+def highlight_numbers(
+    input_pdf: str,
+    output_pdf: str,
+    color: Union[str, Tuple[float, float, float]] = (0.13, 0.77, 0.37),
+    page_range: Optional[List[int]] = None
+) -> Dict[str, Any]:
+    """
+    Resalta todos los números (enteros, decimales con punto o coma) en el PDF.
+    Color por defecto: Verde Esmeralda Onyx (#22C55E / 0.13, 0.77, 0.37).
+    """
+    number_pattern = re.compile(r"\b\d+(?:[.,]\d+)?\b")
+    res = highlight_by_pattern(
+        input_pdf=input_pdf,
+        output_pdf=output_pdf,
+        pattern=number_pattern,
+        color=color,
+        page_range=page_range
+    )
+    res["target"] = "numbers"
+    return res

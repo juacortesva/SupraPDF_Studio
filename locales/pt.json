@@ -44,7 +44,8 @@
     "history": "Histórico",
     "ai_assistant": "Assistente IA",
     "settings": "Configurações",
-    "home": "Início"
+    "home": "Início",
+    "translator": "Tradutor"
   },
   "buttons": {
     "browse": "Procurar...",
@@ -270,5 +271,10 @@
     "md_to_pdf_title": "Markdown para PDF (.md → .pdf)",
     "pdf_to_md_title": "PDF para Markdown (.pdf → .md)",
     "filter_markdown": "Documentos Markdown (*.md *.markdown)"
+  },
+  "translator": {
+    "title": "Tradutor de Documentos",
+    "subtitle": "Tradução estruturada 100% offline preservando layout original, fontes e dimensões de página.",
+    "btn_translate": "Traduzir documento"
   }
 }

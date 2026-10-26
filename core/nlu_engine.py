@@ -742,15 +742,7 @@ def compose_multitask_letter_pdf(
             tgt_name = LANGUAGE_DISPLAY_NAMES.get(item.get("target_lang", "en"), "Traducido")
             src_name = LANGUAGE_DISPLAY_NAMES.get(item.get("source_lang", "es"), "Original")
 
-            if norm_target_lang:
-                composed_body = (
-                    f"[{tgt_name} — Traducción Offline]\n"
-                    f"{trans_txt}\n\n"
-                    f"[{src_name} — Extracto Origen]\n"
-                    f"{orig_txt[:420]}"
-                )
-            else:
-                composed_body = trans_txt
+            composed_body = trans_txt
 
             # Ajustar tamaño tipográfico según el espacio disponible
             fsize = 9.0 if len(composed_body) < 450 else (8.0 if len(composed_body) < 900 else 7.2)
@@ -1075,6 +1067,11 @@ class LocalNLUEngine:
         re.compile(r"(?:重要日期和数据|关键数字|查询内容)", re.IGNORECASE),
     ]
 
+    # Patrones para OCR y digitalización de texto
+    PATTERNS_OCR = [
+        re.compile(r"\b(?:ocr|digitalizar|digitaliza|hacer\s+buscable|reconocer\s+texto|extraer\s+texto\s+con\s+ocr)\b", re.IGNORECASE),
+    ]
+
     # ──────────────────────────────────────────────────────────────────────────
     # EXTRACTORES DE PARÁMETROS DINÁMICOS
     # ──────────────────────────────────────────────────────────────────────────
@@ -1185,7 +1182,7 @@ class LocalNLUEngine:
 
     @staticmethod
     def _extract_other_file(text: str) -> Optional[str]:
-        """Extrae una ruta de archivo adicional para unir (ej: 'unir con C:\otro.pdf')."""
+        r"""Extrae una ruta de archivo adicional para unir (ej: 'unir con C:\otro.pdf')."""
         m = re.search(r"(?:con\s+(?:el\s+archivo\s+)?)([\"']?[a-zA-Z]:[\\/][^\"'\n\r,;]+\.pdf[\"']?)", text, re.IGNORECASE)
         if m:
             return m.group(1).strip("\"' ")
@@ -1220,6 +1217,17 @@ class LocalNLUEngine:
         common_params = {}
         if target_path:
             common_params["target_path"] = target_path
+
+        # 0. OCR / Digitalización y Reconocimiento de Texto
+        if any(p.search(lower) for p in self.PATTERNS_OCR):
+            params = dict(common_params)
+            return NLUResult(
+                intent="APPLY_OCR",
+                confidence=0.96,
+                parameters=params,
+                explanation="Aplicar OCR: Reconocer texto escaneado e incrustar capa de texto buscable en el PDF.",
+                action_label="Digitalizar y Aplicar OCR"
+            )
 
         # 0A. Orquestación Multitarea Compuesta y Traducción 100% Offline (Hoja Carta PDF 612x792 pt)
         has_translate = any(p.search(lower) for p in self.PATTERNS_TRANSLATE)
@@ -1717,6 +1725,7 @@ def get_intent_output_suggestion(intent: str, stem: str = "Documento") -> tuple[
         "REPAIR_PDF":         (f"{base}_Reparado" if base else "Documento_Reparado", ".pdf"),
         "NUMBER_PAGES":       (f"{base}_Numerado" if base else "Documento_Numerado", ".pdf"),
         "IMPOSITION_NUP":     (f"{base}_2en1" if base else "Documento_2en1", ".pdf"),
+        "APPLY_OCR":           (f"{base}_OCR" if base else "Documento_OCR", ".pdf"),
         "DYNAMIC_ANNOTATION": (f"{base}_Anotado" if base else "Documento_Anotado", ".pdf"),
         "SPLIT_RANGES":       (f"{base}_pag" if base else "Documento_pag", ".pdf"),
         "SPLIT_PAGES":        (f"{base}_pag" if base else "Documento_pag", ".pdf"),
@@ -1777,6 +1786,22 @@ def execute_nlu_action(
         files_to_compose = list(file_list)
         if other and os.path.exists(other) and other not in files_to_compose:
             files_to_compose.append(other)
+
+        # Si es traducción directa de un PDF y no se pidió expresamente imponer en hoja carta única
+        if intent == "TRANSLATE_PDF" and len(files_to_compose) == 1 and in_p.suffix.lower() == ".pdf" and not params.get("single_letter_sheet"):
+            from core.translation.doc_translator import translate_pdf_document
+            lang_suffix = (tgt_lang or "TRAD").upper()
+            default_name = f"{stem}_Traducido_{lang_suffix}.pdf"
+            out_p = _resolve_output_path(primary_file, user_target, default_name)
+            out_p = _ensure_extension(out_p, ".pdf")
+            return translate_pdf_document(
+                input_pdf=primary_file,
+                output_pdf=out_p,
+                source_lang=params.get("source_lang", "auto"),
+                target_lang=tgt_lang,
+                progress_callback=progress_callback,
+                status_callback=status_callback,
+            )
 
         lang_suffix = (tgt_lang or "PDF").upper()
         default_name = f"{stem}_Traducido_{lang_suffix}_Carta.pdf" if len(files_to_compose) == 1 else f"Sintesis_Multitarea_{lang_suffix}_Carta.pdf"
@@ -2228,6 +2253,20 @@ def execute_nlu_action(
                 "pdf_path": working_pdf,
                 "data": res.data
             })
+
+        # 18. Aplicar OCR a PDF buscable
+        elif intent == "APPLY_OCR":
+            out_p = _resolve_output_path(primary_file, user_target, f"{stem}_OCR.pdf")
+            out_p = _ensure_extension(out_p, ".pdf")
+            from core.ocr.ocr_tasks import run_ocr_job
+            lang = params.get("lang", "spa+eng")
+            return run_ocr_job(
+                inputs=working_pdf,
+                output_pdf=out_p,
+                lang=lang,
+                progress_callback=progress_callback,
+                status_callback=status_callback
+            )
 
         else:
             raise ValueError(f"Intención '{intent}' no ejecutable automáticamente.")

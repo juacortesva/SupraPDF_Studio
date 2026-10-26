@@ -130,7 +130,7 @@ class Sidebar(QWidget):
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
     about_requested = Signal()  # Disparado al hacer clic en el Brand Footer Onyx
 
-    # 13 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
+    # 14 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
     TOOLS = [
         ("fa5s.home",                "sidebar.home",         "Inicio",         TOOL_COLORS["home"]),
         ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",   TOOL_COLORS["ai_assistant"]),
@@ -142,6 +142,7 @@ class Sidebar(QWidget):
         ("fa5s.th-large",            "sidebar.organize",     "Organizar",      TOOL_COLORS["organize"]),
         ("fa5s.exchange-alt",        "sidebar.convert",      "Conversiones",   TOOL_COLORS["convert"]),
         ("fa5s.edit",                "sidebar.editor",       "Editor Visual",  TOOL_COLORS["editor"]),
+        ("fa5s.language",            "sidebar.translator",   "Traductor",      TOOL_COLORS.get("translator", "#22C55E")),
         ("fa5s.history",             "sidebar.history",      "Historial",      TOOL_COLORS["history"]),
         ("fa5s.fingerprint",         "sidebar.metadata",     "Metadatos",      TOOL_COLORS.get("metadata", "#22C55E")),
         ("fa5s.columns",             "sidebar.compare",      "Comparar",       TOOL_COLORS.get("compare", "#8B5CF6")),
@@ -182,7 +183,7 @@ class Sidebar(QWidget):
 
         main_layout.addWidget(self.tools_label)
 
-        # Botones de las 13 herramientas operativas
+        # Botones de las 14 herramientas operativas
         for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
             btn = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))

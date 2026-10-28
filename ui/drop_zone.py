@@ -21,6 +21,7 @@ class DropZone(QWidget):
     """Zona interactiva de arrastrar y soltar archivos, con iconos vectoriales y diseño responsivo."""
 
     files_dropped = Signal(list)  # Lista de rutas de archivos
+    file_selected = Signal(str)   # Ruta individual del primer archivo seleccionado
 
     def __init__(
         self,
@@ -40,6 +41,10 @@ class DropZone(QWidget):
 
         self._hover = False
         self._drag_active = False
+        self._status_active = False
+        self._status_icon = "fa5s.cloud-upload-alt"
+        self._status_color = self.accent_color
+        self._status_text = ""
 
         self.setAcceptDrops(True)
         self.setMinimumHeight(130)
@@ -179,13 +184,19 @@ class DropZone(QWidget):
             f"background: transparent; border: none; "
             f"color: {hover_col}; font-size: 11.5pt; font-weight: 600;"
         )
-        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
+        if self._status_active:
+            self._update_icon(self._status_icon, self._status_color, size=34)
+        else:
+            self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
         self.update()
 
     def leaveEvent(self, event):
         self._hover = False
         self.update_theme()
-        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
+        if self._status_active:
+            self._update_icon(self._status_icon, self._status_color, size=34)
+        else:
+            self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
         self.update()
 
     def mousePressEvent(self, event):
@@ -201,6 +212,7 @@ class DropZone(QWidget):
             )
             if filepath:
                 remember_last_open_dir(filepath)
+                self.file_selected.emit(filepath)
                 self.files_dropped.emit([filepath])
         else:
             filepaths, _ = QFileDialog.getOpenFileNames(
@@ -208,6 +220,7 @@ class DropZone(QWidget):
             )
             if filepaths:
                 remember_last_open_dir(filepaths[0])
+                self.file_selected.emit(filepaths[0])
                 self.files_dropped.emit(filepaths)
 
     # ===== Drag & Drop =====
@@ -235,20 +248,28 @@ class DropZone(QWidget):
 
     def dragLeaveEvent(self, event):
         self._drag_active = False
-        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
-        self.main_label.setText(
-            "Arrastra aquí tus archivos" if not self.single_file
-            else "Arrastra aquí un archivo"
-        )
+        if self._status_active:
+            self._update_icon(self._status_icon, self._status_color, size=34)
+            self.main_label.setText(self._status_text)
+        else:
+            self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
+            self.main_label.setText(
+                "Arrastra aquí tus archivos" if not self.single_file
+                else "Arrastra aquí un archivo"
+            )
         self.update()
 
     def dropEvent(self, event: QDropEvent):
         self._drag_active = False
-        self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
-        self.main_label.setText(
-            "Arrastra aquí tus archivos" if not self.single_file
-            else "Arrastra aquí un archivo"
-        )
+        if self._status_active:
+            self._update_icon(self._status_icon, self._status_color, size=34)
+            self.main_label.setText(self._status_text)
+        else:
+            self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
+            self.main_label.setText(
+                "Arrastra aquí tus archivos" if not self.single_file
+                else "Arrastra aquí un archivo"
+            )
         self.update()
 
         urls = event.mimeData().urls()
@@ -257,6 +278,7 @@ class DropZone(QWidget):
             if os.path.isfile(u.toLocalFile()) and self._is_valid_file(u.toLocalFile())
         ]
         if valid_files:
+            self.file_selected.emit(valid_files[0])
             if self.single_file:
                 self.files_dropped.emit([valid_files[0]])
             else:
@@ -267,6 +289,10 @@ class DropZone(QWidget):
         """Actualiza el texto y el icono de estado de la DropZone."""
         icon_name = "fa5s.check-circle" if success else "fa5s.times-circle"
         icon_color = "#22C55E" if success else "#EF4444"
+        self._status_active = True
+        self._status_icon = icon_name
+        self._status_color = icon_color
+        self._status_text = text
         self._update_icon(icon_name, icon_color, size=34)
         self.main_label.setText(text)
-        self.sub_label.setText("Arrastra más archivos o haz clic para cambiar")
+        self.sub_label.setText("Arrastra otro archivo o haz clic para cambiar")

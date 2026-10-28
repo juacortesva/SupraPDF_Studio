@@ -228,7 +228,9 @@ class OCRPanel(BasePanel):
         self._current_file = file_path
         stem = Path(file_path).stem
         size_str = format_file_size(os.path.getsize(file_path))
-        self.lbl_file_info.setText(f"Archivo cargado: {Path(file_path).name} ({size_str})")
+        info_text = f"Archivo cargado: {Path(file_path).name} ({size_str})"
+        self.lbl_file_info.setText(info_text)
+        self.drop_zone.set_status_text(info_text, True)
         self.output_name_bar.set_suggested_name(f"{stem}_OCR", ".pdf")
         self.btn_run_ocr.setEnabled(True)
         self.card_result.setVisible(False)

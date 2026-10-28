@@ -6,7 +6,7 @@ Brand Footer informativo con tarjeta Onyx e indicador 100% Offline (UX06).
 """
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QLabel, QFrame, QSizePolicy
+    QLabel, QFrame, QSizePolicy, QScrollArea
 )
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
@@ -184,20 +184,54 @@ class Sidebar(QWidget):
 
         main_layout.addWidget(self.tools_label)
 
-        # Botones de las 14 herramientas operativas
+        # Contenedor desplazable para los botones de herramientas
+        self.tools_container = QWidget()
+        self.tools_container.setObjectName("tools_container")
+        self.tools_container.setStyleSheet("background: transparent; border: none;")
+        tools_layout = QVBoxLayout(self.tools_container)
+        tools_layout.setContentsMargins(0, 0, 0, 0)
+        tools_layout.setSpacing(2)
+
+        # Botones de las 15 herramientas operativas
         for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
             btn = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))
             self._buttons.append(btn)
-            main_layout.addWidget(btn)
+            tools_layout.addWidget(btn)
             if i == 1:
                 self.sep_ai = QFrame()
                 self.sep_ai.setFrameShape(QFrame.Shape.HLine)
                 self.sep_ai.setStyleSheet("background-color: #27272A; max-height: 1px; border: none; margin: 2px 6px;")
-                main_layout.addWidget(self.sep_ai)
+                tools_layout.addWidget(self.sep_ai)
 
-        # Empujar hacia el fondo absoluto de la barra lateral
-        main_layout.addStretch()
+        tools_layout.addStretch()
+
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setStyleSheet("""
+            QScrollArea { background: transparent; border: none; }
+            QScrollBar:vertical {
+                background: transparent;
+                width: 6px;
+                margin: 0px;
+            }
+            QScrollBar::handle:vertical {
+                background: rgba(255, 255, 255, 0.15);
+                min-height: 20px;
+                border-radius: 3px;
+            }
+            QScrollBar::handle:vertical:hover {
+                background: rgba(255, 255, 255, 0.3);
+            }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+                height: 0px;
+            }
+        """)
+        self.scroll_area.setWidget(self.tools_container)
+        main_layout.addWidget(self.scroll_area, 1)
 
         # Separador sutil antes de la tarjeta Brand Footer
         self.sep_footer = QFrame()

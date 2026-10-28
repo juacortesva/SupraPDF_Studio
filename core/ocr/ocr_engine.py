@@ -109,7 +109,55 @@ def _recompress_pdf_xobjects(
             if not extracted or "image" not in extracted:
                 continue
             raw_bytes = extracted["image"]
-            with Image.open(io.BytesIO(raw_bytes)) as pil_img:
+            bpc = int(extracted.get("bpc") or 8)
+            bpc_key = doc.xref_get_key(xref, "BitsPerComponent")
+            if bpc_key and bpc_key[0] == "int":
+                try:
+                    bpc = int(bpc_key[1])
+                except ValueError:
+                    pass
+            is_mono_1bit = bpc == 1
+
+            pix = fitz.Pixmap(doc, xref)
+            if pix.alpha:
+                pix = fitz.Pixmap(pix, 0)
+            is_gray = (pix.n == 1) or (
+                pix.colorspace is not None and pix.colorspace.name == fitz.csGRAY.name
+            )
+            if is_gray or pix.n != 3:
+                pix_rgb = fitz.Pixmap(fitz.csRGB, pix)
+            else:
+                pix_rgb = pix
+
+            pil_img = Image.frombytes("RGB", [pix_rgb.width, pix_rgb.height], pix_rgb.samples)
+
+            _, decode_val = doc.xref_get_key(xref, "Decode")
+            if decode_val and "1" in decode_val and "0" in decode_val:
+                tokens = [
+                    t for t in decode_val.replace("[", " ").replace("]", " ").split() if t
+                ]
+                try:
+                    if len(tokens) >= 2 and float(tokens[0]) > float(tokens[1]):
+                        w, h = pil_img.size
+                        if w > 0 and h > 0:
+                            corners = [
+                                pil_img.getpixel((0, 0)),
+                                pil_img.getpixel((w - 1, 0)),
+                                pil_img.getpixel((0, h - 1)),
+                                pil_img.getpixel((w - 1, h - 1)),
+                            ]
+                            avg_lum = sum((c[0] + c[1] + c[2]) / 3.0 for c in corners) / 4.0
+                            if avg_lum < 128.0:
+                                pil_img = ImageOps.invert(pil_img)
+                except ValueError:
+                    pass
+
+            if is_mono_1bit:
+                buf = io.BytesIO()
+                mono_out = pil_img.convert("L").point(lambda p: 255 if p >= 128 else 0, mode="1")
+                mono_out.save(buf, format="PNG", optimize=True)
+                new_bytes = buf.getvalue()
+            else:
                 new_bytes = encode_image_as_jpeg(pil_img, quality=jpeg_quality, max_dim=max_dim)
             if len(new_bytes) < len(raw_bytes):
                 page.replace_image(xref, stream=new_bytes)

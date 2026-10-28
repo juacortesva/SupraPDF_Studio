@@ -12,8 +12,65 @@ import shutil
 import tempfile
 from typing import Callable, Optional
 
-from PIL import Image
+from PIL import Image, ImageOps
 import pymupdf as fitz
+
+
+def _extract_safe_pil_image(doc: fitz.Document, xref: int, extracted: dict) -> tuple[Image.Image, bool]:
+    """
+    Extrae un XObject de imagen respetando espacios de color en escala de grises,
+    imágenes monocromáticas de 1 bit y la matriz /Decode [1 0] para evitar
+    inversión de colores (efecto negativo).
+
+    Retorna:
+        (pil_image_rgb, is_monochrome_1bit)
+    """
+    bpc = int(extracted.get("bpc") or 8)
+    bpc_key = doc.xref_get_key(xref, "BitsPerComponent")
+    if bpc_key and bpc_key[0] == "int":
+        try:
+            bpc = int(bpc_key[1])
+        except ValueError:
+            pass
+    is_mono_1bit = bpc == 1
+
+    pix = fitz.Pixmap(doc, xref)
+    if pix.alpha:
+        pix = fitz.Pixmap(pix, 0)
+
+    is_gray = (pix.n == 1) or (
+        pix.colorspace is not None and pix.colorspace.name == fitz.csGRAY.name
+    )
+    if is_gray or pix.n != 3:
+        pix_rgb = fitz.Pixmap(fitz.csRGB, pix)
+    else:
+        pix_rgb = pix
+
+    pil_img = Image.frombytes("RGB", [pix_rgb.width, pix_rgb.height], pix_rgb.samples)
+
+    # Verificar matriz /Decode [1 0] en el diccionario del XObject
+    _, decode_val = doc.xref_get_key(xref, "Decode")
+    if decode_val and "1" in decode_val and "0" in decode_val:
+        tokens = [
+            t for t in decode_val.replace("[", " ").replace("]", " ").split() if t
+        ]
+        try:
+            if len(tokens) >= 2 and float(tokens[0]) > float(tokens[1]):
+                w, h = pil_img.size
+                if w > 0 and h > 0:
+                    corners = [
+                        pil_img.getpixel((0, 0)),
+                        pil_img.getpixel((w - 1, 0)),
+                        pil_img.getpixel((0, h - 1)),
+                        pil_img.getpixel((w - 1, h - 1)),
+                    ]
+                    avg_lum = sum((c[0] + c[1] + c[2]) / 3.0 for c in corners) / 4.0
+                    if avg_lum < 128.0:
+                        pil_img = ImageOps.invert(pil_img)
+        except ValueError:
+            pass
+
+    return pil_img, is_mono_1bit
 
 
 # Perfiles de compresión configurables
@@ -130,32 +187,25 @@ def compress_pdf(
             if orig_len < 1024:
                 continue
 
-            with Image.open(io.BytesIO(raw_bytes)) as pil_img:
-                # Downsampling con filtro Lanczos si supera la dimensión máxima del perfil
-                max_dim = config["max_dim"]
-                orig_w, orig_h = pil_img.size
-                if max(orig_w, orig_h) > max_dim:
-                    scale = max_dim / float(max(orig_w, orig_h))
-                    new_w = max(1, int(orig_w * scale))
-                    new_h = max(1, int(orig_h * scale))
-                    pil_img = pil_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+            pil_img, is_mono_1bit = _extract_safe_pil_image(doc, xref, extracted)
 
-                # Conversión de espacios de color a RGB para JPEG
-                if pil_img.mode in ("RGBA", "LA", "P"):
-                    rgb_img = Image.new("RGB", pil_img.size, (255, 255, 255))
-                    mask = pil_img.split()[-1] if "A" in pil_img.mode else None
-                    if pil_img.mode == "P":
-                        pil_img = pil_img.convert("RGBA")
-                        mask = pil_img.split()[-1]
-                    rgb_img.paste(pil_img, mask=mask)
-                    pil_img = rgb_img
-                elif pil_img.mode == "CMYK":
-                    pil_img = pil_img.convert("RGB")
-                elif pil_img.mode != "RGB" and pil_img.mode != "L":
-                    pil_img = pil_img.convert("RGB")
+            # Downsampling con filtro Lanczos si supera la dimensión máxima del perfil
+            max_dim = config["max_dim"]
+            orig_w, orig_h = pil_img.size
+            if max(orig_w, orig_h) > max_dim:
+                scale = max_dim / float(max(orig_w, orig_h))
+                new_w = max(1, int(orig_w * scale))
+                new_h = max(1, int(orig_h * scale))
+                pil_img = pil_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
 
-                # Codificación JPEG en memoria
-                buf = io.BytesIO()
+            buf = io.BytesIO()
+            if is_mono_1bit:
+                # Regla estricta: conservar imágenes de línea pura monocromática (1-bit)
+                # en formato FlateDecode / PNG sin pérdida y sin invertir su paleta.
+                mono_out = pil_img.convert("L").point(lambda p: 255 if p >= 128 else 0, mode="1")
+                mono_out.save(buf, format="PNG", optimize=True)
+            else:
+                # Codificación JPEG en memoria con espacio RGB normalizado
                 pil_img.save(
                     buf,
                     format="JPEG",
@@ -163,7 +213,7 @@ def compress_pdf(
                     optimize=True,
                     progressive=True,
                 )
-                new_bytes = buf.getvalue()
+            new_bytes = buf.getvalue()
 
             # REGLA DE ORO: Solo reemplazar si los bytes nuevos son estrictamente menores
             if len(new_bytes) < orig_len:

@@ -105,9 +105,36 @@ class TranslatorPanel(BasePanel):
         self.main_layout.addLayout(header_box)
 
         # 2. DropZone para selección de documento
-        self.drop_zone = DropZone(parent=self, single_file=True)
+        self.drop_zone = DropZone(parent=self, single_file=True, accent_color=ACCENT)
         self.drop_zone.files_dropped.connect(self._on_files_selected)
         self.main_layout.addWidget(self.drop_zone)
+
+        # 2b. Tarjeta activa de archivo cargado (oculta el banner inicial al seleccionar archivo)
+        self.file_card = QFrame()
+        self.file_card.setObjectName("cardFileLoaded")
+        self.file_card.setVisible(False)
+        file_card_layout = QHBoxLayout(self.file_card)
+        file_card_layout.setContentsMargins(16, 12, 16, 12)
+        file_card_layout.setSpacing(12)
+
+        self.lbl_file_icon = QLabel()
+        self.lbl_file_icon.setFixedSize(28, 28)
+        self.lbl_file_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_file_icon.setPixmap(get_icon("fa5s.check-circle", color=ACCENT).pixmap(22, 22))
+        file_card_layout.addWidget(self.lbl_file_icon)
+
+        self.lbl_file_info = QLabel(tr("translator.no_file", "Ningún archivo seleccionado"))
+        self.lbl_file_info.setStyleSheet(f"color: {ACCENT}; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        file_card_layout.addWidget(self.lbl_file_info, 1)
+
+        self.btn_change_file = QPushButton(tr("buttons.change_file", "Cambiar archivo"))
+        self.btn_change_file.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
+        self.btn_change_file.setMinimumHeight(32)
+        self.btn_change_file.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_change_file.clicked.connect(self.drop_zone._open_file_dialog)
+        file_card_layout.addWidget(self.btn_change_file)
+
+        self.main_layout.addWidget(self.file_card)
 
         # 3. Tarjeta de configuración de idiomas
         self.card_options = QFrame()
@@ -238,7 +265,16 @@ class TranslatorPanel(BasePanel):
             return
 
         self._current_file = file_path
-        stem = Path(file_path).stem
+        path_obj = Path(file_path)
+        stem = path_obj.stem
+        size_str = format_file_size(os.path.getsize(file_path))
+        info_text = f"Archivo cargado: {path_obj.name} ({size_str})"
+
+        self.drop_zone.set_status_text(info_text, True)
+        self.drop_zone.setVisible(False)
+        self.lbl_file_info.setText(info_text)
+        self.file_card.setVisible(True)
+
         self.output_name_bar.set_suggested_name(f"{stem}_Traducido", ".pdf")
         self.btn_translate.setEnabled(True)
         self.card_result.setVisible(False)
@@ -246,6 +282,12 @@ class TranslatorPanel(BasePanel):
     def _on_files_selected(self, files: list[str]):
         if files:
             self._on_file_selected(files[0])
+
+    def _load_file(self, files: list | str):
+        if isinstance(files, (list, tuple)) and files:
+            self._on_file_selected(files[0])
+        elif isinstance(files, str):
+            self._on_file_selected(files)
 
     def _swap_languages(self):
         src_code = self.combo_src.currentData()
@@ -344,7 +386,7 @@ class TranslatorPanel(BasePanel):
         self.lbl_subtitle.setStyleSheet(f"font-size: 9.5pt; color: {tokens.text_secondary};")
 
         card_qss = f"""
-            QFrame#cardOptions, QFrame#cardResult {{
+            QFrame#cardOptions, QFrame#cardResult, QFrame#cardFileLoaded {{
                 background-color: {tokens.bg_card};
                 border: 1px solid {tokens.border_subtle};
                 border-radius: 8px;
@@ -352,6 +394,7 @@ class TranslatorPanel(BasePanel):
         """
         self.card_options.setStyleSheet(card_qss)
         self.card_result.setStyleSheet(card_qss)
+        self.file_card.setStyleSheet(card_qss)
 
         combo_qss = f"""
             QComboBox {{
@@ -404,6 +447,7 @@ class TranslatorPanel(BasePanel):
             }}
         """
         self.btn_show_folder.setStyleSheet(sec_btn_qss)
+        self.btn_change_file.setStyleSheet(sec_btn_qss)
 
     def retranslate_ui(self):
         self.lbl_title.setText(tr("translator.title", "Traductor Documental"))

@@ -89,26 +89,39 @@ class TestShellErgonomics:
             win.close()
 
     def test_sidebar_excludes_settings_as_document_tool(self, qapp):
-        """Verifica que el Sidebar contiene únicamente 14 herramientas operativas documentales."""
+        """Verifica que el Sidebar contiene 15 herramientas operativas documentales y oculta OCR si no hay beta."""
+        from core.settings_manager import settings_manager
+        settings_manager.set("enable_beta_features", False, save_now=False)
         sidebar = Sidebar()
         try:
-            assert len(sidebar.TOOLS) == 14
+            assert len(sidebar.TOOLS) == 15
             tool_keys = [t[1] for t in sidebar.TOOLS]
             assert "sidebar.settings" not in tool_keys
             assert "settings" not in tool_keys
-            assert "sidebar.bilingual_reader" not in tool_keys
-            assert "sidebar.translator" not in tool_keys
+            assert "sidebar.image_extractor" in tool_keys
+            assert "sidebar.ocr" in tool_keys
 
             tool_names = [t[2] for t in sidebar.TOOLS]
             assert "Configuración" not in tool_names
-            assert "Lector Bilingüe" not in tool_names
-            assert "Traductor" not in tool_names
+            assert "Extraer Imágenes" in tool_names
 
-            # Los botones visuales también deben ser 14
-            assert len(sidebar._buttons) == 14
+            # Los botones visuales son 15 en total
+            assert len(sidebar._buttons) == 15
             for btn in sidebar._buttons:
                 assert btn.label_text != "Configuración"
+
+            # Con beta desactivado, el botón de OCR debe estar oculto
+            ocr_btn = [b for b, t in zip(sidebar._buttons, sidebar.TOOLS) if t[1] == "sidebar.ocr"][0]
+            assert ocr_btn.isHidden() is True
+
+            # Con beta activado, el botón de OCR debe mostrarse con badge BETA
+            settings_manager.set("enable_beta_features", True, save_now=False)
+            sidebar.update_beta_visibility()
+            assert not ocr_btn.isHidden()
+            assert ocr_btn.badge_label.text() == "BETA"
+            assert not ocr_btn.badge_label.isHidden()
         finally:
+            settings_manager.set("enable_beta_features", False, save_now=False)
             sidebar.close()
 
     def test_brand_footer_exists_and_triggers_about_dialog(self, qapp, monkeypatch):

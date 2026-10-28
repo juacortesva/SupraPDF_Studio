@@ -44,7 +44,8 @@
     "history": "操作历史",
     "ai_assistant": "AI 助手",
     "settings": "设置与偏好",
-    "home": "首页"
+    "home": "首页",
+    "image_extractor": "提取图像"
   },
   "buttons": {
     "browse": "浏览...",

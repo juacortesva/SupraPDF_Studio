@@ -527,6 +527,31 @@ class SettingsPanel(BasePanel):
         scrub_row.addWidget(self.chk_scrub_metadata)
         sec_priv_layout.addLayout(scrub_row)
 
+        # Fila Beta Features
+        beta_sep = QFrame()
+        beta_sep.setFrameShape(QFrame.Shape.HLine)
+        beta_sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none; margin: 6px 0;")
+        sec_priv_layout.addWidget(beta_sep)
+
+        beta_row = QHBoxLayout()
+        beta_text_box = QVBoxLayout()
+        beta_text_box.setSpacing(2)
+        self.lbl_beta_title = QLabel(tr("settings.lbl_beta_title", "Habilitar funciones experimentales (Beta)"))
+        self.lbl_beta_title.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
+        self.lbl_beta_desc = QLabel(tr(
+            "settings.lbl_beta_desc",
+            "Activa herramientas en desarrollo como el Reconocimiento Óptico de Caracteres (OCR)."
+        ))
+        self.lbl_beta_desc.setWordWrap(True)
+        self.lbl_beta_desc.setStyleSheet("color: #94A3B8; font-size: 8.5pt; background: transparent; border: none;")
+        beta_text_box.addWidget(self.lbl_beta_title)
+        beta_text_box.addWidget(self.lbl_beta_desc)
+
+        self.chk_beta_features = FluentToggleSwitch(self, checked=False)
+        beta_row.addLayout(beta_text_box, 1)
+        beta_row.addWidget(self.chk_beta_features)
+        sec_priv_layout.addLayout(beta_row)
+
         layout.addWidget(sec_priv)
 
         # ══════════════════════════════════════════════════════════════════════
@@ -757,6 +782,8 @@ class SettingsPanel(BasePanel):
         self.lbl_sec_priv_desc.setText(tr("settings.sec_privacy_desc", "Protege tu identidad eliminando rastros de autoría y metadatos ocultos en cada exportación."))
         self.lbl_scrub_title.setText(tr("settings.lbl_scrub_title", "Autodestrucción automática de metadatos al exportar (auto_scrub_metadata)"))
         self.lbl_scrub_desc.setText(tr("settings.lbl_scrub_desc", "Limpia automáticamente Autor, Creador, Productor, Fechas de modificación y árbol XMP en todos los PDFs generados."))
+        self.lbl_beta_title.setText(tr("settings.lbl_beta_title", "Habilitar funciones experimentales (Beta)"))
+        self.lbl_beta_desc.setText(tr("settings.lbl_beta_desc", "Activa herramientas en desarrollo como el Reconocimiento Óptico de Caracteres (OCR)."))
 
         # Pie
         self.lbl_config_file.setText(tr("settings.lbl_config_file", f"Archivo de configuración: {settings_manager.config_path}", path=settings_manager.config_path))
@@ -877,6 +904,7 @@ class SettingsPanel(BasePanel):
             self.combo_compression.setCurrentIndex(idx_c)
 
         self.chk_scrub_metadata.setChecked(bool(data.get("auto_scrub_metadata", False)))
+        self.chk_beta_features.setChecked(bool(data.get("enable_beta_features", False)))
 
     def save_preferences(self):
         """Guarda las preferencias en config/user_settings.json y muestra notificación verde Verdant (#22C55E)."""
@@ -912,6 +940,7 @@ class SettingsPanel(BasePanel):
             "image_to_pdf_margin": self.combo_margin.currentData() or "none",
             "default_page_size": self.combo_page_size.currentData() or "A4",
             "auto_scrub_metadata": bool(self.chk_scrub_metadata.isChecked()),
+            "enable_beta_features": bool(self.chk_beta_features.isChecked()),
             "default_compression_ratio": self.combo_compression.currentData() or "medium",
         }
         settings_manager.update(updated, save_now=True)
@@ -1093,7 +1122,7 @@ class SettingsPanel(BasePanel):
                 getattr(self, lbl_name).setStyleSheet(
                     f"color: {txt_sub}; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;"
                 )
-        for lbl_name in ["lbl_auto_open_title", "lbl_scrub_title"]:
+        for lbl_name in ["lbl_auto_open_title", "lbl_scrub_title", "lbl_beta_title"]:
             if hasattr(self, lbl_name):
                 getattr(self, lbl_name).setStyleSheet(
                     f"color: {txt_title}; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;"
@@ -1103,3 +1132,5 @@ class SettingsPanel(BasePanel):
             self.switch_auto_open.update()
         if hasattr(self, "chk_scrub_metadata"):
             self.chk_scrub_metadata.update()
+        if hasattr(self, "chk_beta_features"):
+            self.chk_beta_features.update()

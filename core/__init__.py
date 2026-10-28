@@ -16,6 +16,7 @@ from core.nlp import POSTag, TaggedToken, POSTagger, pos_tagger
 from core.pdf import highlight_words, redact_words, manipulate_by_pos
 from core.comparison import compare_pdfs
 from core.metadata import inspect_metadata, update_metadata, sanitize_metadata
+from core.image_extractor import extract_images_from_pdf
 
 __all__ = [
     "tr", "i18n", "settings_manager", "APP_NAME", "APP_VERSION", "VERSION",
@@ -26,5 +27,6 @@ __all__ = [
     "ChatRepository", "images_to_pdf", "pdf_to_images", "ocr_engine", "OCREngine",
     "POSTag", "TaggedToken", "POSTagger", "pos_tagger",
     "highlight_words", "redact_words", "manipulate_by_pos",
-    "compare_pdfs", "inspect_metadata", "update_metadata", "sanitize_metadata"
+    "compare_pdfs", "inspect_metadata", "update_metadata", "sanitize_metadata",
+    "extract_images_from_pdf"
 ]

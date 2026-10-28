@@ -19,6 +19,7 @@ GITHUB_REPO_URL = "https://github.com/juacortesva/SupraPDF_Studio"
 GITHUB_ISSUES_URL = "https://github.com/juacortesva/SupraPDF_Studio/issues"
 OFFICIAL_WEBSITE_URL = "https://suprapdf.studio"
 FEEDBACK_WEB_URL = "https://suprapdf.studio/feedback"
+DEFAULT_ENABLE_BETA_FEATURES = False
 
 
 def get_windows_display_name(first_names_only: bool = True) -> str:

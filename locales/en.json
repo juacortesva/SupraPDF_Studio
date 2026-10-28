@@ -44,7 +44,8 @@
     "history": "History",
     "ai_assistant": "AI Assistant",
     "settings": "Settings",
-    "home": "Home"
+    "home": "Home",
+    "image_extractor": "Extract Images"
   },
   "buttons": {
     "browse": "Browse...",
@@ -152,7 +153,9 @@
     "sec_user_title": "Profile & Personalization",
     "sec_user_desc": "Personalize your name or nickname for the greeting on the home dashboard.",
     "lbl_user_nickname": "Welcome Name or Nickname:",
-    "placeholder_nickname": "e.g., Alex (leave blank to use system username)"
+    "placeholder_nickname": "e.g., Alex (leave blank to use system username)",
+    "lbl_beta_title": "Enable experimental features (Beta)",
+    "lbl_beta_desc": "Activates tools under development such as Optical Character Recognition (OCR)."
   },
   "panels": {
     "merge": {
@@ -270,5 +273,19 @@
     "md_to_pdf_title": "Markdown to PDF (.md → .pdf)",
     "pdf_to_md_title": "PDF to Markdown (.pdf → .md)",
     "filter_markdown": "Markdown Documents (*.md *.markdown)"
+  },
+  "image_extractor": {
+    "title": "Extract Images",
+    "subtitle": "Extract all embedded photos, figures and graphics in their original quality without rasterizing the document.",
+    "drop_title": "Select PDF to extract images",
+    "no_file": "No PDF document selected",
+    "lbl_output_dir": "Output directory:",
+    "btn_browse": "Browse...",
+    "chk_zip": "Compress images into a .zip file upon completion",
+    "btn_extract": "Extract Images",
+    "extracting": "Extracting embedded images...",
+    "done_msg": "image(s) extracted successfully",
+    "no_images": "No embedded images found in this document.",
+    "btn_open_folder": "Open containing folder"
   }
 }

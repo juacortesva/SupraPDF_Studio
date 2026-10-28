@@ -44,7 +44,8 @@
     "history": "Historique",
     "ai_assistant": "Assistant IA",
     "settings": "Paramètres",
-    "home": "Accueil"
+    "home": "Accueil",
+    "image_extractor": "Extraire les images"
   },
   "buttons": {
     "browse": "Parcourir...",

@@ -69,6 +69,7 @@ class SettingsManager:
             "default_compression_ratio": "medium",  # 'medium', 'high', 'lossless'
             "theme": "dark",                        # 'dark', 'light', 'system'
             "user_nickname": "",                    # Nombre o apodo para saludo personalizado
+            "enable_beta_features": False,           # Funciones experimentales (Beta: OCR, etc.)
         }
 
     @property
@@ -113,6 +114,7 @@ class SettingsManager:
         defaults["user_nickname"] = str(defaults.get("user_nickname", "")).strip()
         defaults["auto_open_output"] = bool(defaults.get("auto_open_output", True))
         defaults["auto_scrub_metadata"] = bool(defaults.get("auto_scrub_metadata", False))
+        defaults["enable_beta_features"] = bool(defaults.get("enable_beta_features", False))
 
         self._settings = defaults
         if not os.path.exists(self._config_path):
@@ -268,6 +270,15 @@ class SettingsManager:
 
     def set_user_nickname(self, name: str, save_now: bool = True) -> None:
         self._settings["user_nickname"] = str(name).strip()
+        if save_now:
+            self.save()
+
+    @property
+    def enable_beta_features(self) -> bool:
+        return bool(self._settings.get("enable_beta_features", False))
+
+    def set_enable_beta_features(self, enabled: bool, save_now: bool = True) -> None:
+        self._settings["enable_beta_features"] = bool(enabled)
         if save_now:
             self.save()
 

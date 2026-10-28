@@ -36,6 +36,7 @@ from utils.helpers import get_default_open_dir, remember_last_open_dir, format_f
 from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager, get_theme_tokens, ThemeTokens
 from utils.tooltip import show_message
 from core.i18n import tr, i18n
+from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from core.ocr.ocr_engine import ocr_engine
 from core.ocr.ocr_tasks import run_ocr_job, DEFAULT_LANG
@@ -321,6 +322,7 @@ class ViewerPanel(BasePanel):
         self.btn_ocr.setToolTip("Reconocer texto con OCR en este documento")
         self.btn_ocr.clicked.connect(self._start_ocr)
         tb_layout.addWidget(self.btn_ocr)
+        self.update_beta_visibility()
 
         # Puentes hacia Editor y Metadatos
         self.btn_bridge_editor = QPushButton("Editar")
@@ -1101,6 +1103,13 @@ class ViewerPanel(BasePanel):
         self.btn_bridge_meta.setText(tr("panels.viewer.btn_meta", "Metadatos"))
         if not (self._ocr_worker is not None and self._ocr_worker.isRunning()):
             self.btn_ocr.setText(tr("panels.viewer.btn_ocr", "OCR"))
+        self.update_beta_visibility()
+
+    def update_beta_visibility(self):
+        """Oculta o muestra el botón de OCR según la preferencia beta_features."""
+        enabled = bool(settings_manager.get("enable_beta_features", False))
+        if hasattr(self, "btn_ocr"):
+            self.btn_ocr.setVisible(enabled)
 
     def _ensure_viewport_background(self):
         """Garantiza que el viewport interno de QPdfView mantenga el fondo del tema sin revertirse a oscuro."""

@@ -4,6 +4,7 @@ Iconos vectoriales profesionales usando qtawesome con acento Verde Verdant / Ony
 Soporte completo multi-idioma (i18n) en tiempo real.
 Brand Footer informativo con tarjeta Onyx e indicador 100% Offline (UX06).
 """
+from typing import Any, List, Optional
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
     QLabel, QFrame, QSizePolicy, QScrollArea
@@ -59,12 +60,30 @@ class SidebarButton(QPushButton):
         layout.addWidget(self.active_indicator)
         layout.addWidget(self.icon_label)
         layout.addWidget(self.text_label)
+
+        # Badge opcional (ej. BETA)
+        self.badge_label = QLabel()
+        self.badge_label.setStyleSheet(
+            "background: rgba(245, 158, 11, 0.2); color: #F59E0B; "
+            "font-family: 'Segoe UI', system-ui, sans-serif; font-size: 7pt; font-weight: 700; "
+            "border-radius: 4px; padding: 1px 4px; border: 1px solid rgba(245, 158, 11, 0.4);"
+        )
+        self.badge_label.setVisible(False)
+        layout.addWidget(self.badge_label)
+
         layout.addStretch()
 
     def set_text(self, text: str):
         """Actualiza el texto del botón dinámicamente."""
         self.label_text = text
         self.text_label.setText(text)
+
+    def set_badge(self, text: Optional[str]):
+        if text:
+            self.badge_label.setText(text)
+            self.badge_label.setVisible(True)
+        else:
+            self.badge_label.setVisible(False)
 
     def _apply_style(self, active: bool):
         mode = get_resolved_theme()
@@ -130,22 +149,23 @@ class Sidebar(QWidget):
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
     about_requested = Signal()  # Disparado al hacer clic en el Brand Footer Onyx
 
-    # 14 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
+    # 15 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
     TOOLS = [
-        ("fa5s.home",                "sidebar.home",         "Inicio",             TOOL_COLORS["home"]),
-        ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",       TOOL_COLORS["ai_assistant"]),
-        ("fa5s.book-open",           "sidebar.viewer",       "Visor PDF",          TOOL_COLORS.get("viewer", "#22C55E")),
-        ("fa5s.link",                "sidebar.merge",        "Unir PDFs",          TOOL_COLORS["merge"]),
-        ("fa5s.cut",                 "sidebar.split",        "Dividir PDF",        TOOL_COLORS["split"]),
-        ("fa5s.compress-arrows-alt", "sidebar.compress",     "Comprimir PDF",      TOOL_COLORS["compress"]),
-        ("fa5s.lock",                "sidebar.security",     "Seguridad",          TOOL_COLORS["security"]),
-        ("fa5s.th-large",            "sidebar.organize",     "Organizar",          TOOL_COLORS["organize"]),
-        ("fa5s.exchange-alt",        "sidebar.convert",      "Conversiones",       TOOL_COLORS["convert"]),
+        ("fa5s.home",                "sidebar.home",             "Inicio",             TOOL_COLORS["home"]),
+        ("fa5s.robot",               "sidebar.ai_assistant",     "Asistente IA",       TOOL_COLORS["ai_assistant"]),
+        ("fa5s.book-open",           "sidebar.viewer",           "Visor PDF",          TOOL_COLORS.get("viewer", "#22C55E")),
+        ("fa5s.link",                "sidebar.merge",            "Unir PDFs",          TOOL_COLORS["merge"]),
+        ("fa5s.cut",                 "sidebar.split",            "Dividir PDF",        TOOL_COLORS["split"]),
+        ("fa5s.compress-arrows-alt", "sidebar.compress",         "Comprimir PDF",      TOOL_COLORS["compress"]),
+        ("fa5s.lock",                "sidebar.security",         "Seguridad",          TOOL_COLORS["security"]),
+        ("fa5s.th-large",            "sidebar.organize",         "Organizar",          TOOL_COLORS["organize"]),
+        ("fa5s.exchange-alt",        "sidebar.convert",          "Conversiones",       TOOL_COLORS["convert"]),
         ("fa5s.edit",                "sidebar.editor",           "Editor Visual",      TOOL_COLORS["editor"]),
+        ("fa5s.images",              "sidebar.image_extractor",  "Extraer Imágenes",   TOOL_COLORS.get("image_extractor", "#22C55E")),
         ("fa5s.history",             "sidebar.history",          "Historial",          TOOL_COLORS["history"]),
-        ("fa5s.fingerprint",         "sidebar.metadata",     "Metadatos",          TOOL_COLORS.get("metadata", "#22C55E")),
-        ("fa5s.columns",             "sidebar.compare",      "Comparar",           TOOL_COLORS.get("compare", "#8B5CF6")),
-        ("fa5s.eye",                 "sidebar.ocr",          "Reconocimiento OCR", TOOL_COLORS.get("ocr", "#22C55E")),
+        ("fa5s.fingerprint",         "sidebar.metadata",         "Metadatos",          TOOL_COLORS.get("metadata", "#22C55E")),
+        ("fa5s.columns",             "sidebar.compare",          "Comparar",           TOOL_COLORS.get("compare", "#8B5CF6")),
+        ("fa5s.eye",                 "sidebar.ocr",              "Reconocimiento OCR", TOOL_COLORS.get("ocr", "#22C55E")),
     ]
 
     def __init__(self, parent=None):
@@ -167,6 +187,7 @@ class Sidebar(QWidget):
         i18n.language_changed.connect(self.retranslate_ui)
         theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
+        self.update_beta_visibility()
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -284,12 +305,25 @@ class Sidebar(QWidget):
         dlg = AboutDialog(parent_win)
         dlg.exec()
 
+    def update_beta_visibility(self):
+        """Oculta o muestra el botón de OCR según enable_beta_features con badge [BETA]."""
+        from core.settings_manager import settings_manager
+        enabled = bool(settings_manager.get("enable_beta_features", False))
+        for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
+            if key == "sidebar.ocr":
+                if i < len(self._buttons):
+                    btn = self._buttons[i]
+                    btn.setVisible(enabled)
+                    if hasattr(btn, "set_badge"):
+                        btn.set_badge("BETA" if enabled else None)
+
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del sidebar cuando cambia el idioma."""
         self.tools_label.setText(tr("sidebar.section_tools", "MÓDULOS Y HERRAMIENTAS"))
         for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
             if i < len(self._buttons):
                 self._buttons[i].set_text(tr(key, default_name))
+        self.update_beta_visibility()
 
     def _select_tool(self, index: int, emit_signal: bool = True):
         for i, btn in enumerate(self._buttons):

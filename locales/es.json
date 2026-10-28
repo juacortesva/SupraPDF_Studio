@@ -44,7 +44,8 @@
     "history": "Historial",
     "ai_assistant": "Asistente IA",
     "settings": "Configuración",
-    "home": "Inicio"
+    "home": "Inicio",
+    "image_extractor": "Extraer Imágenes"
   },
   "buttons": {
     "browse": "Examinar...",
@@ -152,7 +153,9 @@
     "sec_user_title": "Perfil y Personalización",
     "sec_user_desc": "Personaliza tu nombre o apodo para el saludo de bienvenida en el panel de inicio.",
     "lbl_user_nickname": "Nombre o Apodo de Bienvenida:",
-    "placeholder_nickname": "Ej: Juan (dejar en blanco para usar el usuario del sistema)"
+    "placeholder_nickname": "Ej: Juan (dejar en blanco para usar el usuario del sistema)",
+    "lbl_beta_title": "Habilitar funciones experimentales (Beta)",
+    "lbl_beta_desc": "Activa herramientas en desarrollo como el Reconocimiento Óptico de Caracteres (OCR)."
   },
   "panels": {
     "merge": {
@@ -270,5 +273,19 @@
     "md_to_pdf_title": "Markdown a PDF (.md → .pdf)",
     "pdf_to_md_title": "PDF a Markdown (.pdf → .md)",
     "filter_markdown": "Documentos Markdown (*.md *.markdown)"
+  },
+  "image_extractor": {
+    "title": "Extraer Imágenes",
+    "subtitle": "Recupera todas las fotos, figuras y gráficos incrustados en su calidad original sin rasterizar el documento.",
+    "drop_title": "Seleccionar PDF para extraer imágenes",
+    "no_file": "Ningún documento PDF seleccionado",
+    "lbl_output_dir": "Carpeta de destino:",
+    "btn_browse": "Examinar...",
+    "chk_zip": "Comprimir imágenes en un archivo .zip al finalizar",
+    "btn_extract": "Extraer Imágenes",
+    "extracting": "Extrayendo imágenes incrustadas...",
+    "done_msg": "imagen(es) extraída(s) exitosamente",
+    "no_images": "No se encontraron imágenes incrustadas en este documento.",
+    "btn_open_folder": "Abrir carpeta contenedora"
   }
 }

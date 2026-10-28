@@ -44,7 +44,8 @@
     "history": "История",
     "ai_assistant": "ИИ-ассистент",
     "settings": "Настройки",
-    "home": "Главная"
+    "home": "Главная",
+    "image_extractor": "Извлечь изображения"
   },
   "buttons": {
     "browse": "Обзор...",

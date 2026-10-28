@@ -44,7 +44,8 @@
     "history": "Histórico",
     "ai_assistant": "Assistente IA",
     "settings": "Configurações",
-    "home": "Início"
+    "home": "Início",
+    "image_extractor": "Extrair Imagens"
   },
   "buttons": {
     "browse": "Procurar...",

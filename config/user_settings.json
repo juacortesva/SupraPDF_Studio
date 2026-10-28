@@ -6,10 +6,11 @@
     "category_conversion_dir": "C:\\Users\\juand\\Downloads\\Conversiones",
     "category_image_dir": "C:\\Users\\juand\\Downloads\\Imagenes",
     "auto_open_output": true,
-    "image_to_pdf_margin": "none",
+    "image_to_pdf_margin": "large",
     "default_page_size": "A4",
     "auto_scrub_metadata": false,
     "default_compression_ratio": "medium",
-    "theme": "light",
-    "user_nickname": ""
+    "theme": "dark",
+    "user_nickname": "",
+    "enable_beta_features": false
 }

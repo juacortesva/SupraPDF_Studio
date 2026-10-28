@@ -182,8 +182,6 @@ TOOL_COLORS = {
     "organize":     "#22C55E",
     "convert":      "#22C55E",
     "editor":           "#22C55E",
-    "bilingual_reader": "#22C55E",
-    "translator":       "#22C55E",
     "ocr":              "#22C55E",
     "traductor":    "#22C55E",
     "history":      "#64748B",

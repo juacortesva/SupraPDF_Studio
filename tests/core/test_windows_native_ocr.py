@@ -46,12 +46,11 @@ class TestWindowsNativeOCR:
         engine = get_native_ocr_engine("es")
         assert engine is not None
 
-        # 2. Simulación de entorno sin winsdk -> debe retornar StubTesseractFallbackEngine sin crash
+        # 2. Simulación de entorno sin winsdk -> debe lanzar RuntimeError explícito sin stubs
         import core.ocr.windows_ocr as win_ocr_mod
         monkeypatch.setattr(win_ocr_mod, "HAS_WINSDK", False)
-        fallback_eng = get_native_ocr_engine("en")
-        assert isinstance(fallback_eng, StubTesseractFallbackEngine)
-        assert fallback_eng.is_fallback is True
+        with pytest.raises(RuntimeError, match="Fallo en Windows Native OCR"):
+            get_native_ocr_engine("en")
 
     def test_word_extraction_with_bounding_rect_coordinates(self):
         # Crear una imagen de alto contraste renderizada desde PyMuPDF para texto nítido

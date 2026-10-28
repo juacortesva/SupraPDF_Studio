@@ -13,7 +13,6 @@ from core.nlp.pos_tagger import POSTag
 from core.pdf.content_manipulator import highlight_words, redact_words, manipulate_by_pos
 from core.pdf.headers_footers import apply_headers_footers
 from core.tools.registry import ToolParameter, ToolResult, register_tool
-from core.translation.doc_translator import doc_translator
 
 
 @register_tool(
@@ -185,56 +184,6 @@ def tool_highlight_pdf_pos_categories(
         return ToolResult(
             success=False,
             error_message=f"Fallo en tool_highlight_pdf_pos_categories: {str(e)}"
-        )
-
-
-@register_tool(
-    name="translate_text_content",
-    description="Traduce contenido textual entre idiomas soportados con reporte estructurado de omisiones y métrica de cobertura.",
-    category="translation",
-    parameters={
-        "text": ToolParameter(
-            name="text",
-            type=str,
-            required=True,
-            description="Texto de origen a traducir."
-        ),
-        "src_lang": ToolParameter(
-            name="src_lang",
-            type=str,
-            required=True,
-            description="Código de idioma de origen (ej. es, en, fr, pt, ru, zh)."
-        ),
-        "tgt_lang": ToolParameter(
-            name="tgt_lang",
-            type=str,
-            required=True,
-            description="Código de idioma de destino (ej. es, en, fr, pt, ru, zh)."
-        )
-    },
-    is_destructive=False,
-    supports_batch=False
-)
-def tool_translate_text_content(
-    text: str,
-    src_lang: str,
-    tgt_lang: str
-) -> ToolResult:
-    """Handler para traducción documental de texto."""
-    try:
-        res = doc_translator.translate_document_text(
-            text=text,
-            src_lang=src_lang,
-            tgt_lang=tgt_lang
-        )
-        return ToolResult(
-            success=True,
-            data=res
-        )
-    except Exception as e:
-        return ToolResult(
-            success=False,
-            error_message=f"Fallo en tool_translate_text_content: {str(e)}"
         )
 
 

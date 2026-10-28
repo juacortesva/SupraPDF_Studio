@@ -92,18 +92,20 @@ class TestShellErgonomics:
         """Verifica que el Sidebar contiene únicamente 14 herramientas operativas documentales."""
         sidebar = Sidebar()
         try:
-            assert len(sidebar.TOOLS) == 15
+            assert len(sidebar.TOOLS) == 14
             tool_keys = [t[1] for t in sidebar.TOOLS]
             assert "sidebar.settings" not in tool_keys
             assert "settings" not in tool_keys
-            assert "sidebar.bilingual_reader" in tool_keys or "sidebar.translator" in tool_keys
+            assert "sidebar.bilingual_reader" not in tool_keys
+            assert "sidebar.translator" not in tool_keys
 
             tool_names = [t[2] for t in sidebar.TOOLS]
             assert "Configuración" not in tool_names
-            assert "Lector Bilingüe" in tool_names or "Traductor" in tool_names
+            assert "Lector Bilingüe" not in tool_names
+            assert "Traductor" not in tool_names
 
             # Los botones visuales también deben ser 14
-            assert len(sidebar._buttons) == 15
+            assert len(sidebar._buttons) == 14
             for btn in sidebar._buttons:
                 assert btn.label_text != "Configuración"
         finally:

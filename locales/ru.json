@@ -44,8 +44,7 @@
     "history": "История",
     "ai_assistant": "ИИ-ассистент",
     "settings": "Настройки",
-    "home": "Главная",
-    "translator": "Переводчик"
+    "home": "Главная"
   },
   "buttons": {
     "browse": "Обзор...",
@@ -271,10 +270,5 @@
     "md_to_pdf_title": "Markdown в PDF (.md → .pdf)",
     "pdf_to_md_title": "PDF в Markdown (.pdf → .md)",
     "filter_markdown": "Документы Markdown (*.md *.markdown)"
-  },
-  "translator": {
-    "title": "Переводчик документов",
-    "subtitle": "Структурированный 100% оффлайн-перевод с сохранением исходного макета, шрифтов и размеров страниц.",
-    "btn_translate": "Перевести документ"
   }
 }

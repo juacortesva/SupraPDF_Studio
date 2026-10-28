@@ -9,7 +9,6 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from core.worker import PDFWorker
-from ui.panels.translator_panel import TranslatorPanel
 
 
 @pytest.fixture(scope="module")
@@ -57,26 +56,4 @@ def test_pdfworker_has_all_required_signals_and_emits_cleanly(qapp):
     assert "Error simulado" in received_errors
 
 
-def test_translator_panel_updates_loaded_file_card_on_selection(qapp, tmp_path):
-    """
-    Valida que al seleccionar o soltar un archivo en TranslatorPanel se oculta el
-    banner inicial de arrastrar y se muestra la tarjeta de archivo cargado con nombre y tamaño.
-    """
-    sample_pdf = tmp_path / "Contrato_Prueba.pdf"
-    doc = fitz.open()
-    page = doc.new_page()
-    page.insert_text((72, 72), "Hello world")
-    doc.save(str(sample_pdf))
-    doc.close()
 
-    panel = TranslatorPanel()
-    assert not panel.drop_zone.isHidden()
-    assert panel.file_card.isHidden()
-
-    panel._on_files_selected([str(sample_pdf)])
-
-    assert panel.drop_zone.isHidden()
-    assert not panel.file_card.isHidden()
-    assert "Archivo cargado:" in panel.lbl_file_info.text()
-    assert "Contrato_Prueba.pdf" in panel.lbl_file_info.text()
-    assert panel.btn_translate.isEnabled()

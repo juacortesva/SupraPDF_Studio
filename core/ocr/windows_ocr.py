@@ -225,10 +225,10 @@ def get_native_ocr_engine(lang_code: str = "es") -> Any:
     2. Verifica `win_ocr.OcrEngine.is_language_supported(...)`.
     3. Si no está disponible la variante regional exacta (ej. 'es-ES' vs 'es-MX'), busca
        entre los idiomas instalados del perfil o usa `try_create_from_user_profile_languages()`.
-    4. Si `winsdk` no está disponible, hace fallback limpio a `StubTesseractFallbackEngine`.
+    4. Prohibido stubs: si no está disponible o falla, emite RuntimeError explícito.
     """
     if not HAS_WINSDK or win_ocr is None or win_glob is None:
-        return StubTesseractFallbackEngine(lang_code=lang_code)
+        raise RuntimeError("Fallo en Windows Native OCR: runtime WinRT / winsdk no está disponible en este sistema.")
 
     bcp47_tag = map_lang_to_bcp47(lang_code)
     short_prefix = bcp47_tag.split("-", 1)[0].lower()
@@ -255,10 +255,10 @@ def get_native_ocr_engine(lang_code: str = "es") -> Any:
         engine = win_ocr.OcrEngine.try_create_from_user_profile_languages()
         if engine is not None:
             return engine
-    except Exception:
-        pass
+    except Exception as e:
+        raise RuntimeError(f"Fallo en Windows Native OCR: {e}") from e
 
-    return StubTesseractFallbackEngine(lang_code=lang_code)
+    raise RuntimeError(f"Fallo en Windows Native OCR: no se pudo inicializar motor OCR para idioma '{lang_code}'.")
 
 
 def is_windows_ocr_available() -> bool:
@@ -267,7 +267,7 @@ def is_windows_ocr_available() -> bool:
         return False
     try:
         eng = get_native_ocr_engine("es")
-        return eng is not None and not getattr(eng, "is_fallback", False)
+        return eng is not None
     except Exception:
         return False
 
@@ -369,22 +369,16 @@ def extract_words_from_image(
 ) -> List[OcrWord]:
     """
     Extrae la lista de palabras (`OcrWord`) con sus rectángulos delimitadores (`bounding_rect`)
-    desde una imagen o `fitz.Pixmap` utilizando `Windows.Media.Ocr` (o fallback seguro).
+    desde una imagen o `fitz.Pixmap` utilizando directamente `Windows.Media.Ocr`.
     """
     pil_img = _pil_from_input(image_input)
     ocr_eng = engine if engine is not None else get_native_ocr_engine(lang_code)
 
-    if getattr(ocr_eng, "is_fallback", False) or not HAS_WINSDK:
-        if hasattr(ocr_eng, "recognize_pil_image"):
-            return ocr_eng.recognize_pil_image(pil_img)
-        return []
-
     try:
         _, words = _run_async_coro(_recognize_pil_async(pil_img, ocr_eng))
         return words
-    except Exception:
-        fallback = StubTesseractFallbackEngine(lang_code=lang_code)
-        return fallback.recognize_pil_image(pil_img)
+    except Exception as e:
+        raise RuntimeError(f"Fallo en Windows Native OCR: {e}") from e
 
 
 def extract_text_from_image_native(
@@ -392,20 +386,15 @@ def extract_text_from_image_native(
     lang_code: str = "es",
     engine: Optional[Any] = None,
 ) -> str:
-    """Extrae el texto plano completo desde una imagen usando el motor nativo de Windows."""
+    """Extrae el texto plano completo desde una imagen usando directamente el motor nativo de Windows."""
     pil_img = _pil_from_input(image_input)
     ocr_eng = engine if engine is not None else get_native_ocr_engine(lang_code)
-
-    if getattr(ocr_eng, "is_fallback", False) or not HAS_WINSDK:
-        words = extract_words_from_image(pil_img, lang_code=lang_code, engine=ocr_eng)
-        return " ".join(w.text for w in words)
 
     try:
         full_text, _ = _run_async_coro(_recognize_pil_async(pil_img, ocr_eng))
         return full_text
-    except Exception:
-        words = StubTesseractFallbackEngine(lang_code=lang_code).recognize_pil_image(pil_img)
-        return " ".join(w.text for w in words)
+    except Exception as e:
+        raise RuntimeError(f"Fallo en Windows Native OCR: {e}") from e
 
 
 def compress_page_image_jpeg75(
@@ -459,20 +448,41 @@ def inject_transparent_text_layer(
             continue
 
         px = rect.x * scale_x
-        py = (rect.y + rect.height * 0.85) * scale_y
-        fsize = max(5.0, rect.height * scale_y * 0.85)
+        py = rect.y * scale_y
+        pw = max(rect.width * scale_x, 4.0)
+        ph = max(rect.height * scale_y, 4.0)
+        fsize = max(4.0, ph * 0.85)
 
+        box = fitz.Rect(px, py, px + pw, py + ph)
         try:
-            page.insert_text(
-                fitz.Point(px, py),
+            rc = page.insert_textbox(
+                box,
                 txt,
                 fontsize=fsize,
                 fontname="helv",
                 render_mode=3,
             )
+            if rc < 0:
+                page.insert_text(
+                    fitz.Point(px, py + ph * 0.85),
+                    txt,
+                    fontsize=fsize,
+                    fontname="helv",
+                    render_mode=3,
+                )
             inserted += 1
         except Exception:
-            pass
+            try:
+                page.insert_text(
+                    fitz.Point(px, py + ph * 0.85),
+                    txt,
+                    fontsize=fsize,
+                    fontname="helv",
+                    render_mode=3,
+                )
+                inserted += 1
+            except Exception:
+                pass
 
     return inserted
 
@@ -546,9 +556,8 @@ def create_searchable_pdf_native(
         if total_pages == 0:
             raise ValueError(f"El documento PDF '{input_path}' no contiene páginas.")
 
-        effective_dpi = max(120, min(200, dpi))
-        zoom = effective_dpi / 72.0
-        matrix = fitz.Matrix(zoom, zoom)
+        # Renderizado estricto a escala 2.0x para máxima nitidez OCR en WinRT
+        matrix = fitz.Matrix(2.0, 2.0)
 
         page_data: List[Tuple[fitz.Rect, Image.Image, List[OcrWord]]] = []
 

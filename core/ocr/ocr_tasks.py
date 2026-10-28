@@ -70,15 +70,10 @@ def run_ocr_job(
 ) -> str:
     """
     Convierte uno o varios documentos (PDF escaneado / imágenes) en un único PDF buscable
-    con preprocesamiento de alta precisión y compresión intrínseca JPEG.
-
-    Devuelve la ruta absoluta del PDF generado. Lanza `OCRUnavailableError` si Tesseract no existe.
+    utilizando directamente el motor nativo de Windows (Windows.Media.Ocr / WinRT) con
+    capa de texto invisible (render_mode=3) y compresión intrínseca JPEG-75.
     """
-    engine = engine or _default_engine
-    if not engine.is_available():
-        raise OCRUnavailableError(
-            "Tesseract OCR no está disponible. Instálalo o configura su ruta en Ajustes para usar el OCR."
-        )
+    from core.ocr.windows_ocr import create_searchable_pdf_native
 
     paths = [inputs] if isinstance(inputs, str) else list(inputs)
     if not paths:
@@ -88,13 +83,12 @@ def run_ocr_job(
     os.makedirs(out_dir, exist_ok=True)
 
     if len(paths) == 1:
-        return engine.create_searchable_pdf(
-            paths[0],
-            output_pdf,
-            lang=lang,
-            psm=psm,
+        return create_searchable_pdf_native(
+            input_path=paths[0],
+            output_path=output_pdf,
+            lang_code=lang,
+            jpeg_quality=75,
             optimize_size=optimize_size,
-            preprocess=preprocess,
             progress_callback=progress_callback,
             status_callback=status_callback,
         )
@@ -117,13 +111,12 @@ def run_ocr_job(
                     progress_callback(min(99, _base + pct * _span // 100))
 
             part = os.path.join(tmp, f"part_{idx:03d}.pdf")
-            engine.create_searchable_pdf(
-                src,
-                part,
-                lang=lang,
-                psm=psm,
+            create_searchable_pdf_native(
+                input_path=src,
+                output_path=part,
+                lang_code=lang,
+                jpeg_quality=75,
                 optimize_size=optimize_size,
-                preprocess=preprocess,
                 progress_callback=_scaled,
             )
             partials.append(part)

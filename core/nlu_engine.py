@@ -1787,21 +1787,6 @@ def execute_nlu_action(
         if other and os.path.exists(other) and other not in files_to_compose:
             files_to_compose.append(other)
 
-        # Si es traducción directa de un PDF y no se pidió expresamente imponer en hoja carta única
-        if intent == "TRANSLATE_PDF" and len(files_to_compose) == 1 and in_p.suffix.lower() == ".pdf" and not params.get("single_letter_sheet"):
-            from core.translation.doc_translator import translate_pdf_document
-            lang_suffix = (tgt_lang or "TRAD").upper()
-            default_name = f"{stem}_Traducido_{lang_suffix}.pdf"
-            out_p = _resolve_output_path(primary_file, user_target, default_name)
-            out_p = _ensure_extension(out_p, ".pdf")
-            return translate_pdf_document(
-                input_pdf=primary_file,
-                output_pdf=out_p,
-                source_lang=params.get("source_lang", "auto"),
-                target_lang=tgt_lang,
-                progress_callback=progress_callback,
-                status_callback=status_callback,
-            )
 
         lang_suffix = (tgt_lang or "PDF").upper()
         default_name = f"{stem}_Traducido_{lang_suffix}_Carta.pdf" if len(files_to_compose) == 1 else f"Sintesis_Multitarea_{lang_suffix}_Carta.pdf"

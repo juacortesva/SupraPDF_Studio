@@ -2,8 +2,9 @@
 Pruebas unitarias para el motor limpio de traducción de PDFs y TranslatorPanel (v1.1.0 Onyx).
 Cubre:
   - translate_pdf_document: traducción offline limpia sin marcas de agua ni cabeceras parasitarias.
-  - Preservación de dimensiones de página y bloques de texto.
-  - Integración de TranslatorPanel en la UI.
+  - Preservación de dimensiones de página, dibujos vectoriales y bloques de texto.
+  - Traducción específica de 'Hello world, this is a design activity document'.
+  - Integración de TranslatorPanel en la UI y API de salida sin AttributeError.
 """
 
 import os
@@ -14,6 +15,7 @@ import pymupdf as fitz
 from core.translation.doc_translator import translate_pdf_document, doc_translator
 from core.doc_translator import translate_pdf_document as alias_translate_pdf
 from ui.panels.translator_panel import TranslatorPanel
+from ui.output_name_widget import SmartOutputNameWidget
 
 
 @pytest.fixture
@@ -90,13 +92,64 @@ class TestCleanTranslatorEngine:
                 except OSError:
                     pass
 
+    def test_translate_design_activity_document_preserves_vectors(self):
+        """Valida la traducción de frase clave y preservación de vectores sin pérdida de layout."""
+        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f_in:
+            in_pdf = f_in.name
+        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f_out:
+            out_pdf = f_out.name
+
+        try:
+            doc = fitz.open()
+            page = doc.new_page(width=500, height=400)
+            # Dibujar un marco vectorial
+            page.draw_rect(fitz.Rect(20, 20, 480, 380), color=(0.2, 0.4, 0.8), width=2)
+            # Insertar texto
+            page.insert_textbox(
+                fitz.Rect(40, 40, 460, 90),
+                "Hello world, this is a design activity document",
+                fontsize=12,
+                fontname="helv"
+            )
+            doc.save(in_pdf)
+            doc.close()
+
+            translate_pdf_document(in_pdf, out_pdf, source_lang="en", target_lang="es")
+
+            res_doc = fitz.open(out_pdf)
+            txt = res_doc[0].get_text().lower()
+            drawings = res_doc[0].get_drawings()
+            res_doc.close()
+
+            # Validar que los vectores se preservaron intactos
+            assert len(drawings) >= 1
+            # Validar que las frases clave fueron traducidas al español
+            assert "hola mundo" in txt
+            assert "documento" in txt
+            assert "actividad" in txt or "diseño" in txt
+        finally:
+            for p in (in_pdf, out_pdf):
+                if os.path.exists(p):
+                    try:
+                        os.remove(p)
+                    except OSError:
+                        pass
+
     def test_alias_module_export(self):
         """Valida que core.doc_translator re-exporta translate_pdf_document."""
         assert alias_translate_pdf is translate_pdf_document
 
 
 class TestTranslatorPanelUI:
-    """Valida la inicialización del panel visual TranslatorPanel."""
+    """Valida la inicialización del panel visual TranslatorPanel y la API de nombres de salida."""
+
+    def test_smart_output_name_widget_api_compatibility(self, qapp):
+        """Valida que SmartOutputNameWidget expone tanto get_filename como get_file_name."""
+        w = SmartOutputNameWidget()
+        w.set_suggested_name("TestDocument", ".pdf")
+        assert w.get_filename() == "TestDocument.pdf"
+        assert w.get_file_name() == "TestDocument.pdf"
+        w.close()
 
     def test_translator_panel_components(self, qapp, sample_pdf):
         panel = TranslatorPanel()
@@ -120,4 +173,10 @@ class TestTranslatorPanelUI:
         panel.combo_src.setCurrentIndex(1)  # es
         panel.combo_tgt.setCurrentIndex(1)  # en
         panel._swap_languages()
+
+        # Verificar que resolve_output_path y get_file_name no provocan AttributeError
+        out_path = panel.output_name_bar.resolve_output_path(sample_pdf, category="pdf")
+        assert out_path.endswith(".pdf")
+        assert panel.output_name_bar.get_file_name().endswith(".pdf")
+
         panel.close()

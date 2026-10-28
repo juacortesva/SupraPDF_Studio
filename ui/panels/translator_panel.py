@@ -267,12 +267,7 @@ class TranslatorPanel(BasePanel):
         if not self._current_file or not os.path.exists(self._current_file):
             return
 
-        out_name = self.output_name_bar.get_file_name()
-        if not out_name.endswith(".pdf"):
-            out_name += ".pdf"
-
-        out_dir = settings_manager.get_output_dir_for_category("pdf") or str(Path(self._current_file).parent)
-        out_path = os.path.join(out_dir, out_name)
+        out_path = self.output_name_bar.resolve_output_path(self._current_file, category="pdf")
 
         src_lang = self.combo_src.currentData()
         tgt_lang = self.combo_tgt.currentData()

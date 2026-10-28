@@ -292,6 +292,10 @@ class SmartOutputNameWidget(QWidget):
                 raw = f"{stem}{self._default_ext}"
         return raw
 
+    def get_file_name(self, fallback_stem: Optional[str] = None) -> str:
+        """Alias retrocompatible para get_filename."""
+        return self.get_filename(fallback_stem=fallback_stem)
+
     def resolve_output_path(
         self,
         source_file: Optional[str] = None,

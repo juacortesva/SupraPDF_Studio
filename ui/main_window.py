@@ -76,7 +76,7 @@ from ui.panels.security_panel import SecurityPanel
 from ui.panels.organize_panel import OrganizePanel
 from ui.panels.convert_panel import ConvertPanel
 from ui.panels.editor_panel import EditorPanel
-from ui.panels.translator_panel import TranslatorPanel
+from ui.panels.bilingual_reader_panel import BilingualReaderPanel, TranslatorPanel
 from ui.panels.ocr_panel import OCRPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
@@ -237,7 +237,7 @@ class AntigravityDualHeader(QWidget):
             (7, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
             (8, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
             (9, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
-            (10, "sidebar.translator", "Traductor Documental", "fa5s.language"),
+            (10, "sidebar.bilingual_reader", "Lector Bilingüe", "fa5s.language"),
             (11, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
             (12, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
             (13, "sidebar.compare", "Comparar Documentos", "fa5s.columns"),
@@ -1165,6 +1165,8 @@ class MainWindow(QMainWindow):
         "organize": 7,
         "convert": 8,
         "editor": 9,
+        "bilingual_reader": 10,
+        "lector_bilingue": 10,
         "translator": 10,
         "traductor": 10,
         "history": 11,
@@ -1465,12 +1467,17 @@ class MainWindow(QMainWindow):
         self.lazy_factory.register_panel("convert", ConvertPanel, index=8)
         self.lazy_factory.register_panel("editor", EditorPanel, index=9)
 
-        def _create_translator():
-            p = TranslatorPanel()
+        def _create_bilingual_reader():
+            p = BilingualReaderPanel()
             p.action_requested.connect(self._on_viewer_action_requested)
             return p
 
-        self.lazy_factory.register_panel("translator", _create_translator, index=10, aliases=["traductor"])
+        self.lazy_factory.register_panel(
+            "bilingual_reader",
+            _create_bilingual_reader,
+            index=10,
+            aliases=["translator", "traductor", "lector_bilingue"],
+        )
         self.lazy_factory.register_panel("history", HistoryPanel, index=11)
         self.lazy_factory.register_panel("metadata", MetadataPanel, index=12, aliases=["metadatos"])
 

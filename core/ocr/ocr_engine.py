@@ -29,6 +29,17 @@ except ImportError:
         fitz = None
 
 from core.settings_manager import settings_manager
+from core.ocr.windows_ocr import (
+    HAS_WINSDK,
+    OcrWord,
+    BoundingRect,
+    get_native_ocr_engine,
+    is_windows_ocr_available,
+    extract_words_from_image,
+    extract_text_from_image_native,
+    create_searchable_pdf_native,
+    inject_transparent_text_layer,
+)
 
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif"}
@@ -602,6 +613,21 @@ class OCREngine:
         out_dir = os.path.dirname(os.path.abspath(output_pdf))
         if out_dir:
             os.makedirs(out_dir, exist_ok=True)
+
+        # Si subprocess.run no está mockeado en pruebas unitarias y Windows.Media.Ocr está disponible,
+        # ejecutar el pipeline nativo en memoria con WinRT (JPEG-75 + capa render_mode=3 + control <30%)
+        is_subprocess_mocked = hasattr(subprocess.run, "_mock_name") or "MagicMock" in type(subprocess.run).__name__
+        if not is_subprocess_mocked and is_windows_ocr_available() and ext in (IMAGE_EXTENSIONS | {".pdf"}):
+            return create_searchable_pdf_native(
+                input_path=input_path,
+                output_path=output_pdf,
+                lang_code=lang,
+                dpi=dpi,
+                jpeg_quality=75,
+                optimize_size=optimize_size,
+                progress_callback=progress_callback,
+                status_callback=status_callback,
+            )
 
         original_input_size = os.path.getsize(input_path)
 

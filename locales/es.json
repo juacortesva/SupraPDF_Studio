@@ -45,7 +45,8 @@
     "ai_assistant": "Asistente IA",
     "settings": "Configuración",
     "home": "Inicio",
-    "translator": "Traductor"
+    "bilingual_reader": "Lector Bilingüe",
+    "translator": "Lector Bilingüe"
   },
   "buttons": {
     "browse": "Examinar...",

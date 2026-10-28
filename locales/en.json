@@ -45,7 +45,8 @@
     "ai_assistant": "AI Assistant",
     "settings": "Settings",
     "home": "Home",
-    "translator": "Translator"
+    "bilingual_reader": "Bilingual Reader",
+    "translator": "Bilingual Reader"
   },
   "buttons": {
     "browse": "Browse...",

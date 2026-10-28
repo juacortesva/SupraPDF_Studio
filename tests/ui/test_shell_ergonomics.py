@@ -96,11 +96,11 @@ class TestShellErgonomics:
             tool_keys = [t[1] for t in sidebar.TOOLS]
             assert "sidebar.settings" not in tool_keys
             assert "settings" not in tool_keys
-            assert "sidebar.translator" in tool_keys
+            assert "sidebar.bilingual_reader" in tool_keys or "sidebar.translator" in tool_keys
 
             tool_names = [t[2] for t in sidebar.TOOLS]
             assert "Configuración" not in tool_names
-            assert "Traductor" in tool_names
+            assert "Lector Bilingüe" in tool_names or "Traductor" in tool_names
 
             # Los botones visuales también deben ser 14
             assert len(sidebar._buttons) == 15

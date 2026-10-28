@@ -18,6 +18,8 @@ LANGUAGE_ALIASES: Dict[str, str] = {
     "en": "en", "eng": "en", "ingles": "en", "inglés": "en", "english": "en",
     "ru": "ru", "rus": "ru", "ruso": "ru", "russian": "ru", "русский": "ru",
     "fr": "fr", "fra": "fr", "frances": "fr", "francés": "fr", "french": "fr", "français": "fr",
+    "de": "de", "deu": "de", "ger": "de", "aleman": "de", "alemán": "de", "german": "de", "deutsch": "de",
+    "it": "it", "ita": "it", "italiano": "it", "italian": "it",
     "pt": "pt", "por": "pt", "portugues": "pt", "portugués": "pt", "portuguese": "pt", "português": "pt",
     "zh": "zh", "chi": "zh", "chino": "zh", "chinese": "zh", "中文": "zh", "mandarin": "zh",
     "auto": "auto",

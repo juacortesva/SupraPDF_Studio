@@ -43,7 +43,7 @@ class TestRefinementQA:
     def test_sidebar_hierarchy_and_separator(self, qapp):
         """Valida que Asistente IA esté en posición 2 (índice 1) con separador posterior."""
         sidebar = Sidebar()
-        assert len(sidebar.TOOLS) == 14
+        assert len(sidebar.TOOLS) == 15
         assert sidebar.TOOLS[0][1] == "sidebar.home"
         assert sidebar.TOOLS[1][1] == "sidebar.ai_assistant"
         assert sidebar.TOOLS[2][1] == "sidebar.viewer"

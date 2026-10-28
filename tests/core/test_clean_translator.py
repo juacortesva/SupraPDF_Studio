@@ -180,3 +180,19 @@ class TestTranslatorPanelUI:
         assert panel.output_name_bar.get_file_name().endswith(".pdf")
 
         panel.close()
+
+    def test_translator_panel_update_progress_no_attribute_error(self, qapp, sample_pdf):
+        """Valida que TranslatorPanel.update_progress y ProgressPanel.update_progress responden sin lanzar AttributeError."""
+        panel = TranslatorPanel()
+        try:
+            panel._on_file_selected(sample_pdf)
+            panel.progress_panel.start("Iniciando traducción...", input_path=sample_pdf, tool_id="translator")
+            panel.update_progress(25, "Traduciendo página 1 de 2...")
+            assert panel.progress_panel.progress_bar.value() == 25
+            assert "Traduciendo página 1" in panel.progress_panel.status_label.text()
+
+            panel._on_progress(75, "Casi listo...")
+            assert panel.progress_panel.progress_bar.value() == 75
+            assert "Casi listo" in panel.progress_panel.status_label.text()
+        finally:
+            panel.close()

@@ -2,7 +2,8 @@
 Tareas OCR de alto nivel para la UI (Requisito F07).
 
 Capa fina sobre `core.ocr.ocr_engine.OCREngine` pensada para ejecutarse dentro de `PDFWorker`
-(recibe `progress_callback` / `status_callback`) y compartida por el Visor y el panel de Conversiones.
+(recibe `progress_callback` / `status_callback`) y compartida por el Visor, el panel dedicado de OCR
+y el panel de Conversiones.
 """
 
 from __future__ import annotations
@@ -60,15 +61,18 @@ def run_ocr_job(
     inputs: Union[str, Sequence[str]],
     output_pdf: str,
     lang: str = DEFAULT_LANG,
+    psm: Union[int, str] = 6,
+    optimize_size: bool = True,
+    preprocess: bool = True,
     progress_callback: Optional[Callable[[int], None]] = None,
     status_callback: Optional[Callable[[str], None]] = None,
     engine=None,
 ) -> str:
     """
-    Convierte uno o varios documentos (PDF escaneado / imágenes) en un único PDF buscable.
+    Convierte uno o varios documentos (PDF escaneado / imágenes) en un único PDF buscable
+    con preprocesamiento de alta precisión y compresión intrínseca JPEG.
 
     Devuelve la ruta absoluta del PDF generado. Lanza `OCRUnavailableError` si Tesseract no existe.
-    Con varias entradas, cada una se procesa por separado y se fusionan en `output_pdf`.
     """
     engine = engine or _default_engine
     if not engine.is_available():
@@ -85,8 +89,14 @@ def run_ocr_job(
 
     if len(paths) == 1:
         return engine.create_searchable_pdf(
-            paths[0], output_pdf, lang=lang,
-            progress_callback=progress_callback, status_callback=status_callback,
+            paths[0],
+            output_pdf,
+            lang=lang,
+            psm=psm,
+            optimize_size=optimize_size,
+            preprocess=preprocess,
+            progress_callback=progress_callback,
+            status_callback=status_callback,
         )
 
     if fitz is None:  # pragma: no cover
@@ -107,7 +117,15 @@ def run_ocr_job(
                     progress_callback(min(99, _base + pct * _span // 100))
 
             part = os.path.join(tmp, f"part_{idx:03d}.pdf")
-            engine.create_searchable_pdf(src, part, lang=lang, progress_callback=_scaled)
+            engine.create_searchable_pdf(
+                src,
+                part,
+                lang=lang,
+                psm=psm,
+                optimize_size=optimize_size,
+                preprocess=preprocess,
+                progress_callback=_scaled,
+            )
             partials.append(part)
 
         merged = fitz.open()
@@ -115,7 +133,14 @@ def run_ocr_job(
             for part in partials:
                 with fitz.open(part) as sub:
                     merged.insert_pdf(sub)
-            merged.save(output_pdf)
+            merged.save(
+                output_pdf,
+                garbage=4,
+                clean=True,
+                deflate=True,
+                deflate_images=True,
+                deflate_fonts=True,
+            )
         finally:
             merged.close()
 

@@ -190,3 +190,41 @@ def test_portable_tesseract_independence_from_program_files():
         assert resolved_path is not None
         assert "bin" in resolved_path and "tesseract.exe" in resolved_path
         assert engine.is_tesseract_available() is True
+
+
+def test_viewer_search_cleanup_on_new_file(qapp, sample_pdf, tmp_path):
+    """Valida que al realizar una búsqueda en un archivo A y abrir un archivo B, el visor no arroje excepción y la búsqueda quede limpia."""
+    file_b = tmp_path / "segundo_documento.pdf"
+    doc_b = fitz.open()
+    pg = doc_b.new_page()
+    pg.insert_text((72, 100), "Contenido completamente distinto del documento B", fontsize=12)
+    doc_b.save(str(file_b))
+    doc_b.close()
+
+    panel = ViewerPanel()
+    try:
+        panel.load_document(sample_pdf)
+        panel._toggle_search_bar(True)
+        panel.search_bar.setText("TerminoEspecial")
+
+        for _ in range(25):
+            QTest.qWait(20)
+            if panel.search_model.count() >= 1:
+                break
+
+        assert panel.search_model.count() >= 1
+        assert len(panel.search_results) >= 1
+        assert panel.current_search_index >= 0
+
+        # Abrir de inmediato el archivo B mientras la búsqueda está activa
+        panel.load_document(str(file_b))
+        QTest.qWait(30)
+
+        assert panel.search_bar.text() == ""
+        assert panel.search_results == []
+        assert panel.current_search_index == -1
+        assert panel.search_model.searchString() == ""
+        assert panel.lbl_match_count.text() == "0 coincidencias"
+        assert panel._current_file == str(file_b.resolve())
+    finally:
+        panel.close_document()

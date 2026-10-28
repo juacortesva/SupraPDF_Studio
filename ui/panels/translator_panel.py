@@ -274,27 +274,40 @@ class TranslatorPanel(BasePanel):
 
         self.btn_translate.setEnabled(False)
         self.card_result.setVisible(False)
-        self.progress_panel.setVisible(True)
-        self.progress_panel.set_progress(0, tr("translator.starting", "Iniciando traducción offline..."))
-
-        self._worker = PDFWorker(
-            translate_pdf_document,
-            input_pdf=self._current_file,
-            output_pdf=out_path,
-            source_lang=src_lang,
-            target_lang=tgt_lang,
+        start_msg = tr("translator.starting", "Iniciando traducción offline...")
+        self.progress_panel.start(
+            start_msg,
+            output_path=out_path,
+            input_path=self._current_file,
+            tool_id="translator",
         )
-        self._worker.progress.connect(self._on_progress)
-        self._worker.status.connect(self._on_status)
-        self._worker.finished.connect(lambda res: self._on_finished(out_path))
-        self._worker.error.connect(self._on_error)
-        self._worker.start()
+        self.progress_panel.update_progress(0, start_msg)
 
-    def _on_progress(self, pct: int):
-        self.progress_panel.set_progress(pct)
+        try:
+            self._worker = PDFWorker(
+                translate_pdf_document,
+                input_pdf=self._current_file,
+                output_pdf=out_path,
+                source_lang=src_lang,
+                target_lang=tgt_lang,
+            )
+            self._worker.progress.connect(self._on_progress)
+            self._worker.status.connect(self._on_status)
+            self._worker.finished.connect(lambda res: self._on_finished(out_path))
+            self._worker.error.connect(self._on_error)
+            self._worker.start()
+        except Exception as exc:
+            self._on_error(str(exc))
+
+    def update_progress(self, pct: int, message: str = None):
+        """Actualiza el progreso y mensaje de estado en el ProgressPanel."""
+        self.progress_panel.update_progress(pct, message)
+
+    def _on_progress(self, pct: int, message: str = None):
+        self.progress_panel.update_progress(pct, message)
 
     def _on_status(self, text: str):
-        self.progress_panel.set_status(text)
+        self.progress_panel.update_status(text)
 
     def _on_finished(self, out_path: str):
         self._last_output_pdf = out_path

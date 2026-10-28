@@ -360,11 +360,17 @@ class ProgressPanel(QWidget):
         self.actions_widget.setVisible(False)
         self.setVisible(True)
 
-    def update_progress(self, value: int):
+    def update_progress(self, value: int, message: str = None):
         self.progress_bar.setValue(value)
+        if message is not None:
+            self.status_label.setText(message)
 
     def update_status(self, message: str):
         self.status_label.setText(message)
+
+    # Aliases retrocompatibles
+    set_progress = update_progress
+    set_status = update_status
 
     def finish(self, success: bool, message: str, output_path: str = None):
         """Finaliza el panel con resultado, registra auditoría en DB y muestra botones si tuvo éxito."""

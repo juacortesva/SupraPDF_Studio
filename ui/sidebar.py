@@ -130,22 +130,23 @@ class Sidebar(QWidget):
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
     about_requested = Signal()  # Disparado al hacer clic en el Brand Footer Onyx
 
-    # 14 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
+    # 15 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
     TOOLS = [
-        ("fa5s.home",                "sidebar.home",         "Inicio",         TOOL_COLORS["home"]),
-        ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",   TOOL_COLORS["ai_assistant"]),
-        ("fa5s.book-open",           "sidebar.viewer",       "Visor PDF",      TOOL_COLORS.get("viewer", "#22C55E")),
-        ("fa5s.link",                "sidebar.merge",        "Unir PDFs",      TOOL_COLORS["merge"]),
-        ("fa5s.cut",                 "sidebar.split",        "Dividir PDF",    TOOL_COLORS["split"]),
-        ("fa5s.compress-arrows-alt", "sidebar.compress",     "Comprimir PDF",  TOOL_COLORS["compress"]),
-        ("fa5s.lock",                "sidebar.security",     "Seguridad",      TOOL_COLORS["security"]),
-        ("fa5s.th-large",            "sidebar.organize",     "Organizar",      TOOL_COLORS["organize"]),
-        ("fa5s.exchange-alt",        "sidebar.convert",      "Conversiones",   TOOL_COLORS["convert"]),
-        ("fa5s.edit",                "sidebar.editor",       "Editor Visual",  TOOL_COLORS["editor"]),
-        ("fa5s.language",            "sidebar.translator",   "Traductor",      TOOL_COLORS.get("translator", "#22C55E")),
-        ("fa5s.history",             "sidebar.history",      "Historial",      TOOL_COLORS["history"]),
-        ("fa5s.fingerprint",         "sidebar.metadata",     "Metadatos",      TOOL_COLORS.get("metadata", "#22C55E")),
-        ("fa5s.columns",             "sidebar.compare",      "Comparar",       TOOL_COLORS.get("compare", "#8B5CF6")),
+        ("fa5s.home",                "sidebar.home",         "Inicio",             TOOL_COLORS["home"]),
+        ("fa5s.robot",               "sidebar.ai_assistant", "Asistente IA",       TOOL_COLORS["ai_assistant"]),
+        ("fa5s.book-open",           "sidebar.viewer",       "Visor PDF",          TOOL_COLORS.get("viewer", "#22C55E")),
+        ("fa5s.link",                "sidebar.merge",        "Unir PDFs",          TOOL_COLORS["merge"]),
+        ("fa5s.cut",                 "sidebar.split",        "Dividir PDF",        TOOL_COLORS["split"]),
+        ("fa5s.compress-arrows-alt", "sidebar.compress",     "Comprimir PDF",      TOOL_COLORS["compress"]),
+        ("fa5s.lock",                "sidebar.security",     "Seguridad",          TOOL_COLORS["security"]),
+        ("fa5s.th-large",            "sidebar.organize",     "Organizar",          TOOL_COLORS["organize"]),
+        ("fa5s.exchange-alt",        "sidebar.convert",      "Conversiones",       TOOL_COLORS["convert"]),
+        ("fa5s.edit",                "sidebar.editor",       "Editor Visual",      TOOL_COLORS["editor"]),
+        ("fa5s.language",            "sidebar.translator",   "Traductor",          TOOL_COLORS.get("translator", "#22C55E")),
+        ("fa5s.history",             "sidebar.history",      "Historial",          TOOL_COLORS["history"]),
+        ("fa5s.fingerprint",         "sidebar.metadata",     "Metadatos",          TOOL_COLORS.get("metadata", "#22C55E")),
+        ("fa5s.columns",             "sidebar.compare",      "Comparar",           TOOL_COLORS.get("compare", "#8B5CF6")),
+        ("fa5s.eye",                 "sidebar.ocr",          "Reconocimiento OCR", TOOL_COLORS.get("ocr", "#22C55E")),
     ]
 
     def __init__(self, parent=None):

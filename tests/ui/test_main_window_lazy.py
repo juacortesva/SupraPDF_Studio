@@ -68,12 +68,17 @@ class TestMainWindowLazyIntegration:
             assert isinstance(comp_panel, ComparePanel)
             assert win.stack.currentWidget() is comp_panel
 
-            # 6. Navegar a Settings (índice 14)
+            # 6. Navegar a OCR (índice 14)
+            win.navigate_to_panel("ocr")
+            assert win.lazy_factory.is_instantiated(14) is True
+            assert win.lazy_factory.is_instantiated("ocr") is True
+
+            # 7. Navegar a Settings (índice 15)
             win.navigate_to_tool("settings")
 
-            assert win.lazy_factory.is_instantiated(14) is True
+            assert win.lazy_factory.is_instantiated(15) is True
             assert win.lazy_factory.is_instantiated("settings") is True
-            sett_panel = win.panels[14]
+            sett_panel = win.panels[15]
             assert isinstance(sett_panel, SettingsPanel)
             assert win.stack.currentWidget() is sett_panel
 

@@ -1,7 +1,9 @@
 """
-Motor de OCR Offline para SupraPDF Studio (v1.1.0).
-Implementa DEC-001 (Alternativa A: Tesseract OCR empaquetado/embebido) con detección
-automática de rutas en Windows, extracción de texto y generación de PDFs buscables (Sandwich PDF).
+Motor de OCR Offline de Alta Precisión para SupraPDF Studio (v1.1.0 Onyx).
+Implementa DEC-001 (Tesseract OCR portable) con:
+  - Preprocesamiento óptico adaptativo (escala de grises, autocontraste y realce de bordes).
+  - Modos de segmentación configurables (--psm 6 con preserve_interword_spaces=1 y --psm 11).
+  - Pipeline de compresión intrínseca JPEG-75 y guardarraíl de 120 DPI (cero inflado de PDFs).
 """
 
 from __future__ import annotations
@@ -16,6 +18,8 @@ import tempfile
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple, Union
 
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+
 try:
     import pymupdf as fitz
 except ImportError:
@@ -28,6 +32,223 @@ from core.settings_manager import settings_manager
 
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif"}
+
+
+def preprocess_image_for_ocr(img: Image.Image) -> Image.Image:
+    """
+    Aplica preprocesamiento de imagen (conversión a escala de grises, autocontraste
+    adaptativo y nitidez) para limpiar artefactos y mejorar el reconocimiento en
+    fuentes especiales, recuadros, fichas y textos dispersos.
+    """
+    gray = img.convert("L")
+    contrasted = ImageOps.autocontrast(gray, cutoff=1)
+    enhanced = ImageEnhance.Contrast(contrasted).enhance(1.35)
+    sharpened = enhanced.filter(ImageFilter.SHARPEN)
+    return sharpened
+
+
+def encode_image_as_jpeg(
+    img: Image.Image,
+    quality: int = 75,
+    max_dim: Optional[int] = None,
+) -> bytes:
+    """
+    Codifica una imagen PIL como JPEG optimizado en memoria, aplicando downsampling
+    Lanczos si supera `max_dim`. Prohibido incrustar mapas de bits crudos o PNGs sin optimizar.
+    """
+    work_img = img
+    if max_dim is not None and max(work_img.size) > max_dim:
+        scale = max_dim / float(max(work_img.size))
+        new_w = max(1, int(work_img.size[0] * scale))
+        new_h = max(1, int(work_img.size[1] * scale))
+        work_img = work_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+
+    if work_img.mode in ("RGBA", "LA", "P"):
+        rgb = Image.new("RGB", work_img.size, (255, 255, 255))
+        if work_img.mode == "P":
+            work_img = work_img.convert("RGBA")
+        mask = work_img.split()[-1] if "A" in work_img.mode else None
+        rgb.paste(work_img, mask=mask)
+        work_img = rgb
+    elif work_img.mode == "CMYK":
+        work_img = work_img.convert("RGB")
+    elif work_img.mode not in ("RGB", "L"):
+        work_img = work_img.convert("RGB")
+
+    buf = io.BytesIO()
+    work_img.save(buf, format="JPEG", quality=quality, optimize=True, progressive=True)
+    return buf.getvalue()
+
+
+def _recompress_pdf_xobjects(
+    pdf_path: str,
+    target_dpi: int = 120,
+    jpeg_quality: int = 65,
+) -> None:
+    """
+    Recomprime todas las imágenes XObject de un PDF a la resolución objetivo (ej. 120 DPI)
+    en JPEG optimizado y guarda con deflación y limpieza de objetos.
+    """
+    if fitz is None or not os.path.exists(pdf_path):
+        return
+
+    doc = fitz.open(pdf_path)
+    max_dim = max(400, int(11.0 * target_dpi))  # ~1320px para 120 DPI en página estándar
+
+    xref_to_page = {}
+    for p_idx in range(len(doc)):
+        page = doc[p_idx]
+        for img_info in page.get_images(full=True):
+            xref = img_info[0]
+            if xref > 0 and xref not in xref_to_page:
+                xref_to_page[xref] = page
+
+    for xref, page in xref_to_page.items():
+        try:
+            extracted = doc.extract_image(xref)
+            if not extracted or "image" not in extracted:
+                continue
+            raw_bytes = extracted["image"]
+            with Image.open(io.BytesIO(raw_bytes)) as pil_img:
+                new_bytes = encode_image_as_jpeg(pil_img, quality=jpeg_quality, max_dim=max_dim)
+            if len(new_bytes) < len(raw_bytes):
+                page.replace_image(xref, stream=new_bytes)
+        except Exception:
+            pass
+
+    out_dir = os.path.dirname(os.path.abspath(pdf_path)) or "."
+    fd, tmp_path = tempfile.mkstemp(suffix=".pdf", dir=out_dir)
+    os.close(fd)
+    try:
+        doc.save(
+            tmp_path,
+            garbage=4,
+            clean=True,
+            deflate=True,
+            deflate_images=True,
+            deflate_fonts=True,
+        )
+    finally:
+        doc.close()
+
+    if os.path.exists(tmp_path):
+        if os.path.getsize(tmp_path) < os.path.getsize(pdf_path):
+            shutil.move(tmp_path, pdf_path)
+        else:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+
+
+
+
+def _recognize_words_winrt(
+    img_path: str,
+    startupinfo: Optional[subprocess.STARTUPINFO] = None,
+    creationflags: int = 0,
+) -> List[Tuple[float, float, float, float, str]]:
+    """
+    Ejecuta reconocimiento óptico de caracteres nativo de Windows (Windows.Media.Ocr.OcrEngine)
+    retornando tuplas (x, y, width, height, word_text) en coordenadas de píxeles de la imagen.
+    """
+    if os.name != "nt" or not os.path.exists(img_path):
+        return []
+
+    abs_img = os.path.abspath(img_path).replace("'", "''")
+    ps_script = f"""
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType = WindowsRuntime]
+
+function Await($WinRtTask, $ResultType) {{
+    $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {{ $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' }})[0]
+    $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+    $netTask = $asTask.Invoke($null, @($WinRtTask))
+    $netTask.Wait(-1) | Out-Null
+    return $netTask.Result
+}}
+
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync('{abs_img}')) ([Windows.Storage.StorageFile])
+$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+$decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+$bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+$result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+foreach ($line in $result.Lines) {{
+    foreach ($word in $line.Words) {{
+        $r = $word.BoundingRect
+        Write-Output "$($r.X)|$($r.Y)|$($r.Width)|$($r.Height)|$($word.Text)"
+    }}
+}}
+$stream.Dispose()
+"""
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", ps_script],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            startupinfo=startupinfo,
+            creationflags=creationflags,
+            timeout=45,
+        )
+        words: List[Tuple[float, float, float, float, str]] = []
+        for line in (res.stdout or "").splitlines():
+            parts = line.strip().split("|", 4)
+            if len(parts) == 5:
+                try:
+                    x = float(parts[0].replace(",", "."))
+                    y = float(parts[1].replace(",", "."))
+                    w = float(parts[2].replace(",", "."))
+                    h = float(parts[3].replace(",", "."))
+                    txt = parts[4].strip()
+                    if txt:
+                        words.append((x, y, w, h, txt))
+                except ValueError:
+                    pass
+        return words
+    except Exception:
+        return []
+
+
+def _inject_winrt_ocr_layer(
+    page: Any,
+    img_path: str,
+    img_size: Tuple[int, int],
+    startupinfo: Optional[subprocess.STARTUPINFO] = None,
+    creationflags: int = 0,
+) -> None:
+    """
+    Si la página PDF generada aún no posee capa de texto seleccionable, inyecta la capa
+    de texto invisible (render_mode=3) usando las coordenadas exactas de Windows.Media.Ocr.
+    """
+    if page.get_text().strip():
+        return
+    words = _recognize_words_winrt(img_path, startupinfo=startupinfo, creationflags=creationflags)
+    if not words:
+        return
+    img_w, img_h = max(1, img_size[0]), max(1, img_size[1])
+    scale_x = page.rect.width / float(img_w)
+    scale_y = page.rect.height / float(img_h)
+    for x, y, w, h, word_txt in words:
+        px = x * scale_x
+        py = (y + h * 0.85) * scale_y
+        fsize = max(6.0, h * scale_y * 0.85)
+        try:
+            page.insert_text(
+                fitz.Point(px, py),
+                word_txt,
+                fontsize=fsize,
+                fontname="helv",
+                render_mode=3,
+            )
+        except Exception:
+            pass
 
 
 class OCREngine:
@@ -48,9 +269,7 @@ class OCREngine:
            Path(sys.executable).parent / "bin" / "tesseract" / "tesseract.exe"
            o Path(sys._MEIPASS) / "bin" / "tesseract" / "tesseract.exe"
         4. Rutas relativas del bundle legacy.
-        5. Ruta 3 (Fallback del sistema):
-           C:\Program Files\Tesseract-OCR\tesseract.exe, C:\Program Files (x86)\Tesseract-OCR\tesseract.exe,
-           %LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe y búsqueda en PATH.
+        5. Ruta 3 (Fallback del sistema).
         """
         resolved: Optional[Path] = None
 
@@ -223,16 +442,25 @@ class OCREngine:
         langs: List[str] = []
         for line in (res.stdout or "").splitlines():
             code = line.strip()
-            # La primera línea es una cabecera ("List of available languages ...")
             if not code or " " in code or code.lower() == "osd":
                 continue
             langs.append(code)
         return langs
 
+    @staticmethod
+    def _resolve_psm_args(psm: Union[int, str]) -> List[str]:
+        """Construye los argumentos CLI de segmentación para Tesseract (--psm 6 o --psm 11)."""
+        psm_val = str(psm).strip().lower()
+        if psm_val in ("11", "sparse", "disperso"):
+            return ["--psm", "11", "-c", "preserve_interword_spaces=1"]
+        return ["--psm", "6", "-c", "preserve_interword_spaces=1"]
+
     def extract_text_from_image(
         self,
         image_input: Union[str, bytes, io.BytesIO],
-        lang: str = "spa+eng"
+        lang: str = "spa+eng",
+        psm: Union[int, str] = 6,
+        preprocess: bool = True,
     ) -> str:
         """
         Extrae texto plano desde una imagen o bytes mediante el CLI de Tesseract.
@@ -248,9 +476,11 @@ class OCREngine:
         try:
             if isinstance(image_input, (bytes, io.BytesIO)):
                 data = image_input if isinstance(image_input, bytes) else image_input.getvalue()
-                with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
-                    f.write(data)
-                    temp_img = f.name
+                with Image.open(io.BytesIO(data)) as pil_in:
+                    proc = preprocess_image_for_ocr(pil_in) if preprocess else pil_in
+                    with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
+                        proc.save(f, format="JPEG", quality=85, optimize=True)
+                        temp_img = f.name
                 target_path = temp_img
             elif isinstance(image_input, str):
                 if not os.path.exists(image_input):
@@ -259,7 +489,8 @@ class OCREngine:
             else:
                 raise TypeError("image_input debe ser una ruta de archivo (str), bytes o io.BytesIO.")
 
-            cmd = [tess_path, target_path, "stdout", "-l", lang]
+            psm_args = self._resolve_psm_args(psm)
+            cmd = [tess_path, target_path, "stdout", "-l", lang, *psm_args]
             res = subprocess.run(
                 cmd,
                 stdout=subprocess.PIPE,
@@ -290,16 +521,17 @@ class OCREngine:
         input_path: str,
         output_pdf: str,
         lang: str = "spa+eng",
-        dpi: int = 200,
+        dpi: int = 150,
+        psm: Union[int, str] = 6,
+        optimize_size: bool = True,
+        preprocess: bool = True,
         progress_callback: Optional[Callable[[int], None]] = None,
         status_callback: Optional[Callable[[str], None]] = None,
     ) -> str:
         """
         Genera un PDF buscable (Sandwich PDF con capa de texto OCR invisible)
-        a partir de una imagen o de un documento PDF escaneado.
-
-        `progress_callback(0-100)` y `status_callback(str)` son opcionales y se invocan por página;
-        si lanzan una excepción (p. ej. InterruptedError para cancelar) el proceso se aborta.
+        con preprocesamiento adaptativo y compresión intrínseca JPEG-75.
+        Incluye guardarraíl automático a 120 DPI si el peso supera en >25% el original.
         """
         tess_path = self.get_tesseract_path()
         if not tess_path:
@@ -316,17 +548,34 @@ class OCREngine:
 
         startupinfo, creationflags = self._get_subprocess_flags()
         env = self._get_env_with_tessdata(tess_path)
+        psm_args = self._resolve_psm_args(psm)
 
         ext = os.path.splitext(input_path)[1].lower()
         out_dir = os.path.dirname(os.path.abspath(output_pdf))
         if out_dir:
             os.makedirs(out_dir, exist_ok=True)
 
+        original_input_size = os.path.getsize(input_path)
+
         with tempfile.TemporaryDirectory(prefix="supra_ocr_") as temp_dir:
             # Caso 1: Entrada es una imagen directa
             if ext in IMAGE_EXTENSIONS:
+                # Preparar imagen JPEG optimizada para evitar incrustar PNGs crudos
+                proc_img_path = input_path
+                bg_jpeg_bytes: Optional[bytes] = None
+                try:
+                    with Image.open(input_path) as pil_in:
+                        bg_jpeg_bytes = encode_image_as_jpeg(
+                            pil_in, quality=75, max_dim=1600 if optimize_size else None
+                        )
+                        ocr_pil = preprocess_image_for_ocr(pil_in) if preprocess else pil_in
+                        proc_img_path = os.path.join(temp_dir, "input_proc.jpg")
+                        ocr_pil.save(proc_img_path, format="JPEG", quality=80, optimize=True)
+                except Exception:
+                    proc_img_path = input_path
+
                 out_base = os.path.join(temp_dir, "ocr_result")
-                cmd = [tess_path, input_path, out_base, "-l", lang, "pdf"]
+                cmd = [tess_path, proc_img_path, out_base, "-l", lang, *psm_args, "pdf"]
                 res = subprocess.run(
                     cmd,
                     stdout=subprocess.PIPE,
@@ -346,7 +595,25 @@ class OCREngine:
                 if not os.path.exists(gen_pdf):
                     raise FileNotFoundError(f"Tesseract no generó el archivo esperado '{gen_pdf}'.")
 
-                shutil.copy2(gen_pdf, output_pdf)
+                # Reemplazar imagen de fondo con JPEG-75 y guardar con deflación
+                try:
+                    sp_doc = fitz.open(gen_pdf)
+                    if len(sp_doc) > 0 and bg_jpeg_bytes:
+                        for img_info in sp_doc[0].get_images(full=True):
+                            if img_info[0] > 0:
+                                sp_doc[0].replace_image(img_info[0], stream=bg_jpeg_bytes)
+                    sp_doc.save(
+                        output_pdf,
+                        garbage=4,
+                        clean=True,
+                        deflate=True,
+                        deflate_images=True,
+                        deflate_fonts=True,
+                    )
+                    sp_doc.close()
+                except Exception:
+                    shutil.copy2(gen_pdf, output_pdf)
+
                 if progress_callback:
                     progress_callback(100)
                 return os.path.abspath(output_pdf)
@@ -359,22 +626,37 @@ class OCREngine:
                     if total_pages == 0:
                         raise ValueError(f"El documento PDF '{input_path}' no contiene páginas.")
 
-                    zoom = dpi / 72.0
+                    # Escala ~2.0x (~150-200 DPI) para máxima precisión en fuentes especiales
+                    effective_dpi = max(144, min(200, dpi))
+                    zoom = effective_dpi / 72.0
                     matrix = fitz.Matrix(zoom, zoom)
-                    page_pdf_paths: List[str] = []
+                    page_pdf_paths: List[Tuple[str, bytes]] = []
 
                     for p_num in range(total_pages):
                         if status_callback:
-                            status_callback(f"OCR: página {p_num + 1} de {total_pages}...")
+                            status_callback(f"OCR alta precisión: página {p_num + 1} de {total_pages}...")
                         if progress_callback:
-                            progress_callback(int(p_num * 90 / total_pages))
+                            progress_callback(int(p_num * 85 / total_pages))
+
                         page = doc.load_page(p_num)
                         pix = page.get_pixmap(matrix=matrix, alpha=False)
-                        page_img_path = os.path.join(temp_dir, f"page_{p_num:04d}.png")
-                        pix.save(page_img_path)
+                        orig_pil = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+                        pix = None
+
+                        # 1. Codificar fondo visual en JPEG calidad 75 con Pillow (prohibido PNG/bitmap crudo)
+                        bg_jpeg = encode_image_as_jpeg(
+                            orig_pil,
+                            quality=75,
+                            max_dim=1600 if optimize_size else None,
+                        )
+
+                        # 2. Preprocesar imagen (escala de grises + autocontraste adaptativo) para Tesseract
+                        ocr_pil = preprocess_image_for_ocr(orig_pil) if preprocess else orig_pil
+                        page_img_path = os.path.join(temp_dir, f"page_{p_num:04d}.jpg")
+                        ocr_pil.save(page_img_path, format="JPEG", quality=80, optimize=True)
 
                         page_out_base = os.path.join(temp_dir, f"page_ocr_{p_num:04d}")
-                        cmd = [tess_path, page_img_path, page_out_base, "-l", lang, "pdf"]
+                        cmd = [tess_path, page_img_path, page_out_base, "-l", lang, *psm_args, "pdf"]
                         res = subprocess.run(
                             cmd,
                             stdout=subprocess.PIPE,
@@ -395,18 +677,48 @@ class OCREngine:
                         single_pdf = page_out_base + ".pdf"
                         if not os.path.exists(single_pdf):
                             raise FileNotFoundError(f"No se generó el PDF para la página {p_num + 1}.")
-                        page_pdf_paths.append(single_pdf)
+                        page_pdf_paths.append((single_pdf, bg_jpeg, page_img_path, ocr_pil.size))
 
-                    # Combinar todas las páginas en el PDF resultante
+                    # 3. Combinar páginas reemplazando el XObject con el JPEG-75 a color optimizado
+                    # e inyectando capa de texto invisible de respaldo si fuera necesario
                     merged_doc = fitz.open()
                     try:
-                        for sp_path in page_pdf_paths:
+                        for sp_path, bg_jpeg, p_img_path, p_img_size in page_pdf_paths:
                             sp_doc = fitz.open(sp_path)
+                            if len(sp_doc) > 0:
+                                if bg_jpeg:
+                                    for img_info in sp_doc[0].get_images(full=True):
+                                        if img_info[0] > 0:
+                                            sp_doc[0].replace_image(img_info[0], stream=bg_jpeg)
+                                _inject_winrt_ocr_layer(
+                                    sp_doc[0],
+                                    p_img_path,
+                                    p_img_size,
+                                    startupinfo=startupinfo,
+                                    creationflags=creationflags,
+                                )
                             merged_doc.insert_pdf(sp_doc)
                             sp_doc.close()
-                        merged_doc.save(output_pdf)
+
+                        merged_doc.save(
+                            output_pdf,
+                            garbage=4,
+                            clean=True,
+                            deflate=True,
+                            deflate_images=True,
+                            deflate_fonts=True,
+                        )
                     finally:
                         merged_doc.close()
+
+                    # 4. Guardrail de Tamaño: si supera en más del 25% el peso original,
+                    # re-comprimir automáticamente las imágenes XObject a 120 DPI
+                    if optimize_size and os.path.exists(output_pdf):
+                        out_size = os.path.getsize(output_pdf)
+                        if original_input_size > 0 and out_size > original_input_size * 1.25:
+                            if status_callback:
+                                status_callback("Optimizando imágenes XObject a 120 DPI (guardarraíl de tamaño)...")
+                            _recompress_pdf_xobjects(output_pdf, target_dpi=120, jpeg_quality=60)
 
                     if progress_callback:
                         progress_callback(100)

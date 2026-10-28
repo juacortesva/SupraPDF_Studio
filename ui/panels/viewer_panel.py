@@ -83,6 +83,9 @@ class ViewerPanel(BasePanel):
         # Búsqueda: debounce + estado (evita búsquedas concurrentes y saltos reentrantes)
         self._pending_query: str = ""
         self._jump_pending: bool = False
+        self._search_generation: int = 0
+        self.search_results: list = []
+        self.current_search_index: int = -1
         self._search_timer = QTimer(self)
         self._search_timer.setSingleShot(True)
         self._search_timer.setInterval(SEARCH_DEBOUNCE_MS)
@@ -121,6 +124,18 @@ class ViewerPanel(BasePanel):
 
     def load_pdf(self, path: str):
         """Carga programática de un archivo PDF en el visor."""
+        self._load_file(path)
+
+    def load_document(self, path: str):
+        """Alias público para cargar un nuevo documento con reseteo preventivo de búsqueda."""
+        self._load_file(path)
+
+    def open_file(self, path: str):
+        """Alias público para abrir un documento PDF en el visor."""
+        self._load_file(path)
+
+    def set_document(self, path: str):
+        """Alias público para establecer el documento activo en el visor."""
         self._load_file(path)
 
     def _setup_ui(self):
@@ -342,6 +357,7 @@ class ViewerPanel(BasePanel):
         sb_layout.addWidget(lbl_s_icon)
 
         self.txt_search = QLineEdit()
+        self.search_bar = self.txt_search
         self.txt_search.setPlaceholderText(tr("panels.viewer.search_placeholder", "Buscar palabra o frase en el documento..."))
         self.txt_search.textChanged.connect(self._on_search_text_changed)
         self.txt_search.returnPressed.connect(self._next_match)
@@ -422,6 +438,7 @@ class ViewerPanel(BasePanel):
 
         self.pdf_view.installEventFilter(self)
         viewport = self.pdf_view.viewport()
+        self.viewport = viewport
         if viewport:
             viewport.installEventFilter(self)
             # Capa de selección de texto sobre el viewport
@@ -486,9 +503,15 @@ class ViewerPanel(BasePanel):
             return
 
         try:
-            # Detener búsquedas y selección ligadas al documento anterior ANTES de recargar
-            self._reset_search_state()
+            # Paso 0 (Reseteo preventivo): limpiar barra de búsqueda, abortar búsquedas en curso,
+            # vaciar resultados/rectángulos del documento anterior y desacoplar modelos C++
+            self._reset_search_state(clear_input=True)
             self._clear_selection()
+
+            self.pdf_view.setSearchModel(None)
+            self.search_model.setDocument(None)
+            self.bookmark_model.setDocument(None)
+            self.pdf_document.close()
 
             self._current_file = os.path.abspath(path)
             remember_last_open_dir(self._current_file)
@@ -496,6 +519,11 @@ class ViewerPanel(BasePanel):
 
             # Carga en QPdfDocument
             self.pdf_document.load(self._current_file)
+
+            # Reconectar modelos al nuevo documento
+            self.search_model.setDocument(self.pdf_document)
+            self.pdf_view.setSearchModel(self.search_model)
+            self.bookmark_model.setDocument(self.pdf_document)
 
             if self.pdf_document.status() != QPdfDocument.Status.Ready:
                 QMessageBox.critical(self, "Error de Lectura", f"No se pudo cargar el archivo PDF:\n'{path}'")
@@ -510,12 +538,14 @@ class ViewerPanel(BasePanel):
             self.drop_container.setVisible(False)
             self.viewer_container.setVisible(True)
 
-            # Ajuste de zoom inicial
+            # Ajuste de zoom inicial y repintado limpio del viewport
             self.pdf_view.setZoomMode(QPdfView.ZoomMode.FitToWidth)
+            vp = self.pdf_view.viewport()
+            if vp is not None:
+                vp.update()
 
             # Generar miniaturas de forma progresiva
             self._populate_thumbnails()
-            self._rerun_search_if_active()
 
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Fallo al abrir el visor:\n{str(e)}")
@@ -656,15 +686,28 @@ class ViewerPanel(BasePanel):
         else:
             self._reset_search_state()
 
-    def _reset_search_state(self):
-        """Detiene temporizadores y vacía el modelo de búsqueda (seguro sin documento cargado)."""
+    def _reset_search_state(self, clear_input: bool = False):
+        """Detiene temporizadores, limpia resultados y vacía el modelo de búsqueda de forma segura."""
+        self._search_generation += 1
         self._search_timer.stop()
         self._search_settle_timer.stop()
         self._jump_pending = False
+        self._pending_query = ""
         self._current_match_idx = 0
-        if self.search_model.searchString():
-            self.search_model.setSearchString("")
-        self.lbl_match_count.setText("0 coincidencias")
+        self.search_results = []
+        self.current_search_index = -1
+        if clear_input and hasattr(self, "txt_search") and self.txt_search is not None:
+            self.txt_search.blockSignals(True)
+            self.txt_search.clear()
+            self.txt_search.blockSignals(False)
+        if hasattr(self, "search_model") and self.search_model is not None:
+            if self.search_model.searchString():
+                self.search_model.setSearchString("")
+        if hasattr(self, "lbl_match_count") and self.lbl_match_count is not None:
+            self.lbl_match_count.setText("0 coincidencias")
+        vp = self.pdf_view.viewport() if hasattr(self, "pdf_view") and self.pdf_view is not None else None
+        if vp is not None:
+            vp.update()
 
     def _rerun_search_if_active(self):
         """Relanza la búsqueda (con debounce) tras recargar el documento si la barra sigue abierta."""
@@ -679,10 +722,12 @@ class ViewerPanel(BasePanel):
         self._current_match_idx = 0
         self._jump_pending = True
         if not query or not self._document_ready():
-            self._reset_search_state()
+            self._reset_search_state(clear_input=False)
             return
         self.search_model.setSearchString(query)
         if self.search_model.count() == 0:
+            self.search_results = []
+            self.current_search_index = -1
             self.lbl_match_count.setText("Sin coincidencias")
 
     def _execute_search(self):
@@ -694,14 +739,25 @@ class ViewerPanel(BasePanel):
             self.lbl_match_count.setText("Sin coincidencias")
 
     def _on_search_count_changed(self):
+        if not self._document_ready():
+            self.search_results = []
+            self.current_search_index = -1
+            self.lbl_match_count.setText("0 coincidencias")
+            return
         query = self.search_model.searchString().strip()
         total = self.search_model.count()
         if not query:
+            self.search_results = []
+            self.current_search_index = -1
             self.lbl_match_count.setText("0 coincidencias")
         elif total == 0:
+            self.search_results = []
+            self.current_search_index = -1
             self.lbl_match_count.setText("Sin coincidencias")
         else:
             self._current_match_idx = min(self._current_match_idx, total - 1)
+            self.current_search_index = self._current_match_idx
+            self.search_results = [self.search_model.resultAtIndex(i) for i in range(total)]
             self.lbl_match_count.setText(f"{self._current_match_idx + 1} de {total}")
             if self._jump_pending:
                 self._jump_pending = False
@@ -710,12 +766,14 @@ class ViewerPanel(BasePanel):
                 self._schedule_jump()
 
     def _schedule_jump(self):
-        QTimer.singleShot(0, self._jump_to_current_match)
+        gen = self._search_generation
+        QTimer.singleShot(0, lambda g=gen: self._jump_to_current_match(g))
 
     def _next_match(self):
         total = self.search_model.count()
         if total > 0 and self._document_ready():
             self._current_match_idx = (self._current_match_idx + 1) % total
+            self.current_search_index = self._current_match_idx
             self.lbl_match_count.setText(f"{self._current_match_idx + 1} de {total}")
             self._schedule_jump()
 
@@ -723,16 +781,20 @@ class ViewerPanel(BasePanel):
         total = self.search_model.count()
         if total > 0 and self._document_ready():
             self._current_match_idx = (self._current_match_idx - 1) % total
+            self.current_search_index = self._current_match_idx
             self.lbl_match_count.setText(f"{self._current_match_idx + 1} de {total}")
             self._schedule_jump()
 
-    def _jump_to_current_match(self):
+    def _jump_to_current_match(self, generation: Optional[int] = None):
+        if generation is not None and generation != self._search_generation:
+            return
         if not self._document_ready() or not self.search_model.searchString().strip():
             return
         total = self.search_model.count()
         if 0 <= self._current_match_idx < total:
             link = self.search_model.resultAtIndex(self._current_match_idx)
-            self.navigator.jump(link)
+            if link.isValid() and 0 <= link.page() < self.pdf_document.pageCount():
+                self.navigator.jump(link)
 
     def _on_escape_pressed(self):
         if self.search_bar_frame.isVisible():
@@ -1347,8 +1409,14 @@ class ViewerPanel(BasePanel):
         """Cierra el documento y libera los bloqueos de archivo del sistema operativo."""
         self._stop_ocr_worker()
         if hasattr(self, "search_model") and hasattr(self, "lbl_match_count"):
-            self._reset_search_state()
+            self._reset_search_state(clear_input=True)
         self._clear_selection()
+        if hasattr(self, "pdf_view") and self.pdf_view is not None:
+            self.pdf_view.setSearchModel(None)
+        if hasattr(self, "search_model") and self.search_model is not None:
+            self.search_model.setDocument(None)
+        if hasattr(self, "bookmark_model") and self.bookmark_model is not None:
+            self.bookmark_model.setDocument(None)
         if hasattr(self, "pdf_document") and self.pdf_document is not None:
             self.pdf_document.close()
         self._current_file = None

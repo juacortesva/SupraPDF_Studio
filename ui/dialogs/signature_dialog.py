@@ -249,20 +249,20 @@ class SignatureDialog(QDialog):
         lbl_ink.setStyleSheet("color: #E2E8F0; font-size: 9pt; font-weight: 600;")
         h_tools.addWidget(lbl_ink)
 
-        self.btn_ink_blue = QPushButton("Azul")
+        self.btn_ink_blue = QPushButton(tr("dialogs.signature.color_blue", "Azul"))
         self.btn_ink_blue.setCheckable(True)
         self.btn_ink_blue.setChecked(True)
         self.btn_ink_blue.setStyleSheet("background-color: #1E40AF; color: #FFFFFF; font-weight: 700; border-radius: 4px; padding: 4px 10px;")
         self.btn_ink_blue.clicked.connect(lambda: self._set_color("#1E40AF"))
         h_tools.addWidget(self.btn_ink_blue)
 
-        self.btn_ink_black = QPushButton("Negro")
+        self.btn_ink_black = QPushButton(tr("dialogs.signature.color_black", "Negro"))
         self.btn_ink_black.setCheckable(True)
         self.btn_ink_black.setStyleSheet("background-color: #000000; color: #FFFFFF; font-weight: 700; border-radius: 4px; padding: 4px 10px; border: 1px solid #3F3F46;")
         self.btn_ink_black.clicked.connect(lambda: self._set_color("#000000"))
         h_tools.addWidget(self.btn_ink_black)
 
-        self.btn_ink_navy = QPushButton("Marino")
+        self.btn_ink_navy = QPushButton(tr("dialogs.signature.color_navy", "Marino"))
         self.btn_ink_navy.setCheckable(True)
         self.btn_ink_navy.setStyleSheet("background-color: #0F172A; color: #FFFFFF; font-weight: 700; border-radius: 4px; padding: 4px 10px; border: 1px solid #3F3F46;")
         self.btn_ink_navy.clicked.connect(lambda: self._set_color("#0F172A"))

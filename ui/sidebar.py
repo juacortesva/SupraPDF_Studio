@@ -263,7 +263,7 @@ class Sidebar(QWidget):
         self.brand_footer = QFrame()
         self.brand_footer.setObjectName("brand_footer")
         self.brand_footer.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.brand_footer.setToolTip("Ver información del sistema, licencias y términos (Acerca de)")
+        self.brand_footer.setToolTip(tr("sidebar.about_tooltip", "Ver información del sistema, licencias y términos (Acerca de)"))
         self.brand_footer.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.brand_footer.setMinimumHeight(46)
 
@@ -279,7 +279,7 @@ class Sidebar(QWidget):
             "background: transparent; border: none; font-size: 9pt; font-weight: 700; color: #FFFFFF; padding-bottom: 2px;"
         )
 
-        self.lbl_brand_privacy = QLabel("● 100% Offline")
+        self.lbl_brand_privacy = QLabel(tr("sidebar.offline_status", "● 100% Offline"))
         self.lbl_brand_privacy.setObjectName("lbl_brand_privacy")
         self.lbl_brand_privacy.setStyleSheet(
             "background: transparent; border: none; font-size: 8pt; font-weight: 600; color: #22C55E;"
@@ -323,6 +323,10 @@ class Sidebar(QWidget):
         for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
             if i < len(self._buttons):
                 self._buttons[i].set_text(tr(key, default_name))
+        if hasattr(self, "brand_footer"):
+            self.brand_footer.setToolTip(tr("sidebar.about_tooltip", "Ver información del sistema, licencias y términos (Acerca de)"))
+        if hasattr(self, "lbl_brand_privacy"):
+            self.lbl_brand_privacy.setText(tr("sidebar.offline_status", "● 100% Offline"))
         self.update_beta_visibility()
 
     def _select_tool(self, index: int, emit_signal: bool = True):

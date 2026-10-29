@@ -58,13 +58,13 @@ class HeaderFooterDialog(QDialog):
         # Campo Encabezado
         layout.addWidget(QLabel(tr("dialogs.hf.lbl_header", "Texto del Encabezado (Superior):")))
         self.txt_header = QLineEdit()
-        self.txt_header.setPlaceholderText("Ej: Documento Confidencial - Proyecto Onyx")
+        self.txt_header.setPlaceholderText(tr("dialogs.hf.placeholder_header", "Ej: Documento Confidencial - Proyecto Onyx"))
         layout.addWidget(self.txt_header)
 
         # Campo Pie de Página
         layout.addWidget(QLabel(tr("dialogs.hf.lbl_footer", "Texto del Pie de Página (Inferior):")))
         self.txt_footer = QLineEdit()
-        self.txt_footer.setText("Página {page} de {total}")
+        self.txt_footer.setText(tr("dialogs.hf.default_footer", "Página {page} de {total}"))
         layout.addWidget(self.txt_footer)
 
         # Alineación y Posición
@@ -92,7 +92,7 @@ class HeaderFooterDialog(QDialog):
         h_pages = QHBoxLayout()
         h_pages.addWidget(QLabel(tr("dialogs.hf.lbl_range", "Rango de páginas:")))
         self.txt_range = QLineEdit()
-        self.txt_range.setPlaceholderText("Ej: 1-5, 8 (vacío = todas)")
+        self.txt_range.setPlaceholderText(tr("dialogs.hf.placeholder_range", "Ej: 1-5, 8 (vacío = todas)"))
         h_pages.addWidget(self.txt_range, 1)
 
         h_pages.addWidget(QLabel(tr("dialogs.hf.lbl_start", "Iniciar en:")))

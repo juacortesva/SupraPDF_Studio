@@ -18,6 +18,7 @@ from ui.panels.settings_panel import SettingsPanel
 from core.config import (
     OFFICIAL_WEBSITE_URL, FEEDBACK_WEB_URL, GITHUB_REPO_URL, APP_VERSION, RELEASE_CODENAME
 )
+from core.i18n import i18n
 
 
 class TestShellErgonomics:
@@ -25,6 +26,7 @@ class TestShellErgonomics:
 
     def test_bottom_tabs_exist_and_icon_only(self, qapp):
         """Verifica que los 5 botones inferiores existen, son de solo icono y tienen tooltips descriptivos."""
+        i18n.set_language("es")
         win = MainWindow()
         try:
             header = win.header
@@ -58,7 +60,7 @@ class TestShellErgonomics:
         """Verifica que las URLs canónicas son correctas y los botones activan la navegación externa."""
         assert OFFICIAL_WEBSITE_URL == "https://suprapdf.studio"
         assert FEEDBACK_WEB_URL == "https://suprapdf.studio/feedback"
-        assert GITHUB_REPO_URL == "https://github.com/juacortesva/SupraPDF_Studio"
+        assert GITHUB_REPO_URL == "https://github.com/juandavidcortes/SupraPDF-Studio"
 
         opened_urls = []
 
@@ -76,7 +78,7 @@ class TestShellErgonomics:
 
             # 2. Clic en GitHub
             win.btn_github.click()
-            assert "https://github.com/juacortesva/SupraPDF_Studio" in opened_urls
+            assert "https://github.com/juandavidcortes/SupraPDF-Studio" in opened_urls
 
             # 3. Clic en Feedback Web
             win.btn_feedback.click()

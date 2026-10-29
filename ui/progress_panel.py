@@ -198,7 +198,7 @@ class ProgressPanel(QWidget):
         """)
 
         # Mensaje de estado
-        self.status_label = QLabel("Iniciando...")
+        self.status_label = QLabel(tr("progress.starting", "Iniciando..."))
         self.status_label.setWordWrap(True)
         self.status_label.setStyleSheet(
             "background: transparent; border: none; "
@@ -354,7 +354,7 @@ class ProgressPanel(QWidget):
             "font-size: 10.5pt; font-weight: 600; color: #FFFFFF;"
         )
         self.progress_bar.setValue(0)
-        self.status_label.setText("Iniciando...")
+        self.status_label.setText(tr("progress.starting", "Iniciando..."))
         self.cancel_btn.setVisible(True)
         self.cancel_btn.setEnabled(True)
         self.actions_widget.setVisible(False)
@@ -398,14 +398,14 @@ class ProgressPanel(QWidget):
             if self._output_path and os.path.isfile(self._output_path):
                 settings_manager.scrub_metadata_if_enabled(self._output_path)
             self._set_icon("fa5s.check-circle", "#22C55E")
-            self.title_label.setText("Completado con éxito")
+            self.title_label.setText(tr("progress.completed", "Completado con éxito"))
             self.title_label.setStyleSheet(
                 "background: transparent; border: none; "
                 "font-size: 10.5pt; font-weight: 600; color: #22C55E;"
             )
             if self._output_path and os.path.exists(self._output_path):
                 is_dir = os.path.isdir(self._output_path)
-                self.btn_open_file.setText("Abrir Carpeta" if is_dir else "Abrir Archivo")
+                self.btn_open_file.setText(tr("buttons.open_folder", "Abrir Carpeta") if is_dir else tr("buttons.open_file", "Abrir Archivo"))
                 # Habilitar botón de continuidad para archivos generados
                 self.btn_continue.setVisible(not is_dir)
                 pipeline_manager.set_active_file(self._output_path)
@@ -414,7 +414,7 @@ class ProgressPanel(QWidget):
                 self.actions_widget.setVisible(False)
         else:
             self._set_icon("fa5s.exclamation-circle", "#EF4444")
-            self.title_label.setText("Error en la operación")
+            self.title_label.setText(tr("progress.error", "Error en la operación"))
             self.title_label.setStyleSheet(
                 "background: transparent; border: none; "
                 "font-size: 10.5pt; font-weight: 600; color: #EF4444;"
@@ -426,7 +426,7 @@ class ProgressPanel(QWidget):
     def _open_output_file(self):
         """Abre el archivo o directorio resultante en el sistema operativo."""
         if not self._output_path or not os.path.exists(self._output_path):
-            QMessageBox.warning(self, "Archivo no encontrado", "El archivo resultante ya no se encuentra en la ruta.")
+            QMessageBox.warning(self, tr("dialogs.file_not_found_title", "Archivo no encontrado"), tr("dialogs.file_not_found_msg", "El archivo resultante ya no se encuentra en la ruta."))
             return
         try:
             os.startfile(os.path.normpath(self._output_path))
@@ -436,7 +436,7 @@ class ProgressPanel(QWidget):
     def _open_output_folder(self):
         """Abre el Explorador de Windows seleccionando el archivo resultante."""
         if not self._output_path or not os.path.exists(self._output_path):
-            QMessageBox.warning(self, "Ruta no encontrada", "La carpeta de destino no existe.")
+            QMessageBox.warning(self, tr("dialogs.folder_not_found_title", "Ruta no encontrada"), tr("dialogs.folder_not_found_msg", "La carpeta de destino no existe."))
             return
         norm_path = os.path.normpath(self._output_path)
         try:
@@ -453,7 +453,7 @@ class ProgressPanel(QWidget):
         self.setVisible(False)
         self.progress_bar.setValue(0)
         self._set_icon("fa5s.circle-notch", self.accent_color)
-        self.title_label.setText("Procesando...")
+        self.title_label.setText(tr("progress.processing", "Procesando..."))
         self.title_label.setStyleSheet(
             "background: transparent; border: none; "
             "font-size: 10.5pt; font-weight: 600; color: #FFFFFF;"

@@ -30,7 +30,13 @@
     "btn_website": "Website",
     "btn_feedback": "Feedback",
     "tooltip_website": "Visit Official Website (https://suprapdf-studio-web.juacortesva.workers.dev/)",
-    "tooltip_feedback": "Send Feedback & Suggestions"
+    "tooltip_feedback": "Send Feedback & Suggestions",
+    "btn_logo_tooltip": "Go to Home (Dashboard)",
+    "btn_website_tooltip": "Official Website ({url})",
+    "btn_github_tooltip": "Project Source Code on GitHub",
+    "btn_feedback_tooltip": "Send Feedback or Suggestions",
+    "btn_open_outputs_tooltip": "Open Output Folder",
+    "btn_settings_tooltip": "System Settings & Preferences"
   },
   "sidebar": {
     "section_tools": "MODULES & TOOLS",
@@ -45,7 +51,13 @@
     "ai_assistant": "AI Assistant",
     "settings": "Settings",
     "home": "Home",
-    "image_extractor": "Extract Images"
+    "image_extractor": "Extract Images",
+    "viewer": "PDF Viewer",
+    "metadata": "Metadata",
+    "compare": "Compare",
+    "ocr": "OCR Recognition",
+    "about_tooltip": "View system information, licenses, and terms (About)",
+    "offline_status": "● 100% Offline"
   },
   "buttons": {
     "browse": "Browse...",
@@ -67,7 +79,10 @@
     "add_files": "Add Files",
     "change_file": "Change file",
     "show_in_explorer": "Show in Explorer",
-    "continue_in": "Continue in..."
+    "continue_in": "Continue in...",
+    "move_up": "Move Up",
+    "move_down": "Move Down",
+    "refresh": "Refresh"
   },
   "drop_zone": {
     "drag_files": "Drag your files here",
@@ -86,16 +101,21 @@
     "btn_change_dir": "Change folder...",
     "placeholder": "Custom name or press Enter to use default",
     "tooltip_enter": "Press Enter to start processing immediately",
-    "default_filename": "Generated_Document.pdf"
+    "default_filename": "Generated_Document.pdf",
+    "prefix_placeholder": "Prefix for multiple files (e.g. {stem})",
+    "prefix_tooltip": "The text will serve as the base name or prefix for generated files: {prefix}_{index}.pdf",
+    "default_placeholder": "Default: {filename}"
   },
   "progress": {
     "processing": "Processing...",
-    "completed": "Completed successfully",
+    "completed": "Successfully completed",
     "failed": "Operation failed",
     "cancelled": "Operation cancelled",
     "elapsed_time": "Elapsed time: {time}",
     "saved_to": "Saved to: {path}",
-    "btn_cancel": "Cancel"
+    "btn_cancel": "Cancel",
+    "starting": "Starting...",
+    "error": "Operation error"
   },
   "dialogs": {
     "confirm": "Confirm",
@@ -108,7 +128,52 @@
     "select_output_folder": "Select default output folder",
     "select_pdf_folder": "Select folder for PDF Documents",
     "select_conv_folder": "Select folder for Office Conversions",
-    "select_img_folder": "Select folder for Images"
+    "select_img_folder": "Select folder for Images",
+    "cancel": "Cancel",
+    "success_title": "Operation Successful",
+    "file_not_found_title": "File Not Found",
+    "file_not_found_msg": "The resulting file is no longer found at the specified path.",
+    "folder_not_found_title": "Folder Not Found",
+    "folder_not_found_msg": "The destination folder does not exist.",
+    "hf": {
+      "title": "Headers, Footers & Numbering",
+      "header": "Header & Numbering Settings",
+      "sub": "Supports dynamic variables {page} for page and {total} for total.",
+      "lbl_header": "Header Text (Top):",
+      "lbl_footer": "Footer Text (Bottom):",
+      "lbl_pos": "Alignment:",
+      "pos_center": "Center",
+      "pos_left": "Left",
+      "pos_right": "Right",
+      "lbl_size": "Font Size:",
+      "lbl_range": "Page Range:",
+      "lbl_start": "Start at:",
+      "lbl_margin": "Edge Margin:",
+      "btn_apply": "Apply to PDF",
+      "empty_warning": "You must enter at least a header or a footer.",
+      "placeholder_header": "e.g. Confidential Document - Project Onyx",
+      "default_footer": "Page {page} of {total}",
+      "placeholder_range": "e.g. 1-5, 8 (blank = all)"
+    },
+    "signature": {
+      "title": "Handwritten Signature & Visual Rubric",
+      "header": "Digital Signature Canvas",
+      "subtitle": "Draw your signature with smooth strokes or import an existing image.",
+      "ink_color": "Ink:",
+      "width": "Width:",
+      "btn_clear": "Clear",
+      "btn_import": "Import Image...",
+      "saved": "Saved:",
+      "select_saved": "-- Select saved signature --",
+      "chk_save": "Save signature for frequent use",
+      "disclaimer": "Note: This signature is a visual graphic rubric following the offline privacy model, not an X.509 cryptographic certificate.",
+      "btn_apply": "Apply Signature",
+      "empty_warning": "Please draw your signature or import an image before applying.",
+      "import_title": "Import Signature Image",
+      "color_blue": "Blue",
+      "color_black": "Black",
+      "color_navy": "Navy"
+    }
   },
   "settings": {
     "title": "Settings & Preferences",
@@ -195,7 +260,14 @@
     },
     "history": {
       "title": "History & Local Audit",
-      "subtitle": "Private local log of all performed operations."
+      "subtitle": "Private local log of all performed operations.",
+      "loading": "Loading history...",
+      "col_datetime": "Date & Time",
+      "col_tool": "Tool",
+      "col_file": "Output File",
+      "col_size": "Size / Savings",
+      "col_status": "Status",
+      "col_actions": "Actions"
     },
     "ai_assistant": {
       "title": "Offline AI Assistant",
@@ -205,6 +277,55 @@
       "chip_dates": "What are the most important dates and figures?",
       "chip_metadata": "Audit metadata and risks of this file",
       "chip_conclusions": "Extract main conclusions"
+    },
+    "compare": {
+      "title": "PDF Document Comparison",
+      "subtitle": "Page-by-page structural, textual, and visual audit with pixel difference detection.",
+      "btn_compare": "Compare Documents",
+      "btn_export": "Export Differential PDF",
+      "btn_open_viewer": "Open in Viewer",
+      "btn_reset": "Reset",
+      "chk_diff_pdf": "Generate Visual Differential PDF with discrepancy heatmap",
+      "col_detail": "Detail / Summary",
+      "col_page_a": "Page A",
+      "col_page_b": "Page B",
+      "col_text": "Textual Change",
+      "col_visual": "Visual Diff",
+      "doc_a_title": "Document A (Original / Reference)",
+      "doc_b_title": "Document B (Revision / Modified)",
+      "metric_structure": "Document Structure",
+      "metric_text": "Content Similarity",
+      "metric_visual": "Visual Difference",
+      "save_dialog": "Save Visual Diff PDF",
+      "struct_diverge": "Diverges",
+      "struct_match": "Matches",
+      "table_title": "Page-by-Page Breakdown",
+      "text_sim_desc": "Overall similarity",
+      "vis_diff_desc": "Altered pixels"
+    },
+    "metadata": {
+      "title": "Forensic Inspection & PDF Metadata",
+      "subtitle": "Audit, edit, and sanitize the /Info dictionary, XML XMP streams, and digital footprints of PDF documents.",
+      "btn_sanitize": "Total Forensic Sanitization (Destructive Purge)",
+      "btn_save": "Save Updated Metadata",
+      "col_category": "Category",
+      "col_property": "Property",
+      "col_value": "Value (Double-click to edit /Info)",
+      "confirm_sanitize_msg": "Do you wish to destructively and irreversibly purge all /Info metadata, XML XMP streams, embedded thumbnails, and private footprints?\n\nThis will create a new PDF file 100% free of forensic traces.",
+      "confirm_sanitize_title": "Confirm Total Forensic Sanitization",
+      "filter_placeholder": "Filter properties or values...",
+      "sanitize_dialog_title": "Save Sanitized PDF (Clean)",
+      "sanitize_success_title": "Forensic Sanitization Successful",
+      "save_dialog_title": "Save PDF with Updated Metadata"
+    },
+    "viewer": {
+      "title": "Native C++ PDF Viewer",
+      "subtitle": "Smooth 60 FPS reading, bookmark navigation, thumbnails, and high-precision search.",
+      "btn_editor": "Edit",
+      "btn_meta": "Metadata",
+      "btn_ocr": "OCR",
+      "open_dialog": "Open PDF Document",
+      "search_placeholder": "Search word or phrase in document..."
     }
   },
   "home": {
@@ -291,7 +412,23 @@
     "principle_tools": "<b>Integrated Tools:</b> Merge, Split, Compress, AES-256 Security, Organize, Bi-directional Office Conversions, Visual Editor, Forensic Metadata, and Offline AI Assistant.",
     "footer_credits": "Developed with passion by <b>{author}</b>. Contact: <b>{email}</b> • Proprietary License / EULA.",
     "license_missing": "LICENSE file not found in the root directory.",
-    "privacy_missing": "TERMS_AND_PRIVACY.md file not found in the root directory."
+    "privacy_missing": "TERMS_AND_PRIVACY.md file not found in the root directory.",
+    "whats_new_title_v110": "What's New in Version 1.1.0 Onyx",
+    "whats_new_lazy": "<b>Instant Lazy Loading:</b> Decoupled LazyPanelFactory drastically reduces cold startup time by loading panels on demand.",
+    "whats_new_meta": "<b>Forensic Metadata Inspection & Sanitization:</b> Specialized tab to audit /Info dictionaries, XML XMP streams, permissions, fonts, and images with 100% irreversible purge.",
+    "whats_new_compare": "<b>Visual & Textual PDF Comparator:</b> Native structural, textual, and pixel-level comparison with differential heatmap and PDF report generation.",
+    "whats_new_ocr": "<b>Windows Native OCR Engine (WinRT):</b> High-precision optical character recognition on scanned documents without inflating file size.",
+    "whats_new_pos": "<b>NLP & POS Tagging Classifier:</b> Grammatical analysis in 6 languages and linguistic category-driven content manipulation.",
+    "whats_new_title_v103": "Version 1.0.3 Verdant Mainline",
+    "whats_new_v103_dpi": "<b>Win32 High-DPI Hit-Testing:</b> Edge interception fixes for laptop displays and multi-monitor scaling (125%, 150%, 175%, 200%), eliminating false resize cursors.",
+    "whats_new_v103_pickers": "<b>Secure File Open Pickers:</b> Deterministic user directory cascade (last opened > Downloads > Desktop > Documents > Home) across DropZone, Editor, and AI Assistant.",
+    "whats_new_v103_editor": "<b>Responsive Visual Editor (720p / 768p):</b> Decoupled elastic canvas and controls architecture, ergonomic zoom toolbar relocation, and compact non-overflow output naming.",
+    "whats_new_v103_isolation": "<b>Certified Output Isolation:</b> Guaranteed complete decoupling between input source directories and the user's configured output destination.",
+    "whats_new_title_v102": "Version 1.0.2 Verdant Mainline",
+    "whats_new_v102_name": "<b>Native Windows Name Detection:</b> Dynamic personalized greeting using the user's first names from Windows / Microsoft account.",
+    "whats_new_v102_repair": "<b>Professional PDF Repair (pikepdf):</b> Automated cleanup of broken XRef tables and rescue of corrupted documents.",
+    "whats_new_v102_foliado": "<b>Page Pagination & Numbering:</b> Flexible typographic numbering with quadrant selection and dynamic formats.",
+    "whats_new_v102_watermark": "<b>Watermark Engine:</b> Stamp typographic watermarks with customizable rotation and opacity across UI and assistant."
   },
   "convert": {
     "target_md_title": "Markdown (.md)",
@@ -399,5 +536,36 @@
     "delete_dialog_title": "Delete Conversation",
     "delete_dialog_msg": "Do you want to permanently delete '{title}'?\nThis action cannot be undone.",
     "btn_open_output_folder": "Show Output Folder"
+  },
+  "first_run": {
+    "dialog_title": "Welcome to SupraPDF Studio Onyx",
+    "title": "Welcome to SupraPDF Studio Onyx",
+    "subtitle": "100% Offline, Fast & Private. Configure your language and visual preference to get started:",
+    "language_label": "System Language:",
+    "theme_label": "Visual Theme:",
+    "theme_dark_title": "Dark Theme (Recommended)",
+    "theme_dark_desc": "High-contrast deep emerald palette (#121212 / #22C55E). Ideal for extended sessions and minimal eye strain.",
+    "theme_light_title": "Light Theme",
+    "theme_light_desc": "Clean and bright high-legibility palette (#FFFFFF / #16A34A). Optimal for lit environments and document reading.",
+    "badge_recommended": " RECOMMENDED ",
+    "btn_confirm": "Start using SupraPDF Studio"
+  },
+  "tools": {
+    "repair_pdf": "Repair Damaged PDF..."
+  },
+  "ocr": {
+    "title": "High-Precision OCR Recognition",
+    "subtitle": "Converts scanned PDFs, forms and sheets into searchable documents with optical preprocessing and smart compression.",
+    "btn_run": "Run OCR Recognition",
+    "done_msg": "Searchable and optimized PDF successfully generated.",
+    "drop_title": "Select PDF or image for OCR",
+    "lang_label": "Document Language:",
+    "mode_label": "Segmentation & Analysis Mode:",
+    "mode_sparse": "Sparse text, formulas and sheets (--psm 11)",
+    "mode_standard": "Standard / dense document (--psm 6)",
+    "no_file": "No document selected",
+    "open_viewer": "Open in Viewer",
+    "optimize_size": "Optimize size with native compression (JPEG-75 + 120 DPI Guardrail)",
+    "starting": "Starting optical preprocessing and OCR..."
   }
 }

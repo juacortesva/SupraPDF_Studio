@@ -535,7 +535,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_github.setIconSize(QSize(16, 16))
         self.btn_github.setFixedHeight(32)
         self.btn_github.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_github.setToolTip("Código Fuente del Proyecto en GitHub")
+        self.btn_github.setToolTip(tr("header.btn_github_tooltip", "Código Fuente del Proyecto en GitHub"))
         self.btn_github.setStyleSheet(tab_action_style)
         self.btn_github.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
         tabs_layout.addWidget(self.btn_github)
@@ -547,7 +547,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_feedback.setIconSize(QSize(16, 16))
         self.btn_feedback.setFixedHeight(32)
         self.btn_feedback.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_feedback.setToolTip("Enviar Comentarios o Sugerencias")
+        self.btn_feedback.setToolTip(tr("header.btn_feedback_tooltip", "Enviar Comentarios o Sugerencias"))
         self.btn_feedback.setStyleSheet(tab_action_style)
         self.btn_feedback.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(FEEDBACK_WEB_URL)))
         tabs_layout.addWidget(self.btn_feedback)
@@ -559,7 +559,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_open_outputs.setIconSize(QSize(16, 16))
         self.btn_open_outputs.setFixedHeight(32)
         self.btn_open_outputs.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_open_outputs.setToolTip("Abrir Carpeta de Salidas")
+        self.btn_open_outputs.setToolTip(tr("header.btn_open_outputs_tooltip", "Abrir Carpeta de Salidas"))
         self.btn_open_outputs.setStyleSheet(tab_action_style)
         self.btn_open_outputs.clicked.connect(self.win._open_outputs_folder)
         tabs_layout.addWidget(self.btn_open_outputs)
@@ -571,7 +571,7 @@ class AntigravityDualHeader(QWidget):
         self.btn_settings.setIconSize(QSize(16, 16))
         self.btn_settings.setFixedHeight(32)
         self.btn_settings.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_settings.setToolTip("Ajustes y Preferencias del Sistema")
+        self.btn_settings.setToolTip(tr("header.btn_settings_tooltip", "Ajustes y Preferencias del Sistema"))
         self.btn_settings.setStyleSheet(tab_action_style)
         self.btn_settings.clicked.connect(self.win.open_settings)
         tabs_layout.addWidget(self.btn_settings)
@@ -1106,16 +1106,16 @@ class AntigravityDualHeader(QWidget):
             self.btn_website.setToolTip(f"Sitio Web Oficial ({OFFICIAL_WEBSITE_URL})")
         if hasattr(self, "btn_github"):
             self.btn_github.setText("")
-            self.btn_github.setToolTip("Código Fuente del Proyecto en GitHub")
+            self.btn_github.setToolTip(tr("header.btn_github_tooltip", "Código Fuente del Proyecto en GitHub"))
         if hasattr(self, "btn_feedback"):
             self.btn_feedback.setText("")
-            self.btn_feedback.setToolTip("Enviar Comentarios o Sugerencias")
+            self.btn_feedback.setToolTip(tr("header.btn_feedback_tooltip", "Enviar Comentarios o Sugerencias"))
         if hasattr(self, "btn_open_outputs"):
             self.btn_open_outputs.setText("")
-            self.btn_open_outputs.setToolTip("Abrir Carpeta de Salidas")
+            self.btn_open_outputs.setToolTip(tr("header.btn_open_outputs_tooltip", "Abrir Carpeta de Salidas"))
         if hasattr(self, "btn_settings"):
             self.btn_settings.setText("")
-            self.btn_settings.setToolTip("Ajustes y Preferencias del Sistema")
+            self.btn_settings.setToolTip(tr("header.btn_settings_tooltip", "Ajustes y Preferencias del Sistema"))
 
     # ── Eventos de ratón para arrastre fluido de la ventana frameless ──
     def mousePressEvent(self, event: QMouseEvent):

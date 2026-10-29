@@ -250,6 +250,8 @@ class AboutDialog(QDialog):
             self._show_license()
         elif self._current_tab == "privacy":
             self._show_privacy()
+        elif self._current_tab == "whats_new":
+            self._show_whats_new()
 
     def _show_general_info(self):
         self._current_tab = "info"
@@ -299,7 +301,9 @@ class AboutDialog(QDialog):
     def _show_license(self):
         self._current_tab = "license"
         root = get_root_dir()
-        lic_path = os.path.join(root, "LICENSE")
+        lang = getattr(i18n, "current_language", "es")
+        lic_file = f"LICENSE_{lang}.txt" if os.path.exists(os.path.join(root, f"LICENSE_{lang}.txt")) else "LICENSE"
+        lic_path = os.path.join(root, lic_file)
         content = tr("about.license_missing", "No se encontró el archivo LICENSE en el directorio raíz.")
         if os.path.exists(lic_path):
             try:
@@ -313,7 +317,9 @@ class AboutDialog(QDialog):
     def _show_privacy(self):
         self._current_tab = "privacy"
         root = get_root_dir()
-        priv_path = os.path.join(root, "TERMS_AND_PRIVACY.md")
+        lang = getattr(i18n, "current_language", "es")
+        priv_file = f"TERMS_AND_PRIVACY_{lang}.md" if os.path.exists(os.path.join(root, f"TERMS_AND_PRIVACY_{lang}.md")) else "TERMS_AND_PRIVACY.md"
+        priv_path = os.path.join(root, priv_file)
         content = tr("about.privacy_missing", "No se encontró el archivo TERMS_AND_PRIVACY.md en el directorio raíz.")
         if os.path.exists(priv_path):
             try:
@@ -328,29 +334,49 @@ class AboutDialog(QDialog):
         self._current_tab = "whats_new"
         is_dark = get_resolved_theme() == "dark"
         body_txt = "#E2E8F0" if is_dark else "#1F2937"
+
+        title_v110 = tr("about.whats_new_title_v110", "Novedades de la versión 1.1.0 Onyx")
+        li_lazy = tr("about.whats_new_lazy", "<b>Arranque Perezoso Instantáneo (Lazy Loading):</b> Factoría desacoplada LazyPanelFactory que reduce drásticamente el tiempo de inicio en frío de la aplicación cargando paneles bajo demanda.")
+        li_meta = tr("about.whats_new_meta", "<b>Inspección y Sanitización Forense de Metadatos:</b> Nueva pestaña especializada para auditar el diccionario /Info, flujos XML XMP, permisos, fuentes e imágenes, con purga destructiva 100% irreversible.")
+        li_compare = tr("about.whats_new_compare", "<b>Comparador Visual y Textual de PDFs:</b> Comparación estructural, textual y de píxeles nativa con mapa de calor diferencial y generación de informe en PDF.")
+        li_ocr = tr("about.whats_new_ocr", "<b>Motor OCR Nativo de Windows (WinRT):</b> Reconocimiento óptico de alta precisión en documentos escaneados sin inflar el tamaño del archivo.")
+        li_pos = tr("about.whats_new_pos", "<b>NLP y Clasificador Morfosintáctico POS:</b> Análisis gramatical en 6 idiomas y manipulación de contenido guiada por categorías lingüísticas.")
+
+        title_v103 = tr("about.whats_new_title_v103", "Versión 1.0.3 Verdant Mainline")
+        li_dpi = tr("about.whats_new_v103_dpi", "<b>Hit-Testing Win32 High-DPI:</b> Corrección en intercepción de bordes para pantallas de portátiles y configuraciones multi-monitor con escalado (125%, 150%, 175%, 200%), eliminando falsos cursores de redimensionamiento.")
+        li_pickers = tr("about.whats_new_v103_pickers", "<b>Selectores de Apertura Seguros:</b> Cascada determinista a carpetas de usuario (último directorio abierto &gt; Descargas &gt; Escritorio &gt; Documentos &gt; Home) en DropZone, Editor y Asistente IA.")
+        li_editor = tr("about.whats_new_v103_editor", "<b>Editor Visual Responsivo (720p / 768p):</b> Arquitectura elástica desacoplada en lienzo y controles, reubicación ergonómica de zoom al preview bar inferior y compactación de nombres de salida sin desbordes.")
+        li_isolation = tr("about.whats_new_v103_isolation", "<b>Aislamiento Certificado de Salidas:</b> Garantía de desacople total entre directorios de lectura de archivos y la carpeta de destino configurada por el usuario.")
+
+        title_v102 = tr("about.whats_new_title_v102", "Versión 1.0.2 Verdant Mainline")
+        li_name = tr("about.whats_new_v102_name", "<b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con los nombres de pila de la cuenta de Windows / Microsoft.")
+        li_repair = tr("about.whats_new_v102_repair", "<b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.")
+        li_foliado = tr("about.whats_new_v102_foliado", "<b>Foliado y Numeración de Páginas:</b> Numeración tipográfica flexible con selección de cuadrantes y formatos dinámicos.")
+        li_watermark = tr("about.whats_new_v102_watermark", "<b>Motor de Marcas de Agua:</b> Estampado de marcas de agua con rotación y transparencia en interfaz y asistente.")
+
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
-            <h3 style="color: #22C55E; margin-top: 0;">Novedades de la versión 1.1.0 Onyx</h3>
+            <h3 style="color: #22C55E; margin-top: 0;">{title_v110}</h3>
             <ul style="color: {body_txt}; line-height: 1.5;">
-                <li><b>Arranque Perezoso Instantáneo (Lazy Loading):</b> Factoría desacoplada <code>LazyPanelFactory</code> que reduce drásticamente el tiempo de inicio en frío de la aplicación cargando paneles bajo demanda.</li>
-                <li><b>Inspección y Sanitización Forense de Metadatos:</b> Nueva pestaña especializada para auditar el diccionario /Info, flujos XML XMP, permisos, fuentes e imágenes, con purga destructiva 100% irreversible.</li>
-                <li><b>Comparador Visual y Textual de PDFs:</b> Comparación estructural, textual y de píxeles nativa con mapa de calor diferencial y generación de informe en PDF.</li>
-                <li><b>Motor OCR Offline y Conversión de Imágenes:</b> Procesamiento de imágenes a PDF y extracción óptica local con Tesseract empaquetado.</li>
-                <li><b>NLP y Clasificador Morfosintáctico POS:</b> Análisis gramatical en 6 idiomas y manipulación de contenido guiada por categorías lingüísticas.</li>
+                <li>{li_lazy}</li>
+                <li>{li_meta}</li>
+                <li>{li_compare}</li>
+                <li>{li_ocr}</li>
+                <li>{li_pos}</li>
             </ul>
-            <h4 style="color: #22C55E; margin-top: 14px;">Versión 1.0.3 Verdant Mainline</h4>
+            <h4 style="color: #22C55E; margin-top: 14px;">{title_v103}</h4>
             <ul style="color: {body_txt}; line-height: 1.5;">
-                <li><b>Hit-Testing Win32 High-DPI:</b> Corrección en intercepción de bordes para pantallas de portátiles y configuraciones multi-monitor con escalado (125%, 150%, 175%, 200%), eliminando falsos cursores de redimensionamiento.</li>
-                <li><b>Selectores de Apertura Seguros:</b> Cascada determinista a carpetas de usuario (último directorio abierto &gt; Descargas &gt; Escritorio &gt; Documentos &gt; Home) en DropZone, Editor y Asistente IA.</li>
-                <li><b>Editor Visual Responsivo (720p / 768p):</b> Arquitectura elástica desacoplada en lienzo y controles, reubicación ergonómica de zoom al preview bar inferior y compactación de nombres de salida sin desbordes.</li>
-                <li><b>Aislamiento Certificado de Salidas:</b> Garantía de desacople total entre directorios de lectura de archivos y la carpeta de destino configurada por el usuario.</li>
+                <li>{li_dpi}</li>
+                <li>{li_pickers}</li>
+                <li>{li_editor}</li>
+                <li>{li_isolation}</li>
             </ul>
-            <h4 style="color: #22C55E; margin-top: 14px;">Versión 1.0.2 Verdant Mainline</h4>
+            <h4 style="color: #22C55E; margin-top: 14px;">{title_v102}</h4>
             <ul style="color: {body_txt}; line-height: 1.5;">
-                <li><b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con los nombres de pila de la cuenta de Windows / Microsoft.</li>
-                <li><b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.</li>
-                <li><b>Foliado y Numeración de Páginas:</b> Numeración tipográfica flexible con selección de cuadrantes y formatos dinámicos.</li>
-                <li><b>Motor de Marcas de Agua:</b> Estampado de marcas de agua con rotación y transparencia en interfaz y asistente.</li>
+                <li>{li_name}</li>
+                <li>{li_repair}</li>
+                <li>{li_foliado}</li>
+                <li>{li_watermark}</li>
             </ul>
         </div>
         """

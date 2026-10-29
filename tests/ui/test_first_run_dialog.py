@@ -15,6 +15,8 @@ from ui.dialogs.first_run_dialog import (
 )
 from ui.main_window import MainWindow
 from utils.theme import theme_manager, get_current_theme, get_resolved_theme
+from core.i18n import i18n
+from core.settings_manager import settings_manager
 
 
 @pytest.fixture(autouse=True)
@@ -156,3 +158,46 @@ class TestFirstRunThemeWizard:
             assert len(dialog_opened) == 0, "FirstRunDialog no debe abrirse si first_run_completed es True"
         finally:
             win.close()
+
+    def test_language_selector_reactive_and_persists(self, qapp, preserve_qsettings):
+        """Valida que el selector de idioma cambie la sesión en tiempo real y persista."""
+        orig_lang = i18n.current_language
+        preserve_qsettings.setValue("general/first_run_completed", False)
+        dlg = FirstRunDialog()
+        try:
+            # Debe incluir los 6 idiomas soportados
+            assert dlg.combo_lang.count() == 6
+
+            # Cambiar a inglés
+            en_idx = dlg.combo_lang.findData("en")
+            assert en_idx >= 0
+            dlg.combo_lang.setCurrentIndex(en_idx)
+            assert i18n.current_language == "en"
+            assert "Welcome" in dlg.title_lbl.text()
+            assert "Dark Theme" in dlg.card_dark.title_lbl.text()
+
+            # Confirmar y validar persistencia
+            dlg.btn_confirm.click()
+            settings = QSettings("SupraPDF", "SupraPDF_Studio")
+            assert settings.value("general/language") == "en"
+            assert settings_manager.get("language") == "en"
+        finally:
+            dlg.close()
+            i18n.set_language(orig_lang)
+
+    def test_strict_onyx_palette_compliance(self, qapp):
+        """Asegura que FirstRunDialog adopte estrictamente la paleta Onyx sin tonos azul marino/slate."""
+        dlg = FirstRunDialog()
+        try:
+            style = dlg.styleSheet()
+            # No debe contener tonos azules como #111827 o #0F172A o #1E293B
+            assert "#111827" not in style
+            assert "#0F172A" not in style
+            assert "#1E293B" not in style
+            assert "#0B132B" not in style
+
+            card_style = dlg.card_dark.styleSheet()
+            assert "#1F2937" not in card_style
+            assert "#374151" not in card_style
+        finally:
+            dlg.close()

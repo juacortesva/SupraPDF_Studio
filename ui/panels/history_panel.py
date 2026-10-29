@@ -190,7 +190,7 @@ class HistoryPanel(BasePanel):
         header_row.addStretch()
 
         # Botones de cabecera
-        self.btn_refresh = QPushButton("Actualizar")
+        self.btn_refresh = QPushButton(tr("buttons.refresh", "Actualizar"))
         self.btn_refresh.setIcon(get_icon("fa5s.sync-alt", color="#ABABAB"))
         self.btn_refresh.setMinimumHeight(34)
         self.btn_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -252,7 +252,7 @@ class HistoryPanel(BasePanel):
         layout.addWidget(self.sep)
 
         # Contador de registros
-        self.lbl_stats = QLabel("Cargando historial...")
+        self.lbl_stats = QLabel(tr("panels.history.loading", "Cargando historial..."))
         self.lbl_stats.setStyleSheet("color: #ABABAB; font-size: 9pt; font-weight: 600;")
         layout.addWidget(self.lbl_stats)
 
@@ -260,7 +260,7 @@ class HistoryPanel(BasePanel):
         self.table = QTableWidget()
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels([
-            "Fecha y Hora", "Herramienta", "Archivo Resultado", "Tamaño / Ahorro", "Estado", "Acciones"
+            tr("panels.history.col_datetime", "Fecha y Hora"), tr("panels.history.col_tool", "Herramienta"), tr("panels.history.col_file", "Archivo Resultado"), tr("panels.history.col_size", "Tamaño / Ahorro"), tr("panels.history.col_status", "Estado"), tr("panels.history.col_actions", "Acciones")
         ])
         self.table.setMinimumHeight(350)
         self.table.setAlternatingRowColors(False)

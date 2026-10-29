@@ -80,6 +80,10 @@ class I18nManager(QObject):
         """Código ISO de dos letras del idioma activo (es, en, fr, pt, zh, ru)."""
         return self._current_lang
 
+    def get_current_language(self) -> str:
+        """Retorna el código ISO del idioma activo."""
+        return self._current_lang
+
     def get_supported_languages(self) -> Dict[str, str]:
         """Retorna diccionario con códigos y nombres legibles con bandera."""
         return dict(SUPPORTED_LANGUAGES)

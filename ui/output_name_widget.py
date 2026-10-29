@@ -152,7 +152,7 @@ class SmartOutputNameWidget(QWidget):
         self.name_edit = self.name_input  # Alias de compatibilidad
         self._programmatic_change = True
         self.name_input.setText(self._default_filename)
-        self.name_input.setPlaceholderText(f"Por defecto: {self._default_filename}")
+        self.name_input.setPlaceholderText(tr("output_widget.default_placeholder", f"Por defecto: {self._default_filename}", filename=self._default_filename))
         self._programmatic_change = False
         self.name_input.setMinimumHeight(32)
         self.name_input.setMinimumWidth(100)
@@ -223,11 +223,11 @@ class SmartOutputNameWidget(QWidget):
         self._is_prefix_mode = is_prefix
         if is_prefix:
             self.lbl_label.setText(hint)
-            self.name_input.setPlaceholderText(f"Prefijo para archivos múltiples (ej. {Path(self._default_filename).stem})")
-            self.setToolTip("El texto funcionará como nombre base o prefijo para los archivos generados: {prefijo}_{indice}.pdf")
+            self.name_input.setPlaceholderText(tr("output_widget.prefix_placeholder", f"Prefijo para archivos múltiples (ej. {Path(self._default_filename).stem})", stem=Path(self._default_filename).stem))
+            self.setToolTip(tr("output_widget.prefix_tooltip", "El texto funcionará como nombre base o prefijo para los archivos generados: {prefijo}_{indice}.pdf"))
         else:
             self.lbl_label.setText(tr("output_widget.label", "Archivo de salida:"))
-            self.name_input.setPlaceholderText(f"Por defecto: {self._default_filename}")
+            self.name_input.setPlaceholderText(tr("output_widget.default_placeholder", f"Por defecto: {self._default_filename}", filename=self._default_filename))
             self.setToolTip("")
 
     def _choose_custom_dir(self):
@@ -259,7 +259,7 @@ class SmartOutputNameWidget(QWidget):
         else:
             self._default_filename = filename
 
-        self.name_input.setPlaceholderText(f"Por defecto: {self._default_filename}")
+        self.name_input.setPlaceholderText(tr("output_widget.default_placeholder", f"Por defecto: {self._default_filename}", filename=self._default_filename))
 
         current = self.name_input.text().strip()
         self._programmatic_change = True

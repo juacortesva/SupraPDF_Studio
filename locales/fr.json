@@ -560,7 +560,25 @@
       "ai_title": "Assistant IA",
       "ai_desc": "Commandes intelligentes hors ligne"
     },
-    "tooltip_quote": "Cliquez pour une autre citation amusante"
+    "tooltip_quote": "Cliquez pour une autre citation amusante",
+    "recent_tools_title": "Outils récents",
+    "recent_tool_descs": {
+      "ai_assistant": "Commandes intelligentes et requêtes hors ligne",
+      "viewer": "Lecture fluide et recherche haute précision",
+      "merge": "Combinez plusieurs PDF en un seul fichier",
+      "split": "Séparez des pages ou extrayez des plages",
+      "compress": "Réduisez la taille en préservant la qualité",
+      "security": "Chiffrez, déchiffrez et protégez par mot de passe",
+      "repair": "Reconstruisez les tables xref et flux de données",
+      "organize": "Réorganisez, pivotez ou supprimez des pages",
+      "convert": "Vers Office, images, markdown ou vice-versa",
+      "editor": "Annotez, dessinez, surlignez et signez",
+      "image_extractor": "Extrayez les images intégrées en qualité originale",
+      "history": "Journal et audit local des opérations",
+      "metadata": "Inspectez et assainissez les métadonnées",
+      "compare": "Comparateur visuel et textuel différentiel",
+      "ocr": "Reconnaissance optique de caractères"
+    }
   },
   "feedback": {
     "dialog_title": "Avis & Suggestions",

@@ -560,7 +560,25 @@
       "ai_title": "Assistente IA",
       "ai_desc": "Comandos inteligentes offline"
     },
-    "tooltip_quote": "Clique para outra frase divertida"
+    "tooltip_quote": "Clique para outra frase divertida",
+    "recent_tools_title": "Ferramentas recentes",
+    "recent_tool_descs": {
+      "ai_assistant": "Comandos inteligentes e consultas offline",
+      "viewer": "Leitura fluida e busca de alta precisão",
+      "merge": "Combine múltiplos PDFs em um único arquivo",
+      "split": "Separe páginas ou extraia intervalos",
+      "compress": "Reduza o tamanho mantendo a qualidade",
+      "security": "Criptografe, descriptografe e proteja",
+      "repair": "Reconstrua tabelas xref e limpe fluxos",
+      "organize": "Reordene, gire ou remova páginas",
+      "convert": "Para Office, imagens, markdown ou vice-versa",
+      "editor": "Anote, desenhe, destaque e assine",
+      "image_extractor": "Extraia imagens em qualidade original",
+      "history": "Registro e auditoria local de operações",
+      "metadata": "Inspecione e limpe metadados forenses",
+      "compare": "Comparador visual e textual diferencial",
+      "ocr": "Reconhecimento óptico de caracteres"
+    }
   },
   "feedback": {
     "dialog_title": "Feedback & Sugestões",

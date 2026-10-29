@@ -560,7 +560,25 @@
       "ai_title": "AI Assistant",
       "ai_desc": "Smart offline natural language commands"
     },
-    "tooltip_quote": "Click for another fun quote"
+    "tooltip_quote": "Click for another fun quote",
+    "recent_tools_title": "Recent tools",
+    "recent_tool_descs": {
+      "ai_assistant": "Smart offline commands and queries",
+      "viewer": "Smooth reading and high-precision search",
+      "merge": "Combine multiple PDFs into a single file",
+      "split": "Separate pages or extract specific ranges",
+      "compress": "Reduce size preserving visual quality",
+      "security": "Encrypt, decrypt and password protect",
+      "repair": "Rebuild xref tables and sanitize streams",
+      "organize": "Reorder, rotate or remove pages visually",
+      "convert": "To Office, images, markdown or vice versa",
+      "editor": "Annotate, draw, highlight and sign documents",
+      "image_extractor": "Extract embedded images in original quality",
+      "history": "Local log and audit of operations",
+      "metadata": "Inspect and sanitize forensic metadata",
+      "compare": "Visual and textual diff comparison",
+      "ocr": "Optical character recognition for scans"
+    }
   },
   "feedback": {
     "dialog_title": "Feedback & Suggestions",

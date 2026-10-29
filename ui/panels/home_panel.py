@@ -1,8 +1,8 @@
 from __future__ import annotations
 """
-Panel de Inicio (Home Dashboard) para SupraPDF Studio (v1.0.2 Verdant).
+Panel de Inicio (Home Dashboard) para SupraPDF Studio (v1.1.0 Onyx).
 Ofrece saludo dinámico por hora del día, splash quotes estilo Minecraft,
-grilla interactiva de accesos rápidos, actividad reciente con acceso de 1 clic
+herramientas recientes (últimas 5 utilizadas) interactivas, actividad reciente con acceso de 1 clic
 e indicador de seguridad y privacidad 100% local.
 """
 import os
@@ -22,12 +22,12 @@ from utils.theme import COLORS, TOOL_COLORS, theme_manager, get_resolved_theme, 
 from core.i18n import tr, tr_list, i18n
 from core.history_repository import history_repo
 from core.config import APP_NAME, APP_AUTHOR, get_windows_display_name
+from core.settings_manager import settings_manager
 
 
 def _get_display_user_name() -> str:
     """Obtiene el nombre o apodo del usuario formateado con máxima prioridad para user_nickname y fallback al nombre de Windows."""
     try:
-        from core.settings_manager import settings_manager
         nick = settings_manager.user_nickname
         if nick:
             return nick
@@ -36,14 +36,155 @@ def _get_display_user_name() -> str:
     return get_windows_display_name()
 
 
-class QuickActionCard(QFrame):
-    """Tarjeta interactiva para acceso rápido a una herramienta principal."""
+# Metadatos canónicos de las herramientas disponibles
+TOOL_METADATA = {
+    "ai_assistant": {
+        "icon": "fa5s.robot",
+        "title_key": "sidebar.ai_assistant",
+        "default_title": "Asistente IA",
+        "desc_key": "home.recent_tool_descs.ai_assistant",
+        "default_desc": "Comandos inteligentes y consultas offline",
+        "accent": TOOL_COLORS.get("ai_assistant", "#22C55E"),
+        "index": 1,
+    },
+    "viewer": {
+        "icon": "fa5s.book-open",
+        "title_key": "sidebar.viewer",
+        "default_title": "Visor PDF",
+        "desc_key": "home.recent_tool_descs.viewer",
+        "default_desc": "Lectura fluida y búsqueda de alta precisión",
+        "accent": TOOL_COLORS.get("viewer", "#22C55E"),
+        "index": 2,
+    },
+    "merge": {
+        "icon": "fa5s.link",
+        "title_key": "sidebar.merge",
+        "default_title": "Unir PDFs",
+        "desc_key": "home.recent_tool_descs.merge",
+        "default_desc": "Combina múltiples PDFs en un solo archivo",
+        "accent": TOOL_COLORS.get("merge", "#22C55E"),
+        "index": 3,
+    },
+    "split": {
+        "icon": "fa5s.cut",
+        "title_key": "sidebar.split",
+        "default_title": "Dividir PDF",
+        "desc_key": "home.recent_tool_descs.split",
+        "default_desc": "Separa páginas o extrae rangos específicos",
+        "accent": TOOL_COLORS.get("split", "#22C55E"),
+        "index": 4,
+    },
+    "compress": {
+        "icon": "fa5s.compress-arrows-alt",
+        "title_key": "sidebar.compress",
+        "default_title": "Comprimir PDF",
+        "desc_key": "home.recent_tool_descs.compress",
+        "default_desc": "Reduce tamaño conservando calidad visual",
+        "accent": TOOL_COLORS.get("compress", "#22C55E"),
+        "index": 5,
+    },
+    "security": {
+        "icon": "fa5s.lock",
+        "title_key": "sidebar.security",
+        "default_title": "Seguridad AES",
+        "desc_key": "home.recent_tool_descs.security",
+        "default_desc": "Cifra, descifra y protege con contraseñas",
+        "accent": TOOL_COLORS.get("security", "#22C55E"),
+        "index": 6,
+    },
+    "repair": {
+        "icon": "fa5s.wrench",
+        "title_key": "sidebar.repair",
+        "default_title": "Reparar PDF",
+        "desc_key": "home.recent_tool_descs.repair",
+        "default_desc": "Reconstruye tablas xref y sanea flujos",
+        "accent": TOOL_COLORS.get("repair", "#22C55E"),
+        "index": 7,
+    },
+    "organize": {
+        "icon": "fa5s.th-large",
+        "title_key": "sidebar.organize",
+        "default_title": "Organizar Páginas",
+        "desc_key": "home.recent_tool_descs.organize",
+        "default_desc": "Reordena, rota o elimina páginas visualmente",
+        "accent": TOOL_COLORS.get("organize", "#22C55E"),
+        "index": 8,
+    },
+    "convert": {
+        "icon": "fa5s.exchange-alt",
+        "title_key": "sidebar.convert",
+        "default_title": "Conversiones",
+        "desc_key": "home.recent_tool_descs.convert",
+        "default_desc": "A Office, imágenes, markdown o viceversa",
+        "accent": TOOL_COLORS.get("convert", "#22C55E"),
+        "index": 9,
+    },
+    "editor": {
+        "icon": "fa5s.edit",
+        "title_key": "sidebar.editor",
+        "default_title": "Editor Visual",
+        "desc_key": "home.recent_tool_descs.editor",
+        "default_desc": "Anota, dibuja, resalta y firma documentos",
+        "accent": TOOL_COLORS.get("editor", "#06B6D4"),
+        "index": 10,
+    },
+    "image_extractor": {
+        "icon": "fa5s.images",
+        "title_key": "sidebar.image_extractor",
+        "default_title": "Extraer Imágenes",
+        "desc_key": "home.recent_tool_descs.image_extractor",
+        "default_desc": "Extrae imágenes incrustadas en calidad original",
+        "accent": TOOL_COLORS.get("image_extractor", "#22C55E"),
+        "index": 11,
+    },
+    "history": {
+        "icon": "fa5s.history",
+        "title_key": "sidebar.history",
+        "default_title": "Historial",
+        "desc_key": "home.recent_tool_descs.history",
+        "default_desc": "Registro y auditoría local de operaciones",
+        "accent": TOOL_COLORS.get("history", "#64748B"),
+        "index": 12,
+    },
+    "metadata": {
+        "icon": "fa5s.fingerprint",
+        "title_key": "sidebar.metadata",
+        "default_title": "Metadatos",
+        "desc_key": "home.recent_tool_descs.metadata",
+        "default_desc": "Inspecciona y sanitiza metadatos forenses",
+        "accent": TOOL_COLORS.get("metadata", "#22C55E"),
+        "index": 13,
+    },
+    "compare": {
+        "icon": "fa5s.columns",
+        "title_key": "sidebar.compare",
+        "default_title": "Comparar",
+        "desc_key": "home.recent_tool_descs.compare",
+        "default_desc": "Comparador visual y textual con mapa de diferencias",
+        "accent": TOOL_COLORS.get("compare", "#8B5CF6"),
+        "index": 14,
+    },
+    "ocr": {
+        "icon": "fa5s.eye",
+        "title_key": "sidebar.ocr",
+        "default_title": "Reconocimiento OCR",
+        "desc_key": "home.recent_tool_descs.ocr",
+        "default_desc": "Reconocimiento óptico de caracteres en escaneos",
+        "accent": TOOL_COLORS.get("ocr", "#22C55E"),
+        "index": 15,
+    },
+}
+
+
+class RecentToolCard(QFrame):
+    """Tarjeta interactiva para una herramienta reciente."""
 
     clicked = Signal()
 
-    def __init__(self, icon_name: str, title_key: str, default_title: str,
+    def __init__(self, tool_id: str, icon_name: str, title_key: str, default_title: str,
                  desc_key: str, default_desc: str, accent_color: str = "#22C55E", parent=None):
         super().__init__(parent)
+        self.tool_id = tool_id
         self.icon_name = icon_name
         self.title_key = title_key
         self.default_title = default_title
@@ -64,7 +205,7 @@ class QuickActionCard(QFrame):
         layout.setSpacing(16)
         layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        # Contenedor de icono circular / redondeado
+        # Contenedor de icono redondeado
         self.icon_box = QFrame()
         self.icon_box.setFixedSize(50, 50)
         ib_init_bg = "#121215" if get_resolved_theme() == "dark" else "#F1F5F9"
@@ -88,18 +229,18 @@ class QuickActionCard(QFrame):
         text_v = QVBoxLayout()
         text_v.setContentsMargins(0, 0, 0, 0)
         text_v.setSpacing(4)
-        text_v.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
+        txt_init_col = "#FFFFFF" if get_resolved_theme() == "dark" else "#111827"
         self.lbl_title = QLabel(tr(self.title_key, self.default_title))
-        self.lbl_title.setStyleSheet("""
-            QLabel {
+        self.lbl_title.setStyleSheet(f"""
+            QLabel {{
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 11pt;
                 font-weight: 700;
-                color: #FFFFFF;
+                color: {txt_init_col};
                 background: transparent;
                 border: none;
-            }
+            }}
         """)
 
         self.lbl_desc = QLabel(tr(self.desc_key, self.default_desc))
@@ -133,7 +274,7 @@ class QuickActionCard(QFrame):
         if hover:
             bg_col = "#1E1E22" if is_dark else "#F1F5F9"
             self.setStyleSheet(f"""
-                QuickActionCard {{
+                RecentToolCard {{
                     background-color: {bg_col};
                     border: 1.5px solid {self.accent_color};
                     border-radius: 12px;
@@ -145,7 +286,7 @@ class QuickActionCard(QFrame):
             bg_col = "#18181B" if is_dark else "#FFFFFF"
             bdr_col = "#27272A" if is_dark else "#CBD5E1"
             self.setStyleSheet(f"""
-                QuickActionCard {{
+                RecentToolCard {{
                     background-color: {bg_col};
                     border: 1px solid {bdr_col};
                     border-radius: 12px;
@@ -162,6 +303,7 @@ class QuickActionCard(QFrame):
     def leaveEvent(self, event):
         self._apply_style(hover=False)
         super().leaveEvent(event)
+
     def update_theme(self, mode: str):
         txt_col = "#111827" if mode == "light" else "#FFFFFF"
         desc_col = "#4B5563" if mode == "light" else "#94A3B8"
@@ -194,13 +336,16 @@ class QuickActionCard(QFrame):
         """)
         self._apply_style(False)
 
-
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
             event.accept()
         else:
             super().mousePressEvent(event)
+
+
+# Alias de compatibilidad hacia atrás
+QuickActionCard = RecentToolCard
 
 
 class RecentActivityItem(QFrame):
@@ -298,12 +443,7 @@ class RecentActivityItem(QFrame):
                     }}
                 """)
         if getattr(self, "btn_open_folder", None) is not None:
-            fld_icon_col = "#94A3B8" if is_dark else "#334155"
-            self.btn_open_folder.setIcon(qta.icon("fa5s.folder-open", color=fld_icon_col))
-            self.btn_open_folder.setIconSize(QSize(16, 16))
-        if getattr(self, "btn_open_file", None) is not None:
-            self.btn_open_file.setIcon(qta.icon("fa5s.external-link-alt", color="#22C55E"))
-            self.btn_open_file.setIconSize(QSize(16, 16))
+            self.btn_open_folder.setIcon(qta.icon("fa5s.folder-open", color="#94A3B8" if is_dark else "#64748B"))
 
     def _setup_ui(self):
         layout = QHBoxLayout(self)
@@ -311,33 +451,42 @@ class RecentActivityItem(QFrame):
         layout.setSpacing(10)
         layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        # Icono según tool_id
-        tool_id = str(self.record.get("tool_id", "merge")).lower()
-        icon_map = {
-            "merge": "fa5s.link",
-            "split": "fa5s.cut",
-            "compress": "fa5s.compress-arrows-alt",
-            "security": "fa5s.lock",
-            "organize": "fa5s.th-large",
-            "convert": "fa5s.exchange-alt",
-            "editor": "fa5s.edit",
-            "ai_assistant": "fa5s.robot",
-        }
-        icon_name = icon_map.get(tool_id, "fa5s.file-pdf")
+        # 1. Icono de documento / operación
+        op = str(self.record.get("operation", "pdf")).lower()
+        if "compress" in op:
+            icon_name, icon_col = "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#22C55E")
+        elif "merge" in op:
+            icon_name, icon_col = "fa5s.link", TOOL_COLORS.get("merge", "#22C55E")
+        elif "split" in op:
+            icon_name, icon_col = "fa5s.cut", TOOL_COLORS.get("split", "#22C55E")
+        elif "security" in op or "encrypt" in op:
+            icon_name, icon_col = "fa5s.lock", TOOL_COLORS.get("security", "#22C55E")
+        elif "convert" in op:
+            icon_name, icon_col = "fa5s.exchange-alt", TOOL_COLORS.get("convert", "#22C55E")
+        elif "extract" in op:
+            icon_name, icon_col = "fa5s.images", TOOL_COLORS.get("image_extractor", "#22C55E")
+        elif "repair" in op:
+            icon_name, icon_col = "fa5s.wrench", TOOL_COLORS.get("repair", "#22C55E")
+        elif "ai" in op or "assistant" in op:
+            icon_name, icon_col = "fa5s.robot", TOOL_COLORS.get("ai_assistant", "#22C55E")
+        else:
+            icon_name, icon_col = "fa5s.file-pdf", "#EF4444"
 
         icon_lbl = QLabel()
-        icon_lbl.setPixmap(qta.icon(icon_name, color="#22C55E").pixmap(16, 16))
+        icon_lbl.setPixmap(qta.icon(icon_name, color=icon_col).pixmap(18, 18))
+        icon_lbl.setFixedSize(24, 24)
         icon_lbl.setStyleSheet("background: transparent; border: none;")
         layout.addWidget(icon_lbl)
 
-        # Nombre del archivo procesado
-        out_path = self.record.get("output_path") or ""
-        in_path = self.record.get("input_path") or ""
-        target_path = out_path if out_path else in_path
-        file_name = os.path.basename(target_path) if target_path else "Documento_Procesado.pdf"
+        # 2. Información del archivo: Nombre y timestamp
+        info_v = QVBoxLayout()
+        info_v.setContentsMargins(0, 0, 0, 0)
+        info_v.setSpacing(2)
+
+        target_path = self.record.get("target_path", "")
+        file_name = os.path.basename(target_path) if target_path else self.record.get("operation", "Documento")
 
         self.name_lbl = QLabel(file_name)
-        self.name_lbl.setToolTip(target_path)
         self.name_lbl.setStyleSheet("""
             QLabel {
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
@@ -348,11 +497,18 @@ class RecentActivityItem(QFrame):
                 border: none;
             }
         """)
-        layout.addWidget(self.name_lbl, 1)
+        info_v.addWidget(self.name_lbl)
 
-        # Fecha y hora
-        ts = self.record.get("timestamp", "")
-        self.ts_lbl = QLabel(ts)
+        raw_ts = self.record.get("timestamp", "")
+        display_ts = raw_ts
+        if raw_ts:
+            try:
+                dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+                display_ts = dt.strftime("%d/%m/%Y  %H:%M")
+            except Exception:
+                display_ts = raw_ts[:16]
+
+        self.ts_lbl = QLabel(display_ts)
         self.ts_lbl.setStyleSheet("""
             QLabel {
                 font-size: 8pt;
@@ -361,18 +517,23 @@ class RecentActivityItem(QFrame):
                 border: none;
             }
         """)
-        layout.addWidget(self.ts_lbl)
+        info_v.addWidget(self.ts_lbl)
+        layout.addLayout(info_v, 1)
 
-        # Estado pill
+        # 3. Badge de estado
         status = str(self.record.get("status", "SUCCESS")).upper()
-        self.status_lbl = QLabel(status)
         is_success = "SUCCESS" in status or "COMPLET" in status
+        status_txt = "Éxito" if is_success else "Error"
+        scolor = "#22C55E" if is_success else "#EF4444"
+        sbg = "#143D2A" if is_success else "#3A1414"
+
+        self.status_lbl = QLabel(status_txt)
         self.status_lbl.setStyleSheet(f"""
             QLabel {{
                 font-size: 7.5pt;
                 font-weight: 700;
-                color: {"#22C55E" if is_success else "#EF4444"};
-                background-color: {"#143D2A" if is_success else "#3A1414"};
+                color: {scolor};
+                background-color: {sbg};
                 border-radius: 4px;
                 padding: 2px 6px;
             }}
@@ -427,9 +588,10 @@ class HomePanel(BasePanel):
     """
     Panel de Inicio (Dashboard) principal de SupraPDF Studio.
     Index 0 del StackWidget.
+    Muestra saludo, splash quotes, sección de Herramientas Recientes y Actividad Reciente.
     """
 
-    navigate_requested = Signal(int)
+    navigate_requested = Signal(object)
 
     def __init__(self, on_navigate=None, parent=None):
         super().__init__(parent)
@@ -437,7 +599,7 @@ class HomePanel(BasePanel):
         if on_navigate:
             self.navigate_requested.connect(on_navigate)
 
-        self._cards: list[QuickActionCard] = []
+        self._cards: list[RecentToolCard] = []
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
         theme_manager.theme_changed.connect(self.update_theme)
@@ -532,47 +694,27 @@ class HomePanel(BasePanel):
         c_layout.addWidget(self.sep)
 
         # ══════════════════════════════════════════════════════════════════════
-        # 2. GRILLA DE ACCESOS RÁPIDOS A HERRAMIENTAS
+        # 2. SECCIÓN DE HERRAMIENTAS RECIENTES (ÚLTIMAS 5 UTILIZADAS)
         # ══════════════════════════════════════════════════════════════════════
-        self.lbl_qa_section = QLabel(tr("home.quick_actions_title", "Acciones Rápidas"))
-        self.lbl_qa_section.setStyleSheet("""
+        self.lbl_recent_tools = QLabel(tr("home.recent_tools_title", "Herramientas recientes"))
+        self.lbl_qa_section = self.lbl_recent_tools  # Alias de compatibilidad hacia atrás
+        self.lbl_recent_tools.setStyleSheet("""
             QLabel {
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 13pt;
                 font-weight: 700;
                 color: #FFFFFF;
+                background: transparent;
             }
         """)
-        c_layout.addWidget(self.lbl_qa_section)
+        c_layout.addWidget(self.lbl_recent_tools)
 
-        grid_widget = QWidget()
-        grid_widget.setStyleSheet("background: transparent;")
-        grid_layout = QGridLayout(grid_widget)
-        grid_layout.setContentsMargins(0, 0, 0, 0)
-        grid_layout.setSpacing(14)
-
-        # 8 herramientas principales con mapeo a índices de stack sincronizados con Sidebar:
-        # 1: Asistente IA, 3: Unir, 4: Dividir, 5: Comprimir, 6: Seguridad, 8: Organizar, 9: Conversiones, 10: Editor
-        tool_cards_def = [
-            ("fa5s.robot", "home.cards.ai_title", "Asistente IA", "home.cards.ai_desc", "Comandos inteligentes offline", "#22C55E", 1),
-            ("fa5s.link", "home.cards.merge_title", "Unir PDFs", "home.cards.merge_desc", "Combina múltiples PDFs en un solo archivo", "#22C55E", 3),
-            ("fa5s.cut", "home.cards.split_title", "Dividir PDF", "home.cards.split_desc", "Separa páginas o extrae rangos", "#22C55E", 4),
-            ("fa5s.compress-arrows-alt", "home.cards.compress_title", "Comprimir PDF", "home.cards.compress_desc", "Reduce tamaño conservando calidad", "#22C55E", 5),
-            ("fa5s.lock", "home.cards.security_title", "Seguridad AES", "home.cards.security_desc", "Cifra o quita contraseñas", "#22C55E", 6),
-            ("fa5s.th-large", "home.cards.organize_title", "Organizar Páginas", "home.cards.organize_desc", "Reordena, rota o elimina páginas", "#22C55E", 8),
-            ("fa5s.exchange-alt", "home.cards.convert_title", "Conversiones", "home.cards.convert_desc", "A Office, imágenes o viceversa", "#22C55E", 9),
-            ("fa5s.edit", "home.cards.editor_title", "Editor Visual", "home.cards.editor_desc", "Anota, dibuja y firma documentos", "#06B6D4", 10),
-        ]
-
-        for idx, (icon_name, tkey, tdef, dkey, ddef, color, target_idx) in enumerate(tool_cards_def):
-            card = QuickActionCard(icon_name, tkey, tdef, dkey, ddef, accent_color=color)
-            card.clicked.connect(lambda target=target_idx: self.navigate_requested.emit(target))
-            row = idx // 2
-            col = idx % 2
-            grid_layout.addWidget(card, row, col)
-            self._cards.append(card)
-
-        c_layout.addWidget(grid_widget)
+        self.recent_tools_container = QWidget()
+        self.recent_tools_container.setStyleSheet("background: transparent;")
+        self.recent_tools_layout = QGridLayout(self.recent_tools_container)
+        self.recent_tools_layout.setContentsMargins(0, 0, 0, 0)
+        self.recent_tools_layout.setSpacing(14)
+        c_layout.addWidget(self.recent_tools_container)
 
         # ══════════════════════════════════════════════════════════════════════
         # 3. SECCIÓN DE ACTIVIDAD RECIENTE
@@ -597,18 +739,19 @@ class HomePanel(BasePanel):
         self.btn_view_all.setStyleSheet("""
             QPushButton {
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                font-size: 9pt;
-                font-weight: 600;
+                font-size: 8.5pt;
                 color: #22C55E;
+                font-weight: 600;
                 background: transparent;
                 border: none;
+                padding: 4px 8px;
             }
             QPushButton:hover {
-                color: #16A34A;
+                color: #4ADE80;
                 text-decoration: underline;
             }
         """)
-        self.btn_view_all.clicked.connect(lambda: self.navigate_requested.emit(10))
+        self.btn_view_all.clicked.connect(lambda: self.navigate_requested.emit(12))
         recent_header_h.addWidget(self.btn_view_all)
 
         c_layout.addLayout(recent_header_h)
@@ -626,16 +769,18 @@ class HomePanel(BasePanel):
         scroll.setWidget(container)
         main_layout.addWidget(scroll)
 
-        # Inicializar contenido dinámico
         self._update_greeting()
         self._rotate_splash_quote()
+        self.refresh_recent_tools()
         self.refresh_recent_activity()
 
     def _apply_scroll_style(self, mode: str):
         is_dark = mode == "dark"
         bg = "#121215" if is_dark else "#F8FAFC"
         track_bg = "#18181B" if is_dark else "#F1F5F9"
-        handle_bg = "#27272A" if is_dark else "#CBD5E1"
+        thumb_bg = "#27272A" if is_dark else "#CBD5E1"
+        thumb_hov = "#3F3F46" if is_dark else "#94A3B8"
+
         self.scroll.setStyleSheet(f"""
             QScrollArea {{
                 background-color: {bg};
@@ -643,39 +788,112 @@ class HomePanel(BasePanel):
             }}
             QScrollBar:vertical {{
                 background: {track_bg};
-                width: 8px;
-                border-radius: 4px;
+                width: 7px;
+                border-radius: 3px;
+                margin: 0px;
             }}
             QScrollBar::handle:vertical {{
-                background: {handle_bg};
-                border-radius: 4px;
-                min-height: 24px;
+                background: {thumb_bg};
+                border-radius: 3px;
+                min-height: 30px;
             }}
             QScrollBar::handle:vertical:hover {{
-                background: #22C55E;
+                background: {thumb_hov};
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
+            }}
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{
+                background: transparent;
             }}
         """)
 
     def _update_greeting(self):
-        """Calcula el saludo según la hora actual del día y el apodo configurado o usuario del OS."""
+        """Actualiza el saludo dinámico según la hora del día y el nombre del usuario."""
         hour = datetime.now().hour
-        user_name = _get_display_user_name()
+        name = _get_display_user_name()
+
         if 5 <= hour < 12:
-            text = tr("home.greeting_morning", "¡Buenos días, {user}!", user=user_name)
+            template = tr("home.greeting_morning", "¡Buenos días, {user}!")
         elif 12 <= hour < 19:
-            text = tr("home.greeting_afternoon", "¡Buenas tardes, {user}!", user=user_name)
+            template = tr("home.greeting_afternoon", "¡Buenas tardes, {user}!")
         else:
-            text = tr("home.greeting_evening", "¡Buenas noches, {user}!", user=user_name)
-        self.lbl_greeting.setText(text)
+            template = tr("home.greeting_evening", "¡Buenas noches, {user}!")
+
+        greeting = template.replace("{user}", name)
+        self.lbl_greeting.setText(greeting)
 
     def _rotate_splash_quote(self):
-        """Selecciona una frase splash divertida aleatoria sin comillas dobles ni latinas."""
+        """Rota aleatoriamente la frase splash motivacional/divertida."""
         quotes = tr_list("home.splash_quotes")
-        if quotes:
-            quote = random.choice(quotes)
-        else:
-            quote = "Productividad fluida y sin complicaciones"
+        if not quotes:
+            quotes = [
+                "100% Offline • Cero telemetría • Privacidad total por diseño",
+                "Ingeniería documental nativa de alta velocidad",
+                "Tus archivos nunca salen de tu ordenador",
+                "Diseñado para profesionales exigentes"
+            ]
+        quote = random.choice(quotes)
         self.lbl_splash.setText(quote)
+
+    def refresh_recent_tools(self):
+        """Construye dinámicamente las tarjetas de las últimas 5 herramientas utilizadas."""
+        # Limpiar tarjetas previas
+        while self.recent_tools_layout.count():
+            child = self.recent_tools_layout.takeAt(0)
+            if child.widget():
+                child.widget().deleteLater()
+        self._cards.clear()
+
+        # Obtener lista de herramientas recientes
+        raw_tools = settings_manager.get("general/recent_tools", [
+            "ai_assistant", "viewer", "compress", "image_extractor", "repair"
+        ])
+        if not isinstance(raw_tools, list) or not raw_tools:
+            raw_tools = ["ai_assistant", "viewer", "compress", "image_extractor", "repair"]
+
+        # Filtrar herramientas válidas
+        valid_tools = []
+        for tid in raw_tools:
+            tid_clean = str(tid).lower().strip()
+            if tid_clean in TOOL_METADATA and tid_clean not in ("home", "inicio", "settings", "config"):
+                if tid_clean not in valid_tools:
+                    valid_tools.append(tid_clean)
+
+        # Si hay menos de 5, completar con fallback estándar
+        fallback_order = ["ai_assistant", "viewer", "compress", "image_extractor", "repair", "organize", "convert"]
+        for fb in fallback_order:
+            if len(valid_tools) >= 5:
+                break
+            if fb not in valid_tools and fb in TOOL_METADATA:
+                valid_tools.append(fb)
+
+        valid_tools = valid_tools[:5]
+
+        # Renderizar en cuadrícula (fila 0: cols 0 y 1, fila 1: cols 0 y 1, fila 2: col 0 span 2 o 1)
+        # O en layout responsivo: 2 columnas
+        for idx, tid in enumerate(valid_tools):
+            meta = TOOL_METADATA[tid]
+            card = RecentToolCard(
+                tool_id=tid,
+                icon_name=meta["icon"],
+                title_key=meta["title_key"],
+                default_title=meta["default_title"],
+                desc_key=meta["desc_key"],
+                default_desc=meta["default_desc"],
+                accent_color=meta["accent"],
+            )
+            target_idx = meta["index"]
+            card.clicked.connect(lambda t=target_idx: self.navigate_requested.emit(t))
+            
+            row = idx // 2
+            col = idx % 2
+            if idx == 4:
+                # La 5ta tarjeta ocupa 2 columnas completas centrada o expandida
+                self.recent_tools_layout.addWidget(card, row, col, 1, 2 if col == 0 else 1)
+            else:
+                self.recent_tools_layout.addWidget(card, row, col)
+            self._cards.append(card)
 
     def refresh_recent_activity(self):
         """Carga y actualiza los últimos registros de actividad reciente."""
@@ -689,23 +907,24 @@ class HomePanel(BasePanel):
         except Exception:
             records = []
 
-        is_dark = get_resolved_theme() == "dark"
         if not records:
             empty_frame = QFrame()
-            ef_bg = "#18181B" if is_dark else "#FFFFFF"
-            ef_bdr = "#27272A" if is_dark else "#CBD5E1"
-            ef_txt = "#71717A" if is_dark else "#4B5563"
+            is_dark = get_resolved_theme() == "dark"
+            ef_bg = "#141417" if is_dark else "#FFFFFF"
+            ef_bdr = "#222226" if is_dark else "#CBD5E1"
+            ef_txt = "#71717A" if is_dark else "#64748B"
+
             empty_frame.setStyleSheet(f"""
                 QFrame {{
                     background-color: {ef_bg};
                     border: 1px dashed {ef_bdr};
-                    border-radius: 10px;
-                    padding: 24px;
+                    border-radius: 8px;
+                    padding: 16px;
                 }}
             """)
             ef_layout = QVBoxLayout(empty_frame)
             ef_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            ef_layout.setSpacing(8)
+            ef_layout.setSpacing(6)
 
             inbox_icon = QLabel()
             inbox_icon.setPixmap(qta.icon("fa5s.inbox", color=ef_txt).pixmap(32, 32))
@@ -726,7 +945,7 @@ class HomePanel(BasePanel):
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza todos los textos del panel de inicio dinámicamente."""
         self._update_greeting()
-        self.lbl_qa_section.setText(tr("home.quick_actions_title", "Acciones Rápidas"))
+        self.lbl_recent_tools.setText(tr("home.recent_tools_title", "Herramientas recientes"))
         self.lbl_recent_section.setText(tr("home.recent_activity_title", "Actividad Reciente"))
         self.btn_view_all.setText(tr("home.view_all_history", "Ver historial completo →"))
         for card in self._cards:
@@ -735,9 +954,10 @@ class HomePanel(BasePanel):
         self.refresh_recent_activity()
 
     def showEvent(self, event):
-        """Refresca la actividad reciente y frase splash cada vez que se navega al panel."""
+        """Refresca herramientas recientes, actividad reciente y frase splash cada vez que se navega al panel."""
         super().showEvent(event)
         self._update_greeting()
+        self.refresh_recent_tools()
         self.refresh_recent_activity()
 
     def apply_theme(self, mode: str, tokens: ThemeTokens):
@@ -765,8 +985,8 @@ class HomePanel(BasePanel):
                     color: {txt_col};
                 }}
             """)
-        if hasattr(self, "lbl_qa_section"):
-            self.lbl_qa_section.setStyleSheet(f"""
+        if hasattr(self, "lbl_recent_tools"):
+            self.lbl_recent_tools.setStyleSheet(f"""
                 QLabel {{
                     font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                     font-size: 13pt;

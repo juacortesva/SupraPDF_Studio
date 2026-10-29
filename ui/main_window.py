@@ -1663,6 +1663,60 @@ class MainWindow(QMainWindow):
     def _on_sidebar_tool_changed(self, index: int):
         self._switch_panel(index, record_history=not self._navigating_history)
 
+    def _record_recent_tool(self, tool_id_or_index: int | str):
+        """Registra el uso de una herramienta en la lista de recientes (máximo 5, FIFO únicos)."""
+        if isinstance(tool_id_or_index, int):
+            index_to_canonical = {
+                1: "ai_assistant",
+                2: "viewer",
+                3: "merge",
+                4: "split",
+                5: "compress",
+                6: "security",
+                7: "repair",
+                8: "organize",
+                9: "convert",
+                10: "editor",
+                11: "image_extractor",
+                12: "history",
+                13: "metadata",
+                14: "compare",
+                15: "ocr",
+            }
+            canonical = index_to_canonical.get(tool_id_or_index)
+        else:
+            canonical_map = {
+                "ai_assistant": "ai_assistant", "ai": "ai_assistant", "chat": "ai_assistant",
+                "viewer": "viewer", "visor": "viewer", "reader": "viewer",
+                "merge": "merge", "unir": "merge",
+                "split": "split", "dividir": "split",
+                "compress": "compress", "comprimir": "compress",
+                "security": "security", "seguridad": "security",
+                "repair": "repair", "reparar": "repair", "reparacion": "repair", "reconstruir": "repair",
+                "organize": "organize", "organizar": "organize",
+                "convert": "convert", "conversiones": "convert",
+                "editor": "editor", "editor_visual": "editor",
+                "image_extractor": "image_extractor", "extraer_imagenes": "image_extractor", "extractor": "image_extractor",
+                "history": "history", "historial": "history",
+                "metadata": "metadata", "metadatos": "metadata",
+                "compare": "compare", "comparar": "compare", "comparator": "compare",
+                "ocr": "ocr", "reconocimiento_ocr": "ocr",
+            }
+            canonical = canonical_map.get(str(tool_id_or_index).lower())
+
+        if not canonical or canonical in ("home", "inicio", "settings", "config"):
+            return
+
+        from core.settings_manager import settings_manager
+        current_recent = list(settings_manager.get("general/recent_tools", [
+            "ai_assistant", "viewer", "compress", "image_extractor", "repair"
+        ]))
+        if canonical in current_recent:
+            current_recent.remove(canonical)
+        current_recent.insert(0, canonical)
+        current_recent = current_recent[:5]
+        settings_manager.set("general/recent_tools", current_recent, save_now=True)
+
     def _switch_panel(self, index: int, record_history: bool = True):
         """Cambia el panel visible y actualiza el historial de navegación."""
         if 0 <= index < len(self.panels):
@@ -1670,6 +1724,7 @@ class MainWindow(QMainWindow):
             self.stack.setCurrentIndex(index)
             if hasattr(panel, "load_history"):
                 panel.load_history()
+            self._record_recent_tool(index)
 
             if record_history:
                 if self._nav_pos < len(self._nav_history) - 1:

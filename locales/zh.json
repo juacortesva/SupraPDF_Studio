@@ -560,7 +560,25 @@
       "ai_title": "AI 助手",
       "ai_desc": "本地离线自然语言智能指令"
     },
-    "tooltip_quote": "点击获取另一句有趣的格言"
+    "tooltip_quote": "点击获取另一句有趣的格言",
+    "recent_tools_title": "最近使用工具",
+    "recent_tool_descs": {
+      "ai_assistant": "离线智能指令与文档问答",
+      "viewer": "流畅阅读与高精度文本检索",
+      "merge": "将多个 PDF 合并为单个文档",
+      "split": "拆分页面或提取特定页面范围",
+      "compress": "在保持清晰度的同时减小体积",
+      "security": "加密、解密及密码权限保护",
+      "repair": "重建损坏的 xref 表与数据流",
+      "organize": "直观重排、旋转或删除页面",
+      "convert": "转换为 Office、图像、Markdown 或逆向转换",
+      "editor": "批注、手绘、高亮及签名文档",
+      "image_extractor": "原画质提取所有内嵌图像",
+      "history": "本地操作记录与审计日志",
+      "metadata": "取证检查与破坏性清除元数据",
+      "compare": "视觉与文本差异逐页比对",
+      "ocr": "扫描文档高精度光学字符识别"
+    }
   },
   "feedback": {
     "dialog_title": "意见反馈与建议",

@@ -133,6 +133,12 @@ class FlowSelectorButton(QPushButton):
         super().setChecked(checked)
         self._apply_style(checked)
 
+    def set_texts(self, title: str, subtitle: str):
+        self.title_text = title
+        self.subtitle_text = subtitle
+        self.title_lbl.setText(title)
+        self.sub_lbl.setText(subtitle)
+
 
 class TargetFormatCard(QWidget):
     """Tarjeta de selección de formato de salida con layout adaptativo."""
@@ -227,6 +233,20 @@ class TargetFormatCard(QWidget):
     def mousePressEvent(self, event):
         self.radio.setChecked(True)
 
+    def retranslate_ui(self):
+        key_map = {
+            "docx": ("panels.convert.target_docx_title", "panels.convert.target_docx_desc", "Microsoft Word (.docx)", "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx"),
+            "xlsx": ("panels.convert.target_xlsx_title", "panels.convert.target_xlsx_desc", "Microsoft Excel (.xlsx)", "Detecta y extrae tablas y datos estructurados hacia celdas de Excel"),
+            "pptx": ("panels.convert.target_pptx_title", "panels.convert.target_pptx_desc", "Microsoft PowerPoint (.pptx)", "Transforma cada página en una diapositiva en alta resolución"),
+            "md": ("convert.target_md_title", "convert.target_md_desc", "Markdown (.md)", "Extrae el contenido estructurado en texto Markdown limpio y editable"),
+            "images_png": ("panels.convert.target_png_title", "panels.convert.target_png_desc", "Imágenes PNG en Alta Resolución", "Exporta cada página como imagen nítida sin pérdida de calidad"),
+            "images_jpg": ("panels.convert.target_jpg_title", "panels.convert.target_jpg_desc", "Imágenes JPG Compactas", "Exporta imágenes comprimidas óptimas para compartir o enviar"),
+        }
+        if self.key in key_map:
+            t_k, d_k, t_def, d_def = key_map[self.key]
+            self.name_lbl.setText(tr(t_k, t_def))
+            self.desc_lbl.setText(tr(d_k, d_def))
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 # FLUJO 1: CUALQUIER ARCHIVO A PDF (DETECCIÓN AUTOMÁTICA)
@@ -263,19 +283,19 @@ class AnyToPdfView(QWidget):
             dialog_title="Seleccionar archivos para convertir o consolidar en PDF",
             accent_color=ACCENT
         )
-        self.drop_zone.main_label.setText("Arrastra aquí cualquier archivo para convertir a PDF")
-        self.drop_zone.sub_label.setText("Detección automática: Markdown (.md), Word, Excel, PowerPoint, PDF e Imágenes")
+        self.drop_zone.main_label.setText(tr("panels.convert.drop_any_title", "Arrastra aquí cualquier archivo para convertir a PDF"))
+        self.drop_zone.sub_label.setText(tr("panels.convert.drop_any_sub", "Detección automática: Markdown (.md), Word, Excel, PowerPoint, PDF e Imágenes"))
         self.drop_zone.files_dropped.connect(self._add_files)
         layout.addWidget(self.drop_zone)
 
         # Lista de archivos a convertir
         list_header = QHBoxLayout()
-        self.list_title = QLabel("Archivos en cola para conversión:")
+        self.list_title = QLabel(tr("panels.convert.queue_title", "Archivos en cola para conversión:"))
         self.list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
         list_header.addWidget(self.list_title)
         list_header.addStretch()
 
-        self.btn_clear = QPushButton("Limpiar lista")
+        self.btn_clear = QPushButton(tr("panels.convert.btn_clear_list", "Limpiar lista"))
         self.btn_clear.setIcon(qta.icon("fa5s.trash-alt", color="#94A3B8"))
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear.setStyleSheet("""
@@ -328,7 +348,7 @@ class AnyToPdfView(QWidget):
         self.output_name_bar = SmartOutputNameWidget(
             default_filename="Documento_Convertido.pdf",
             default_ext=".pdf",
-            label_text="Nombre del PDF generado:",
+            label_text=tr("panels.convert.output_label_pdf", "Nombre del PDF generado:"),
             parent=self,
             category="pdf"
         )
@@ -341,12 +361,12 @@ class AnyToPdfView(QWidget):
 
         # Footer con botón de acción
         footer = QHBoxLayout()
-        self.count_lbl = QLabel("0 archivos seleccionados")
+        self.count_lbl = QLabel(tr("panels.convert.files_selected", "0 archivos seleccionados").format(n=0))
         self.count_lbl.setStyleSheet("color: #94A3B8; font-size: 9pt;")
         footer.addWidget(self.count_lbl)
         footer.addStretch()
 
-        self.btn_convert = QPushButton("Convertir a PDF")
+        self.btn_convert = QPushButton(tr("panels.convert.btn_convert_to_pdf", "Convertir a PDF"))
         self.btn_convert.setIcon(qta.icon("fa5s.file-pdf", color="#FFFFFF"))
         self.btn_convert.setMinimumWidth(200)
         self.btn_convert.setMinimumHeight(42)
@@ -490,9 +510,22 @@ class AnyToPdfView(QWidget):
 
         self._update_count()
 
+    def retranslate_ui(self):
+        self.drop_zone.main_label.setText(tr("panels.convert.drop_any_title", "Arrastra aquí cualquier archivo para convertir a PDF"))
+        self.drop_zone.sub_label.setText(tr("panels.convert.drop_any_sub", "Detección automática: Markdown (.md), Word, Excel, PowerPoint, PDF e Imágenes"))
+        if hasattr(self, "list_title"):
+            self.list_title.setText(tr("panels.convert.queue_title", "Archivos en cola para conversión:"))
+        if hasattr(self, "btn_clear"):
+            self.btn_clear.setText(tr("panels.convert.btn_clear_list", "Limpiar lista"))
+        if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
+            self.output_name_bar.lbl_label.setText(tr("panels.convert.output_label_pdf", "Nombre del PDF generado:"))
+        if hasattr(self, "btn_convert"):
+            self.btn_convert.setText(tr("panels.convert.btn_convert_to_pdf", "Convertir a PDF"))
+        self._update_count()
+
     def _update_count(self):
         n = self.file_list.count()
-        self.count_lbl.setText(f"{n} archivo(s) seleccionado(s)")
+        self.count_lbl.setText(tr("panels.convert.files_selected", "{n} archivos seleccionados").format(n=n))
 
     def _clear_list(self):
         self.file_list.clear()
@@ -502,7 +535,7 @@ class AnyToPdfView(QWidget):
 
     def _start_convert(self):
         if self.file_list.count() == 0:
-            QMessageBox.warning(self, "Sin archivos", "Añade al menos un archivo para convertir.")
+            QMessageBox.warning(self, tr("panels.security.msg_no_file_title", "Sin archivos"), tr("panels.convert.msg_no_files", "Añade al menos un archivo para convertir."))
             return
 
         files = [self.file_list.item(i).data(Qt.ItemDataRole.UserRole)
@@ -512,7 +545,7 @@ class AnyToPdfView(QWidget):
         margin_pref = settings_manager.image_to_pdf_margin
         page_size_pref = settings_manager.default_page_size
 
-        self.progress_panel.start("Convirtiendo a PDF...", output_path=output_path, input_path=files[0], tool_id="convert")
+        self.progress_panel.start(tr("panels.convert.progress_converting", "Convirtiendo archivos a PDF..."), output_path=output_path, input_path=files[0], tool_id="convert")
         self.btn_convert.setEnabled(False)
 
         self._worker = PDFWorker(
@@ -566,26 +599,26 @@ class PdfToAnyView(QWidget):
             dialog_title="Seleccionar archivo PDF para exportar",
             accent_color=ACCENT
         )
-        self.drop_zone.main_label.setText("Arrastra aquí un archivo PDF para exportar")
-        self.drop_zone.sub_label.setText("Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes")
+        self.drop_zone.main_label.setText(tr("panels.convert.drop_pdf_title", "Arrastra aquí un archivo PDF para exportar"))
+        self.drop_zone.sub_label.setText(tr("panels.convert.drop_pdf_sub", "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes"))
         self.drop_zone.files_dropped.connect(self._load_file)
         layout.addWidget(self.drop_zone)
 
-        self.file_info_lbl = QLabel("Ningún archivo PDF seleccionado")
+        self.file_info_lbl = QLabel(tr("panels.convert.no_pdf_selected", "Ningún archivo PDF seleccionado"))
         self.file_info_lbl.setStyleSheet(f"color: {ACCENT}; font-size: 9pt; font-weight: 600;")
         layout.addWidget(self.file_info_lbl)
 
-        self.target_title = QLabel("Selecciona el formato de exportación deseado:")
+        self.target_title = QLabel(tr("panels.convert.select_target_format", "Selecciona el formato de exportación deseado:"))
         self.target_title.setStyleSheet("color: #94A3B8; font-size: 9.5pt; font-weight: 600;")
         layout.addWidget(self.target_title)
 
         targets = [
-            ("docx", "fa5s.file-word", "Microsoft Word (.docx)", "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx", "#3B82F6"),
-            ("xlsx", "fa5s.file-excel", "Microsoft Excel (.xlsx)", "Detecta y extrae tablas y datos estructurados hacia celdas de Excel", "#22C55E"),
-            ("pptx", "fa5s.file-powerpoint", "Microsoft PowerPoint (.pptx)", "Transforma cada página en una diapositiva en alta resolución", "#EA580C"),
+            ("docx", "fa5s.file-word", tr("panels.convert.target_docx_title", "Microsoft Word (.docx)"), tr("panels.convert.target_docx_desc", "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx"), "#3B82F6"),
+            ("xlsx", "fa5s.file-excel", tr("panels.convert.target_xlsx_title", "Microsoft Excel (.xlsx)"), tr("panels.convert.target_xlsx_desc", "Detecta y extrae tablas y datos estructurados hacia celdas de Excel"), "#22C55E"),
+            ("pptx", "fa5s.file-powerpoint", tr("panels.convert.target_pptx_title", "Microsoft PowerPoint (.pptx)"), tr("panels.convert.target_pptx_desc", "Transforma cada página en una diapositiva en alta resolución"), "#EA580C"),
             ("md", "fa5b.markdown", tr("convert.target_md_title", "Markdown (.md)"), tr("convert.target_md_desc", "Extrae el contenido estructurado en texto Markdown limpio y editable"), "#22C55E"),
-            ("images_png", "fa5s.file-image", "Imágenes PNG en Alta Resolución", "Exporta cada página como imagen nítida sin pérdida de calidad", "#22C55E"),
-            ("images_jpg", "fa5s.file-image", "Imágenes JPG Compactas", "Exporta imágenes comprimidas óptimas para compartir o enviar", "#10B981"),
+            ("images_png", "fa5s.file-image", tr("panels.convert.target_png_title", "Imágenes PNG en Alta Resolución"), tr("panels.convert.target_png_desc", "Exporta cada página como imagen nítida sin pérdida de calidad"), "#22C55E"),
+            ("images_jpg", "fa5s.file-image", tr("panels.convert.target_jpg_title", "Imágenes JPG Compactas"), tr("panels.convert.target_jpg_desc", "Exporta imágenes comprimidas óptimas para compartir o enviar"), "#10B981"),
         ]
 
         self.btn_group = QButtonGroup(self)
@@ -605,7 +638,7 @@ class PdfToAnyView(QWidget):
         self.output_name_bar = SmartOutputNameWidget(
             default_filename="Documento_Editable.docx",
             default_ext=".docx",
-            label_text="Archivo de salida:",
+            label_text=tr("panels.convert.output_label_export", "Archivo de salida:"),
             parent=self,
             category="conversion"
         )
@@ -621,7 +654,7 @@ class PdfToAnyView(QWidget):
         footer = QHBoxLayout()
         footer.addStretch()
 
-        self.btn_export = QPushButton("Exportar Documento")
+        self.btn_export = QPushButton(tr("panels.convert.btn_export_document", "Exportar Documento"))
         self.btn_export.setIcon(qta.icon("fa5s.download", color="#FFFFFF"))
         self.btn_export.setMinimumWidth(210)
         self.btn_export.setMinimumHeight(42)
@@ -641,6 +674,20 @@ class PdfToAnyView(QWidget):
                 self.target_title.setStyleSheet("color: #94A3B8; font-size: 9.5pt; font-weight: 600;")
         for c in self._cards:
             c.update_theme(mode)
+
+    def retranslate_ui(self):
+        self.drop_zone.main_label.setText(tr("panels.convert.drop_pdf_title", "Arrastra aquí un archivo PDF para exportar"))
+        self.drop_zone.sub_label.setText(tr("panels.convert.drop_pdf_sub", "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes"))
+        if not self._current_file and hasattr(self, "file_info_lbl"):
+            self.file_info_lbl.setText(tr("panels.convert.no_pdf_selected", "Ningún archivo PDF seleccionado"))
+        if hasattr(self, "target_title"):
+            self.target_title.setText(tr("panels.convert.select_target_format", "Selecciona el formato de exportación deseado:"))
+        for card in self._cards:
+            card.retranslate_ui()
+        if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
+            self.output_name_bar.lbl_label.setText(tr("panels.convert.output_label_export", "Archivo de salida:"))
+        if hasattr(self, "btn_export"):
+            self.btn_export.setText(tr("panels.convert.btn_export_document", "Exportar Documento"))
 
     def select_format(self, fmt_key: str):
         """Selecciona programáticamente una tarjeta de formato."""
@@ -709,7 +756,7 @@ class PdfToAnyView(QWidget):
 
     def _start_export(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.compress.msg_no_file_title", "Sin archivo"), tr("panels.convert.msg_no_file_pdf", "Selecciona un archivo PDF primero."))
             return
 
         sel_idx = self.btn_group.checkedId()
@@ -720,7 +767,7 @@ class PdfToAnyView(QWidget):
         out_target = self.output_name_bar.resolve_output_path(self._current_file, is_dir=is_dir)
 
         self.progress_panel.start(
-            f"Exportando a {card.name_lbl.text()}...",
+            tr("panels.convert.progress_exporting", "Exportando documento..."),
             output_path=out_target,
             input_path=self._current_file,
             tool_id="convert"
@@ -765,6 +812,20 @@ class ConvertPanel(BasePanel):
         """Actualiza los textos del panel de conversión al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.convert.title", "Conversiones Bidireccionales"))
         self.lbl_subtitle.setText(tr("panels.convert.subtitle", "Convierte automáticamente cualquier archivo a PDF o exporta PDFs hacia Word, Excel, PowerPoint, Markdown (.md) e Imágenes."))
+        if hasattr(self, "btn_flow_to_pdf"):
+            self.btn_flow_to_pdf.set_texts(
+                tr("panels.convert.flow_to_pdf_title", "Cualquier Archivo a PDF"),
+                tr("panels.convert.flow_to_pdf_desc", "Auto-detección: Markdown (.md), Word, Excel, PowerPoint e Imágenes consolidados")
+            )
+        if hasattr(self, "btn_flow_from_pdf"):
+            self.btn_flow_from_pdf.set_texts(
+                tr("panels.convert.flow_from_pdf_title", "PDF a Cualquier Formato"),
+                tr("panels.convert.flow_from_pdf_desc", "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes")
+            )
+        if hasattr(self, "view_to_pdf"):
+            self.view_to_pdf.retranslate_ui()
+        if hasattr(self, "view_from_pdf"):
+            self.view_from_pdf.retranslate_ui()
 
     def update_theme(self, mode: str):
         """Actualiza los componentes del panel de conversiones según el tema activo."""
@@ -830,13 +891,13 @@ class ConvertPanel(BasePanel):
 
         self.btn_flow_to_pdf = FlowSelectorButton(
             "fa5s.file-import",
-            "Cualquier Archivo a PDF",
-            "Auto-detección: Markdown (.md), Word, Excel, PowerPoint e Imágenes consolidados"
+            tr("panels.convert.flow_to_pdf_title", "Cualquier Archivo a PDF"),
+            tr("panels.convert.flow_to_pdf_desc", "Auto-detección: Markdown (.md), Word, Excel, PowerPoint e Imágenes consolidados")
         )
         self.btn_flow_from_pdf = FlowSelectorButton(
             "fa5s.file-export",
-            "PDF a Cualquier Formato",
-            "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes"
+            tr("panels.convert.flow_from_pdf_title", "PDF a Cualquier Formato"),
+            tr("panels.convert.flow_from_pdf_desc", "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes")
         )
 
         self.flow_group = QButtonGroup(self)

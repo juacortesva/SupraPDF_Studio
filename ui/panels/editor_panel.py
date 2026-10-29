@@ -954,6 +954,34 @@ class EditorPanel(BasePanel):
         if hasattr(self, "btn_apply_numbers"):
             self.btn_apply_numbers.setText(tr("visual_editor.btn_apply_num", "Insertar Numeración"))
 
+        if hasattr(self, "btn_open_file"):
+            self.btn_open_file.setToolTip(tr("visual_editor.tooltip_open_pdf", "Cargar un documento PDF para ver y editar sus páginas"))
+        if hasattr(self, "btn_save_all"):
+            self.btn_save_all.setToolTip(tr("visual_editor.tooltip_save_pdf", "Consolidar y exportar el PDF con trazos, textos, formas y orden de páginas"))
+        if hasattr(self, "btn_refresh_preview"):
+            self.btn_refresh_preview.setText(tr("visual_editor.btn_refresh_preview", "Actualizar Vista"))
+        if hasattr(self, "wm_text_input"):
+            self.wm_text_input.setPlaceholderText(tr("visual_editor.wm_placeholder", "Ej. CONFIDENCIAL"))
+        if hasattr(self, "combo_sig_pos") and self.combo_sig_pos.count() >= 5:
+            self.combo_sig_pos.setItemText(0, tr("visual_editor.pos_bottom_right", "Inferior Derecha"))
+            self.combo_sig_pos.setItemText(1, tr("visual_editor.pos_bottom_left", "Inferior Izquierda"))
+            self.combo_sig_pos.setItemText(2, tr("visual_editor.pos_bottom_center", "Inferior Centro"))
+            self.combo_sig_pos.setItemText(3, tr("visual_editor.pos_top_right", "Superior Derecha"))
+            self.combo_sig_pos.setItemText(4, tr("visual_editor.pos_center", "Centro"))
+        if hasattr(self, "combo_num_fmt") and self.combo_num_fmt.count() >= 6:
+            self.combo_num_fmt.setItemText(0, tr("visual_editor.fmt_no_preview", "Sin vista previa de numeración"))
+            self.combo_num_fmt.setItemText(1, tr("visual_editor.fmt_page_of_total", "Página {page} de {total}"))
+            self.combo_num_fmt.setItemText(2, tr("visual_editor.fmt_pag_of_total", "Pág. {page}/{total}"))
+            self.combo_num_fmt.setItemText(3, tr("visual_editor.fmt_simple_slash", "{page} / {total}"))
+            self.combo_num_fmt.setItemText(4, tr("visual_editor.fmt_hyphens", "- {page} -"))
+            self.combo_num_fmt.setItemText(5, tr("visual_editor.fmt_number_only", "{page}"))
+        if hasattr(self, "combo_num_pos") and self.combo_num_pos.count() >= 5:
+            self.combo_num_pos.setItemText(0, tr("visual_editor.pos_bottom_center", "Pie de página (Centro)"))
+            self.combo_num_pos.setItemText(1, tr("visual_editor.pos_bottom_right", "Pie de página (Derecha)"))
+            self.combo_num_pos.setItemText(2, tr("visual_editor.pos_bottom_left", "Pie de página (Izquierda)"))
+            self.combo_num_pos.setItemText(3, tr("visual_editor.pos_top_center", "Encabezado (Centro)"))
+            self.combo_num_pos.setItemText(4, tr("visual_editor.pos_top_right", "Encabezado (Derecha)"))
+
     def update_theme(self, mode: str):
         """Actualiza el estilo visual del editor visual según el tema."""
         if mode == "light":
@@ -1134,7 +1162,7 @@ class EditorPanel(BasePanel):
         self.btn_open_file.setMinimumHeight(34)
         self.btn_open_file.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_file.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.btn_open_file.setToolTip("Cargar un documento PDF para ver y editar sus páginas")
+        self.btn_open_file.setToolTip(tr("visual_editor.tooltip_open_pdf", "Cargar un documento PDF para ver y editar sus páginas"))
         self.btn_open_file.clicked.connect(self._choose_file)
 
         self.btn_save_all = QPushButton(tr("visual_editor.btn_export", "Guardar / Exportar PDF"))
@@ -1143,7 +1171,7 @@ class EditorPanel(BasePanel):
         self.btn_save_all.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_save_all.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.btn_save_all.setStyleSheet(get_accent_button_style(ACCENT))
-        self.btn_save_all.setToolTip("Consolidar y exportar el PDF con trazos, textos, formas y orden de páginas")
+        self.btn_save_all.setToolTip(tr("visual_editor.tooltip_save_pdf", "Consolidar y exportar el PDF con trazos, textos, formas y orden de páginas"))
         self.btn_save_all.setEnabled(False)
         self.btn_save_all.clicked.connect(self._save_modified_pdf)
 
@@ -1220,7 +1248,7 @@ class EditorPanel(BasePanel):
         left_layout.setSpacing(8)
 
         top_bar = QHBoxLayout()
-        self.lbl_pages_count = QLabel("PÁGINAS")
+        self.lbl_pages_count = QLabel(tr("visual_editor.pages", "PÁGINAS"))
         self.lbl_pages_count.setStyleSheet(
             f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;"
         )
@@ -1278,12 +1306,12 @@ class EditorPanel(BasePanel):
         nav_bar.setContentsMargins(0, 0, 0, 0)
         nav_bar.setSpacing(4)
 
-        self.btn_prev_page = _mini_btn("fa5s.chevron-left", "Página anterior", self._prev_page, ACCENT)
-        self.lbl_current_page = QLabel("Pág. 1 / 1")
+        self.btn_prev_page = _mini_btn("fa5s.chevron-left", tr("visual_editor.prev_page", "Página anterior"), self._prev_page, ACCENT)
+        self.lbl_current_page = QLabel(tr("visual_editor.fmt_pag_of_total", "Pág. {page}/{total}").format(page=1, total=1))
         self.lbl_current_page.setStyleSheet(
             "font-weight: 600; font-size: 8.5pt; color: #FFFFFF; background: transparent; border: none;"
         )
-        self.btn_next_page = _mini_btn("fa5s.chevron-right", "Página siguiente", self._next_page, ACCENT)
+        self.btn_next_page = _mini_btn("fa5s.chevron-right", tr("visual_editor.next_page", "Página siguiente"), self._next_page, ACCENT)
 
         nav_bar.addWidget(self.btn_prev_page)
         nav_bar.addWidget(self.lbl_current_page)
@@ -1294,14 +1322,14 @@ class EditorPanel(BasePanel):
         self.canvas_tool_group = QButtonGroup(self)
         self.canvas_tool_group.setExclusive(True)
         canvas_tools = [
-            ("SELECT", "fa5s.mouse-pointer", "Modo Selección / Mover (SELECT)"),
-            ("PENCIL", "fa5s.pen",           "Dibujo Libre con Lápiz (PENCIL)"),
-            ("TEXT",   "fa5s.font",          "Insertar Cuadro de Texto Editable (TEXT)"),
-            ("RECT",   "fa5s.vector-square", "Insertar Rectángulo (SHAPE - Rect)"),
-            ("CIRCLE", "fa5s.circle",        "Insertar Círculo (SHAPE - Circle)"),
-            ("LINE",   "fa5s.slash",         "Insertar Línea (SHAPE - Line)"),
-            ("ARROW",  "fa5s.arrow-right",   "Insertar Flecha Vectorial (ARROW)"),
-            ("STAR",   "fa5s.star",          "Insertar Estrella Poligonal (STAR)"),
+            ("SELECT", "fa5s.mouse-pointer", tr("visual_editor.tool_select", "Modo Selección / Mover (SELECT)")),
+            ("PENCIL", "fa5s.pen",           tr("visual_editor.tool_pencil", "Dibujo Libre con Lápiz (PENCIL)")),
+            ("TEXT",   "fa5s.font",          tr("visual_editor.tool_text", "Insertar Cuadro de Texto Editable (TEXT)")),
+            ("RECT",   "fa5s.vector-square", tr("visual_editor.tool_rect", "Insertar Rectángulo (SHAPE - Rect)")),
+            ("CIRCLE", "fa5s.circle",        tr("visual_editor.tool_circle", "Insertar Círculo (SHAPE - Circle)")),
+            ("LINE",   "fa5s.slash",         tr("visual_editor.tool_line", "Insertar Línea (SHAPE - Line)")),
+            ("ARROW",  "fa5s.arrow-right",   tr("visual_editor.tool_arrow", "Insertar Flecha Vectorial (ARROW)")),
+            ("STAR",   "fa5s.star",          tr("visual_editor.tool_star", "Insertar Estrella Poligonal (STAR)")),
         ]
         self._tool_buttons: dict[str, QToolButton] = {}
         for idx, (mode_key, icon_name, tip) in enumerate(canvas_tools):
@@ -1315,14 +1343,14 @@ class EditorPanel(BasePanel):
         nav_bar.addSpacing(6)
 
         # Botón selector rápido de color en barra superior + grosor rápido
-        self.btn_toolbar_color = _mini_btn("fa5s.palette", "Cambiar color de trazo/texto", self._pick_annotation_color, ACCENT)
+        self.btn_toolbar_color = _mini_btn("fa5s.palette", tr("visual_editor.change_color", "Cambiar color de trazo/texto"), self._pick_annotation_color, ACCENT)
         nav_bar.addWidget(self.btn_toolbar_color)
 
-        self.btn_undo_ann = _mini_btn("fa5s.undo", "Deshacer último elemento", self._undo_annotation, "#94A3B8")
-        self.btn_clear_ann = _mini_btn("fa5s.eraser", "Limpiar elementos de la página", self._clear_page_annotations, "#EF4444")
-        self.btn_nav_signature = _mini_btn("fa5s.signature", "Firmar Documento...", self._open_signature_dialog, ACCENT)
-        self.btn_nav_hf = _mini_btn("fa5s.heading", "Encabezados y Numeración...", self._open_header_footer_dialog, ACCENT)
-        self.btn_copy_text = _mini_btn("fa5s.copy", "Copiar texto de la página actual al portapapeles", self._copy_page_text, ACCENT)
+        self.btn_undo_ann = _mini_btn("fa5s.undo", tr("visual_editor.undo", "Deshacer último elemento"), self._undo_annotation, "#94A3B8")
+        self.btn_clear_ann = _mini_btn("fa5s.eraser", tr("visual_editor.clear", "Limpiar elementos de la página"), self._clear_page_annotations, "#EF4444")
+        self.btn_nav_signature = _mini_btn("fa5s.signature", tr("visual_editor.signature", "Firmar Documento..."), self._open_signature_dialog, ACCENT)
+        self.btn_nav_hf = _mini_btn("fa5s.heading", tr("visual_editor.header_footer", "Encabezados y Numeración..."), self._open_header_footer_dialog, ACCENT)
+        self.btn_copy_text = _mini_btn("fa5s.copy", tr("visual_editor.copy_text", "Copiar texto de la página actual al portapapeles"), self._copy_page_text, ACCENT)
         nav_bar.addWidget(self.btn_undo_ann)
         nav_bar.addWidget(self.btn_clear_ann)
         nav_bar.addWidget(self.btn_nav_signature)
@@ -1342,7 +1370,7 @@ class EditorPanel(BasePanel):
         preview_bar = QHBoxLayout()
         preview_bar.setContentsMargins(0, 0, 0, 0)
         preview_bar.setSpacing(6)
-        self.lbl_mode_hint = QLabel("Modo activo: Seleccionar / Mover elementos")
+        self.lbl_mode_hint = QLabel(tr("visual_editor.mode_select", "Modo activo: Seleccionar / Mover elementos"))
         self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
         self.lbl_mode_hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.lbl_mode_hint.setMinimumWidth(0)
@@ -1350,13 +1378,13 @@ class EditorPanel(BasePanel):
         preview_bar.addStretch()
 
         # Controles de Zoom
-        self.btn_zoom_out = _mini_btn("fa5s.search-minus", "Alejar (Zoom Out)", self._zoom_out, "#ABABAB")
+        self.btn_zoom_out = _mini_btn("fa5s.search-minus", tr("visual_editor.zoom_out", "Alejar (Zoom Out)"), self._zoom_out, "#ABABAB")
         self.lbl_zoom = QLabel("100%")
         self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 8.5pt; background: transparent; border: none;")
         self.lbl_zoom.setFixedWidth(36)
         self.lbl_zoom.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.btn_zoom_in = _mini_btn("fa5s.search-plus", "Acercar (Zoom In)", self._zoom_in, "#ABABAB")
-        self.btn_zoom_fit = _mini_btn("fa5s.compress", "Restablecer zoom 100%", self._zoom_reset, "#ABABAB")
+        self.btn_zoom_in = _mini_btn("fa5s.search-plus", tr("visual_editor.zoom_in", "Acercar (Zoom In)"), self._zoom_in, "#ABABAB")
+        self.btn_zoom_fit = _mini_btn("fa5s.compress", tr("visual_editor.zoom_fit", "Restablecer zoom 100%"), self._zoom_reset, "#ABABAB")
 
         preview_bar.addWidget(self.btn_zoom_out)
         preview_bar.addWidget(self.lbl_zoom)
@@ -1364,7 +1392,7 @@ class EditorPanel(BasePanel):
         preview_bar.addWidget(self.btn_zoom_fit)
         preview_bar.addSpacing(8)
 
-        self.btn_refresh_preview = QPushButton("Actualizar Vista")
+        self.btn_refresh_preview = QPushButton(tr("visual_editor.btn_refresh_preview", "Actualizar Vista"))
         self.btn_refresh_preview.setIcon(get_icon("fa5s.sync-alt", color=ACCENT))
         self.btn_refresh_preview.setMinimumHeight(28)
         self.btn_refresh_preview.setStyleSheet(f"""
@@ -1558,7 +1586,7 @@ class EditorPanel(BasePanel):
         tab_wm_layout.addWidget(self.radio_wm_text)
 
         self.wm_text_input = QLineEdit()
-        self.wm_text_input.setPlaceholderText("Ej. CONFIDENCIAL")
+        self.wm_text_input.setPlaceholderText(tr("visual_editor.wm_placeholder", "Ej. CONFIDENCIAL"))
         self.wm_text_input.setText("")
         self.wm_text_input.textChanged.connect(self._on_tool_input_changed)
         tab_wm_layout.addWidget(self.wm_text_input)
@@ -1656,11 +1684,11 @@ class EditorPanel(BasePanel):
         self.lbl_sig_pos = _label(tr("visual_editor.sig_pos_label", "Posición en la página:"))
         tab_sig_layout.addWidget(self.lbl_sig_pos)
         self.combo_sig_pos = QComboBox()
-        self.combo_sig_pos.addItem("Inferior Derecha", "bottom-right")
-        self.combo_sig_pos.addItem("Inferior Izquierda", "bottom-left")
-        self.combo_sig_pos.addItem("Inferior Centro", "bottom-center")
-        self.combo_sig_pos.addItem("Superior Derecha", "top-right")
-        self.combo_sig_pos.addItem("Centro", "center")
+        self.combo_sig_pos.addItem(tr("visual_editor.pos_bottom_right", "Inferior Derecha"), "bottom-right")
+        self.combo_sig_pos.addItem(tr("visual_editor.pos_bottom_left", "Inferior Izquierda"), "bottom-left")
+        self.combo_sig_pos.addItem(tr("visual_editor.pos_bottom_center", "Inferior Centro"), "bottom-center")
+        self.combo_sig_pos.addItem(tr("visual_editor.pos_top_right", "Superior Derecha"), "top-right")
+        self.combo_sig_pos.addItem(tr("visual_editor.pos_center", "Centro"), "center")
         self.combo_sig_pos.currentIndexChanged.connect(self._on_tool_input_changed)
         tab_sig_layout.addWidget(self.combo_sig_pos)
 
@@ -1689,23 +1717,23 @@ class EditorPanel(BasePanel):
         self.lbl_num_fmt = _label(tr("visual_editor.num_fmt_label", "Formato de numeración:"))
         tab_num_layout.addWidget(self.lbl_num_fmt)
         self.combo_num_fmt = QComboBox()
-        self.combo_num_fmt.addItem("Sin vista previa de numeración", "")
-        self.combo_num_fmt.addItem("Página {page} de {total}", "Página {page} de {total}")
-        self.combo_num_fmt.addItem("Pág. {page}/{total}", "Pág. {page}/{total}")
-        self.combo_num_fmt.addItem("{page} / {total}", "{page} / {total}")
-        self.combo_num_fmt.addItem("- {page} -", "- {page} -")
-        self.combo_num_fmt.addItem("{page}", "{page}")
+        self.combo_num_fmt.addItem(tr("visual_editor.fmt_no_preview", "Sin vista previa de numeración"), "")
+        self.combo_num_fmt.addItem(tr("visual_editor.fmt_page_of_total", "Página {page} de {total}"), "Página {page} de {total}")
+        self.combo_num_fmt.addItem(tr("visual_editor.fmt_pag_of_total", "Pág. {page}/{total}"), "Pág. {page}/{total}")
+        self.combo_num_fmt.addItem(tr("visual_editor.fmt_simple_slash", "{page} / {total}"), "{page} / {total}")
+        self.combo_num_fmt.addItem(tr("visual_editor.fmt_hyphens", "- {page} -"), "- {page} -")
+        self.combo_num_fmt.addItem(tr("visual_editor.fmt_number_only", "{page}"), "{page}")
         self.combo_num_fmt.currentIndexChanged.connect(self._on_tool_input_changed)
         tab_num_layout.addWidget(self.combo_num_fmt)
 
         self.lbl_num_pos = _label(tr("visual_editor.num_pos_label", "Ubicación:"))
         tab_num_layout.addWidget(self.lbl_num_pos)
         self.combo_num_pos = QComboBox()
-        self.combo_num_pos.addItem("Pie de página (Centro)", "bottom-center")
-        self.combo_num_pos.addItem("Pie de página (Derecha)", "bottom-right")
-        self.combo_num_pos.addItem("Pie de página (Izquierda)", "bottom-left")
-        self.combo_num_pos.addItem("Encabezado (Centro)", "top-center")
-        self.combo_num_pos.addItem("Encabezado (Derecha)", "top-right")
+        self.combo_num_pos.addItem(tr("visual_editor.pos_bottom_center", "Pie de página (Centro)"), "bottom-center")
+        self.combo_num_pos.addItem(tr("visual_editor.pos_bottom_right", "Pie de página (Derecha)"), "bottom-right")
+        self.combo_num_pos.addItem(tr("visual_editor.pos_bottom_left", "Pie de página (Izquierda)"), "bottom-left")
+        self.combo_num_pos.addItem(tr("visual_editor.pos_top_center", "Encabezado (Centro)"), "top-center")
+        self.combo_num_pos.addItem(tr("visual_editor.pos_top_right", "Encabezado (Derecha)"), "top-right")
         self.combo_num_pos.currentIndexChanged.connect(self._on_tool_input_changed)
         tab_num_layout.addWidget(self.combo_num_pos)
 
@@ -1814,7 +1842,7 @@ class EditorPanel(BasePanel):
 
     def _open_header_footer_dialog(self):
         if not self._current_file:
-            QMessageBox.information(self, "Aviso", "Primero debe cargar un archivo PDF en el editor.")
+            QMessageBox.information(self, tr("dialogs.warning", "Aviso"), tr("visual_editor.msg_load_pdf_first", "Primero debe cargar un archivo PDF en el editor."))
             return
         dlg = HeaderFooterDialog(self._current_file, self)
         if dlg.exec() and dlg.output_pdf and os.path.exists(dlg.output_pdf):
@@ -2140,7 +2168,7 @@ class EditorPanel(BasePanel):
 
     def _delete_current_page(self):
         if len(self._page_order) <= 1:
-            QMessageBox.warning(self, "Acción no permitida", "No puedes eliminar la única página del documento.")
+            QMessageBox.warning(self, tr("dialogs.action_not_allowed", "Acción no permitida"), tr("visual_editor.msg_cant_delete_single", "No puedes eliminar la única página del documento."))
             return
 
         row = self.thumb_list.currentRow()
@@ -2208,7 +2236,7 @@ class EditorPanel(BasePanel):
             )
         else:
             if not self._signature_image_path or not os.path.exists(self._signature_image_path):
-                QMessageBox.warning(self, "Sin imagen", "Selecciona una imagen PNG para la marca de agua.")
+                QMessageBox.warning(self, tr("dialogs.no_image", "Sin imagen"), tr("visual_editor.msg_select_png_first", "Selecciona una imagen PNG para la marca de agua."))
                 self.progress_panel.reset()
                 return
             opacity = self.slider_wm_opacity.value() / 100.0

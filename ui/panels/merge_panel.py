@@ -114,6 +114,11 @@ class MergePanel(BasePanel):
         self.btn_down.setToolTip(tr("buttons.move_down", "Mover abajo"))
         self.btn_remove.setToolTip(tr("buttons.delete", "Eliminar de la lista"))
         self.btn_clear.setToolTip(tr("buttons.clear", "Limpiar lista"))
+        if hasattr(self, "list_label"):
+            self.list_label.setText(tr("panels.merge.list_label", "Archivos a unir (arrastra para reordenar):"))
+        if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
+            self.output_name_bar.lbl_label.setText(tr("panels.merge.output_label", "Nombre del PDF unido:"))
+        self._update_count()
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -162,11 +167,11 @@ class MergePanel(BasePanel):
         layout.addWidget(self.drop_zone)
 
         # === Lista de archivos + controles ===
-        list_label = QLabel("Archivos a unir (arrastra para reordenar):")
-        list_label.setStyleSheet(
+        self.list_label = QLabel(tr("panels.merge.list_label", "Archivos a unir (arrastra para reordenar):"))
+        self.list_label.setStyleSheet(
             "color: #94A3B8; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
         )
-        layout.addWidget(list_label)
+        layout.addWidget(self.list_label)
 
         list_row = QHBoxLayout()
         list_row.setSpacing(10)
@@ -204,7 +209,7 @@ class MergePanel(BasePanel):
         self.btn_up.setIconSize(QSize(16, 16))
         self.btn_up.setFixedSize(32, 32)
         self.btn_up.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_up.setToolTip("Mover arriba")
+        self.btn_up.setToolTip(tr("buttons.move_up", "Mover arriba"))
         self.btn_up.clicked.connect(self._move_up)
         self.btn_up.setEnabled(False)
 
@@ -213,7 +218,7 @@ class MergePanel(BasePanel):
         self.btn_down.setIconSize(QSize(16, 16))
         self.btn_down.setFixedSize(32, 32)
         self.btn_down.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_down.setToolTip("Mover abajo")
+        self.btn_down.setToolTip(tr("buttons.move_down", "Mover abajo"))
         self.btn_down.clicked.connect(self._move_down)
         self.btn_down.setEnabled(False)
 
@@ -223,7 +228,7 @@ class MergePanel(BasePanel):
         self.btn_remove.setFixedSize(32, 32)
         self.btn_remove.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_remove.setObjectName("btn_danger")
-        self.btn_remove.setToolTip("Eliminar de la lista")
+        self.btn_remove.setToolTip(tr("buttons.delete", "Eliminar de la lista"))
         self.btn_remove.clicked.connect(self._remove_file)
         self.btn_remove.setEnabled(False)
 
@@ -232,7 +237,7 @@ class MergePanel(BasePanel):
         self.btn_clear.setIconSize(QSize(16, 16))
         self.btn_clear.setFixedSize(32, 32)
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_clear.setToolTip("Limpiar lista")
+        self.btn_clear.setToolTip(tr("buttons.clear", "Limpiar lista"))
         self.btn_clear.clicked.connect(self._clear_list)
 
         btn_col.addWidget(self.btn_up)
@@ -249,7 +254,7 @@ class MergePanel(BasePanel):
         self.output_name_bar = SmartOutputNameWidget(
             default_filename="Documento_Unido.pdf",
             default_ext=".pdf",
-            label_text="Nombre del PDF unido:",
+            label_text=tr("panels.merge.output_label", "Nombre del PDF unido:"),
             parent=self,
             category="pdf"
         )
@@ -264,7 +269,7 @@ class MergePanel(BasePanel):
         # === Botón de acción ===
         action_row = QHBoxLayout()
 
-        self.count_label = QLabel("0 archivos seleccionados")
+        self.count_label = QLabel(tr("panels.merge.files_selected", "0 archivos seleccionados").format(n=0))
         self.count_label.setStyleSheet(
             "color: #94A3B8; font-size: 9pt; background: transparent; border: none;"
         )
@@ -322,7 +327,7 @@ class MergePanel(BasePanel):
 
     def _update_count(self):
         count = self.file_list.count()
-        self.count_label.setText(f"{count} archivo(s) seleccionado(s)")
+        self.count_label.setText(tr("panels.merge.files_selected", "{n} archivos seleccionados").format(n=count))
 
     def _on_selection_changed(self, row: int):
         has_sel = row >= 0
@@ -358,7 +363,7 @@ class MergePanel(BasePanel):
 
     def _start_merge(self):
         if self.file_list.count() < 2:
-            QMessageBox.warning(self, "Pocos archivos", "Añade al menos 2 archivos PDF para unir.")
+            QMessageBox.warning(self, tr("dialogs.few_files", "Pocos archivos"), tr("panels.merge.msg_min_files", "Añade al menos 2 archivos PDF para unir."))
             return
 
         files = [self.file_list.item(i).data(Qt.ItemDataRole.UserRole)
@@ -366,7 +371,7 @@ class MergePanel(BasePanel):
 
         output_path = self.output_name_bar.resolve_output_path(files[0])
 
-        self.progress_panel.start("Uniendo PDFs...", output_path=output_path, input_path=files[0], tool_id="merge")
+        self.progress_panel.start(tr("panels.merge.progress_merging", "Uniendo PDFs..."), output_path=output_path, input_path=files[0], tool_id="merge")
         self.btn_merge.setEnabled(False)
 
         self._worker = PDFWorker(merge_pdfs, files, output_path)

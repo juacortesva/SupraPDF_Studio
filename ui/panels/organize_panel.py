@@ -109,6 +109,42 @@ class OrganizePanel(BasePanel):
         """Actualiza los textos del panel de organizar al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.organize.title", "Organizar Páginas"))
         self.lbl_subtitle.setText(tr("panels.organize.subtitle", "Reordena, rota o elimina páginas visualmente."))
+        if hasattr(self, "tabs"):
+            self.tabs.setTabText(0, tr("panels.organize.tab_rotate", "Rotar Páginas"))
+            self.tabs.setTabText(1, tr("panels.organize.tab_delete", "Eliminar Páginas"))
+            self.tabs.setTabText(2, tr("panels.organize.tab_number", "Foliado y Numeración"))
+        if hasattr(self, "rot_label"):
+            self.rot_label.setText(tr("panels.organize.rot_title", "Selecciona la rotación:"))
+        if hasattr(self, "pages_rot_label"):
+            self.pages_rot_label.setText(tr("panels.organize.pages_rot_label", "Páginas a rotar (dejar vacío = todas):"))
+        if hasattr(self, "rot_pages_input"):
+            self.rot_pages_input.setPlaceholderText(tr("panels.organize.rot_pages_placeholder", "Ej: 1, 3-5, 7  —  o vacío para rotar todas"))
+        if hasattr(self, "btn_rotate"):
+            self.btn_rotate.setText(tr("panels.organize.btn_rotate", "Rotar Páginas"))
+        if hasattr(self, "del_pages_label"):
+            self.del_pages_label.setText(tr("panels.organize.del_title", "Páginas a eliminar:"))
+        if hasattr(self, "del_pages_input"):
+            self.del_pages_input.setPlaceholderText(tr("panels.organize.del_pages_placeholder", "Ej: 2, 4-6, 8  (números de página del documento)"))
+        if hasattr(self, "btn_delete"):
+            self.btn_delete.setText(tr("panels.organize.btn_delete", "Eliminar Páginas"))
+        if hasattr(self, "page_count_label"):
+            if not self._current_file:
+                self.page_count_label.setText(tr("panels.organize.select_file_hint", "Selecciona un archivo para ver el número de páginas."))
+            else:
+                self.page_count_label.setText(tr("panels.organize.page_count_display", "El documento tiene {n} páginas.").format(n=self._page_count))
+        if hasattr(self, "btn_number"):
+            self.btn_number.setText(tr("panels.organize.btn_number", "Aplicar Foliado / Numeración"))
+        if hasattr(self, "combo_number_pos") and self.combo_number_pos.count() >= 6:
+            self.combo_number_pos.setItemText(0, tr("panels.organize.num_pos_br", "Pie de página (Derecha)"))
+            self.combo_number_pos.setItemText(1, tr("panels.organize.num_pos_bc", "Pie de página (Centro)"))
+            self.combo_number_pos.setItemText(2, tr("panels.organize.num_pos_bl", "Pie de página (Izquierda)"))
+            self.combo_number_pos.setItemText(3, tr("panels.organize.num_pos_tr", "Encabezado (Derecha)"))
+            self.combo_number_pos.setItemText(4, tr("panels.organize.num_pos_tc", "Encabezado (Centro)"))
+            self.combo_number_pos.setItemText(5, tr("panels.organize.num_pos_tl", "Encabezado (Izquierda)"))
+        if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
+            self.output_name_bar.lbl_label.setText(tr("panels.organize.output_label", "Nombre del PDF organizado:"))
+        if not self._current_file and hasattr(self, "file_info_label"):
+            self.file_info_label.setText(tr("panels.organize.no_file", "Ningún archivo seleccionado"))
 
     def apply_theme(self, mode: str, tokens: ThemeTokens):
         self.update_theme(mode)
@@ -210,7 +246,7 @@ class OrganizePanel(BasePanel):
         layout.addWidget(self.drop_zone)
 
         # Info del archivo
-        self.file_info_label = QLabel("Ningún archivo seleccionado")
+        self.file_info_label = QLabel(tr("panels.organize.no_file", "Ningún archivo seleccionado"))
         self.file_info_label.setStyleSheet(
             f"color: {ACCENT}; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
         )
@@ -220,7 +256,7 @@ class OrganizePanel(BasePanel):
         self.output_name_bar = SmartOutputNameWidget(
             default_filename="Documento_Rotado.pdf",
             default_ext=".pdf",
-            label_text="Nombre del PDF organizado:",
+            label_text=tr("panels.organize.output_label", "Nombre del PDF organizado:"),
             parent=self
         )
         self.output_name_bar.enter_pressed.connect(self._trigger_active_tab_action)
@@ -244,7 +280,7 @@ class OrganizePanel(BasePanel):
         rotate_layout.setContentsMargins(16, 20, 16, 16)
         rotate_layout.setSpacing(14)
 
-        rot_label = QLabel("Selecciona la rotación:")
+        rot_label = QLabel(tr("panels.organize.rot_title", "Selecciona la rotación:"))
         rot_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
         self.rot_label = rot_label
 
@@ -265,19 +301,19 @@ class OrganizePanel(BasePanel):
 
         self.rot_btn_group.buttons()[1].setChecked(True)
 
-        pages_rot_label = QLabel("Páginas a rotar (dejar vacío = todas):")
+        pages_rot_label = QLabel(tr("panels.organize.pages_rot_label", "Páginas a rotar (dejar vacío = todas):"))
         pages_rot_label.setStyleSheet(
             "background: transparent; border: none; color: #94A3B8; font-size: 9pt;"
         )
         self.pages_rot_label = pages_rot_label
 
         self.rot_pages_input = QLineEdit()
-        self.rot_pages_input.setPlaceholderText("Ej: 1, 3-5, 7  —  o vacío para rotar todas")
+        self.rot_pages_input.setPlaceholderText(tr("panels.organize.rot_pages_placeholder", "Ej: 1, 3-5, 7  —  o vacío para rotar todas"))
         self.rot_pages_input.setMaximumWidth(420)
         self.rot_pages_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.rot_pages_input.returnPressed.connect(self._start_rotate)
 
-        self.btn_rotate = QPushButton("Rotar Páginas")
+        self.btn_rotate = QPushButton(tr("panels.organize.btn_rotate", "Rotar Páginas"))
         self.btn_rotate.setIcon(get_icon("fa5s.redo", color="#FFFFFF"))
         self.btn_rotate.setMinimumHeight(44)
         self.btn_rotate.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -304,24 +340,24 @@ class OrganizePanel(BasePanel):
         self.delete_info.setWordWrap(True)
         # Estilo dinámico aplicado por update_theme
 
-        del_pages_label = QLabel("Páginas a eliminar:")
+        del_pages_label = QLabel(tr("panels.organize.del_title", "Páginas a eliminar:"))
         del_pages_label.setStyleSheet(
             "background: transparent; border: none; color: #94A3B8; font-size: 9pt;"
         )
         self.del_pages_label = del_pages_label
 
         self.del_pages_input = QLineEdit()
-        self.del_pages_input.setPlaceholderText("Ej: 2, 4-6, 8  (números de página del documento)")
+        self.del_pages_input.setPlaceholderText(tr("panels.organize.del_pages_placeholder", "Ej: 2, 4-6, 8  (números de página del documento)"))
         self.del_pages_input.setMaximumWidth(420)
         self.del_pages_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.del_pages_input.returnPressed.connect(self._start_delete)
 
-        self.page_count_label = QLabel("Selecciona un archivo para ver el número de páginas.")
+        self.page_count_label = QLabel(tr("panels.organize.select_file_hint", "Selecciona un archivo para ver el número de páginas."))
         self.page_count_label.setStyleSheet(
             "background: transparent; border: none; color: #64748B; font-size: 9pt;"
         )
 
-        self.btn_delete = QPushButton("Eliminar Páginas")
+        self.btn_delete = QPushButton(tr("panels.organize.btn_delete", "Eliminar Páginas"))
         self.btn_delete.setIcon(get_icon("fa5s.trash-alt", color="#FFFFFF"))
         self.btn_delete.setObjectName("btn_danger")
         self.btn_delete.setMinimumHeight(44)
@@ -351,7 +387,7 @@ class OrganizePanel(BasePanel):
 
         fmt_row = QHBoxLayout()
         fmt_row.setSpacing(10)
-        lbl_fmt = QLabel("Formato de numeración:")
+        lbl_fmt = QLabel(tr("panels.organize.num_fmt_title", "Formato de numeración:"))
         lbl_fmt.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
         self.combo_number_format = QComboBox()
         self.combo_number_format.setEditable(True)
@@ -368,28 +404,28 @@ class OrganizePanel(BasePanel):
 
         pos_row = QHBoxLayout()
         pos_row.setSpacing(10)
-        lbl_pos = QLabel("Posición en la hoja:")
+        lbl_pos = QLabel(tr("panels.organize.num_pos_title", "Posición en la hoja:"))
         lbl_pos.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
         self.combo_number_pos = QComboBox()
-        self.combo_number_pos.addItem("Inferior Derecha (bottom-right)", "bottom-right")
-        self.combo_number_pos.addItem("Inferior Centro (bottom-center)", "bottom-center")
-        self.combo_number_pos.addItem("Inferior Izquierda (bottom-left)", "bottom-left")
-        self.combo_number_pos.addItem("Superior Derecha (top-right)", "top-right")
-        self.combo_number_pos.addItem("Superior Centro (top-center)", "top-center")
-        self.combo_number_pos.addItem("Superior Izquierda (top-left)", "top-left")
+        self.combo_number_pos.addItem(tr("panels.organize.num_pos_br", "Inferior Derecha (bottom-right)"), "bottom-right")
+        self.combo_number_pos.addItem(tr("panels.organize.num_pos_bc", "Inferior Centro (bottom-center)"), "bottom-center")
+        self.combo_number_pos.addItem(tr("panels.organize.num_pos_bl", "Inferior Izquierda (bottom-left)"), "bottom-left")
+        self.combo_number_pos.addItem(tr("panels.organize.num_pos_tr", "Superior Derecha (top-right)"), "top-right")
+        self.combo_number_pos.addItem(tr("panels.organize.num_pos_tc", "Superior Centro (top-center)"), "top-center")
+        self.combo_number_pos.addItem(tr("panels.organize.num_pos_tl", "Superior Izquierda (top-left)"), "top-left")
         pos_row.addWidget(lbl_pos)
         pos_row.addWidget(self.combo_number_pos, 1)
         number_layout.addLayout(pos_row)
 
         opts_row = QHBoxLayout()
         opts_row.setSpacing(16)
-        lbl_size = QLabel("Tamaño de fuente:")
+        lbl_size = QLabel(tr("panels.organize.num_size_title", "Tamaño de fuente:"))
         lbl_size.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
         self.spin_number_size = QSpinBox()
         self.spin_number_size.setRange(7, 36)
         self.spin_number_size.setValue(10)
 
-        lbl_margin = QLabel("Margen (pt):")
+        lbl_margin = QLabel(tr("panels.organize.num_margin_title", "Margen (pt):"))
         lbl_margin.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
         self.spin_number_margin = QSpinBox()
         self.spin_number_margin.setRange(10, 100)
@@ -403,7 +439,7 @@ class OrganizePanel(BasePanel):
         opts_row.addStretch()
         number_layout.addLayout(opts_row)
 
-        self.btn_number = QPushButton("Aplicar Foliado / Numeración")
+        self.btn_number = QPushButton(tr("panels.organize.btn_number", "Aplicar Foliado / Numeración"))
         self.btn_number.setIcon(get_icon("fa5s.sort-numeric-down", color="#FFFFFF"))
         self.btn_number.setMinimumHeight(44)
         self.btn_number.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -412,9 +448,9 @@ class OrganizePanel(BasePanel):
         number_layout.addStretch()
         number_layout.addWidget(self.btn_number)
 
-        self.tabs.addTab(rotate_widget, get_icon("fa5s.redo", color=ACCENT), "Rotar")
-        self.tabs.addTab(delete_widget, get_icon("fa5s.trash-alt", color="#EF4444"), "Eliminar Páginas")
-        self.tabs.addTab(number_widget, get_icon("fa5s.sort-numeric-down", color=ACCENT), "Numerar / Foliar")
+        self.tabs.addTab(rotate_widget, get_icon("fa5s.redo", color=ACCENT), tr("panels.organize.tab_rotate", "Rotar Páginas"))
+        self.tabs.addTab(delete_widget, get_icon("fa5s.trash-alt", color="#EF4444"), tr("panels.organize.tab_delete", "Eliminar Páginas"))
+        self.tabs.addTab(number_widget, get_icon("fa5s.sort-numeric-down", color=ACCENT), tr("panels.organize.tab_number", "Foliado y Numeración"))
         layout.addWidget(self.tabs)
 
         # === Panel de progreso ===
@@ -484,12 +520,12 @@ class OrganizePanel(BasePanel):
 
     def _start_rotate(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.compress.msg_no_file_title", "Sin archivo"), tr("panels.organize.msg_no_file", "Selecciona un archivo PDF primero."))
             return
 
         checked_btn = self.rot_btn_group.checkedButton()
         if not checked_btn:
-            QMessageBox.warning(self, "Sin rotación", "Selecciona un ángulo de rotación.")
+            QMessageBox.warning(self, tr("dialogs.warning", "Aviso"), tr("panels.organize.msg_no_rot", "Selecciona un ángulo de rotación."))
             return
         rotation = checked_btn.degrees
 
@@ -497,14 +533,14 @@ class OrganizePanel(BasePanel):
         if pages_text:
             page_indices = parse_page_ranges(pages_text, self._page_count)
             if not page_indices:
-                QMessageBox.warning(self, "Rango inválido", "El rango de páginas es inválido.")
+                QMessageBox.warning(self, tr("dialogs.warning", "Aviso"), tr("panels.organize.msg_invalid_range", "El rango de páginas es inválido."))
                 return
         else:
             page_indices = None
 
         output_path = self.output_name_bar.resolve_output_path(self._current_file)
 
-        self.progress_panel.start("Rotando páginas...", output_path=output_path, input_path=self._current_file, tool_id="organize")
+        self.progress_panel.start(tr("panels.organize.progress_rotating", "Rotando páginas del PDF..."), output_path=output_path, input_path=self._current_file, tool_id="organize")
         self.btn_rotate.setEnabled(False)
 
         self._worker = PDFWorker(
@@ -517,22 +553,22 @@ class OrganizePanel(BasePanel):
 
     def _start_delete(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.compress.msg_no_file_title", "Sin archivo"), tr("panels.organize.msg_no_file", "Selecciona un archivo PDF primero."))
             return
 
         pages_text = self.del_pages_input.text().strip()
         if not pages_text:
-            QMessageBox.warning(self, "Sin páginas", "Indica las páginas a eliminar.")
+            QMessageBox.warning(self, tr("dialogs.warning", "Aviso"), tr("panels.organize.msg_no_del_pages", "Indica las páginas a eliminar."))
             return
 
         page_indices = parse_page_ranges(pages_text, self._page_count)
         if not page_indices:
-            QMessageBox.warning(self, "Rango inválido", "El rango de páginas es inválido o está vacío.")
+            QMessageBox.warning(self, tr("dialogs.warning", "Aviso"), tr("panels.organize.msg_invalid_range", "El rango de páginas es inválido o está vacío."))
             return
 
         output_path = self.output_name_bar.resolve_output_path(self._current_file)
 
-        self.progress_panel.start("Eliminando páginas...", output_path=output_path, input_path=self._current_file, tool_id="organize")
+        self.progress_panel.start(tr("panels.organize.progress_deleting", "Eliminando páginas del PDF..."), output_path=output_path, input_path=self._current_file, tool_id="organize")
         self.btn_delete.setEnabled(False)
 
         self._worker = PDFWorker(
@@ -545,7 +581,7 @@ class OrganizePanel(BasePanel):
 
     def _start_number_pages(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.compress.msg_no_file_title", "Sin archivo"), tr("panels.organize.msg_no_file", "Selecciona un archivo PDF primero."))
             return
 
         fmt = self.combo_number_format.currentText().strip() or "Página {page} de {total}"
@@ -554,7 +590,7 @@ class OrganizePanel(BasePanel):
         margin = float(self.spin_number_margin.value())
 
         output_path = self.output_name_bar.resolve_output_path(self._current_file)
-        self.progress_panel.start("Foliando páginas...", output_path=output_path, input_path=self._current_file, tool_id="organize")
+        self.progress_panel.start(tr("panels.organize.progress_numbering", "Insertando foliado en el PDF..."), output_path=output_path, input_path=self._current_file, tool_id="organize")
         self.btn_number.setEnabled(False)
 
         self._worker = PDFWorker(

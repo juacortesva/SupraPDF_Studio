@@ -57,17 +57,18 @@ def _force_windows_taskbar_icon(window: MainWindow, ico_path: str):
 
 
 def _create_splash_screen() -> QSplashScreen:
-    """Crea una preventana de inicio ultraligera y sobria (<150 ms) con estética Onyx."""
+    """Crea una preventana de inicio ultraligera y sobria (<150 ms) con estética Onyx y esquinas redondeadas transparentes."""
     pix = QPixmap(420, 240)
-    pix.fill(QColor("#0B0F19"))
+    pix.fill(Qt.GlobalColor.transparent)
 
     painter = QPainter(pix)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-    # Borde sutil #1E293B
-    pen = QPen(QColor("#1E293B"), 2)
+    # Tarjeta con fondo #121212, borde #27272A y esquinas redondeadas
+    painter.setBrush(QColor("#121212"))
+    pen = QPen(QColor("#27272A"), 1.5)
     painter.setPen(pen)
-    painter.drawRoundedRect(1, 1, 418, 238, 12, 12)
+    painter.drawRoundedRect(1, 1, 418, 238, 14, 14)
 
     # Logotipo
     png_path = get_asset_path("icon.png")
@@ -99,6 +100,7 @@ def _create_splash_screen() -> QSplashScreen:
         pix,
         Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.FramelessWindowHint,
     )
+    splash.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
     return splash
 
 

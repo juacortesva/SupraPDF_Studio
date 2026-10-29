@@ -561,7 +561,7 @@ class ComparePanel(BasePanel):
 
         src_diff = self._current_results["output_diff_pdf"]
         if not os.path.exists(src_diff):
-            QMessageBox.warning(self, "Aviso", "El archivo de diferencias no está disponible en disco.")
+            QMessageBox.warning(self, tr("dialogs.warning", "Aviso"), tr("panels.compare.diff_not_on_disk", "El archivo de diferencias no está disponible en disco."))
             return
 
         default_dir = get_default_open_dir()

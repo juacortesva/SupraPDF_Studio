@@ -252,15 +252,42 @@
   "panels": {
     "merge": {
       "title": "合并 PDF 文档",
-      "subtitle": "按指定次序将多个独立 PDF 文档整合为一个完整文档。"
+      "subtitle": "按指定次序将多个独立 PDF 文档整合为一个完整文档。",
+      "list_label": "待合并文件（拖拽可重新排序）：",
+      "output_label": "合并后的 PDF 文件名：",
+      "files_selected": "已选择 {n} 个文件",
+      "msg_min_files": "请至少添加 2 个 PDF 文件进行合并。",
+      "progress_merging": "正在合并 PDF..."
     },
     "split": {
       "title": "拆分 PDF 文档",
-      "subtitle": "将单份 PDF 提取特定页面或按自定义范围拆分为新文档。"
+      "subtitle": "将单份 PDF 提取特定页面或按自定义范围拆分为新文档。",
+      "no_file": "未选择文件",
+      "mode_group": "拆分模式",
+      "mode_specific": "提取指定页面（例如：1, 3, 5-8, 10）",
+      "pages_placeholder": "例如：1, 3, 5-8, 10-15",
+      "mode_equal": "均等拆分为每份 N 页：",
+      "pages_suffix": " 页",
+      "mode_individual": "将每一页提取为单独的文件",
+      "output_label": "输出文件名：",
+      "msg_no_file": "请先选择一个 PDF 文件。",
+      "progress_splitting": "正在拆分 PDF..."
     },
     "compress": {
       "title": "压缩 PDF 文档",
-      "subtitle": "在保障文字与图形阅读质感的前提下显著缩减文档体积。"
+      "subtitle": "在保障文字与图形阅读质感的前提下显著缩减文档体积。",
+      "no_file": "未选择文件",
+      "level_label": "压缩级别：",
+      "output_label": "压缩后的 PDF 文件名：",
+      "profile_max_label": "最大压缩",
+      "profile_max_desc": "最大程度减小文件大小 (72 DPI)。适合快速电子邮件发送。",
+      "profile_balanced_label": "均衡压缩（推荐）",
+      "profile_balanced_desc": "在大小与视觉质量之间取得良好平衡 (150 DPI)。适合网络分享。",
+      "profile_quality_label": "高品质",
+      "profile_quality_desc": "轻度压缩并保持高清晰度 (300 DPI)。适合打印输出。",
+      "msg_no_file_title": "无文件",
+      "msg_no_file_desc": "请先选择一个 PDF 文件。",
+      "progress_title": "正在压缩 PDF..."
     },
     "security": {
       "title": "AES-256 安全保护",
@@ -283,15 +310,99 @@
       "owner_pw": "所有者密码（可选，用于权限控制）：",
       "pw_label": "PDF 密码：",
       "show_pw": "显示密码",
-      "show_pw_single": "显示密码"
+      "show_pw_single": "显示密码",
+      "no_file": "未选择文件",
+      "rot_45": "45° 对角线",
+      "rot_0": "0° 水平",
+      "rot_90": "90° 垂直",
+      "rot_m45": "-45° 反向对角线",
+      "col_gray": "柔和灰",
+      "col_red": "警示红",
+      "col_blue": "浅蓝色",
+      "col_black": "炭黑色",
+      "user_pw_placeholder": "打开文档的密码...",
+      "owner_pw_placeholder": "留空则使用用户密码...",
+      "decrypt_pw_placeholder": "输入解锁密码...",
+      "output_label": "输出 PDF 文件名：",
+      "msg_no_file_title": "无文件",
+      "msg_no_file_desc": "请先选择一个 PDF 文件。",
+      "msg_no_pw_title": "无密码",
+      "msg_enter_user_pw": "请输入用户密码。",
+      "msg_enter_pdf_pw": "请输入 PDF 密码。",
+      "progress_encrypting": "正在加密 PDF...",
+      "progress_decrypting": "正在解锁 PDF...",
+      "progress_watermarking": "正在添加水印..."
     },
     "organize": {
       "title": "页面可视化整理",
-      "subtitle": "通过直观拖拽完成页面重排序、自由旋转与多余页删除。"
+      "subtitle": "通过直观拖拽完成页面重排序、自由旋转与多余页删除。",
+      "tab_rotate": "旋转页面",
+      "tab_delete": "删除页面",
+      "tab_number": "页码编排",
+      "no_file": "未选择文件",
+      "rot_title": "选择旋转角度：",
+      "pages_rot_label": "要旋转的页面（留空 = 全部）：",
+      "rot_pages_placeholder": "例如：1, 3-5, 7 — 留空为全部",
+      "btn_rotate": "旋转页面",
+      "del_title": "要删除的页面：",
+      "del_pages_placeholder": "例如：2, 4-6, 8（文档页码）",
+      "select_file_hint": "选择文件以查看页数。",
+      "page_count_display": "文档共有 {n} 页。",
+      "btn_delete": "删除页面",
+      "num_fmt_title": "页码格式：",
+      "num_pos_title": "页面位置：",
+      "num_pos_br": "页脚（右侧）",
+      "num_pos_bc": "页脚（居中）",
+      "num_pos_bl": "页脚（左侧）",
+      "num_pos_tr": "页眉（右侧）",
+      "num_pos_tc": "页眉（居中）",
+      "num_pos_tl": "页眉（左侧）",
+      "num_size_title": "字号大小：",
+      "num_margin_title": "边距 (pt)：",
+      "btn_number": "应用页码",
+      "output_label": "整理后的 PDF 文件名：",
+      "msg_no_file": "请先选择一个 PDF 文件。",
+      "msg_no_rot": "请选择旋转角度。",
+      "msg_invalid_range": "页面范围无效。",
+      "msg_no_del_pages": "请指定要删除的页面。",
+      "progress_rotating": "正在旋转 PDF 页面...",
+      "progress_deleting": "正在删除 PDF 页面...",
+      "progress_numbering": "正在插入页码..."
     },
     "convert": {
       "title": "双向文档格式转换",
-      "subtitle": "在 PDF、Markdown (.md)、Office（Word、Excel、PowerPoint）和图像之间双向转换。"
+      "subtitle": "在 PDF、Markdown (.md)、Office（Word、Excel、PowerPoint）和图像之间双向转换。",
+      "flow_to_pdf_title": "任意文件转 PDF",
+      "flow_to_pdf_desc": "自动检测：Markdown (.md)、Word、Excel、PowerPoint 和合并图像",
+      "flow_from_pdf_title": "PDF 转任意格式",
+      "flow_from_pdf_desc": "双向导出为 Word、Excel、PPTX、Markdown (.md) 或图像",
+      "drop_any_title": "将任意文件拖放到此处转换为 PDF",
+      "drop_any_sub": "自动识别：Markdown (.md)、Word、Excel、PowerPoint、PDF 及图片",
+      "queue_title": "待转换文件队列：",
+      "btn_clear_list": "清空列表",
+      "output_label_pdf": "生成的 PDF 文件名：",
+      "btn_convert_to_pdf": "转换为 PDF",
+      "files_selected": "已选择 {n} 个文件",
+      "drop_pdf_title": "将 PDF 文件拖放到此处进行导出",
+      "drop_pdf_sub": "双向导出至 Word、Excel、PPTX、Markdown (.md) 或图像",
+      "no_pdf_selected": "未选择 PDF 文件",
+      "select_target_format": "选择所需的导出格式：",
+      "target_docx_title": "Microsoft Word (.docx)",
+      "target_docx_desc": "通过 pdf2docx 保留段落、表格、页眉和图像",
+      "target_xlsx_title": "Microsoft Excel (.xlsx)",
+      "target_xlsx_desc": "检测并提取表格和结构化数据到 Excel 单元格",
+      "target_pptx_title": "Microsoft PowerPoint (.pptx)",
+      "target_pptx_desc": "将每页转换为高分辨率演示幻灯片",
+      "target_png_title": "高分辨率 PNG 图像",
+      "target_png_desc": "将每页导出为清晰无损的图片",
+      "target_jpg_title": "紧凑型 JPG 图像",
+      "target_jpg_desc": "导出压缩图片，适合分享或通过邮件发送",
+      "output_label_export": "输出文件：",
+      "btn_export_document": "导出文档",
+      "msg_no_files": "请至少添加一个要转换的文件。",
+      "msg_no_file_pdf": "请先选择一个 PDF 文件。",
+      "progress_converting": "正在转换文件为 PDF...",
+      "progress_exporting": "正在导出文档..."
     },
     "editor": {
       "title": "交互式可视化编辑器",
@@ -306,7 +417,10 @@
       "col_file": "输出文件",
       "col_size": "大小 / 节省空间",
       "col_status": "状态",
-      "col_actions": "操作"
+      "col_actions": "操作",
+      "tooltip_open": "打开文件或文件夹",
+      "tooltip_continue": "在其他工具中继续处理...",
+      "file_not_found": "记录路径处的文件已不存在。"
     },
     "ai_assistant": {
       "title": "离线智能 AI 助手",
@@ -340,7 +454,10 @@
       "struct_match": "一致",
       "table_title": "逐页详细对比",
       "text_sim_desc": "整体相似度",
-      "vis_diff_desc": "变动像素"
+      "vis_diff_desc": "变动像素",
+      "diff_not_on_disk": "差异文件在磁盘上不可用。",
+      "col_diff_text": "文本差异",
+      "col_diff_visual": "视觉差异"
     },
     "metadata": {
       "title": "取证审查与 PDF 元数据",
@@ -355,7 +472,13 @@
       "filter_placeholder": "筛选属性或属性值...",
       "sanitize_dialog_title": "保存已清理的 PDF（无痕迹）",
       "sanitize_success_title": "取证清理成功完成",
-      "save_dialog_title": "保存更新了元数据的 PDF"
+      "save_dialog_title": "保存更新了元数据的 PDF",
+      "invalid_pdf": "无效的 PDF 文件",
+      "inspect_fail_title": "检查 PDF 失败",
+      "inspect_fail_msg": "无法审查该文档",
+      "save_fail_msg": "无法保存文件",
+      "sanitize_fail_msg": "无法净化文件",
+      "save_success": "元数据已成功保存。"
     },
     "viewer": {
       "title": "原生 C++ PDF 查看器",
@@ -364,7 +487,30 @@
       "btn_meta": "元数据",
       "btn_ocr": "OCR",
       "open_dialog": "打开 PDF 文档",
-      "search_placeholder": "在文档中搜索单词或短语..."
+      "search_placeholder": "在文档中搜索单词或短语...",
+      "tooltip_toggle_sidebar": "显示/隐藏书签与缩略图",
+      "tooltip_first_page": "第一页",
+      "tooltip_prev_page": "上一页 (PageUp)",
+      "tooltip_next_page": "下一页 (PageDown)",
+      "tooltip_last_page": "最后一页",
+      "tooltip_view_mode": "切换连续 / 单页视图",
+      "tooltip_rotate": "屏幕旋转文档 (+90°)",
+      "tooltip_zoom_out": "缩小 (Ctrl -)",
+      "tooltip_zoom_in": "放大 (Ctrl +)",
+      "tooltip_fit_width": "适应窗口宽度",
+      "tooltip_fit_page": "适应整页",
+      "tooltip_zoom_reset": "恢复 100% 缩放",
+      "tooltip_search": "在文档中查找文本 (Ctrl+F)",
+      "tooltip_ocr": "在此文档中运行 OCR 文本识别",
+      "tooltip_editor": "转入并在可视化编辑器中打开",
+      "tooltip_metadata": "审查此文档的取证元数据",
+      "tooltip_open": "打开另一个 PDF 文档",
+      "search_matches": "{n} 处匹配",
+      "search_no_matches": "未找到匹配项",
+      "tooltip_prev_match": "上一个匹配项 (Shift+F3)",
+      "tooltip_next_match": "下一个匹配项 (F3 或 回车)",
+      "tooltip_close_search": "关闭搜索栏 (Esc)",
+      "ocr_no_doc": "请先打开 PDF 文档以进行文字识别。"
     }
   },
   "home": {
@@ -413,7 +559,8 @@
       "editor_desc": "批注、高亮、绘图与电子签名",
       "ai_title": "AI 助手",
       "ai_desc": "本地离线自然语言智能指令"
-    }
+    },
+    "tooltip_quote": "点击获取另一句有趣的格言"
   },
   "feedback": {
     "dialog_title": "意见反馈与建议",
@@ -556,7 +703,27 @@
     "num_fmt_label": "页码格式：",
     "num_pos_label": "位置：",
     "num_start_label": "起始编号：",
-    "btn_apply_num": "插入页码"
+    "btn_apply_num": "插入页码",
+    "tooltip_open_pdf": "加载 PDF 文档以查看并编辑页面",
+    "tooltip_save_pdf": "合并并导出包含笔迹、文字和形状的 PDF",
+    "btn_refresh_preview": "刷新视图",
+    "wm_placeholder": "例如：机密文件",
+    "pos_bottom_right": "右下角",
+    "pos_bottom_left": "左下角",
+    "pos_bottom_center": "底部居中",
+    "pos_top_right": "右上角",
+    "pos_top_center": "顶部居中",
+    "pos_top_left": "左上角",
+    "pos_center": "居中",
+    "fmt_no_preview": "无页码预览",
+    "fmt_page_of_total": "第 {page} 页，共 {total} 页",
+    "fmt_pag_of_total": "第 {page}/{total} 页",
+    "fmt_simple_slash": "{page} / {total}",
+    "fmt_hyphens": "- {page} -",
+    "fmt_number_only": "{page}",
+    "msg_load_pdf_first": "必须先在编辑器中加载 PDF 文件。",
+    "msg_cant_delete_single": "无法删除文档中的唯一样张页。",
+    "msg_select_png_first": "请为水印选择 PNG 格式图片。"
   },
   "ai_capabilities": {
     "dialog_title": "我可以用 AI 助手做什么？",
@@ -673,5 +840,12 @@
     "output_label": "修复后的 PDF 文件名：",
     "no_file": "请选择要修复的 PDF 文件。",
     "processing": "正在修复和重建 PDF..."
+  },
+  "ai_chat_panel": {
+    "card_integrity_title": "完整性报告与复制粘贴分析",
+    "tooltip_show_in_folder": "在文件资源管理器中显示",
+    "no_file": "无文件",
+    "quick_suggestions": "快捷建议：",
+    "no_file_loaded": "当前未加载任何文件。"
   }
 }

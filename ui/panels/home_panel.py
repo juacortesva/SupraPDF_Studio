@@ -383,7 +383,7 @@ class RecentActivityItem(QFrame):
             btn_open = QPushButton()
             btn_open.setIcon(qta.icon("fa5s.external-link-alt", color="#22C55E"))
             btn_open.setIconSize(QSize(16, 16))
-            btn_open.setToolTip("Abrir archivo")
+            btn_open.setToolTip(tr("buttons.open_file", "Abrir archivo"))
             btn_open.setFixedSize(32, 32)
             btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_open.clicked.connect(lambda: self._open_file(target_path))
@@ -394,7 +394,7 @@ class RecentActivityItem(QFrame):
             btn_folder = QPushButton()
             btn_folder.setIcon(qta.icon("fa5s.folder-open", color="#94A3B8"))
             btn_folder.setIconSize(QSize(16, 16))
-            btn_folder.setToolTip("Abrir carpeta contenedora")
+            btn_folder.setToolTip(tr("buttons.open_folder", "Abrir carpeta"))
             btn_folder.setFixedSize(32, 32)
             btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_folder.clicked.connect(lambda: self._open_folder(target_path))
@@ -499,7 +499,7 @@ class HomePanel(BasePanel):
 
         self.lbl_splash = QPushButton()
         self.lbl_splash.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.lbl_splash.setToolTip("Haz clic para otra frase divertida")
+        self.lbl_splash.setToolTip(tr("home.tooltip_quote", "Haz clic para otra frase divertida"))
         self.lbl_splash.setStyleSheet("""
             QPushButton {
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;

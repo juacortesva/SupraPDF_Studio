@@ -45,6 +45,22 @@ class SplitPanel(BasePanel):
         self.lbl_title.setText(tr("panels.split.title", "Dividir PDF"))
         self.lbl_subtitle.setText(tr("panels.split.subtitle", "Extrae páginas individuales o rangos específicos de un PDF."))
         self.btn_split.setText(tr("buttons.split_document", "Dividir Documento"))
+        if hasattr(self, "mode_group"):
+            self.mode_group.setTitle(tr("panels.split.mode_group", "Modo de división"))
+        if hasattr(self, "radio_pages"):
+            self.radio_pages.setText(tr("panels.split.mode_specific", "Extraer páginas específicas  (ej: 1, 3, 5-8, 10)"))
+        if hasattr(self, "pages_input"):
+            self.pages_input.setPlaceholderText(tr("panels.split.pages_placeholder", "Ej: 1, 3, 5-8, 10-15"))
+        if hasattr(self, "radio_equal"):
+            self.radio_equal.setText(tr("panels.split.mode_equal", "Dividir en partes iguales de N páginas:"))
+        if hasattr(self, "pages_per_part"):
+            self.pages_per_part.setSuffix(tr("panels.split.pages_suffix", " pág."))
+        if hasattr(self, "radio_all"):
+            self.radio_all.setText(tr("panels.split.mode_individual", "Extraer cada página como archivo individual"))
+        if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
+            self.output_name_bar.lbl_label.setText(tr("panels.split.output_label", "Nombre de salida:"))
+        if not self._current_file and hasattr(self, "file_info_label"):
+            self.file_info_label.setText(tr("panels.split.no_file", "Ningún archivo seleccionado"))
 
     def update_theme(self, mode: str):
         """Actualiza los estilos visuales del panel ante cambios de tema."""
@@ -163,14 +179,14 @@ class SplitPanel(BasePanel):
         layout.addWidget(self.drop_zone)
 
         # Info del archivo
-        self.file_info_label = QLabel("Ningún archivo seleccionado")
+        self.file_info_label = QLabel(tr("panels.split.no_file", "Ningún archivo seleccionado"))
         self.file_info_label.setStyleSheet(
             f"color: {ACCENT}; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
         )
         layout.addWidget(self.file_info_label)
 
         # === Modo de división ===
-        self.mode_group = QGroupBox("Modo de división")
+        self.mode_group = QGroupBox(tr("panels.split.mode_group", "Modo de división"))
         self.mode_group.setStyleSheet(f"""
             QGroupBox {{
                 background-color: #242628;
@@ -196,12 +212,12 @@ class SplitPanel(BasePanel):
         self.btn_group = QButtonGroup(self)
 
         # Opción 1: Por páginas específicas
-        self.radio_pages = QRadioButton("Extraer páginas específicas  (ej: 1, 3, 5-8, 10)")
+        self.radio_pages = QRadioButton(tr("panels.split.mode_specific", "Extraer páginas específicas  (ej: 1, 3, 5-8, 10)"))
         self.radio_pages.setChecked(True)
         self.btn_group.addButton(self.radio_pages, 0)
 
         self.pages_input = QLineEdit()
-        self.pages_input.setPlaceholderText("Ej: 1, 3, 5-8, 10-15")
+        self.pages_input.setPlaceholderText(tr("panels.split.pages_placeholder", "Ej: 1, 3, 5-8, 10-15"))
         self.pages_input.setMaximumWidth(360)
         self.pages_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
@@ -211,7 +227,7 @@ class SplitPanel(BasePanel):
         row_pages.addStretch()
 
         # Opción 2: Dividir en partes iguales
-        self.radio_equal = QRadioButton("Dividir en partes iguales de N páginas:")
+        self.radio_equal = QRadioButton(tr("panels.split.mode_equal", "Dividir en partes iguales de N páginas:"))
         self.btn_group.addButton(self.radio_equal, 1)
 
         self.pages_per_part = QSpinBox()
@@ -219,7 +235,7 @@ class SplitPanel(BasePanel):
         self.pages_per_part.setMaximum(9999)
         self.pages_per_part.setValue(10)
         self.pages_per_part.setFixedWidth(110)
-        self.pages_per_part.setSuffix(" pág.")
+        self.pages_per_part.setSuffix(tr("panels.split.pages_suffix", " pág."))
 
         row_equal = QHBoxLayout()
         row_equal.addSpacing(24)
@@ -227,7 +243,7 @@ class SplitPanel(BasePanel):
         row_equal.addStretch()
 
         # Opción 3: Una página por archivo
-        self.radio_all = QRadioButton("Extraer cada página como archivo individual")
+        self.radio_all = QRadioButton(tr("panels.split.mode_individual", "Extraer cada página como archivo individual"))
         self.btn_group.addButton(self.radio_all, 2)
 
         self.btn_group.idToggled.connect(self._on_mode_changed)
@@ -244,7 +260,7 @@ class SplitPanel(BasePanel):
         self.output_name_bar = SmartOutputNameWidget(
             default_filename="Paginas_Extraidas.pdf",
             default_ext=".pdf",
-            label_text="Nombre de salida:",
+            label_text=tr("panels.split.output_label", "Nombre de salida:"),
             parent=self,
             category="pdf"
         )
@@ -320,7 +336,7 @@ class SplitPanel(BasePanel):
 
     def _start_split(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.compress.msg_no_file_title", "Sin archivo"), tr("panels.split.msg_no_file", "Selecciona un archivo PDF primero."))
             return
 
         mode = self.btn_group.checkedId()
@@ -329,7 +345,7 @@ class SplitPanel(BasePanel):
         else:
             target_out = self.output_name_bar.resolve_output_path(self._current_file, is_dir=False)
 
-        self.progress_panel.start("Dividiendo PDF...", output_path=target_out, input_path=self._current_file, tool_id="split")
+        self.progress_panel.start(tr("panels.split.progress_splitting", "Dividiendo PDF..."), output_path=target_out, input_path=self._current_file, tool_id="split")
         self.btn_split.setEnabled(False)
 
         if mode == 0:

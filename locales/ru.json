@@ -252,15 +252,42 @@
   "panels": {
     "merge": {
       "title": "Объединить PDF",
-      "subtitle": "Объединяйте несколько PDF-файлов в один документ в нужном порядке."
+      "subtitle": "Объединяйте несколько PDF-файлов в один документ в нужном порядке.",
+      "list_label": "Файлы для объединения (перетащите для порядка):",
+      "output_label": "Имя объединенного PDF:",
+      "files_selected": "Выбрано файлов: {n}",
+      "msg_min_files": "Добавьте не менее 2 файлов PDF для объединения.",
+      "progress_merging": "Объединение PDF..."
     },
     "split": {
       "title": "Разделить PDF",
-      "subtitle": "Извлекайте отдельные страницы или диапазоны страниц из PDF."
+      "subtitle": "Извлекайте отдельные страницы или диапазоны страниц из PDF.",
+      "no_file": "Файл не выбран",
+      "mode_group": "Режим разделения",
+      "mode_specific": "Извлечь страницы (напр. 1, 3, 5-8, 10)",
+      "pages_placeholder": "напр. 1, 3, 5-8, 10-15",
+      "mode_equal": "Разделить на равные части по N страниц:",
+      "pages_suffix": " стр.",
+      "mode_individual": "Каждая страница в отдельный файл",
+      "output_label": "Имя выходного файла:",
+      "msg_no_file": "Сначала выберите файл PDF.",
+      "progress_splitting": "Разделение PDF..."
     },
     "compress": {
       "title": "Сжать PDF",
-      "subtitle": "Уменьшайте размер PDF-файлов с сохранением визуальной четкости."
+      "subtitle": "Уменьшайте размер PDF-файлов с сохранением визуальной четкости.",
+      "no_file": "Файл не выбран",
+      "level_label": "Уровень сжатия:",
+      "output_label": "Имя сжатого PDF:",
+      "profile_max_label": "Максимальное сжатие",
+      "profile_max_desc": "Максимальное уменьшение размера (72 DPI). Для отправки по почте.",
+      "profile_balanced_label": "Сбалансированное (Рекомендуется)",
+      "profile_balanced_desc": "Баланс между размером и качеством (150 DPI). Для интернета.",
+      "profile_quality_label": "Высокое качество",
+      "profile_quality_desc": "Легкое сжатие с высоким разрешением (300 DPI). Для печати.",
+      "msg_no_file_title": "Нет файла",
+      "msg_no_file_desc": "Сначала выберите файл PDF.",
+      "progress_title": "Сжатие PDF..."
     },
     "security": {
       "title": "Безопасность AES-256",
@@ -283,15 +310,99 @@
       "owner_pw": "Пароль владельца (необязательно, для прав доступа):",
       "pw_label": "Пароль к PDF:",
       "show_pw": "Показать пароли",
-      "show_pw_single": "Показать пароль"
+      "show_pw_single": "Показать пароль",
+      "no_file": "Файл не выбран",
+      "rot_45": "45° По диагонали",
+      "rot_0": "0° По горизонтали",
+      "rot_90": "90° По вертикали",
+      "rot_m45": "-45° Обратная диагональ",
+      "col_gray": "Мягкий серый",
+      "col_red": "Тревожный красный",
+      "col_blue": "Приглушенный синий",
+      "col_black": "Угольно-черный",
+      "user_pw_placeholder": "Пароль для открытия документа...",
+      "owner_pw_placeholder": "Оставьте пустым для пароля пользователя...",
+      "decrypt_pw_placeholder": "Введите пароль для разблокировки...",
+      "output_label": "Имя готового PDF:",
+      "msg_no_file_title": "Нет файла",
+      "msg_no_file_desc": "Сначала выберите файл PDF.",
+      "msg_no_pw_title": "Нет пароля",
+      "msg_enter_user_pw": "Введите пароль пользователя.",
+      "msg_enter_pdf_pw": "Введите пароль PDF.",
+      "progress_encrypting": "Шифрование PDF...",
+      "progress_decrypting": "Разблокировка PDF...",
+      "progress_watermarking": "Нанесение водяного знака..."
     },
     "organize": {
       "title": "Упорядочить страницы",
-      "subtitle": "Визуально меняйте порядок, поворачивайте или удаляйте страницы."
+      "subtitle": "Визуально меняйте порядок, поворачивайте или удаляйте страницы.",
+      "tab_rotate": "Поворот страниц",
+      "tab_delete": "Удаление страниц",
+      "tab_number": "Нумерация страниц",
+      "no_file": "Файл не выбран",
+      "rot_title": "Выберите угол поворота:",
+      "pages_rot_label": "Страницы для поворота (пусто = все):",
+      "rot_pages_placeholder": "напр. 1, 3-5, 7 — или пусто для всех",
+      "btn_rotate": "Повернуть страницы",
+      "del_title": "Страницы для удаления:",
+      "del_pages_placeholder": "напр. 2, 4-6, 8 (номера страниц)",
+      "select_file_hint": "Выберите файл для подсчета страниц.",
+      "page_count_display": "В документе {n} страниц.",
+      "btn_delete": "Удалить страницы",
+      "num_fmt_title": "Формат нумерации:",
+      "num_pos_title": "Позиция на листе:",
+      "num_pos_br": "Внизу справа",
+      "num_pos_bc": "Внизу по центру",
+      "num_pos_bl": "Внизу слева",
+      "num_pos_tr": "Вверху справа",
+      "num_pos_tc": "Вверху по центру",
+      "num_pos_tl": "Вверху слева",
+      "num_size_title": "Размер шрифта:",
+      "num_margin_title": "Отступ (pt):",
+      "btn_number": "Применить нумерацию",
+      "output_label": "Имя обработанного PDF:",
+      "msg_no_file": "Сначала выберите файл PDF.",
+      "msg_no_rot": "Выберите угол поворота.",
+      "msg_invalid_range": "Недопустимый диапазон страниц.",
+      "msg_no_del_pages": "Укажите страницы для удаления.",
+      "progress_rotating": "Поворот страниц PDF...",
+      "progress_deleting": "Удаление страниц PDF...",
+      "progress_numbering": "Вставка нумерации в PDF..."
     },
     "convert": {
       "title": "Двусторонняя конвертация",
-      "subtitle": "Конвертируйте между PDF, Markdown (.md), Office (Word, Excel, PowerPoint) и изображениями."
+      "subtitle": "Конвертируйте между PDF, Markdown (.md), Office (Word, Excel, PowerPoint) и изображениями.",
+      "flow_to_pdf_title": "Любой файл в PDF",
+      "flow_to_pdf_desc": "Автоопределение: Markdown (.md), Word, Excel, PowerPoint и изображения",
+      "flow_from_pdf_title": "PDF в любой формат",
+      "flow_from_pdf_desc": "Экспорт в Word, Excel, PPTX, Markdown (.md) или изображения",
+      "drop_any_title": "Перетащите файлы сюда для конвертации в PDF",
+      "drop_any_sub": "Автоопределение: Markdown (.md), Word, Excel, PowerPoint, PDF и изображения",
+      "queue_title": "Файлы в очереди на конвертацию:",
+      "btn_clear_list": "Очистить список",
+      "output_label_pdf": "Имя созданного PDF:",
+      "btn_convert_to_pdf": "Конвертировать в PDF",
+      "files_selected": "Выбрано файлов: {n}",
+      "drop_pdf_title": "Перетащите файл PDF сюда для экспорта",
+      "drop_pdf_sub": "Экспорт в Word, Excel, PPTX, Markdown (.md) или изображения",
+      "no_pdf_selected": "Файл PDF не выбран",
+      "select_target_format": "Выберите формат для экспорта:",
+      "target_docx_title": "Microsoft Word (.docx)",
+      "target_docx_desc": "Сохраняет абзацы, таблицы, заголовки и изображения с pdf2docx",
+      "target_xlsx_title": "Microsoft Excel (.xlsx)",
+      "target_xlsx_desc": "Извлекает таблицы и структурированные данные в ячейки Excel",
+      "target_pptx_title": "Microsoft PowerPoint (.pptx)",
+      "target_pptx_desc": "Преобразует каждую страницу в слайд высокого разрешения",
+      "target_png_title": "Изображения PNG высокого разрешения",
+      "target_png_desc": "Экспорт страниц в четкие изображения без потери качества",
+      "target_jpg_title": "Компактные изображения JPG",
+      "target_jpg_desc": "Экспорт сжатых изображений для отправки по сети",
+      "output_label_export": "Выходной файл:",
+      "btn_export_document": "Экспортировать документ",
+      "msg_no_files": "Добавьте хотя бы один файл для конвертации.",
+      "msg_no_file_pdf": "Сначала выберите файл PDF.",
+      "progress_converting": "Конвертация файлов в PDF...",
+      "progress_exporting": "Экспорт документа..."
     },
     "editor": {
       "title": "Интерактивный редактор",
@@ -306,7 +417,10 @@
       "col_file": "Результирующий файл",
       "col_size": "Размер / Экономия",
       "col_status": "Статус",
-      "col_actions": "Действия"
+      "col_actions": "Действия",
+      "tooltip_open": "Открыть файл или папку",
+      "tooltip_continue": "Продолжить обработку в другом модуле...",
+      "file_not_found": "Файл больше не существует по указанному пути."
     },
     "ai_assistant": {
       "title": "Автономный ИИ-ассистент",
@@ -340,7 +454,10 @@
       "struct_match": "Совпадает",
       "table_title": "Постраничная детализация",
       "text_sim_desc": "Общее сходство",
-      "vis_diff_desc": "Изменённые пиксели"
+      "vis_diff_desc": "Изменённые пиксели",
+      "diff_not_on_disk": "Файл различий недоступен на диске.",
+      "col_diff_text": "Текстовое различие",
+      "col_diff_visual": "Визуальное различие"
     },
     "metadata": {
       "title": "Криминалистический анализ и метаданные PDF",
@@ -355,7 +472,13 @@
       "filter_placeholder": "Фильтр свойств или значений...",
       "sanitize_dialog_title": "Сохранить очищенный PDF",
       "sanitize_success_title": "Очистка успешно завершена",
-      "save_dialog_title": "Сохранить PDF с обновлёнными метаданными"
+      "save_dialog_title": "Сохранить PDF с обновлёнными метаданными",
+      "invalid_pdf": "Недопустимый файл PDF",
+      "inspect_fail_title": "Ошибка проверки PDF",
+      "inspect_fail_msg": "Не удалось проверить документ",
+      "save_fail_msg": "Не удалось сохранить файл",
+      "sanitize_fail_msg": "Не удалось очистить файл",
+      "save_success": "Метаданные успешно сохранены."
     },
     "viewer": {
       "title": "Встроенный просмотрщик PDF (C++)",
@@ -364,7 +487,30 @@
       "btn_meta": "Метаданные",
       "btn_ocr": "OCR",
       "open_dialog": "Открыть документ PDF",
-      "search_placeholder": "Поиск слова или фразы в документе..."
+      "search_placeholder": "Поиск слова или фразы в документе...",
+      "tooltip_toggle_sidebar": "Показать/Скрыть закладки и миниатюры",
+      "tooltip_first_page": "Первая страница",
+      "tooltip_prev_page": "Предыдущая страница (PageUp)",
+      "tooltip_next_page": "Следующая страница (PageDown)",
+      "tooltip_last_page": "Последняя страница",
+      "tooltip_view_mode": "Переключить режим страницы",
+      "tooltip_rotate": "Повернуть на экране (+90°)",
+      "tooltip_zoom_out": "Уменьшить масштаб (Ctrl -)",
+      "tooltip_zoom_in": "Увеличить масштаб (Ctrl +)",
+      "tooltip_fit_width": "По ширине окна",
+      "tooltip_fit_page": "По размеру страницы",
+      "tooltip_zoom_reset": "Масштаб 100%",
+      "tooltip_search": "Поиск текста (Ctrl+F)",
+      "tooltip_ocr": "Распознать текст OCR",
+      "tooltip_editor": "Открыть в визуальном редакторе",
+      "tooltip_metadata": "Аудит метаданных документа",
+      "tooltip_open": "Открыть другой файл PDF",
+      "search_matches": "Совпадений: {n}",
+      "search_no_matches": "Нет совпадений",
+      "tooltip_prev_match": "Предыдущее совпадение (Shift+F3)",
+      "tooltip_next_match": "Следующее совпадение (F3 или Enter)",
+      "tooltip_close_search": "Закрыть строку поиска (Esc)",
+      "ocr_no_doc": "Сначала откройте PDF для распознавания текста."
     }
   },
   "home": {
@@ -413,7 +559,8 @@
       "editor_desc": "Аннотации, рисунки и цифровая подпись",
       "ai_title": "AI-Ассистент",
       "ai_desc": "Умные команды на естественном языке офлайн"
-    }
+    },
+    "tooltip_quote": "Нажмите, чтобы увидеть другую вдохновляющую фразу"
   },
   "feedback": {
     "dialog_title": "Отзыв и предложения",
@@ -556,7 +703,27 @@
     "num_fmt_label": "Формат нумерации:",
     "num_pos_label": "Расположение:",
     "num_start_label": "Начать с номера:",
-    "btn_apply_num": "Вставить нумерацию"
+    "btn_apply_num": "Вставить нумерацию",
+    "tooltip_open_pdf": "Загрузить PDF для просмотра и редактирования",
+    "tooltip_save_pdf": "Сохранить и экспортировать PDF с правками",
+    "btn_refresh_preview": "Обновить вид",
+    "wm_placeholder": "напр. КОНФИДЕНЦИАЛЬНО",
+    "pos_bottom_right": "Снизу справа",
+    "pos_bottom_left": "Снизу слева",
+    "pos_bottom_center": "Снизу по центру",
+    "pos_top_right": "Сверху справа",
+    "pos_top_center": "Сверху по центру",
+    "pos_top_left": "Сверху слева",
+    "pos_center": "По центру",
+    "fmt_no_preview": "Без предпросмотра нумерации",
+    "fmt_page_of_total": "Страница {page} из {total}",
+    "fmt_pag_of_total": "Стр. {page}/{total}",
+    "fmt_simple_slash": "{page} / {total}",
+    "fmt_hyphens": "- {page} -",
+    "fmt_number_only": "{page}",
+    "msg_load_pdf_first": "Сначала загрузите PDF в редактор.",
+    "msg_cant_delete_single": "Нельзя удалить единственную страницу документа.",
+    "msg_select_png_first": "Выберите изображение PNG для водяного знака."
   },
   "ai_capabilities": {
     "dialog_title": "Что я могу делать с ИИ-помощником?",
@@ -673,5 +840,12 @@
     "output_label": "Имя восстановленного PDF:",
     "no_file": "Выберите файл PDF для восстановления.",
     "processing": "Восстановление и реконструкция PDF..."
+  },
+  "ai_chat_panel": {
+    "card_integrity_title": "Отчет о целостности и анализ копирования",
+    "tooltip_show_in_folder": "Показать в проводнике",
+    "no_file": "Нет файла",
+    "quick_suggestions": "Быстрые подсказки:",
+    "no_file_loaded": "В данный момент файл не загружен."
   }
 }

@@ -252,15 +252,42 @@
   "panels": {
     "merge": {
       "title": "Unir PDFs",
-      "subtitle": "Combina múltiples archivos PDF en un único documento con el orden deseado."
+      "subtitle": "Combina múltiples archivos PDF en un único documento con el orden deseado.",
+      "list_label": "Archivos a unir (arrastra para reordenar):",
+      "output_label": "Nombre del PDF unido:",
+      "files_selected": "{n} archivos seleccionados",
+      "msg_min_files": "Añade al menos 2 archivos PDF para unir.",
+      "progress_merging": "Uniendo PDFs..."
     },
     "split": {
       "title": "Dividir PDF",
-      "subtitle": "Extrae páginas individuales o rangos específicos de un PDF."
+      "subtitle": "Extrae páginas individuales o rangos específicos de un PDF.",
+      "no_file": "Ningún archivo seleccionado",
+      "mode_group": "Modo de división",
+      "mode_specific": "Extraer páginas específicas  (ej: 1, 3, 5-8, 10)",
+      "pages_placeholder": "Ej: 1, 3, 5-8, 10-15",
+      "mode_equal": "Dividir en partes iguales de N páginas:",
+      "pages_suffix": " pág.",
+      "mode_individual": "Extraer cada página como archivo individual",
+      "output_label": "Nombre de salida:",
+      "msg_no_file": "Selecciona un archivo PDF primero.",
+      "progress_splitting": "Dividiendo PDF..."
     },
     "compress": {
       "title": "Comprimir PDF",
-      "subtitle": "Reduce el peso de tus archivos PDF manteniendo la calidad visual."
+      "subtitle": "Reduce el peso de tus archivos PDF manteniendo la calidad visual.",
+      "no_file": "Ningún archivo seleccionado",
+      "level_label": "Nivel de compresión:",
+      "output_label": "Nombre del PDF comprimido:",
+      "profile_max_label": "Compresión Máxima",
+      "profile_max_desc": "Mayor reducción de tamaño (72 DPI). Ideal para envío rápido por correo electrónico.",
+      "profile_balanced_label": "Equilibrado (Recomendado)",
+      "profile_balanced_desc": "Excelente balance entre tamaño y calidad visual (150 DPI). Para compartir en web.",
+      "profile_quality_label": "Alta Calidad",
+      "profile_quality_desc": "Ligera compresión manteniendo alta resolución (300 DPI). Ideal para impresión.",
+      "msg_no_file_title": "Sin archivo",
+      "msg_no_file_desc": "Selecciona un archivo PDF primero.",
+      "progress_title": "Comprimiendo PDF..."
     },
     "security": {
       "title": "Seguridad AES-256",
@@ -283,15 +310,99 @@
       "owner_pw": "Contraseña de propietario (opcional, para permisos):",
       "pw_label": "Contraseña del PDF:",
       "show_pw": "Mostrar contraseñas",
-      "show_pw_single": "Mostrar contraseña"
+      "show_pw_single": "Mostrar contraseña",
+      "no_file": "Ningún archivo seleccionado",
+      "rot_45": "45° Diagonal",
+      "rot_0": "0° Horizontal",
+      "rot_90": "90° Vertical",
+      "rot_m45": "-45° Diagonal Inversa",
+      "col_gray": "Gris Suave",
+      "col_red": "Rojo Alerta",
+      "col_blue": "Azul Tenue",
+      "col_black": "Negro Carbón",
+      "user_pw_placeholder": "Contraseña para abrir el documento...",
+      "owner_pw_placeholder": "Dejar vacío para usar la misma contraseña de usuario...",
+      "decrypt_pw_placeholder": "Introduce la contraseña para desbloquear...",
+      "output_label": "Nombre del PDF resultante:",
+      "msg_no_file_title": "Sin archivo",
+      "msg_no_file_desc": "Selecciona un archivo PDF primero.",
+      "msg_no_pw_title": "Sin contraseña",
+      "msg_enter_user_pw": "Ingresa una contraseña de usuario.",
+      "msg_enter_pdf_pw": "Ingresa la contraseña del PDF.",
+      "progress_encrypting": "Cifrando PDF...",
+      "progress_decrypting": "Desbloqueando PDF...",
+      "progress_watermarking": "Estampando marca de agua..."
     },
     "organize": {
       "title": "Organizar Páginas",
-      "subtitle": "Reordena, rota o elimina páginas visualmente."
+      "subtitle": "Reordena, rota o elimina páginas visualmente.",
+      "tab_rotate": "Rotar Páginas",
+      "tab_delete": "Eliminar Páginas",
+      "tab_number": "Foliado y Numeración",
+      "no_file": "Ningún archivo seleccionado",
+      "rot_title": "Selecciona la rotación:",
+      "pages_rot_label": "Páginas a rotar (dejar vacío = todas):",
+      "rot_pages_placeholder": "Ej: 1, 3-5, 7  —  o vacío para rotar todas",
+      "btn_rotate": "Rotar Páginas",
+      "del_title": "Páginas a eliminar:",
+      "del_pages_placeholder": "Ej: 2, 4-6, 8  (números de página del documento)",
+      "select_file_hint": "Selecciona un archivo para ver el número de páginas.",
+      "page_count_display": "El documento tiene {n} páginas.",
+      "btn_delete": "Eliminar Páginas",
+      "num_fmt_title": "Formato de numeración:",
+      "num_pos_title": "Posición en la hoja:",
+      "num_pos_br": "Pie de página (Derecha)",
+      "num_pos_bc": "Pie de página (Centro)",
+      "num_pos_bl": "Pie de página (Izquierda)",
+      "num_pos_tr": "Encabezado (Derecha)",
+      "num_pos_tc": "Encabezado (Centro)",
+      "num_pos_tl": "Encabezado (Izquierda)",
+      "num_size_title": "Tamaño de fuente:",
+      "num_margin_title": "Margen (pt):",
+      "btn_number": "Aplicar Foliado / Numeración",
+      "output_label": "Nombre del PDF organizado:",
+      "msg_no_file": "Selecciona un archivo PDF primero.",
+      "msg_no_rot": "Selecciona un ángulo de rotación.",
+      "msg_invalid_range": "El rango de páginas es inválido.",
+      "msg_no_del_pages": "Indica las páginas a eliminar.",
+      "progress_rotating": "Rotando páginas del PDF...",
+      "progress_deleting": "Eliminando páginas del PDF...",
+      "progress_numbering": "Insertando foliado en el PDF..."
     },
     "convert": {
       "title": "Conversiones Bidireccionales",
-      "subtitle": "Convierte entre PDF, Markdown (.md), Office (Word, Excel, PowerPoint) e Imágenes."
+      "subtitle": "Convierte entre PDF, Markdown (.md), Office (Word, Excel, PowerPoint) e Imágenes.",
+      "flow_to_pdf_title": "Cualquier Archivo a PDF",
+      "flow_to_pdf_desc": "Auto-detección: Markdown (.md), Word, Excel, PowerPoint e Imágenes consolidados",
+      "flow_from_pdf_title": "PDF a Cualquier Formato",
+      "flow_from_pdf_desc": "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes",
+      "drop_any_title": "Arrastra aquí cualquier archivo para convertir a PDF",
+      "drop_any_sub": "Detección automática: Markdown (.md), Word, Excel, PowerPoint, PDF e Imágenes",
+      "queue_title": "Archivos en cola para conversión:",
+      "btn_clear_list": "Limpiar lista",
+      "output_label_pdf": "Nombre del PDF generado:",
+      "btn_convert_to_pdf": "Convertir a PDF",
+      "files_selected": "{n} archivos seleccionados",
+      "drop_pdf_title": "Arrastra aquí un archivo PDF para exportar",
+      "drop_pdf_sub": "Exportación bi-direccional hacia Word, Excel, PPTX, Markdown (.md) o Imágenes",
+      "no_pdf_selected": "Ningún archivo PDF seleccionado",
+      "select_target_format": "Selecciona el formato de exportación deseado:",
+      "target_docx_title": "Microsoft Word (.docx)",
+      "target_docx_desc": "Preserva párrafos, tablas, encabezados e imágenes con pdf2docx",
+      "target_xlsx_title": "Microsoft Excel (.xlsx)",
+      "target_xlsx_desc": "Detecta y extrae tablas y datos estructurados hacia celdas de Excel",
+      "target_pptx_title": "Microsoft PowerPoint (.pptx)",
+      "target_pptx_desc": "Transforma cada página en una diapositiva en alta resolución",
+      "target_png_title": "Imágenes PNG en Alta Resolución",
+      "target_png_desc": "Exporta cada página como imagen nítida sin pérdida de calidad",
+      "target_jpg_title": "Imágenes JPG Compactas",
+      "target_jpg_desc": "Exporta imágenes comprimidas óptimas para compartir o enviar",
+      "output_label_export": "Archivo de salida:",
+      "btn_export_document": "Exportar Documento",
+      "msg_no_files": "Añade al menos un archivo para convertir.",
+      "msg_no_file_pdf": "Selecciona un archivo PDF primero.",
+      "progress_converting": "Convirtiendo archivos a PDF...",
+      "progress_exporting": "Exportando documento..."
     },
     "editor": {
       "title": "Editor Visual Interactivo",
@@ -306,7 +417,10 @@
       "col_file": "Archivo Resultado",
       "col_size": "Tamaño / Ahorro",
       "col_status": "Estado",
-      "col_actions": "Acciones"
+      "col_actions": "Acciones",
+      "tooltip_open": "Abrir archivo o carpeta",
+      "tooltip_continue": "Continuar procesando en otra herramienta...",
+      "file_not_found": "El archivo ya no existe en la ruta registrada."
     },
     "ai_assistant": {
       "title": "Asistente IA Offline",
@@ -340,7 +454,10 @@
       "struct_match": "Coincide",
       "table_title": "Desglose Página por Página",
       "text_sim_desc": "Similitud global",
-      "vis_diff_desc": "Píxeles alterados"
+      "vis_diff_desc": "Píxeles alterados",
+      "diff_not_on_disk": "El archivo de diferencias no está disponible en disco.",
+      "col_diff_text": "Diferencia de Texto",
+      "col_diff_visual": "Diferencia Visual"
     },
     "metadata": {
       "title": "Inspección Forense y Metadatos PDF",
@@ -355,7 +472,13 @@
       "filter_placeholder": "Filtrar propiedades o valores...",
       "sanitize_dialog_title": "Guardar PDF Sanitizado (Limpio)",
       "sanitize_success_title": "Sanitización Forense Exitosa",
-      "save_dialog_title": "Guardar PDF con Metadatos Actualizados"
+      "save_dialog_title": "Guardar PDF con Metadatos Actualizados",
+      "invalid_pdf": "Archivo PDF inválido",
+      "inspect_fail_title": "Fallo al inspeccionar PDF",
+      "inspect_fail_msg": "No se pudo auditar el documento",
+      "save_fail_msg": "No se pudo guardar el archivo",
+      "sanitize_fail_msg": "No se pudo sanitizar el archivo",
+      "save_success": "Metadatos guardados con éxito."
     },
     "viewer": {
       "title": "Visor PDF Nativo C++",
@@ -364,7 +487,30 @@
       "btn_meta": "Metadatos",
       "btn_ocr": "OCR",
       "open_dialog": "Abrir Documento PDF",
-      "search_placeholder": "Buscar palabra o frase en el documento..."
+      "search_placeholder": "Buscar palabra o frase en el documento...",
+      "tooltip_toggle_sidebar": "Mostrar/Ocultar Marcadores y Miniaturas",
+      "tooltip_first_page": "Primera página",
+      "tooltip_prev_page": "Página anterior (RePág)",
+      "tooltip_next_page": "Página siguiente (AvPág)",
+      "tooltip_last_page": "Última página",
+      "tooltip_view_mode": "Alternar modo continuo / página única",
+      "tooltip_rotate": "Rotar documento en pantalla (+90°)",
+      "tooltip_zoom_out": "Reducir zoom (Ctrl -)",
+      "tooltip_zoom_in": "Aumentar zoom (Ctrl +)",
+      "tooltip_fit_width": "Ajustar al ancho de la ventana",
+      "tooltip_fit_page": "Ajustar página completa",
+      "tooltip_zoom_reset": "Restablecer zoom al 100%",
+      "tooltip_search": "Buscar texto en documento (Ctrl+F)",
+      "tooltip_ocr": "Reconocer texto con OCR en este documento",
+      "tooltip_editor": "Transferir y abrir documento en Editor Visual",
+      "tooltip_metadata": "Auditar metadatos forenses de este documento",
+      "tooltip_open": "Abrir otro documento PDF",
+      "search_matches": "{n} coincidencias",
+      "search_no_matches": "Sin coincidencias",
+      "tooltip_prev_match": "Coincidencia anterior (Shift+F3)",
+      "tooltip_next_match": "Coincidencia siguiente (F3 o Enter)",
+      "tooltip_close_search": "Cerrar barra de búsqueda (Esc)",
+      "ocr_no_doc": "Abre primero un documento PDF para reconocer su texto."
     }
   },
   "home": {
@@ -413,7 +559,8 @@
       "editor_desc": "Anota, dibuja y firma documentos",
       "ai_title": "Asistente IA",
       "ai_desc": "Comandos inteligentes offline"
-    }
+    },
+    "tooltip_quote": "Haz clic para otra frase divertida"
   },
   "feedback": {
     "dialog_title": "Feedback & Sugerencias",
@@ -572,7 +719,27 @@
     "num_fmt_label": "Formato de numeración:",
     "num_pos_label": "Ubicación:",
     "num_start_label": "Iniciar en número:",
-    "btn_apply_num": "Insertar Numeración"
+    "btn_apply_num": "Insertar Numeración",
+    "tooltip_open_pdf": "Cargar un documento PDF para ver y editar sus páginas",
+    "tooltip_save_pdf": "Consolidar y exportar el PDF con trazos, textos, formas y orden de páginas",
+    "btn_refresh_preview": "Actualizar Vista",
+    "wm_placeholder": "Ej. CONFIDENCIAL",
+    "pos_bottom_right": "Inferior Derecha",
+    "pos_bottom_left": "Inferior Izquierda",
+    "pos_bottom_center": "Inferior Centro",
+    "pos_top_right": "Superior Derecha",
+    "pos_top_center": "Superior Centro",
+    "pos_top_left": "Superior Izquierda",
+    "pos_center": "Centro",
+    "fmt_no_preview": "Sin vista previa de numeración",
+    "fmt_page_of_total": "Página {page} de {total}",
+    "fmt_pag_of_total": "Pág. {page}/{total}",
+    "fmt_simple_slash": "{page} / {total}",
+    "fmt_hyphens": "- {page} -",
+    "fmt_number_only": "{page}",
+    "msg_load_pdf_first": "Primero debe cargar un archivo PDF en el editor.",
+    "msg_cant_delete_single": "No puedes eliminar la única página del documento.",
+    "msg_select_png_first": "Selecciona una imagen PNG para la marca de agua."
   },
   "ai_capabilities": {
     "dialog_title": "¿Qué puedo hacer con el Asistente IA?",
@@ -673,5 +840,12 @@
     "output_label": "Nombre del PDF reparado:",
     "no_file": "Selecciona un archivo PDF para reparar.",
     "processing": "Reparando y reconstruyendo PDF..."
+  },
+  "ai_chat_panel": {
+    "card_integrity_title": "Informe de Integridad y Análisis de Copy-Paste",
+    "tooltip_show_in_folder": "Mostrar en explorador",
+    "no_file": "Sin archivo",
+    "quick_suggestions": "Sugerencias rápidas:",
+    "no_file_loaded": "Ningún archivo cargado actualmente."
   }
 }

@@ -420,7 +420,7 @@ class HistoryPanel(BasePanel):
                 btn_open = QPushButton()
                 btn_open.setIcon(get_icon("fa5s.external-link-alt", color="#22C55E"))
                 btn_open.setIconSize(QSize(16, 16))
-                btn_open.setToolTip("Abrir archivo o carpeta")
+                btn_open.setToolTip(tr("panels.history.tooltip_open", "Abrir archivo o carpeta"))
                 btn_open.setFixedSize(32, 32)
                 btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn_open.setStyleSheet(action_btn_qss)
@@ -433,7 +433,7 @@ class HistoryPanel(BasePanel):
                     cont_icon_col = "#334155" if mode == "light" else "#22C55E"
                     btn_cont.setIcon(get_icon("fa5s.share", color=cont_icon_col))
                     btn_cont.setIconSize(QSize(16, 16))
-                    btn_cont.setToolTip("Continuar procesando en otra herramienta...")
+                    btn_cont.setToolTip(tr("panels.history.tooltip_continue", "Continuar procesando en otra herramienta..."))
                     btn_cont.setFixedSize(32, 32)
                     btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
                     btn_cont.setStyleSheet(action_btn_qss)
@@ -467,7 +467,7 @@ class HistoryPanel(BasePanel):
     def _open_path(self, path: str):
         """Abre el archivo con su aplicación predeterminada o la carpeta."""
         if not path or not os.path.exists(path):
-            QMessageBox.warning(self, "Archivo no encontrado", "El archivo ya no existe en la ruta registrada.")
+            QMessageBox.warning(self, tr("dialogs.warning", "Aviso"), tr("panels.history.file_not_found", "El archivo ya no existe en la ruta registrada."))
             return
         try:
             os.startfile(os.path.normpath(path))

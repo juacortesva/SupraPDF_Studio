@@ -71,12 +71,14 @@ class ProfileCard(QWidget):
         text_col = QVBoxLayout()
         text_col.setSpacing(3)
 
-        self.name_label = QLabel(profile["label"])
+        lbl = tr(f"panels.compress.profile_{self.key}_label", profile["label"])
+        desc = tr(f"panels.compress.profile_{self.key}_desc", profile["description"])
+        self.name_label = QLabel(lbl)
         self.name_label.setStyleSheet(
             "background: transparent; border: none; font-size: 11pt; font-weight: 600; color: #FFFFFF;"
         )
 
-        self.desc_label = QLabel(profile["description"])
+        self.desc_label = QLabel(desc)
         self.desc_label.setWordWrap(True)
         self.desc_label.setStyleSheet(
             "background: transparent; border: none; font-size: 9pt; color: #94A3B8;"
@@ -129,6 +131,12 @@ class ProfileCard(QWidget):
     def update_theme(self, mode: str):
         self._apply_style(self.radio.isChecked())
 
+    def retranslate_ui(self):
+        lbl = tr(f"panels.compress.profile_{self.key}_label", COMPRESSION_PROFILES[self.key]["label"])
+        desc = tr(f"panels.compress.profile_{self.key}_desc", COMPRESSION_PROFILES[self.key]["description"])
+        self.name_label.setText(lbl)
+        self.desc_label.setText(desc)
+
     def set_selected(self, selected: bool):
         self._selected = selected
         self.radio.setChecked(selected)
@@ -159,6 +167,12 @@ class CompressPanel(BasePanel):
         self.lbl_title.setText(tr("panels.compress.title", "Comprimir PDF"))
         self.lbl_subtitle.setText(tr("panels.compress.subtitle", "Reduce el tamaño de tus PDFs manteniendo la máxima calidad posible."))
         self.btn_compress.setText(tr("buttons.compress_document", "Comprimir Documento"))
+        if hasattr(self, "profiles_label"):
+            self.profiles_label.setText(tr("panels.compress.level_label", "Nivel de compresión:"))
+        if not self._current_file and hasattr(self, "file_info_label"):
+            self.file_info_label.setText(tr("panels.compress.no_file", "Ningún archivo seleccionado"))
+        for card in self._profile_cards:
+            card.retranslate_ui()
 
     def update_theme(self, mode: str):
         """Actualiza estilos visuales según el tema activo."""
@@ -231,14 +245,14 @@ class CompressPanel(BasePanel):
         layout.addWidget(self.drop_zone)
 
         # Info del archivo
-        self.file_info_label = QLabel("Ningún archivo seleccionado")
+        self.file_info_label = QLabel(tr("panels.compress.no_file", "Ningún archivo seleccionado"))
         self.file_info_label.setStyleSheet(
             f"color: {ACCENT}; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
         )
         layout.addWidget(self.file_info_label)
 
         # === Perfiles de compresión ===
-        self.profiles_label = QLabel("Nivel de compresión:")
+        self.profiles_label = QLabel(tr("panels.compress.level_label", "Nivel de compresión:"))
         self.profiles_label.setStyleSheet(
             "color: #94A3B8; font-weight: 600; font-size: 9pt; background: transparent; border: none;"
         )
@@ -259,7 +273,7 @@ class CompressPanel(BasePanel):
         self.output_name_bar = SmartOutputNameWidget(
             default_filename="PDF_Comprimido.pdf",
             default_ext=".pdf",
-            label_text="Nombre del PDF comprimido:",
+            label_text=tr("panels.compress.output_label", "Nombre del PDF comprimido:"),
             parent=self,
             category="pdf"
         )
@@ -340,13 +354,13 @@ class CompressPanel(BasePanel):
 
     def _start_compress(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.compress.msg_no_file_title", "Sin archivo"), tr("panels.compress.msg_no_file_desc", "Selecciona un archivo PDF primero."))
             return
 
         output_path = self.output_name_bar.resolve_output_path(self._current_file)
         profile = self._get_selected_profile()
 
-        self.progress_panel.start("Comprimiendo PDF...", output_path=output_path, input_path=self._current_file, tool_id="compress")
+        self.progress_panel.start(tr("panels.compress.progress_title", "Comprimiendo PDF..."), output_path=output_path, input_path=self._current_file, tool_id="compress")
         self.btn_compress.setEnabled(False)
 
         self._worker = PDFWorker(

@@ -20,8 +20,6 @@ SETTINGS_KEY_ONBOARDING = "ai/show_onboarding"
 
 def should_show_ai_onboarding() -> bool:
     """Verifica si debe mostrarse el onboarding al abrir el asistente IA."""
-    if "pytest" in sys.modules:
-        return False
     settings = QSettings("SupraPDF", "SupraPDF_Studio")
     val = settings.value(SETTINGS_KEY_ONBOARDING, True)
     if isinstance(val, str):

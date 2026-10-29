@@ -202,7 +202,7 @@ class ViewerPanel(BasePanel):
         # Botón Colapsar/Expandir Panel Lateral
         self.btn_toggle_sidebar = QToolButton()
         self.btn_toggle_sidebar.setIcon(qta.icon("fa5s.columns", color="#CBD5E1"))
-        self.btn_toggle_sidebar.setToolTip("Mostrar/Ocultar Marcadores y Miniaturas")
+        self.btn_toggle_sidebar.setToolTip(tr("panels.viewer.tooltip_toggle_sidebar", "Mostrar/Ocultar Marcadores y Miniaturas"))
         self.btn_toggle_sidebar.setCheckable(True)
         self.btn_toggle_sidebar.setChecked(True)
         self.btn_toggle_sidebar.clicked.connect(self._toggle_side_panel)
@@ -213,13 +213,13 @@ class ViewerPanel(BasePanel):
         # Paginación
         self.btn_first_page = QToolButton()
         self.btn_first_page.setIcon(qta.icon("fa5s.angle-double-left", color="#CBD5E1"))
-        self.btn_first_page.setToolTip("Primera página")
+        self.btn_first_page.setToolTip(tr("panels.viewer.tooltip_first_page", "Primera página"))
         self.btn_first_page.clicked.connect(self._first_page)
         tb_layout.addWidget(self.btn_first_page)
 
         self.btn_prev_page = QToolButton()
         self.btn_prev_page.setIcon(qta.icon("fa5s.angle-left", color="#CBD5E1"))
-        self.btn_prev_page.setToolTip("Página anterior (RePág)")
+        self.btn_prev_page.setToolTip(tr("panels.viewer.tooltip_prev_page", "Página anterior (RePág)"))
         self.btn_prev_page.clicked.connect(self._prev_page)
         tb_layout.addWidget(self.btn_prev_page)
 
@@ -237,13 +237,13 @@ class ViewerPanel(BasePanel):
 
         self.btn_next_page = QToolButton()
         self.btn_next_page.setIcon(qta.icon("fa5s.angle-right", color="#CBD5E1"))
-        self.btn_next_page.setToolTip("Página siguiente (AvPág)")
+        self.btn_next_page.setToolTip(tr("panels.viewer.tooltip_next_page", "Página siguiente (AvPág)"))
         self.btn_next_page.clicked.connect(self._next_page)
         tb_layout.addWidget(self.btn_next_page)
 
         self.btn_last_page = QToolButton()
         self.btn_last_page.setIcon(qta.icon("fa5s.angle-double-right", color="#CBD5E1"))
-        self.btn_last_page.setToolTip("Última página")
+        self.btn_last_page.setToolTip(tr("panels.viewer.tooltip_last_page", "Última página"))
         self.btn_last_page.clicked.connect(self._last_page)
         tb_layout.addWidget(self.btn_last_page)
 
@@ -252,7 +252,7 @@ class ViewerPanel(BasePanel):
         # Modo de visualización: SinglePage vs MultiPage
         self.btn_view_mode = QToolButton()
         self.btn_view_mode.setIcon(qta.icon("fa5s.scroll", color="#CBD5E1"))
-        self.btn_view_mode.setToolTip("Alternar modo continuo / página única")
+        self.btn_view_mode.setToolTip(tr("panels.viewer.tooltip_view_mode", "Alternar modo continuo / página única"))
         self.btn_view_mode.setCheckable(True)
         self.btn_view_mode.setChecked(True)
         self.btn_view_mode.clicked.connect(self._toggle_view_mode)
@@ -261,7 +261,7 @@ class ViewerPanel(BasePanel):
         # Rotar vista
         self.btn_rotate = QToolButton()
         self.btn_rotate.setIcon(qta.icon("fa5s.redo", color="#CBD5E1"))
-        self.btn_rotate.setToolTip("Rotar documento en pantalla (+90°)")
+        self.btn_rotate.setToolTip(tr("panels.viewer.tooltip_rotate", "Rotar documento en pantalla (+90°)"))
         self.btn_rotate.clicked.connect(self._rotate_view)
         tb_layout.addWidget(self.btn_rotate)
 
@@ -270,7 +270,7 @@ class ViewerPanel(BasePanel):
         # Controles de Zoom
         self.btn_zoom_out = QToolButton()
         self.btn_zoom_out.setIcon(qta.icon("fa5s.search-minus", color="#CBD5E1"))
-        self.btn_zoom_out.setToolTip("Reducir zoom (Ctrl -)")
+        self.btn_zoom_out.setToolTip(tr("panels.viewer.tooltip_zoom_out", "Reducir zoom (Ctrl -)"))
         self.btn_zoom_out.clicked.connect(self._zoom_out)
         tb_layout.addWidget(self.btn_zoom_out)
 
@@ -282,25 +282,25 @@ class ViewerPanel(BasePanel):
 
         self.btn_zoom_in = QToolButton()
         self.btn_zoom_in.setIcon(qta.icon("fa5s.search-plus", color="#CBD5E1"))
-        self.btn_zoom_in.setToolTip("Aumentar zoom (Ctrl +)")
+        self.btn_zoom_in.setToolTip(tr("panels.viewer.tooltip_zoom_in", "Aumentar zoom (Ctrl +)"))
         self.btn_zoom_in.clicked.connect(self._zoom_in)
         tb_layout.addWidget(self.btn_zoom_in)
 
         self.btn_fit_width = QToolButton()
         self.btn_fit_width.setIcon(qta.icon("fa5s.arrows-alt-h", color="#CBD5E1"))
-        self.btn_fit_width.setToolTip("Ajustar al ancho de la ventana")
+        self.btn_fit_width.setToolTip(tr("panels.viewer.tooltip_fit_width", "Ajustar al ancho de la ventana"))
         self.btn_fit_width.clicked.connect(self._zoom_fit_width)
         tb_layout.addWidget(self.btn_fit_width)
 
         self.btn_fit_page = QToolButton()
         self.btn_fit_page.setIcon(qta.icon("fa5s.expand", color="#CBD5E1"))
-        self.btn_fit_page.setToolTip("Ajustar página completa")
+        self.btn_fit_page.setToolTip(tr("panels.viewer.tooltip_fit_page", "Ajustar página completa"))
         self.btn_fit_page.clicked.connect(self._zoom_fit_page)
         tb_layout.addWidget(self.btn_fit_page)
 
         self.btn_zoom_reset = QToolButton()
         self.btn_zoom_reset.setText("1:1")
-        self.btn_zoom_reset.setToolTip("Restablecer zoom al 100%")
+        self.btn_zoom_reset.setToolTip(tr("panels.viewer.tooltip_zoom_reset", "Restablecer zoom al 100%"))
         self.btn_zoom_reset.clicked.connect(self._zoom_reset)
         tb_layout.addWidget(self.btn_zoom_reset)
 
@@ -309,7 +309,7 @@ class ViewerPanel(BasePanel):
         # Búsqueda
         self.btn_toggle_search = QToolButton()
         self.btn_toggle_search.setIcon(qta.icon("fa5s.search", color="#CBD5E1"))
-        self.btn_toggle_search.setToolTip("Buscar texto en documento (Ctrl+F)")
+        self.btn_toggle_search.setToolTip(tr("panels.viewer.tooltip_search", "Buscar texto en documento (Ctrl+F)"))
         self.btn_toggle_search.setCheckable(True)
         self.btn_toggle_search.clicked.connect(self._toggle_search_bar)
         tb_layout.addWidget(self.btn_toggle_search)
@@ -317,29 +317,31 @@ class ViewerPanel(BasePanel):
         tb_layout.addWidget(self._create_v_separator())
 
         # OCR: reconocer texto en documentos escaneados (Requisito F07)
-        self.btn_ocr = QPushButton("OCR")
+        self.btn_ocr = QPushButton(tr("panels.viewer.btn_ocr", "OCR"))
         self.btn_ocr.setIcon(qta.icon("fa5s.magic", color=ACCENT))
-        self.btn_ocr.setToolTip("Reconocer texto con OCR en este documento")
+        self.btn_ocr.setToolTip(tr("panels.viewer.tooltip_ocr", "Reconocer texto con OCR en este documento"))
         self.btn_ocr.clicked.connect(self._start_ocr)
         tb_layout.addWidget(self.btn_ocr)
         self.update_beta_visibility()
 
         # Puentes hacia Editor y Metadatos
-        self.btn_bridge_editor = QPushButton("Editar")
+        self.btn_bridge_editor = QPushButton(tr("panels.viewer.btn_editor", "Editar"))
         self.btn_bridge_editor.setIcon(qta.icon("fa5s.edit", color=ACCENT))
-        self.btn_bridge_editor.setToolTip("Transferir y abrir documento en Editor Visual")
+        self.btn_bridge_editor.setToolTip(tr("panels.viewer.tooltip_editor", "Transferir y abrir documento en Editor Visual"))
         self.btn_bridge_editor.clicked.connect(self._bridge_to_editor)
         tb_layout.addWidget(self.btn_bridge_editor)
 
-        self.btn_bridge_meta = QPushButton("Metadatos")
+        self.btn_bridge_meta = QPushButton(tr("panels.viewer.btn_meta", "Metadatos"))
         self.btn_bridge_meta.setIcon(qta.icon("fa5s.fingerprint", color="#22C55E"))
-        self.btn_bridge_meta.setToolTip("Auditar metadatos forenses de este documento")
+        self.btn_bridge_meta.setToolTip(tr("panels.viewer.tooltip_metadata", "Auditar metadatos forenses de este documento"))
         self.btn_bridge_meta.clicked.connect(self._bridge_to_metadata)
         tb_layout.addWidget(self.btn_bridge_meta)
 
         self.btn_open_another = QToolButton()
         self.btn_open_another.setIcon(qta.icon("fa5s.folder-open", color="#CBD5E1"))
-        self.btn_open_another.setToolTip("Abrir otro documento PDF")
+        self.btn_open_another.setToolTip(tr("panels.viewer.tooltip_open", "Abrir otro documento PDF"))
+        self.btn_open_another.clicked.connect(self._open_file_dialog)
+        tb_layout.addWidget(self.btn_open_another)
         self.btn_open_another.clicked.connect(self._open_file_dialog)
         tb_layout.addWidget(self.btn_open_another)
 
@@ -365,25 +367,25 @@ class ViewerPanel(BasePanel):
         self.txt_search.returnPressed.connect(self._next_match)
         sb_layout.addWidget(self.txt_search, 1)
 
-        self.lbl_match_count = QLabel("0 coincidencias")
+        self.lbl_match_count = QLabel(tr("panels.viewer.search_matches", "{n} coincidencias").format(n=0))
         self.lbl_match_count.setStyleSheet("color: #94A3B8; font-size: 8pt; font-weight: 600;")
         sb_layout.addWidget(self.lbl_match_count)
 
         self.btn_prev_match = QToolButton()
         self.btn_prev_match.setIcon(qta.icon("fa5s.chevron-up", color="#CBD5E1"))
-        self.btn_prev_match.setToolTip("Coincidencia anterior (Shift+F3)")
+        self.btn_prev_match.setToolTip(tr("panels.viewer.tooltip_prev_match", "Coincidencia anterior (Shift+F3)"))
         self.btn_prev_match.clicked.connect(self._prev_match)
         sb_layout.addWidget(self.btn_prev_match)
 
         self.btn_next_match = QToolButton()
         self.btn_next_match.setIcon(qta.icon("fa5s.chevron-down", color="#CBD5E1"))
-        self.btn_next_match.setToolTip("Coincidencia siguiente (F3 o Enter)")
+        self.btn_next_match.setToolTip(tr("panels.viewer.tooltip_next_match", "Coincidencia siguiente (F3 o Enter)"))
         self.btn_next_match.clicked.connect(self._next_match)
         sb_layout.addWidget(self.btn_next_match)
 
         self.btn_close_search = QToolButton()
         self.btn_close_search.setIcon(qta.icon("fa5s.times", color="#94A3B8"))
-        self.btn_close_search.setToolTip("Cerrar barra de búsqueda (Esc)")
+        self.btn_close_search.setToolTip(tr("panels.viewer.tooltip_close_search", "Cerrar barra de búsqueda (Esc)"))
         self.btn_close_search.clicked.connect(lambda: self._toggle_search_bar(False))
         sb_layout.addWidget(self.btn_close_search)
 
@@ -706,7 +708,7 @@ class ViewerPanel(BasePanel):
             if self.search_model.searchString():
                 self.search_model.setSearchString("")
         if hasattr(self, "lbl_match_count") and self.lbl_match_count is not None:
-            self.lbl_match_count.setText("0 coincidencias")
+            self.lbl_match_count.setText(tr("panels.viewer.search_matches", "{n} coincidencias").format(n=0))
         vp = self.pdf_view.viewport() if hasattr(self, "pdf_view") and self.pdf_view is not None else None
         if vp is not None:
             vp.update()
@@ -730,7 +732,7 @@ class ViewerPanel(BasePanel):
         if self.search_model.count() == 0:
             self.search_results = []
             self.current_search_index = -1
-            self.lbl_match_count.setText("Sin coincidencias")
+            self.lbl_match_count.setText(tr("panels.viewer.search_no_matches", "Sin coincidencias"))
 
     def _execute_search(self):
         """Ejecuta la búsqueda de forma segura."""
@@ -738,24 +740,24 @@ class ViewerPanel(BasePanel):
 
     def _on_search_settled(self):
         if self.search_model.searchString().strip() and self.search_model.count() == 0:
-            self.lbl_match_count.setText("Sin coincidencias")
+            self.lbl_match_count.setText(tr("panels.viewer.search_no_matches", "Sin coincidencias"))
 
     def _on_search_count_changed(self):
         if not self._document_ready():
             self.search_results = []
             self.current_search_index = -1
-            self.lbl_match_count.setText("0 coincidencias")
+            self.lbl_match_count.setText(tr("panels.viewer.search_matches", "{n} coincidencias").format(n=0))
             return
         query = self.search_model.searchString().strip()
         total = self.search_model.count()
         if not query:
             self.search_results = []
             self.current_search_index = -1
-            self.lbl_match_count.setText("0 coincidencias")
+            self.lbl_match_count.setText(tr("panels.viewer.search_matches", "{n} coincidencias").format(n=0))
         elif total == 0:
             self.search_results = []
             self.current_search_index = -1
-            self.lbl_match_count.setText("Sin coincidencias")
+            self.lbl_match_count.setText(tr("panels.viewer.search_no_matches", "Sin coincidencias"))
         else:
             self._current_match_idx = min(self._current_match_idx, total - 1)
             self.current_search_index = self._current_match_idx
@@ -1014,7 +1016,7 @@ class ViewerPanel(BasePanel):
     def _start_ocr(self):
         """Reconoce el texto del documento actual en segundo plano y recarga el resultado en el visor."""
         if not self._current_file:
-            QMessageBox.information(self, "OCR", "Abre primero un documento PDF para reconocer su texto.")
+            QMessageBox.information(self, "OCR", tr("panels.viewer.ocr_no_doc", "Abre primero un documento PDF para reconocer su texto."))
             return
         if self._ocr_worker is not None and self._ocr_worker.isRunning():
             return
@@ -1036,7 +1038,7 @@ class ViewerPanel(BasePanel):
 
     def _on_ocr_finished(self, ok: bool, result):
         self._set_ocr_busy(False)
-        self.btn_ocr.setToolTip("Reconocer texto con OCR en este documento")
+        self.btn_ocr.setToolTip(tr("panels.viewer.tooltip_ocr", "Reconocer texto con OCR en este documento"))
         if not ok:
             QMessageBox.warning(self, "OCR", f"No se pudo completar el OCR:\n{result}")
             return
@@ -1104,6 +1106,47 @@ class ViewerPanel(BasePanel):
         if not (self._ocr_worker is not None and self._ocr_worker.isRunning()):
             self.btn_ocr.setText(tr("panels.viewer.btn_ocr", "OCR"))
         self.update_beta_visibility()
+
+        if hasattr(self, "btn_toggle_sidebar"):
+            self.btn_toggle_sidebar.setToolTip(tr("panels.viewer.tooltip_toggle_sidebar", "Mostrar/Ocultar Marcadores y Miniaturas"))
+        if hasattr(self, "btn_first_page"):
+            self.btn_first_page.setToolTip(tr("panels.viewer.tooltip_first_page", "Primera página"))
+        if hasattr(self, "btn_prev_page"):
+            self.btn_prev_page.setToolTip(tr("panels.viewer.tooltip_prev_page", "Página anterior (RePág)"))
+        if hasattr(self, "btn_next_page"):
+            self.btn_next_page.setToolTip(tr("panels.viewer.tooltip_next_page", "Página siguiente (AvPág)"))
+        if hasattr(self, "btn_last_page"):
+            self.btn_last_page.setToolTip(tr("panels.viewer.tooltip_last_page", "Última página"))
+        if hasattr(self, "btn_view_mode"):
+            self.btn_view_mode.setToolTip(tr("panels.viewer.tooltip_view_mode", "Alternar modo continuo / página única"))
+        if hasattr(self, "btn_rotate"):
+            self.btn_rotate.setToolTip(tr("panels.viewer.tooltip_rotate", "Rotar documento en pantalla (+90°)"))
+        if hasattr(self, "btn_zoom_out"):
+            self.btn_zoom_out.setToolTip(tr("panels.viewer.tooltip_zoom_out", "Reducir zoom (Ctrl -)"))
+        if hasattr(self, "btn_zoom_in"):
+            self.btn_zoom_in.setToolTip(tr("panels.viewer.tooltip_zoom_in", "Aumentar zoom (Ctrl +)"))
+        if hasattr(self, "btn_fit_width"):
+            self.btn_fit_width.setToolTip(tr("panels.viewer.tooltip_fit_width", "Ajustar al ancho de la ventana"))
+        if hasattr(self, "btn_fit_page"):
+            self.btn_fit_page.setToolTip(tr("panels.viewer.tooltip_fit_page", "Ajustar página completa"))
+        if hasattr(self, "btn_zoom_reset"):
+            self.btn_zoom_reset.setToolTip(tr("panels.viewer.tooltip_zoom_reset", "Restablecer zoom al 100%"))
+        if hasattr(self, "btn_toggle_search"):
+            self.btn_toggle_search.setToolTip(tr("panels.viewer.tooltip_search", "Buscar texto en documento (Ctrl+F)"))
+        if hasattr(self, "btn_ocr"):
+            self.btn_ocr.setToolTip(tr("panels.viewer.tooltip_ocr", "Reconocer texto con OCR en este documento"))
+        if hasattr(self, "btn_bridge_editor"):
+            self.btn_bridge_editor.setToolTip(tr("panels.viewer.tooltip_editor", "Transferir y abrir documento en Editor Visual"))
+        if hasattr(self, "btn_bridge_meta"):
+            self.btn_bridge_meta.setToolTip(tr("panels.viewer.tooltip_metadata", "Auditar metadatos forenses de este documento"))
+        if hasattr(self, "btn_open_another"):
+            self.btn_open_another.setToolTip(tr("panels.viewer.tooltip_open", "Abrir otro documento PDF"))
+        if hasattr(self, "btn_prev_match"):
+            self.btn_prev_match.setToolTip(tr("panels.viewer.tooltip_prev_match", "Coincidencia anterior (Shift+F3)"))
+        if hasattr(self, "btn_next_match"):
+            self.btn_next_match.setToolTip(tr("panels.viewer.tooltip_next_match", "Coincidencia siguiente (F3 o Enter)"))
+        if hasattr(self, "btn_close_search"):
+            self.btn_close_search.setToolTip(tr("panels.viewer.tooltip_close_search", "Cerrar barra de búsqueda (Esc)"))
 
     def update_beta_visibility(self):
         """Oculta o muestra el botón de OCR según la preferencia beta_features."""

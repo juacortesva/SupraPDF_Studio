@@ -87,6 +87,8 @@ class TestAIOnboardingDialog:
 
     def test_dialog_instantiation_and_structure(self, qapp):
         """Valida que el diálogo se instancia con sus tarjetas y componentes de control."""
+        from core.i18n import i18n
+        i18n.set_language("es")
         set_show_ai_onboarding(True)
         dlg = AIHelpDialog()
         assert "Asistente IA" in dlg.windowTitle()

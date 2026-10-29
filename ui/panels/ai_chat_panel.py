@@ -320,7 +320,7 @@ class AIMessageBubble(QFrame):
         icon_shield = QLabel()
         icon_shield.setPixmap(get_icon("fa5s.shield-alt", color=ACCENT).pixmap(20, 20))
         icon_shield.setStyleSheet("background: transparent; border: none;")
-        card_title = QLabel("Informe de Integridad y Análisis de Copy-Paste")
+        card_title = QLabel(tr("ai_chat_panel.card_integrity_title", "Informe de Integridad y Análisis de Copy-Paste"))
         card_title.setStyleSheet(f"color: {card_title_col}; font-size: 10pt; font-weight: 700; background: transparent; border: none;")
         header_row.addWidget(icon_shield)
         header_row.addWidget(card_title)
@@ -664,7 +664,7 @@ class AIMessageBubble(QFrame):
             btn_folder.setFixedSize(32, 32)
             btn_folder.setIcon(get_icon("fa5s.search-location", color=ACCENT))
             btn_folder.setIconSize(QSize(16, 16))
-            btn_folder.setToolTip("Mostrar en explorador")
+            btn_folder.setToolTip(tr("ai_chat_panel.tooltip_show_in_folder", "Mostrar en explorador"))
             btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_folder.setStyleSheet(f"""
                 QPushButton {{
@@ -791,7 +791,7 @@ class AttachmentDockWidget(QFrame):
         self.icon_lbl.setStyleSheet("background: transparent; border: none;")
         layout.addWidget(self.icon_lbl)
 
-        self.name_lbl = QLabel("Sin archivo")
+        self.name_lbl = QLabel(tr("ai_chat_panel.no_file", "Sin archivo"))
         self.name_lbl.setStyleSheet("font-size: 8.5pt; font-weight: 600; background: transparent; border: none;")
         layout.addWidget(self.name_lbl)
 
@@ -978,7 +978,7 @@ class AIChatPanel(BasePanel):
         super().showEvent(event)
         if not getattr(self, "_onboarding_checked", False):
             self._onboarding_checked = True
-            if should_show_ai_onboarding():
+            if "pytest" not in sys.modules and should_show_ai_onboarding():
                 QTimer.singleShot(150, self._open_help_dialog)
 
     def _open_help_dialog(self):
@@ -1461,7 +1461,7 @@ class AIChatPanel(BasePanel):
         # ── Iniciadores de Instrucción Rápidos (AI03 - Sin puntos suspensivos) ──
         chips_box = QVBoxLayout()
         chips_box.setSpacing(4)
-        self.lbl_chips = QLabel("Sugerencias rápidas:")
+        self.lbl_chips = QLabel(tr("panels.ai_assistant.quick_suggestions", "Sugerencias rápidas:"))
         self.lbl_chips.setStyleSheet("color: #9CA3AF; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
         chips_box.addWidget(self.lbl_chips)
 
@@ -1789,7 +1789,7 @@ class AIChatPanel(BasePanel):
         self._current_files.clear()
         self.active_session_context["attached_files"] = []
         if hasattr(self, "lbl_file_name") and hasattr(self.lbl_file_name, "setText"):
-            self.lbl_file_name.setText("Ningún archivo cargado actualmente.")
+            self.lbl_file_name.setText(tr("ai_chat_panel.no_file_loaded", "Ningún archivo cargado actualmente."))
         if hasattr(self, "lbl_file_details") and hasattr(self.lbl_file_details, "setText"):
             self.lbl_file_details.setText("")
         if hasattr(self, "btn_remove_file") and hasattr(self.btn_remove_file, "hide"):

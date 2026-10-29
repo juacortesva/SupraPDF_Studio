@@ -93,6 +93,24 @@ class SecurityPanel(BasePanel):
             self.show_pw_check.setText(tr("panels.security.show_pw", "Mostrar contraseñas"))
         if hasattr(self, "show_decrypt_pw_check"):
             self.show_decrypt_pw_check.setText(tr("panels.security.show_pw_single", "Mostrar contraseña"))
+        if hasattr(self, "user_pw_input"):
+            self.user_pw_input.setPlaceholderText(tr("panels.security.user_pw_placeholder", "Contraseña para abrir el documento..."))
+        if hasattr(self, "owner_pw_input"):
+            self.owner_pw_input.setPlaceholderText(tr("panels.security.owner_pw_placeholder", "Dejar vacío para usar la misma contraseña de usuario..."))
+        if hasattr(self, "decrypt_pw_input"):
+            self.decrypt_pw_input.setPlaceholderText(tr("panels.security.decrypt_pw_placeholder", "Introduce la contraseña para desbloquear..."))
+        if hasattr(self, "combo_wm_rotation") and self.combo_wm_rotation.count() >= 4:
+            self.combo_wm_rotation.setItemText(0, tr("panels.security.rot_45", "45° Diagonal"))
+            self.combo_wm_rotation.setItemText(1, tr("panels.security.rot_0", "0° Horizontal"))
+            self.combo_wm_rotation.setItemText(2, tr("panels.security.rot_90", "90° Vertical"))
+            self.combo_wm_rotation.setItemText(3, tr("panels.security.rot_m45", "-45° Diagonal Inversa"))
+        if hasattr(self, "combo_wm_color") and self.combo_wm_color.count() >= 4:
+            self.combo_wm_color.setItemText(0, tr("panels.security.col_gray", "Gris Suave"))
+            self.combo_wm_color.setItemText(1, tr("panels.security.col_red", "Rojo Alerta"))
+            self.combo_wm_color.setItemText(2, tr("panels.security.col_blue", "Azul Tenue"))
+            self.combo_wm_color.setItemText(3, tr("panels.security.col_black", "Negro Carbón"))
+        if not self._current_file and hasattr(self, "file_info_label"):
+            self.file_info_label.setText(tr("panels.security.no_file", "Ningún archivo seleccionado"))
 
     def apply_theme(self, mode: str, tokens: ThemeTokens):
         self.update_theme(mode)
@@ -250,7 +268,7 @@ class SecurityPanel(BasePanel):
         layout.addWidget(self.drop_zone)
 
         # Info del archivo
-        self.file_info_label = QLabel("Ningún archivo seleccionado")
+        self.file_info_label = QLabel(tr("panels.security.no_file", "Ningún archivo seleccionado"))
         self.file_info_label.setStyleSheet(
             f"color: {ACCENT}; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
         )
@@ -260,7 +278,7 @@ class SecurityPanel(BasePanel):
         self.output_name_bar = SmartOutputNameWidget(
             default_filename="Documento_Protegido.pdf",
             default_ext=".pdf",
-            label_text="Nombre del PDF resultante:",
+            label_text=tr("panels.security.output_label", "Nombre del PDF resultante:"),
             parent=self
         )
         self.output_name_bar.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -286,21 +304,21 @@ class SecurityPanel(BasePanel):
         encrypt_layout.setContentsMargins(16, 20, 16, 16)
         encrypt_layout.setSpacing(12)
 
-        user_pw_label = QLabel("Contraseña de usuario (para abrir el PDF):")
+        user_pw_label = QLabel(tr("panels.security.user_pw", "Contraseña de usuario (para abrir el PDF):"))
         user_pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
         self.user_pw_label = user_pw_label
 
         self.user_pw_input = QLineEdit()
-        self.user_pw_input.setPlaceholderText("Contraseña para abrir el documento...")
+        self.user_pw_input.setPlaceholderText(tr("panels.security.user_pw_placeholder", "Contraseña para abrir el documento..."))
         self.user_pw_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.user_pw_input.returnPressed.connect(self._start_encrypt)
 
-        owner_pw_label = QLabel("Contraseña de propietario (opcional, para permisos):")
+        owner_pw_label = QLabel(tr("panels.security.owner_pw", "Contraseña de propietario (opcional, para permisos):"))
         owner_pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
         self.owner_pw_label = owner_pw_label
 
         self.owner_pw_input = QLineEdit()
-        self.owner_pw_input.setPlaceholderText("Dejar vacío para usar la misma contraseña de usuario...")
+        self.owner_pw_input.setPlaceholderText(tr("panels.security.owner_pw_placeholder", "Dejar vacío para usar la misma contraseña de usuario..."))
         self.owner_pw_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.owner_pw_input.returnPressed.connect(self._start_encrypt)
 
@@ -311,7 +329,7 @@ class SecurityPanel(BasePanel):
         self.strength_label.setStyleSheet("background: transparent; border: none; font-size: 9pt;")
         self.user_pw_input.textChanged.connect(self._update_strength)
 
-        self.btn_encrypt = QPushButton("Cifrar PDF")
+        self.btn_encrypt = QPushButton(tr("panels.security.btn_encrypt", "Cifrar PDF"))
         self.btn_encrypt.setIcon(get_icon("fa5s.lock", color="#FFFFFF"))
         self.btn_encrypt.setMinimumHeight(44)
         self.btn_encrypt.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -334,17 +352,17 @@ class SecurityPanel(BasePanel):
         decrypt_layout.setSpacing(12)
 
         self.decrypt_info = QLabel(
-            "Introduce la contraseña del PDF protegido para eliminar la protección permanentemente."
+            tr("panels.security.decrypt_info", "Introduce la contraseña del PDF protegido para eliminar la protección permanentemente.")
         )
         self.decrypt_info.setWordWrap(True)
         # Estilo dinámico aplicado por update_theme
 
-        pw_label = QLabel("Contraseña del PDF:")
+        pw_label = QLabel(tr("panels.security.pw_label", "Contraseña del PDF:"))
         pw_label.setStyleSheet("background: transparent; border: none; color: #94A3B8; font-size: 9pt;")
         self.pw_label = pw_label
 
         self.decrypt_pw_input = QLineEdit()
-        self.decrypt_pw_input.setPlaceholderText("Introduce la contraseña para desbloquear...")
+        self.decrypt_pw_input.setPlaceholderText(tr("panels.security.decrypt_pw_placeholder", "Introduce la contraseña para desbloquear..."))
         self.decrypt_pw_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.decrypt_pw_input.returnPressed.connect(self._start_decrypt)
 
@@ -355,7 +373,7 @@ class SecurityPanel(BasePanel):
             )
         )
 
-        self.btn_decrypt = QPushButton("Desbloquear PDF")
+        self.btn_decrypt = QPushButton(tr("panels.security.btn_decrypt", "Desbloquear PDF"))
         self.btn_decrypt.setIcon(get_icon("fa5s.unlock", color="#FFFFFF"))
         self.btn_decrypt.setMinimumHeight(44)
         self.btn_decrypt.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -429,10 +447,10 @@ class SecurityPanel(BasePanel):
         col_rot_box.setSpacing(6)
         self.lbl_rot = QLabel(tr("panels.security.wm_rotation", "Rotación:"))
         self.combo_wm_rotation = QComboBox()
-        self.combo_wm_rotation.addItem("45° Diagonal", 45.0)
-        self.combo_wm_rotation.addItem("0° Horizontal", 0.0)
-        self.combo_wm_rotation.addItem("90° Vertical", 90.0)
-        self.combo_wm_rotation.addItem("-45° Diagonal Inversa", -45.0)
+        self.combo_wm_rotation.addItem(tr("panels.security.rot_45", "45° Diagonal"), 45.0)
+        self.combo_wm_rotation.addItem(tr("panels.security.rot_0", "0° Horizontal"), 0.0)
+        self.combo_wm_rotation.addItem(tr("panels.security.rot_90", "90° Vertical"), 90.0)
+        self.combo_wm_rotation.addItem(tr("panels.security.rot_m45", "-45° Diagonal Inversa"), -45.0)
         col_rot_box.addWidget(self.lbl_rot)
         col_rot_box.addWidget(self.combo_wm_rotation)
         grid_opts.addLayout(col_rot_box, 0, 1)
@@ -455,14 +473,14 @@ class SecurityPanel(BasePanel):
         self.lbl_col = QLabel(tr("panels.security.wm_color", "Color de tinta:"))
         self.combo_wm_color = QComboBox()
         colors = [
-            ("Gris Suave", (0.5, 0.5, 0.5)),
-            ("Rojo Alerta", (0.937, 0.267, 0.267)),
-            ("Azul Tenue", (0.231, 0.510, 0.965)),
-            ("Negro Carbón", (0.12, 0.12, 0.12)),
+            ("col_gray", "Gris Suave", (0.5, 0.5, 0.5)),
+            ("col_red", "Rojo Alerta", (0.937, 0.267, 0.267)),
+            ("col_blue", "Azul Tenue", (0.231, 0.510, 0.965)),
+            ("col_black", "Negro Carbón", (0.12, 0.12, 0.12)),
         ]
-        for cname, cdata in colors:
+        for ckey, cname, cdata in colors:
             icon = _create_color_icon(cdata[0], cdata[1], cdata[2])
-            self.combo_wm_color.addItem(icon, cname, cdata)
+            self.combo_wm_color.addItem(icon, tr(f"panels.security.{ckey}", cname), cdata)
         col_col_box.addWidget(self.lbl_col)
         col_col_box.addWidget(self.combo_wm_color)
         grid_opts.addLayout(col_col_box, 1, 1)
@@ -580,18 +598,18 @@ class SecurityPanel(BasePanel):
 
     def _start_encrypt(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.security.msg_no_file_title", "Sin archivo"), tr("panels.security.msg_no_file_desc", "Selecciona un archivo PDF primero."))
             return
 
         user_pw = self.user_pw_input.text()
         if not user_pw:
-            QMessageBox.warning(self, "Sin contraseña", "Ingresa una contraseña de usuario.")
+            QMessageBox.warning(self, tr("panels.security.msg_no_pw_title", "Sin contraseña"), tr("panels.security.msg_enter_user_pw", "Ingresa una contraseña de usuario."))
             return
 
         owner_pw = self.owner_pw_input.text() or None
         output_path = self.output_name_bar.resolve_output_path(self._current_file)
 
-        self.progress_panel.start("Cifrando PDF...", output_path=output_path, input_path=self._current_file, tool_id="security")
+        self.progress_panel.start(tr("panels.security.progress_encrypting", "Cifrando PDF..."), output_path=output_path, input_path=self._current_file, tool_id="security")
         self.btn_encrypt.setEnabled(False)
 
         self._worker = PDFWorker(
@@ -604,17 +622,17 @@ class SecurityPanel(BasePanel):
 
     def _start_decrypt(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.security.msg_no_file_title", "Sin archivo"), tr("panels.security.msg_no_file_desc", "Selecciona un archivo PDF primero."))
             return
 
         password = self.decrypt_pw_input.text()
         if not password:
-            QMessageBox.warning(self, "Sin contraseña", "Ingresa la contraseña del PDF.")
+            QMessageBox.warning(self, tr("panels.security.msg_no_pw_title", "Sin contraseña"), tr("panels.security.msg_enter_pdf_pw", "Ingresa la contraseña del PDF."))
             return
 
         output_path = self.output_name_bar.resolve_output_path(self._current_file)
 
-        self.progress_panel.start("Desbloqueando PDF...", output_path=output_path, input_path=self._current_file, tool_id="security")
+        self.progress_panel.start(tr("panels.security.progress_decrypting", "Desbloqueando PDF..."), output_path=output_path, input_path=self._current_file, tool_id="security")
         self.btn_decrypt.setEnabled(False)
 
         self._worker = PDFWorker(
@@ -627,7 +645,7 @@ class SecurityPanel(BasePanel):
 
     def _start_watermark(self):
         if not self._current_file:
-            QMessageBox.warning(self, "Sin archivo", "Selecciona un archivo PDF primero.")
+            QMessageBox.warning(self, tr("panels.security.msg_no_file_title", "Sin archivo"), tr("panels.security.msg_no_file_desc", "Selecciona un archivo PDF primero."))
             return
 
         text = self.txt_watermark.text().strip() or "CONFIDENCIAL"
@@ -639,7 +657,7 @@ class SecurityPanel(BasePanel):
         color = self.combo_wm_color.currentData() or (0.5, 0.5, 0.5)
 
         output_path = self.output_name_bar.resolve_output_path(self._current_file)
-        self.progress_panel.start("Estampando marca de agua...", output_path=output_path, input_path=self._current_file, tool_id="security")
+        self.progress_panel.start(tr("panels.security.progress_watermarking", "Estampando marca de agua..."), output_path=output_path, input_path=self._current_file, tool_id="security")
         self.btn_watermark.setEnabled(False)
 
         self._worker = PDFWorker(

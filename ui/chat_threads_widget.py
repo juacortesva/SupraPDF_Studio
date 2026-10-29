@@ -39,6 +39,7 @@ class ChatThreadsWidget(QWidget):
         """Actualiza los textos del panel lateral de hilos al cambiar de idioma."""
         self.btn_new_chat.setText(tr("ai_assistant.new_conversation", "+ Nueva Conversación"))
         self.search_input.setPlaceholderText(tr("ai_assistant.search_placeholder", "Buscar en historial..."))
+        self.refresh_list(self.search_input.text() if hasattr(self, "search_input") else "")
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
@@ -130,15 +131,24 @@ class ChatThreadsWidget(QWidget):
         """Actualiza los hilos visibles consumiendo list_conversations o search_messages FTS5."""
         self.list_widget.clear()
         clean_q = query.strip()
+        default_titles = {
+            "nueva conversación", "nueva conversacion", "new conversation",
+            "nouvelle conversation", "nova conversa", "новый диалог", "新对话"
+        }
 
         if not clean_q:
             conversations = self.repo.list_conversations(limit=100)
             for conv in conversations:
                 pin_icon = "📌 " if conv["is_pinned"] else ""
-                title = f"{pin_icon}{conv['title']}"
+                raw_title = (conv.get("title") or "").strip()
+                if not raw_title or raw_title.lower() in default_titles:
+                    display_title = tr("ai_assistant.default_conversation_title", "Nueva conversación")
+                else:
+                    display_title = raw_title
+                title = f"{pin_icon}{display_title}"
                 item = QListWidgetItem(title)
                 item.setData(Qt.ItemDataRole.UserRole, conv["id"])
-                item.setToolTip(f"{conv['title']}\nActualizado: {conv['updated_at'][:19]}")
+                item.setToolTip(f"{display_title}\nActualizado: {conv['updated_at'][:19]}")
                 if conv["is_pinned"]:
                     item.setIcon(qta.icon("fa5s.thumbtack", color=ACCENT))
                 else:
@@ -155,7 +165,12 @@ class ChatThreadsWidget(QWidget):
                 if cid in seen_conv_ids:
                     continue
                 seen_conv_ids.add(cid)
-                title = f"🔍 {m['conversation_title']}"
+                raw_title = (m.get("conversation_title") or "").strip()
+                if not raw_title or raw_title.lower() in default_titles:
+                    display_title = tr("ai_assistant.default_conversation_title", "Nueva conversación")
+                else:
+                    display_title = raw_title
+                title = f"🔍 {display_title}"
                 item = QListWidgetItem(title)
                 item.setData(Qt.ItemDataRole.UserRole, cid)
                 item.setToolTip(f"Coincidencia: {m['snippet']}")

@@ -1,42 +1,22 @@
-CONTRATO DE LICENCIA DE USUARIO FINAL Y DERECHOS PROPIETARIOS
-SUPRAPDF STUDIO (VERSIÓN 1.1.0 ONYX)
+SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 Juan Cortés
 
-Copyright (c) 2026 Juan Cortés / SupraPDF Studio Core Team.
-Todos los derechos reservados.
+Licencia MIT
 
-IMPORTANTE — LEA ATENTAMENTE ANTES DE UTILIZAR O COPIAR ESTE SOFTWARE:
+Por la presente se concede permiso, libre de cargos, a cualquier persona que obtenga una copia
+de este software y de los archivos de documentación asociados (el "Software"), para utilizar
+el Software sin restricción, incluyendo sin limitación los derechos de usar, copiar, modificar,
+fusionar, publicar, distribuir, sublicenciar y/o vender copias del Software, y para permitir a
+las personas a las que se les proporcione el Software a hacer lo mismo, sujeto a las siguientes condiciones:
 
-El presente Contrato de Licencia de Usuario Final ("EULA" o "Licencia") es un acuerdo legal vinculante entre usted (ya sea una persona física o una entidad jurídica, en adelante "el Usuario") y Juan Cortés / SupraPDF Studio Core Team (en adelante "el Titular de los Derechos") relativo al uso del software SupraPDF Studio, incluidos su código fuente, arquitectura, componentes de interfaz gráfica, algoritmos de procesamiento de lenguaje natural (NLU), modelos de traducción local, documentación y binarios compilados (en adelante, "el Software").
+El aviso de copyright anterior y este aviso de permiso se incluirán en todas las copias o
+partes sustanciales del Software.
 
-1. CONCESIÓN DE LICENCIA LIMITADA
-El Titular de los Derechos otorga al Usuario una licencia personal, no exclusiva, intransferible, revocable y limitada para instalar, ejecutar y utilizar el Software exclusivamente con fines legítimos de manipulación documental, conforme a los términos y condiciones de este EULA.
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA,
+INCLUYENDO PERO NO LIMITADO A GARANTÍAS DE COMERCIALIZACIÓN, IDONEIDAD PARA UN PROPÓSITO PARTICULAR
+Y NO INFRACCIÓN. EN NINGÚN CASO LOS AUTORES O TITULARES DEL COPYRIGHT SERÁN RESPONSABLES DE
+NINGUNA RECLAMACIÓN, DAÑOS U OTRAS RESPONSABILIDADES, YA SEA EN UNA ACCIÓN DE CONTRATO, AGRAVIO O
+CUALQUIER OTRO MOTIVO, QUE SURJA DE O EN CONEXIÓN CON EL SOFTWARE O EL USO U OTRO TIPO DE ACCIONES EN EL SOFTWARE.
 
-2. RESERVA DE PROPIEDAD INTELECTUAL
-El Software no se vende; se otorga bajo licencia. Todos los derechos de propiedad intelectual, marcas registradas, derechos de autor (copyright), secretos comerciales, patentes, arquitecturas internas y diseños de interfaz asociados con SupraPDF Studio son y seguirán siendo propiedad exclusiva del Titular de los Derechos. Ninguna cláusula de este contrato transfiere titularidad alguna de la propiedad intelectual al Usuario.
-
-3. RESTRICCIONES DE USO Y PROTECCIÓN CONTRA PLAGIO
-El Usuario se compromete formalmente a NO:
-a) Redistribuir, sublicenciar, alquilar, arrendar, prestar, vender o comercializar directa o indirectamente el Software, sus módulos, código fuente o modelos neuronales locales a terceros sin el consentimiento expreso, previo y por escrito del Titular de los Derechos.
-b) Descompilar, aplicar ingeniería inversa, desensamblar o intentar derivar el código fuente de los binarios distribuidos, excepto en la medida en que la legislación aplicable lo permita expresamente y de forma inderogable.
-c) Eliminar, alterar u ocultar cualquier aviso de derechos de autor, marcas comerciales, firmas digitales o leyendas de confidencialidad presentes en el Software o su documentación.
-d) Modificar o crear obras derivadas destinadas a la competencia desleal, la creación de suites sustitutivas o la apropiación indebida de la arquitectura documental y el motor NLU del Software.
-
-4. SOBERANÍA Y PROPIEDAD DOCUMENTAL DEL USUARIO
-El Titular de los Derechos NO reclama ningún derecho de propiedad intelectual, control o acceso sobre los documentos, archivos, datos o contenidos que el Usuario procese, cree, modifique o almacene mediante el uso de SupraPDF Studio. Todos los artefactos documentales procesados permanecen bajo el control y soberanía total del Usuario.
-
-5. AUSENCIA DE GARANTÍAS (AS IS)
-EL SOFTWARE SE SUMINISTRA "TAL CUAL" ("AS IS"), CON TODOS SUS DEFECTOS Y SIN GARANTÍAS DE NINGÚN TIPO, YA SEAN EXPRESAS, IMPLÍCITAS O LEGALES, INCLUIDAS, ENTRE OTRAS, LAS GARANTÍAS DE COMERCIABILIDAD, IDONEIDAD PARA UN PROPÓSITO PARTICULAR O DE NO INFRACCIÓN. EL RIESGO DERIVADO DEL USO O RENDIMIENTO DEL SOFTWARE CORRE EN SU TOTALIDAD POR CUENTA DEL USUARIO.
-
-6. LIMITACIÓN DE RESPONSABILIDAD
-EN LA MEDIDA MÁXIMA PERMITIDA POR LA LEY APLICABLE, EN NINGÚN CASO EL TITULAR DE LOS DERECHOS SERÁ RESPONSABLE DE DAÑOS DIRECTOS, INDIRECTOS, ESPECIALES, INCIDENTALES, PUNITIVOS O CONSECUENTES (INCLUYENDO, SIN LIMITACIÓN, PÉRDIDA DE BENEFICIOS, INTERRUPCIÓN DEL NEGOCIO O PÉRDIDA DE INFORMACIÓN) QUE SURJAN DEL USO O DE LA INCAPACIDAD DE USO DEL SOFTWARE.
-
-7. TERMINACIÓN
-Esta Licencia tendrá vigencia hasta su rescisión. Sus derechos conforme a este contrato terminarán automáticamente sin previo aviso si el Usuario incumple cualquiera de sus términos. Tras la rescisión, el Usuario deberá cesar todo uso del Software y destruir todas las copias completas o parciales del mismo.
-
-8. CONTACTO OFICIAL Y SITIO WEB
-Para licencias corporativas, autorizaciones comerciales o dudas sobre este contrato:
-SupraPDF Studio Core Team
-Autor: Juan Cortés
-Correo: juacortesva@unal.edu.co
-Repositorio de Releases: https://github.com/juacortesva/suprapdf-studio-releases
-Sitio Web Oficial: https://suprapdf-studio-web.juacortesva.workers.dev/
+---
+Repositorio Oficial de Releases:
+https://github.com/juacortesva/suprapdf-studio-releases

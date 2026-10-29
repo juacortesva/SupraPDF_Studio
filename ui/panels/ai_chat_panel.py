@@ -1,4 +1,5 @@
 from __future__ import annotations
+import sys
 from ui.panels.base_panel import BasePanel
 """
 Panel de Asistente IA Local Offline para SupraPDF Studio — v1.0.2 Verdant.
@@ -973,6 +974,18 @@ class AIChatPanel(BasePanel):
                 btn.setText(tr(btn._i18n_key, getattr(btn, "_default_prompt", "")))
         if hasattr(self, "threads_widget") and hasattr(self.threads_widget, "retranslate_ui"):
             self.threads_widget.retranslate_ui(lang_code)
+        if hasattr(self, "output_name_bar"):
+            self.output_name_bar.lbl_label.setText(tr("ai_assistant.output_file_label", "Archivo de salida:"))
+            default_stem_names = {
+                "documento_procesado", "processed_document", "document_traite",
+                "documento_processado", "обработанный_документ", "已处理文档"
+            }
+            cur_name = self.output_name_bar.name_input.text().strip()
+            cur_stem = Path(cur_name).stem if "." in cur_name else cur_name
+            if not cur_stem or cur_stem.lower() in default_stem_names:
+                new_stem = tr("ai_assistant.default_output_name", "Documento_Procesado")
+                ext = self.output_name_bar._default_ext or ".pdf"
+                self.output_name_bar.set_suggested_name(f"{new_stem}{ext}", ext=ext, force=True)
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -1486,7 +1499,8 @@ class AIChatPanel(BasePanel):
 
         # ── Barra de Nombre de Archivo de Salida Inteligente ──
         self.output_name_bar = SmartOutputNameWidget(
-            default_stem="Documento_Procesado",
+            label_text=tr("ai_assistant.output_file_label", "Archivo de salida:"),
+            default_stem=tr("ai_assistant.default_output_name", "Documento_Procesado"),
             extension=".pdf",
             accent_color=ACCENT,
             parent=self,

@@ -60,7 +60,7 @@ class TestShellErgonomics:
         """Verifica que las URLs canónicas son correctas y los botones activan la navegación externa."""
         assert OFFICIAL_WEBSITE_URL == "https://suprapdf.studio"
         assert FEEDBACK_WEB_URL == "https://suprapdf.studio/feedback"
-        assert GITHUB_REPO_URL == "https://github.com/juandavidcortes/SupraPDF-Studio"
+        assert GITHUB_REPO_URL == "https://github.com/juacortesva/suprapdf-studio-releases"
 
         opened_urls = []
 
@@ -78,7 +78,7 @@ class TestShellErgonomics:
 
             # 2. Clic en GitHub
             win.btn_github.click()
-            assert "https://github.com/juandavidcortes/SupraPDF-Studio" in opened_urls
+            assert "https://github.com/juacortesva/suprapdf-studio-releases" in opened_urls
 
             # 3. Clic en Feedback Web
             win.btn_feedback.click()

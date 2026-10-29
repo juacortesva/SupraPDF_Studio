@@ -1,5 +1,5 @@
 """
-Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.0.3 Verdant).
+Configuración global y metadatos de la aplicación para SupraPDF Studio (v1.1.0 Onyx).
 Centraliza información de versión, nombre del proyecto, repositorio, AppUserModelID y activos del sistema.
 """
 import os
@@ -15,8 +15,8 @@ APP_USER_MODEL_ID = "juacortesva.suprapdfstudio.desktop.v110"
 APP_AUTHOR = "Juan Cortés"
 APP_EMAIL = "juacortesva@unal.edu.co"
 APP_SUPPORT_EMAIL = "juacortesva@unal.edu.co"
-GITHUB_REPO_URL = "https://github.com/juandavidcortes/SupraPDF-Studio"
-GITHUB_ISSUES_URL = "https://github.com/juandavidcortes/SupraPDF-Studio/issues"
+GITHUB_REPO_URL = "https://github.com/juacortesva/suprapdf-studio-releases"
+GITHUB_ISSUES_URL = "https://github.com/juacortesva/suprapdf-studio-releases/issues"
 OFFICIAL_WEBSITE_URL = "https://suprapdf.studio"
 FEEDBACK_WEB_URL = "https://suprapdf.studio/feedback"
 DEFAULT_ENABLE_BETA_FEATURES = False

@@ -93,7 +93,7 @@ class AboutDialog(QDialog):
         self.ver_lbl = QLabel(tr("about.version_offline", f"Versión {APP_VERSION} {RELEASE_CODENAME}  •  100% Offline & Private", version=APP_VERSION, codename=RELEASE_CODENAME))
         self.ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E; background: transparent; border: none;")
 
-        self.author_lbl = QLabel(tr("about.author_license", f"Autor: {APP_AUTHOR}  •  Licencia Propietaria / EULA", author=APP_AUTHOR))
+        self.author_lbl = QLabel(tr("about.author_license", f"SupraPDF Studio v{APP_VERSION} {RELEASE_CODENAME} (2026) - Copyright (c) 2026 {APP_AUTHOR}", author=APP_AUTHOR))
         self.author_lbl.setStyleSheet(f"font-size: 8.5pt; color: {txt_sub}; background: transparent; border: none;")
 
         v_info.addWidget(self.title_lbl)
@@ -234,7 +234,7 @@ class AboutDialog(QDialog):
         """Actualiza dinámicamente las cadenas traducibles del diálogo Acerca de."""
         self.setWindowTitle(tr("dialogs.about_title", f"Acerca de {APP_NAME}", name=APP_NAME))
         self.ver_lbl.setText(tr("about.version_offline", f"Versión {APP_VERSION} {RELEASE_CODENAME}  •  100% Offline & Private", version=APP_VERSION, codename=RELEASE_CODENAME))
-        self.author_lbl.setText(tr("about.author_license", f"Autor: {APP_AUTHOR}  •  Licencia Propietaria / EULA", author=APP_AUTHOR))
+        self.author_lbl.setText(tr("about.author_license", f"SupraPDF Studio v{APP_VERSION} {RELEASE_CODENAME} (2026) - Copyright (c) 2026 {APP_AUTHOR}", author=APP_AUTHOR))
 
         self.btn_info.setText(tr("about.btn_about", "Acerca de"))
         self.btn_license.setText(tr("about.btn_license", "Ver Licencia MIT"))
@@ -274,7 +274,7 @@ class AboutDialog(QDialog):
         principle_tools = tr("about.principle_tools", "<b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual, Metadatos forenses y Asistente IA offline.")
         footer_credits = tr(
             "about.footer_credits",
-            f"Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Contacto: <b>{APP_EMAIL}</b> • SupraPDF Studio v1.1.0 Onyx (2026) • Licencia Propietaria / EULA.",
+            f"Desarrollado por <b>{APP_AUTHOR}</b>. Contacto: <b>{APP_EMAIL}</b> • SupraPDF Studio v{APP_VERSION} {RELEASE_CODENAME} (2026) - Copyright (c) 2026 {APP_AUTHOR}.",
             author=APP_AUTHOR, email=APP_EMAIL
         )
 
@@ -342,13 +342,13 @@ class AboutDialog(QDialog):
         li_ocr = tr("about.whats_new_ocr", "<b>Motor OCR Nativo de Windows (WinRT):</b> Reconocimiento óptico de alta precisión en documentos escaneados sin inflar el tamaño del archivo.")
         li_pos = tr("about.whats_new_pos", "<b>NLP y Clasificador Morfosintáctico POS:</b> Análisis gramatical en 6 idiomas y manipulación de contenido guiada por categorías lingüísticas.")
 
-        title_v103 = tr("about.whats_new_title_v103", "Versión 1.0.3 Verdant Mainline")
+        title_v103 = tr("about.whats_new_title_v103", "Versión 1.0.3 (Histórico)")
         li_dpi = tr("about.whats_new_v103_dpi", "<b>Hit-Testing Win32 High-DPI:</b> Corrección en intercepción de bordes para pantallas de portátiles y configuraciones multi-monitor con escalado (125%, 150%, 175%, 200%), eliminando falsos cursores de redimensionamiento.")
         li_pickers = tr("about.whats_new_v103_pickers", "<b>Selectores de Apertura Seguros:</b> Cascada determinista a carpetas de usuario (último directorio abierto &gt; Descargas &gt; Escritorio &gt; Documentos &gt; Home) en DropZone, Editor y Asistente IA.")
         li_editor = tr("about.whats_new_v103_editor", "<b>Editor Visual Responsivo (720p / 768p):</b> Arquitectura elástica desacoplada en lienzo y controles, reubicación ergonómica de zoom al preview bar inferior y compactación de nombres de salida sin desbordes.")
         li_isolation = tr("about.whats_new_v103_isolation", "<b>Aislamiento Certificado de Salidas:</b> Garantía de desacople total entre directorios de lectura de archivos y la carpeta de destino configurada por el usuario.")
 
-        title_v102 = tr("about.whats_new_title_v102", "Versión 1.0.2 Verdant Mainline")
+        title_v102 = tr("about.whats_new_title_v102", "Versión 1.0.2 (Histórico)")
         li_name = tr("about.whats_new_v102_name", "<b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con los nombres de pila de la cuenta de Windows / Microsoft.")
         li_repair = tr("about.whats_new_v102_repair", "<b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.")
         li_foliado = tr("about.whats_new_v102_foliado", "<b>Foliado y Numeración de Páginas:</b> Numeración tipográfica flexible con selección de cuadrantes y formatos dinámicos.")

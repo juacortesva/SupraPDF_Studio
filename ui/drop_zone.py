@@ -71,9 +71,10 @@ class DropZone(QWidget):
 
         # Texto principal
         self.main_label = QLabel(
-            "Arrastra aquí tus archivos" if not self.single_file
-            else "Arrastra aquí un archivo"
+            tr("drop_zone.drag_single", "Arrastra aquí un archivo") if self.single_file
+            else tr("drop_zone.drag_files", "Arrastra aquí tus archivos")
         )
+        self.lbl_prompt = self.main_label
         self.main_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.main_label.setWordWrap(True)
         self.main_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -86,7 +87,7 @@ class DropZone(QWidget):
         ext_hint = ", ".join(self.allowed_extensions[:6]).upper()
         if len(self.allowed_extensions) > 6:
             ext_hint += "..."
-        self.sub_label = QLabel(f"Soporta {ext_hint}  •  o haz clic para explorar")
+        self.sub_label = QLabel(tr("drop_zone.support_hint", f"Soporta {ext_hint}  •  o haz clic para explorar", exts=ext_hint))
         self.sub_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.sub_label.setWordWrap(True)
         self.sub_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -103,16 +104,20 @@ class DropZone(QWidget):
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos de la zona de arrastrar y soltar."""
-        self.main_label.setText(
-            tr("drop_zone.drag_single", "Arrastra aquí un archivo") if self.single_file
-            else tr("drop_zone.drag_files", "Arrastra aquí tus archivos")
-        )
+        if not self._status_active:
+            self.main_label.setText(
+                tr("drop_zone.drag_single", "Arrastra aquí un archivo") if self.single_file
+                else tr("drop_zone.drag_files", "Arrastra aquí tus archivos")
+            )
         ext_hint = ", ".join(self.allowed_extensions[:6]).upper()
         if len(self.allowed_extensions) > 6:
             ext_hint += "..."
-        self.sub_label.setText(
-            tr("drop_zone.support_hint", f"Soporta {ext_hint}  •  o haz clic para explorar", exts=ext_hint)
-        )
+        if self._status_active:
+            self.sub_label.setText(tr("drop_zone.change_hint", "Arrastra otro archivo o haz clic para cambiar"))
+        else:
+            self.sub_label.setText(
+                tr("drop_zone.support_hint", f"Soporta {ext_hint}  •  o haz clic para explorar", exts=ext_hint)
+            )
 
     def _update_icon(self, icon_name: str, color: str = None, size: int = 38):
         try:
@@ -241,7 +246,7 @@ class DropZone(QWidget):
                 event.acceptProposedAction()
                 self._drag_active = True
                 self._update_icon("fa5s.inbox", self.accent_color)
-                self.main_label.setText("Soltar para cargar archivos")
+                self.main_label.setText(tr("drop_zone.drop_to_load", "Soltar para cargar archivos"))
                 self.update()
                 return
         event.ignore()
@@ -254,8 +259,8 @@ class DropZone(QWidget):
         else:
             self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
             self.main_label.setText(
-                "Arrastra aquí tus archivos" if not self.single_file
-                else "Arrastra aquí un archivo"
+                tr("drop_zone.drag_single", "Arrastra aquí un archivo") if self.single_file
+                else tr("drop_zone.drag_files", "Arrastra aquí tus archivos")
             )
         self.update()
 
@@ -267,8 +272,8 @@ class DropZone(QWidget):
         else:
             self._update_icon("fa5s.cloud-upload-alt", self.accent_color)
             self.main_label.setText(
-                "Arrastra aquí tus archivos" if not self.single_file
-                else "Arrastra aquí un archivo"
+                tr("drop_zone.drag_single", "Arrastra aquí un archivo") if self.single_file
+                else tr("drop_zone.drag_files", "Arrastra aquí tus archivos")
             )
         self.update()
 
@@ -295,4 +300,4 @@ class DropZone(QWidget):
         self._status_text = text
         self._update_icon(icon_name, icon_color, size=34)
         self.main_label.setText(text)
-        self.sub_label.setText("Arrastra otro archivo o haz clic para cambiar")
+        self.sub_label.setText(tr("drop_zone.change_hint", "Arrastra otro archivo o haz clic para cambiar"))

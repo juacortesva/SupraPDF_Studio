@@ -67,12 +67,16 @@
     "add_files": "添加文件"
   },
   "drop_zone": {
-    "drag_files": "拖拽多个文件到此处",
-    "drag_single": "拖拽单个文件到此处",
-    "support_hint": "支持格式：{exts}  •  或点击此处选择文件",
+    "drag_files": "拖动您的文件到此处",
+    "drag_single": "拖动文件到此处",
+    "support_hint": "支持 {exts}  •  或点击浏览",
     "dialog_title_file": "选择文件",
     "dialog_title_files": "选择 PDF 文件",
-    "filter_pdf": "PDF 文件 (*.pdf);;所有文件 (*.*)"
+    "filter_pdf": "PDF 文件 (*.pdf);;所有文件 (*.*)",
+    "drop_to_load": "释放以上传文件",
+    "change_hint": "拖动另一个文件或点击以更换",
+    "select_file": "选择文件",
+    "pdf_filter": "PDF 文件 (*.pdf);;所有文件 (*.*)"
   },
   "output_widget": {
     "label": "输出文件名：",
@@ -190,7 +194,12 @@
     },
     "ai_assistant": {
       "title": "离线智能 AI 助手",
-      "subtitle": "完全基于本地环境的高精度文档智能问答与自然语言交互。"
+      "subtitle": "完全基于本地环境的高精度文档智能问答与自然语言交互。",
+      "quick_suggestions": "快捷建议：",
+      "chip_summary": "总结本文档的核心要点",
+      "chip_dates": "最重要的日期和数据是什么？",
+      "chip_metadata": "审计此文件的元数据与风险",
+      "chip_conclusions": "提取主要结论"
     }
   },
   "home": {
@@ -259,11 +268,25 @@
     "send_web_btn": "通过 GitHub / 网页提交"
   },
   "about": {
-    "btn_license": "查看 MIT 开源许可证",
+    "btn_license": "查看 MIT 许可协议",
     "btn_privacy": "条款与隐私政策",
-    "btn_whats_new": "v1.1.0 新功能",
-    "license_title": "SupraPDF Studio MIT 许可证",
-    "privacy_title": "100% 离线隐私保护政策与条款"
+    "btn_whats_new": "v1.1.0 新特性",
+    "license_title": "SupraPDF Studio MIT 许可协议",
+    "privacy_title": "100% 离线条款与隐私政策",
+    "btn_about": "关于",
+    "btn_github": "GitHub 仓库",
+    "btn_website": "官方网站",
+    "version_offline": "版本 {version} {codename}  •  100% Offline & Private",
+    "author_license": "作者: {author}  •  专有许可 / EULA",
+    "desc_p1": "<b>{app_name}</b> 是专为追求<b>最高隐私、极致性能和零遥测</b>的专业人员与企业打造的专业文档工程套件。",
+    "principles_title": "核心架构原则：",
+    "principle_offline": "<b>100% 离线优先：</b> 零云端调用，零外部遥测。文件永不离开本地计算机。",
+    "principle_native": "<b>C++ 原生性能：</b> 基于 PyMuPDF 和 pikepdf 的超高速引擎与懒加载架构。",
+    "principle_multilingual": "<b>永久多语言支持：</b> 西班牙语、英语、法语、葡萄牙语、简体中文和俄语。",
+    "principle_tools": "<b>集成工具：</b> 合并、拆分、压缩、AES-256 加密、组织、Office 转换、视觉编辑器与离线 AI 助手。",
+    "footer_credits": "由 <b>{author}</b> 倾心开发。联系方式: <b>{email}</b>。",
+    "license_missing": "根目录中未找到 LICENSE 文件。",
+    "privacy_missing": "根目录中未找到 TERMS_AND_PRIVACY.md 文件。"
   },
   "convert": {
     "target_md_title": "Markdown (.md)",
@@ -271,5 +294,57 @@
     "md_to_pdf_title": "Markdown 转 PDF (.md → .pdf)",
     "pdf_to_md_title": "PDF 转 Markdown (.pdf → .md)",
     "filter_markdown": "Markdown 文档 (*.md *.markdown)"
+  },
+  "visual_editor": {
+    "btn_export": "保存 / 导出 PDF",
+    "pages": "页面",
+    "move_up": "上移",
+    "move_down": "下移",
+    "rotate_page": "旋转页面 90°",
+    "delete_page": "删除页面",
+    "prev_page": "上一页",
+    "next_page": "下一页",
+    "tool_select": "选择 / 移动模式 (SELECT)",
+    "tool_pencil": "铅笔自由绘制 (PENCIL)",
+    "tool_text": "插入可编辑文本框 (TEXT)",
+    "tool_rect": "插入矩形 (SHAPE - Rect)",
+    "tool_circle": "插入圆形 (SHAPE - Circle)",
+    "tool_line": "插入线条 (SHAPE - Line)",
+    "tool_arrow": "插入矢量箭头 (ARROW)",
+    "tool_star": "插入多边形星形 (STAR)",
+    "change_color": "更改笔划/文本颜色",
+    "undo": "撤销最后一个元素",
+    "clear": "清除页面元素",
+    "signature": "签署文档...",
+    "header_footer": "页眉与编号...",
+    "copy_text": "将当前页面文本复制到剪贴板",
+    "zoom_out": "缩小",
+    "zoom_in": "放大",
+    "zoom_fit": "重置缩放为 100%",
+    "mode_select": "活动模式：选择 / 移动元素",
+    "mode_pencil": "活动模式：铅笔自由绘制",
+    "mode_text": "活动模式：插入文本框",
+    "mode_rect": "活动模式：插入矩形",
+    "mode_circle": "活动模式：插入圆形",
+    "mode_line": "活动模式：插入线条",
+    "mode_arrow": "活动模式：插入箭头",
+    "mode_star": "活动模式：插入星形"
+  },
+  "ai_capabilities": {
+    "dialog_title": "我可以用 AI 助手做什么？",
+    "head_title": "Onyx AI 助手功能",
+    "head_subtitle": "100% 离线与私密文档智能 — 零云端泄露",
+    "card_rag_title": "精准引用查询 (本地 BM25 RAG)",
+    "card_rag_desc": "用自然语言就您的 PDF 文档提问。引擎在内存中分析内容，并提供逐字引用与可验证的页码回复。",
+    "card_metadata_title": "取证级元数据检查与净化",
+    "card_metadata_desc": "即刻审查隐藏信息、制作软件、修改日期，并通过单个命令执行破坏性元数据清除。",
+    "card_extractor_title": "原生资源提取",
+    "card_extractor_desc": "以原始画质提取所有内嵌照片、图表和插图，而无需对文档进行光栅化。",
+    "card_visual_title": "智能视觉操作与编辑",
+    "card_visual_desc": "发出诸如“用绿色高亮所有动词”、“涂黑卡号”或“在重要日期下画线”等操作指令。",
+    "card_summary_title": "数据提取与执行摘要",
+    "card_summary_desc": "生成核心要点摘要、提取表格、检测复制粘贴风险并汇编结论，且无需向外部服务器上传任何字节。",
+    "chk_dont_show": "启动时不再显示此消息",
+    "btn_accept": "明白了！"
   }
 }

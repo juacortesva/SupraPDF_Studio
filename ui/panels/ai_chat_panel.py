@@ -954,6 +954,11 @@ class AIChatPanel(BasePanel):
         if hasattr(self, "btn_new_chat"):
             self.btn_new_chat.setText(tr("buttons.new_chat", "Nuevo Chat"))
         self.btn_clear_chat.setText(tr("buttons.clear", "Limpiar Chat"))
+        if hasattr(self, "lbl_chips"):
+            self.lbl_chips.setText(tr("panels.ai_assistant.quick_suggestions", "Sugerencias rápidas:"))
+        for btn in getattr(self, "_chip_buttons", []):
+            if hasattr(btn, "_i18n_key"):
+                btn.setText(tr(btn._i18n_key, btn._default_prompt))
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -1449,15 +1454,16 @@ class AIChatPanel(BasePanel):
         chips_grid = QGridLayout()
         chips_grid.setContentsMargins(0, 0, 0, 0)
         chips_grid.setSpacing(8)
+        self.lbl_chips.setText(tr("panels.ai_assistant.quick_suggestions", "Sugerencias rápidas:"))
         starters = [
-            ("Resume los puntos clave de este documento", "fa5s.file-alt", "Resume los puntos clave de este documento"),
-            ("¿Cuáles son las fechas y cifras más importantes?", "fa5s.calendar-alt", "¿Cuáles son las fechas y cifras más importantes?"),
-            ("Audita los metadatos y riesgos de este archivo", "fa5s.fingerprint", "Audita los metadatos y riesgos de este archivo"),
-            ("Extrae las conclusiones principales", "fa5s.lightbulb", "Extrae las conclusiones principales"),
+            ("panels.ai_assistant.chip_summary", "Resume los puntos clave de este documento", "fa5s.file-alt"),
+            ("panels.ai_assistant.chip_dates", "¿Cuáles son las fechas y cifras más importantes?", "fa5s.calendar-alt"),
+            ("panels.ai_assistant.chip_metadata", "Audita los metadatos y riesgos de este archivo", "fa5s.fingerprint"),
+            ("panels.ai_assistant.chip_conclusions", "Extrae las conclusiones principales", "fa5s.lightbulb"),
         ]
         self._chip_buttons = []
-        for idx, (label, icon_name, prompt) in enumerate(starters):
-            btn_chip = self._make_chip(label, icon_name, prompt)
+        for idx, (key, prompt, icon_name) in enumerate(starters):
+            btn_chip = self._make_chip(key, prompt, icon_name)
             row = idx // 2
             col = idx % 2
             chips_grid.addWidget(btn_chip, row, col)
@@ -1561,8 +1567,10 @@ class AIChatPanel(BasePanel):
         if pipeline_manager.active_file_path and os.path.exists(pipeline_manager.active_file_path):
             self._load_file([pipeline_manager.active_file_path])
 
-    def _make_chip(self, label: str, icon_name: str, prompt: str) -> QPushButton:
-        btn = QPushButton(label)
+    def _make_chip(self, key: str, prompt: str, icon_name: str) -> QPushButton:
+        btn = QPushButton(tr(key, prompt))
+        btn._i18n_key = key
+        btn._default_prompt = prompt
         btn.setIcon(get_icon(icon_name, color=ACCENT))
         btn.setIconSize(QSize(14, 14))
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1607,7 +1615,7 @@ class AIChatPanel(BasePanel):
                     color: #FFFFFF;
                 }}
             """)
-        btn.clicked.connect(lambda _, p=prompt: self._on_chip_clicked(p))
+        btn.clicked.connect(lambda _, b=btn: self._on_chip_clicked(tr(b._i18n_key, b._default_prompt)))
         self._chip_buttons.append(btn)
         return btn
 

@@ -3,12 +3,13 @@ Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.1.0 Onyx).
 Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
 y accesos directos para consultar la Licencia Propietaria / EULA, Términos y Privacidad, y Novedades.
 Cumple con el Requisito F16 erradicando fondos sombreados o artefactos en etiquetas.
+Totalmente internacionalizado para soportar cambio de idioma dinámico.
 """
 import os
 from pathlib import Path
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QTextBrowser, QFrame, QStackedWidget, QWidget
+    QTextBrowser, QFrame, QStackedWidget, QWidget, QSizePolicy
 )
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QPixmap, QDesktopServices
@@ -18,7 +19,7 @@ from core.config import (
     APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_AUTHOR, APP_EMAIL,
     GITHUB_REPO_URL, OFFICIAL_WEBSITE_URL, get_asset_path, get_root_dir
 )
-from core.i18n import tr
+from core.i18n import tr, i18n
 from utils.theme import get_resolved_theme
 
 
@@ -32,6 +33,7 @@ class AboutDialog(QDialog):
         self.setMinimumHeight(500)
         self.resize(640, 540)
         self.setModal(True)
+        self._current_tab = "info"
         is_dark = get_resolved_theme() == "dark"
         bg_dlg = "#121215" if is_dark else "#FFFFFF"
         txt_dlg = "#FFFFFF" if is_dark else "#0F172A"
@@ -47,6 +49,7 @@ class AboutDialog(QDialog):
             }}
         """)
         self._setup_ui()
+        i18n.language_changed.connect(self.retranslate_ui)
 
     def _setup_ui(self):
         is_dark = get_resolved_theme() == "dark"
@@ -84,18 +87,18 @@ class AboutDialog(QDialog):
         v_info = QVBoxLayout()
         v_info.setSpacing(3)
 
-        title_lbl = QLabel(f"{APP_NAME}")
-        title_lbl.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {txt_col}; background: transparent; border: none;")
+        self.title_lbl = QLabel(f"{APP_NAME}")
+        self.title_lbl.setStyleSheet(f"font-size: 16pt; font-weight: 800; color: {txt_col}; background: transparent; border: none;")
 
-        ver_lbl = QLabel(f"Versión {APP_VERSION} {RELEASE_CODENAME}  •  100% Offline & Private")
-        ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E; background: transparent; border: none;")
+        self.ver_lbl = QLabel(tr("about.version_offline", f"Versión {APP_VERSION} {RELEASE_CODENAME}  •  100% Offline & Private", version=APP_VERSION, codename=RELEASE_CODENAME))
+        self.ver_lbl.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E; background: transparent; border: none;")
 
-        author_lbl = QLabel(f"Autor: {APP_AUTHOR}  •  Licencia Propietaria / EULA")
-        author_lbl.setStyleSheet(f"font-size: 8.5pt; color: {txt_sub}; background: transparent; border: none;")
+        self.author_lbl = QLabel(tr("about.author_license", f"Autor: {APP_AUTHOR}  •  Licencia Propietaria / EULA", author=APP_AUTHOR))
+        self.author_lbl.setStyleSheet(f"font-size: 8.5pt; color: {txt_sub}; background: transparent; border: none;")
 
-        v_info.addWidget(title_lbl)
-        v_info.addWidget(ver_lbl)
-        v_info.addWidget(author_lbl)
+        v_info.addWidget(self.title_lbl)
+        v_info.addWidget(self.ver_lbl)
+        v_info.addWidget(self.author_lbl)
         header_h.addLayout(v_info)
         header_h.addStretch()
 
@@ -146,9 +149,7 @@ class AboutDialog(QDialog):
             }}
         """
 
-        from PySide6.QtWidgets import QSizePolicy
-
-        self.btn_info = QPushButton("Acerca de")
+        self.btn_info = QPushButton(tr("about.btn_about", "Acerca de"))
         self.btn_info.setIcon(qta.icon("fa5s.info-circle", color="#22C55E"))
         self.btn_info.setStyleSheet(btn_style)
         self.btn_info.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -193,25 +194,26 @@ class AboutDialog(QDialog):
         bottom_h = QHBoxLayout()
         bottom_h.setSpacing(10)
 
-        btn_git = QPushButton("Repositorio GitHub")
-        btn_git.setIcon(qta.icon("fa5b.github", color="#22C55E"))
-        btn_git.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_git.setStyleSheet(btn_style)
-        btn_git.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
-        bottom_h.addWidget(btn_git)
-        btn_web = QPushButton("Sitio Web Oficial")
-        btn_web.setIcon(qta.icon("fa5s.globe", color="#22C55E"))
-        btn_web.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_web.setStyleSheet(btn_style)
-        btn_web.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(OFFICIAL_WEBSITE_URL)))
-        bottom_h.addWidget(btn_web)
+        self.btn_git = QPushButton(tr("about.btn_github", "Repositorio GitHub"))
+        self.btn_git.setIcon(qta.icon("fa5b.github", color="#22C55E"))
+        self.btn_git.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_git.setStyleSheet(btn_style)
+        self.btn_git.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GITHUB_REPO_URL)))
+        bottom_h.addWidget(self.btn_git)
+
+        self.btn_web = QPushButton(tr("about.btn_website", "Sitio Web Oficial"))
+        self.btn_web.setIcon(qta.icon("fa5s.globe", color="#22C55E"))
+        self.btn_web.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_web.setStyleSheet(btn_style)
+        self.btn_web.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(OFFICIAL_WEBSITE_URL)))
+        bottom_h.addWidget(self.btn_web)
 
         bottom_h.addStretch()
 
-        btn_close = QPushButton("Cerrar")
-        btn_close.setFixedSize(90, 32)
-        btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_close.setStyleSheet("""
+        self.btn_close = QPushButton(tr("buttons.close", "Cerrar"))
+        self.btn_close.setFixedSize(90, 32)
+        self.btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_close.setStyleSheet("""
             QPushButton {
                 background-color: #22C55E;
                 border: 1px solid #22C55E;
@@ -223,42 +225,82 @@ class AboutDialog(QDialog):
                 background-color: #16A34A;
             }
         """)
-        btn_close.clicked.connect(self.accept)
-        bottom_h.addWidget(btn_close)
+        self.btn_close.clicked.connect(self.accept)
+        bottom_h.addWidget(self.btn_close)
 
         main_layout.addLayout(bottom_h)
 
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza dinámicamente las cadenas traducibles del diálogo Acerca de."""
+        self.setWindowTitle(tr("dialogs.about_title", f"Acerca de {APP_NAME}", name=APP_NAME))
+        self.ver_lbl.setText(tr("about.version_offline", f"Versión {APP_VERSION} {RELEASE_CODENAME}  •  100% Offline & Private", version=APP_VERSION, codename=RELEASE_CODENAME))
+        self.author_lbl.setText(tr("about.author_license", f"Autor: {APP_AUTHOR}  •  Licencia Propietaria / EULA", author=APP_AUTHOR))
+
+        self.btn_info.setText(tr("about.btn_about", "Acerca de"))
+        self.btn_license.setText(tr("about.btn_license", "Ver Licencia MIT"))
+        self.btn_privacy.setText(tr("about.btn_privacy", "Términos y Privacidad"))
+        self.btn_whats_new.setText(tr("about.btn_whats_new", "Novedades v1.1.0"))
+        self.btn_git.setText(tr("about.btn_github", "Repositorio GitHub"))
+        self.btn_web.setText(tr("about.btn_website", "Sitio Web Oficial"))
+        self.btn_close.setText(tr("buttons.close", "Cerrar"))
+
+        if self._current_tab == "info":
+            self._show_general_info()
+        elif self._current_tab == "license":
+            self._show_license()
+        elif self._current_tab == "privacy":
+            self._show_privacy()
+
     def _show_general_info(self):
+        self._current_tab = "info"
         is_dark = get_resolved_theme() == "dark"
         body_txt = "#E2E8F0" if is_dark else "#1F2937"
         list_txt = "#94A3B8" if is_dark else "#374151"
         sub_h_col = "#38BDF8" if is_dark else "#0284C7"
         foot_txt = "#71717A" if is_dark else "#4B5563"
+
+        desc_p1 = tr(
+            "about.desc_p1",
+            f"<b>{APP_NAME}</b> es una suite profesional de ingeniería documental y gestión de archivos PDF, "
+            f"diseñada para profesionales, empresas y organizaciones que exigen <b>máxima privacidad, rendimiento ultrarrápido y cero telemetría</b>.",
+            app_name=APP_NAME
+        )
+        principles_title = tr("about.principles_title", "Principios Clave de la Arquitectura:")
+        principle_offline = tr("about.principle_offline", "<b>100% Desconectada (Offline-First):</b> Cero llamadas a APIs en la nube, cero telemetría externa. Tus archivos nunca salen de tu ordenador.")
+        principle_native = tr("about.principle_native", "<b>Rendimiento Nativo en C++:</b> Motores PyMuPDF y pikepdf de ultra alta velocidad con arquitectura Lazy Loading.")
+        principle_multilingual = tr("about.principle_multilingual", "<b>Soporte Multi-Idioma Permanente:</b> Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.")
+        principle_tools = tr("about.principle_tools", "<b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual, Metadatos forenses y Asistente IA offline.")
+        footer_credits = tr(
+            "about.footer_credits",
+            f"Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Contacto: <b>{APP_EMAIL}</b> • Licencia Propietaria / EULA.",
+            author=APP_AUTHOR, email=APP_EMAIL
+        )
+
         html = f"""
         <div style="font-family: 'Segoe UI', sans-serif;">
-            <h3 style="color: #22C55E; margin-top: 0;">SupraPDF Studio v{APP_VERSION} {RELEASE_CODENAME}</h3>
+            <h3 style="color: #22C55E; margin-top: 0;">{APP_NAME} v{APP_VERSION} {RELEASE_CODENAME}</h3>
             <p style="color: {body_txt}; line-height: 1.5;">
-                <b>SupraPDF Studio</b> es una suite profesional de ingeniería documental y gestión de archivos PDF, 
-                diseñada para profesionales, empresas y organizaciones que exigen <b>máxima privacidad, rendimiento ultrarrápido y cero telemetría</b>.
+                {desc_p1}
             </p>
-            <h4 style="color: {sub_h_col}; margin-bottom: 6px;">Principios Clave de la Arquitectura:</h4>
+            <h4 style="color: {sub_h_col}; margin-bottom: 6px;">{principles_title}</h4>
             <ul style="color: {list_txt}; margin-top: 0; line-height: 1.5;">
-                <li><b>100% Desconectada (Offline-First):</b> Cero llamadas a APIs en la nube, cero telemetría externa. Tus archivos nunca salen de tu ordenador.</li>
-                <li><b>Rendimiento Nativo en C++:</b> Motores PyMuPDF y pikepdf de ultra alta velocidad con arquitectura Lazy Loading.</li>
-                <li><b>Soporte Multi-Idioma Permanente:</b> Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.</li>
-                <li><b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual, Metadatos forenses y Asistente IA offline.</li>
+                <li>{principle_offline}</li>
+                <li>{principle_native}</li>
+                <li>{principle_multilingual}</li>
+                <li>{principle_tools}</li>
             </ul>
             <p style="color: {foot_txt}; font-size: 8.5pt; margin-top: 14px;">
-                Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Contacto: <b>{APP_EMAIL}</b> • Licencia Propietaria / EULA.
+                {footer_credits}
             </p>
         </div>
         """
         self.browser.setHtml(html)
 
     def _show_license(self):
+        self._current_tab = "license"
         root = get_root_dir()
         lic_path = os.path.join(root, "LICENSE")
-        content = "No se encontró el archivo LICENSE en el directorio raíz."
+        content = tr("about.license_missing", "No se encontró el archivo LICENSE en el directorio raíz.")
         if os.path.exists(lic_path):
             try:
                 with open(lic_path, "r", encoding="utf-8") as f:
@@ -269,9 +311,10 @@ class AboutDialog(QDialog):
         self.browser.setPlainText(content)
 
     def _show_privacy(self):
+        self._current_tab = "privacy"
         root = get_root_dir()
         priv_path = os.path.join(root, "TERMS_AND_PRIVACY.md")
-        content = "No se encontró el archivo TERMS_AND_PRIVACY.md en el directorio raíz."
+        content = tr("about.privacy_missing", "No se encontró el archivo TERMS_AND_PRIVACY.md en el directorio raíz.")
         if os.path.exists(priv_path):
             try:
                 with open(priv_path, "r", encoding="utf-8") as f:
@@ -282,6 +325,7 @@ class AboutDialog(QDialog):
         self.browser.setPlainText(content)
 
     def _show_whats_new(self):
+        self._current_tab = "whats_new"
         is_dark = get_resolved_theme() == "dark"
         body_txt = "#E2E8F0" if is_dark else "#1F2937"
         html = f"""

@@ -233,6 +233,32 @@ def query_document(pdf_path: str, query: str, top_k: int = 3) -> Dict[str, Any]:
     index = DocumentIndex.from_pdf(pdf_path)
     citations = index.search(query, top_k=top_k)
 
+    # Fallback determinista para consultas de fechas, cifras y hechos numéricos si BM25 directo no arrojó citas
+    if not citations:
+        date_fig_regex = re.compile(
+            r"\b(?:fechas?|cifras?|estad[ií]sticas?|dates?|figures?|numbers?|chiffres?|datas?|n[uú]meros?)\b",
+            re.IGNORECASE
+        )
+        if date_fig_regex.search(query):
+            num_or_date_regex = re.compile(
+                r"(?:\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b(?:19|20)\d{2}\b|\$\s*[\d,.]+|\b\d+[\.,]\d+\s*(?:%|[a-zA-Z]+)?|\b\d+\s*%)"
+            )
+            candidate_blocks = []
+            for blk in index.blocks:
+                matches = num_or_date_regex.findall(blk.text)
+                if matches:
+                    candidate_blocks.append((len(matches), blk))
+
+            candidate_blocks.sort(key=lambda x: x[0], reverse=True)
+            for cnt, blk in candidate_blocks[:top_k]:
+                citations.append({
+                    "page": blk.page,
+                    "score": round(cnt * 1.5, 3),
+                    "snippet": blk.text,
+                    "bbox": list(blk.bbox),
+                    "word_count": blk.word_count
+                })
+
     if citations:
         top_cite = citations[0]
         # Generar respuesta contextual con cita explícita verificable

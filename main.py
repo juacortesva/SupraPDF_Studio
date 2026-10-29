@@ -1,5 +1,5 @@
 """
-SupraPDF Studio - Punto de entrada principal (v1.0.3 Verdant)
+SupraPDF Studio - Punto de entrada principal (v1.1.0 Onyx)
 """
 import sys
 import os
@@ -8,9 +8,9 @@ import ctypes
 # Añadir directorio raíz al path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from PySide6.QtWidgets import QApplication, QToolTip
+from PySide6.QtWidgets import QApplication, QToolTip, QSplashScreen
 from PySide6.QtCore import Qt, QSize
-from PySide6.QtGui import QIcon, QFont, QPixmap
+from PySide6.QtGui import QIcon, QFont, QPixmap, QPainter, QColor, QPen
 
 from ui.main_window import MainWindow
 from utils.theme import apply_dark_theme
@@ -56,10 +56,58 @@ def _force_windows_taskbar_icon(window: MainWindow, ico_path: str):
         pass
 
 
+def _create_splash_screen() -> QSplashScreen:
+    """Crea una preventana de inicio ultraligera y sobria (<150 ms) con estética Onyx."""
+    pix = QPixmap(420, 240)
+    pix.fill(QColor("#0B0F19"))
+
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+    # Borde sutil #1E293B
+    pen = QPen(QColor("#1E293B"), 2)
+    painter.setPen(pen)
+    painter.drawRoundedRect(1, 1, 418, 238, 12, 12)
+
+    # Logotipo
+    png_path = get_asset_path("icon.png")
+    if os.path.exists(png_path):
+        logo_pix = QPixmap(png_path).scaled(
+            64, 64, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+        )
+        painter.drawPixmap(36, 88, logo_pix)
+
+    # Textos de estado Onyx
+    font_title = QFont("Segoe UI", 16, QFont.Weight.Bold)
+    painter.setFont(font_title)
+    painter.setPen(QColor("#FFFFFF"))
+    painter.drawText(118, 112, "SupraPDF Onyx v1.1.0")
+
+    font_sub = QFont("Segoe UI", 9, QFont.Weight.DemiBold)
+    painter.setFont(font_sub)
+    painter.setPen(QColor("#22C55E"))
+    painter.drawText(118, 134, "Suite Profesional 100% Offline")
+
+    font_status = QFont("Segoe UI", 8)
+    painter.setFont(font_status)
+    painter.setPen(QColor("#94A3B8"))
+    painter.drawText(118, 158, "Iniciando entorno seguro...")
+
+    painter.end()
+
+    splash = QSplashScreen(
+        pix,
+        Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.FramelessWindowHint,
+    )
+    return splash
+
+
 def main():
     # Registrar AppUserModelID nativo en Windows antes de instanciar QApplication
     myappid = APP_USER_MODEL_ID
-    if sys.platform == "win32":
+    if sys.platform != "win32":
+        pass
+    else:
         try:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
         except Exception:
@@ -71,6 +119,11 @@ def main():
     app.setOrganizationName("SupraPDF Studio")
     app.setApplicationDisplayName("SupraPDF Studio")
     app.setDesktopFileName("SupraPDF Studio")
+
+    # Startup Splash Screen ultraligero y sobrio (<150 ms)
+    splash = _create_splash_screen()
+    splash.show()
+    app.processEvents()
 
     # Construir QIcon multicapa desde icon.png e icon.ico
     png_path = get_asset_path("icon.png")
@@ -96,10 +149,8 @@ def main():
     font = QFont("Segoe UI", 10)
     font.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
     app.setFont(font)
-    # Tooltips: tipografía consistente (el estilo/paleta los aplica utils.theme + utils.tooltip)
     QToolTip.setFont(QFont("Segoe UI", 9))
 
-    # Aplicar Design System oscuro con acento Verde Verdant (#22C55E)
     # Aplicar motor de temas (Dark / Light / System) persistente
     from core.settings_manager import settings_manager
     from utils.theme import set_current_theme
@@ -114,9 +165,11 @@ def main():
             break
 
     window = MainWindow(initial_file=initial_pdf)
-    # Aplicar icono explícitamente a la ventana principal
     window.setWindowIcon(app_icon)
     window.show()
+
+    # Cerrar splash screen fluidamente tras desplegar la ventana principal
+    splash.finish(window)
 
     # Forzar icono nativo de ventana en Windows (barra de tareas en modo dev)
     _force_windows_taskbar_icon(window, ico_path)

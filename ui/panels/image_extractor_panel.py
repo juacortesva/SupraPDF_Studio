@@ -32,6 +32,7 @@ from core.i18n import i18n, tr
 from core.image_extractor import extract_images_from_pdf
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
+from core.worker import PDFWorker
 from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
@@ -39,6 +40,26 @@ from utils.helpers import format_file_size
 from utils.theme import TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 
 ACCENT = TOOL_COLORS.get("image_extractor", "#22C55E")
+
+
+
+
+def _run_extraction(pdf_path: str, out_dir: str, compress_zip: bool, progress_callback=None, status_callback=None):
+    """Ejecuta la extracción de imágenes en segundo plano asegurando emisión de progreso."""
+    def on_prog(pct, msg=""):
+        if progress_callback:
+            try:
+                progress_callback(int(pct), str(msg))
+            except TypeError:
+                progress_callback(int(pct))
+
+    return extract_images_from_pdf(
+        input_path=pdf_path,
+        output_dir=out_dir,
+        create_zip=compress_zip,
+        progress_callback=on_prog,
+        status_callback=status_callback,
+    )
 
 
 class ImageExtractorPanel(BasePanel):
@@ -51,6 +72,7 @@ class ImageExtractorPanel(BasePanel):
         self._current_file: Optional[str] = None
         self._output_dir: Optional[str] = None
         self._extracted_images: List[str] = []
+        self._worker: Optional[PDFWorker] = None
 
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
@@ -264,28 +286,29 @@ class ImageExtractorPanel(BasePanel):
         start_msg = tr("image_extractor.extracting", "Extrayendo imágenes incrustadas...")
         self.progress_panel.start(start_msg)
 
-        worker = pipeline_manager.create_worker(
-            tool_id="image_extractor",
-            target_file=out_dir,
-            func=lambda prog_cb, stat_cb: (
-                extract_images_from_pdf(
-                    input_path=self._current_file,
-                    output_dir=out_dir,
-                    create_zip=create_zip,
-                    progress_callback=prog_cb,
-                    status_callback=stat_cb,
-                )
-            ),
+        self._worker = PDFWorker(
+            _run_extraction,
+            self._current_file,
+            out_dir,
+            create_zip,
         )
+        self._worker.progress.connect(self.progress_panel.update_progress)
+        self._worker.status_message.connect(self.progress_panel.update_status)
+        self._worker.finished.connect(self._on_worker_finished)
+        self._worker.error.connect(self._on_worker_error)
+        self._worker.start()
 
-        worker.finished.connect(self._on_worker_finished)
-        worker.error.connect(self._on_worker_error)
-        worker.status_message.connect(self.progress_panel.update_status)
-        worker.progress.connect(self.progress_panel.set_progress)
-        pipeline_manager.start_worker(worker)
-
-    def _on_worker_finished(self, output_images):
+    def _on_worker_finished(self, *args):
         self.btn_extract.setEnabled(True)
+        if len(args) == 2 and isinstance(args[0], bool):
+            success, output_images = args
+        elif len(args) >= 1:
+            output_images = args[0]
+            success = True
+        else:
+            output_images = []
+            success = True
+
         if isinstance(output_images, list):
             self._extracted_images = output_images
         else:
@@ -298,13 +321,13 @@ class ImageExtractorPanel(BasePanel):
             self.lbl_result_msg.setText(msg)
             self.lbl_result_msg.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E;")
             self.card_result.setVisible(True)
-            self.progress_panel.finish(True, msg)
+            self.progress_panel.finish(True, msg, output_path=self._output_dir)
         else:
             msg = tr("image_extractor.no_images", "No se encontraron imágenes incrustadas en este documento.")
             self.lbl_result_msg.setText(msg)
             self.lbl_result_msg.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #F59E0B;")
             self.card_result.setVisible(True)
-            self.progress_panel.finish(True, msg)
+            self.progress_panel.finish(True, msg, output_path=self._output_dir)
 
     def _on_worker_error(self, err_msg: str):
         self.btn_extract.setEnabled(True)

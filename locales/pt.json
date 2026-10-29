@@ -67,12 +67,16 @@
     "add_files": "Adicionar Arquivos"
   },
   "drop_zone": {
-    "drag_files": "Arraste seus arquivos para cá",
-    "drag_single": "Arraste um arquivo para cá",
-    "support_hint": "Suporta {exts}  •  ou clique para procurar",
+    "drag_files": "Arraste seus arquivos aqui",
+    "drag_single": "Arraste um arquivo aqui",
+    "support_hint": "Suporta {exts}  •  ou clique para explorar",
     "dialog_title_file": "Selecionar arquivo",
     "dialog_title_files": "Selecionar arquivos PDF",
-    "filter_pdf": "Arquivos PDF (*.pdf);;Todos os arquivos (*.*)"
+    "filter_pdf": "Arquivos PDF (*.pdf);;Todos os arquivos (*.*)",
+    "drop_to_load": "Solte para carregar arquivos",
+    "change_hint": "Arraste outro arquivo ou clique para alterar",
+    "select_file": "Selecionar arquivo",
+    "pdf_filter": "Arquivos PDF (*.pdf);;Todos os arquivos (*.*)"
   },
   "output_widget": {
     "label": "Arquivo de saída:",
@@ -190,7 +194,12 @@
     },
     "ai_assistant": {
       "title": "Assistente IA Offline",
-      "subtitle": "Processamento local e confidencial de linguagem natural para seus documentos."
+      "subtitle": "Processamento local e confidencial de linguagem natural para seus documentos.",
+      "quick_suggestions": "Sugestões rápidas:",
+      "chip_summary": "Resumir os pontos principais deste documento",
+      "chip_dates": "Quais são as datas e números mais importantes?",
+      "chip_metadata": "Auditar metadados e riscos deste arquivo",
+      "chip_conclusions": "Extrair as principais conclusões"
     }
   },
   "home": {
@@ -260,10 +269,24 @@
   },
   "about": {
     "btn_license": "Ver Licença MIT",
-    "btn_privacy": "Termos & Privacidade",
+    "btn_privacy": "Termos e Privacidade",
     "btn_whats_new": "Novidades v1.1.0",
     "license_title": "Licença MIT do SupraPDF Studio",
-    "privacy_title": "Termos e Política de Privacidade 100% Offline"
+    "privacy_title": "Termos e Política de Privacidade 100% Offline",
+    "btn_about": "Sobre",
+    "btn_github": "Repositório GitHub",
+    "btn_website": "Site Oficial",
+    "version_offline": "Versão {version} {codename}  •  100% Offline & Private",
+    "author_license": "Autor: {author}  •  Licença Proprietária / EULA",
+    "desc_p1": "<b>{app_name}</b> é uma suíte profissional de engenharia documental e gerenciamento de arquivos PDF projetada para <b>máxima privacidade, desempenho ultrarrápido e zero telemetria</b>.",
+    "principles_title": "Princípios Chave da Arquitetura:",
+    "principle_offline": "<b>100% Desconectado (Offline-First):</b> Zero chamadas em nuvem, zero telemetria externa.",
+    "principle_native": "<b>Desempenho Nativo em C++:</b> Motores PyMuPDF e pikepdf ultrarrápidos com Lazy Loading.",
+    "principle_multilingual": "<b>Suporte Multilíngue Permanente:</b> Espanhol, Inglês, Francês, Português, Chinês e Russo.",
+    "principle_tools": "<b>Ferramentas Integradas:</b> Juntar, Dividir, Comprimir, Segurança AES-256, Editor visual e Assistente IA.",
+    "footer_credits": "Desenvolvido com paixão por <b>{author}</b>. Contato: <b>{email}</b>.",
+    "license_missing": "Arquivo LICENSE não encontrado.",
+    "privacy_missing": "Arquivo TERMS_AND_PRIVACY.md não encontrado."
   },
   "convert": {
     "target_md_title": "Markdown (.md)",
@@ -271,5 +294,57 @@
     "md_to_pdf_title": "Markdown para PDF (.md → .pdf)",
     "pdf_to_md_title": "PDF para Markdown (.pdf → .md)",
     "filter_markdown": "Documentos Markdown (*.md *.markdown)"
+  },
+  "visual_editor": {
+    "btn_export": "Salvar / Exportar PDF",
+    "pages": "PÁGINAS",
+    "move_up": "Mover para cima",
+    "move_down": "Mover para baixo",
+    "rotate_page": "Girar página 90°",
+    "delete_page": "Excluir página",
+    "prev_page": "Página anterior",
+    "next_page": "Próxima página",
+    "tool_select": "Modo Seleção / Mover (SELECT)",
+    "tool_pencil": "Desenho livre com lápis (PENCIL)",
+    "tool_text": "Inserir caixa de texto editável (TEXT)",
+    "tool_rect": "Inserir retângulo (SHAPE - Rect)",
+    "tool_circle": "Inserir círculo (SHAPE - Circle)",
+    "tool_line": "Inserir linha (SHAPE - Line)",
+    "tool_arrow": "Inserir seta vetorial (ARROW)",
+    "tool_star": "Inserir estrela poligonal (STAR)",
+    "change_color": "Mudar cor do traço/texto",
+    "undo": "Desfazer último elemento",
+    "clear": "Limpar elementos da página",
+    "signature": "Assinar Documento...",
+    "header_footer": "Cabeçalhos e Numeração...",
+    "copy_text": "Copiar texto da página atual para a área de transferência",
+    "zoom_out": "Diminuir zoom",
+    "zoom_in": "Aumentar zoom",
+    "zoom_fit": "Redefinir zoom 100%",
+    "mode_select": "Modo ativo: Selecionar / Mover elementos",
+    "mode_pencil": "Modo ativo: Desenho livre com lápis",
+    "mode_text": "Modo ativo: Inserir caixa de texto",
+    "mode_rect": "Modo ativo: Inserir retângulo",
+    "mode_circle": "Modo ativo: Inserir círculo",
+    "mode_line": "Modo ativo: Inserir linha",
+    "mode_arrow": "Modo ativo: Inserir seta",
+    "mode_star": "Modo ativo: Inserir estrela"
+  },
+  "ai_capabilities": {
+    "dialog_title": "O que posso fazer com o Assistente IA?",
+    "head_title": "Capacidades do Assistente IA Onyx",
+    "head_subtitle": "Inteligência documental 100% offline e privada — Zero vazamentos na nuvem",
+    "card_rag_title": "Consultas com citações exatas (RAG local BM25)",
+    "card_rag_desc": "Faça perguntas em linguagem natural sobre seus documentos PDF. O mecanismo analisa o conteúdo na RAM e responde com citações textuais e números de página verificáveis.",
+    "card_metadata_title": "Inspeção e higienização forense de metadados",
+    "card_metadata_desc": "Audite instantaneamente informações ocultas, software de autoria, datas de modificação e elimine metadados destrutivamente com um único comando.",
+    "card_extractor_title": "Extração nativa de recursos",
+    "card_extractor_desc": "Recupere todas as fotos, figuras e gráficos incorporados em sua qualidade original sem rasterizar o documento.",
+    "card_visual_title": "Manipulação e redação visual inteligente",
+    "card_visual_desc": "Solicite ações como 'destacar todos os verbos em verde', 'censurar números de cartão' ou 'sublinhar datas importantes'.",
+    "card_summary_title": "Extração de dados e resumo executivo",
+    "card_summary_desc": "Gere sínteses essenciais, extraia tabelas, detecte riscos de copiar e colar e compile conclusões sem enviar um único byte para servidores externos.",
+    "chk_dont_show": "Não mostrar esta mensagem ao iniciar",
+    "btn_accept": "Entendido!"
   }
 }

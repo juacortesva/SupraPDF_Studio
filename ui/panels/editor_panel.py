@@ -778,8 +778,79 @@ class EditorPanel(BasePanel):
         """Actualiza los textos del editor visual al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.editor.title", "Editor Visual Interactivo"))
         self.lbl_subtitle.setText(tr("panels.editor.subtitle", "Anota, dibuja, resalta y firma tus documentos PDF."))
-        self.btn_open_file.setText(tr("buttons.open_file", "Abrir PDF"))
-        self.btn_save_all.setText(tr("buttons.save", "Guardar / Exportar PDF"))
+        if hasattr(self, "btn_open_file"):
+            self.btn_open_file.setText(tr("buttons.open_file", "Abrir PDF"))
+        if hasattr(self, "btn_save_all"):
+            self.btn_save_all.setText(tr("visual_editor.btn_export", "Guardar / Exportar PDF"))
+        if hasattr(self, "btn_save_annotations"):
+            self.btn_save_annotations.setText(tr("visual_editor.btn_export", "Guardar / Exportar PDF"))
+        if hasattr(self, "lbl_pages_count"):
+            self.lbl_pages_count.setText(tr("visual_editor.pages", "PÁGINAS"))
+
+        # Botones y acciones de barra
+        if hasattr(self, "btn_move_up"):
+            self.btn_move_up.setToolTip(tr("visual_editor.move_up", "Mover arriba"))
+        if hasattr(self, "btn_move_down"):
+            self.btn_move_down.setToolTip(tr("visual_editor.move_down", "Mover abajo"))
+        if hasattr(self, "btn_rotate_page"):
+            self.btn_rotate_page.setToolTip(tr("visual_editor.rotate_page", "Rotar página 90°"))
+        if hasattr(self, "btn_delete_page"):
+            self.btn_delete_page.setToolTip(tr("visual_editor.delete_page", "Eliminar página"))
+        if hasattr(self, "btn_prev_page"):
+            self.btn_prev_page.setToolTip(tr("visual_editor.prev_page", "Página anterior"))
+        if hasattr(self, "btn_next_page"):
+            self.btn_next_page.setToolTip(tr("visual_editor.next_page", "Página siguiente"))
+
+        # Herramientas de trazo
+        tool_tips = {
+            "SELECT": ("visual_editor.tool_select", "Modo Selección / Mover (SELECT)"),
+            "PENCIL": ("visual_editor.tool_pencil", "Dibujo Libre con Lápiz (PENCIL)"),
+            "TEXT": ("visual_editor.tool_text", "Insertar Cuadro de Texto Editable (TEXT)"),
+            "RECT": ("visual_editor.tool_rect", "Insertar Rectángulo (SHAPE - Rect)"),
+            "CIRCLE": ("visual_editor.tool_circle", "Insertar Círculo (SHAPE - Circle)"),
+            "LINE": ("visual_editor.tool_line", "Insertar Línea (SHAPE - Line)"),
+            "ARROW": ("visual_editor.tool_arrow", "Insertar Flecha Vectorial (ARROW)"),
+            "STAR": ("visual_editor.tool_star", "Insertar Estrella Poligonal (STAR)"),
+        }
+        for mode_k, (tip_key, tip_def) in tool_tips.items():
+            if hasattr(self, "_tool_buttons") and mode_k in self._tool_buttons:
+                self._tool_buttons[mode_k].setToolTip(tr(tip_key, tip_def))
+
+        if hasattr(self, "btn_toolbar_color"):
+            self.btn_toolbar_color.setToolTip(tr("visual_editor.change_color", "Cambiar color de trazo/texto"))
+        if hasattr(self, "btn_undo_ann"):
+            self.btn_undo_ann.setToolTip(tr("visual_editor.undo", "Deshacer último elemento"))
+        if hasattr(self, "btn_clear_ann"):
+            self.btn_clear_ann.setToolTip(tr("visual_editor.clear", "Limpiar elementos de la página"))
+        if hasattr(self, "btn_nav_signature"):
+            self.btn_nav_signature.setToolTip(tr("visual_editor.signature", "Firmar Documento..."))
+        if hasattr(self, "btn_nav_hf"):
+            self.btn_nav_hf.setToolTip(tr("visual_editor.header_footer", "Encabezados y Numeración..."))
+        if hasattr(self, "btn_copy_text"):
+            self.btn_copy_text.setToolTip(tr("visual_editor.copy_text", "Copiar texto de la página actual al portapapeles"))
+        if hasattr(self, "btn_zoom_out"):
+            self.btn_zoom_out.setToolTip(tr("visual_editor.zoom_out", "Alejar (Zoom Out)"))
+        if hasattr(self, "btn_zoom_in"):
+            self.btn_zoom_in.setToolTip(tr("visual_editor.zoom_in", "Acercar (Zoom In)"))
+        if hasattr(self, "btn_zoom_fit"):
+            self.btn_zoom_fit.setToolTip(tr("visual_editor.zoom_fit", "Restablecer zoom 100%"))
+
+        # Mode hint
+        if hasattr(self, "lbl_mode_hint"):
+            cur_mode = getattr(self, "current_tool_mode", "SELECT")
+            hint_keys = {
+                "SELECT": ("visual_editor.mode_select", "Modo activo: Seleccionar / Mover elementos"),
+                "PENCIL": ("visual_editor.mode_pencil", "Modo activo: Dibujo Libre con Lápiz"),
+                "TEXT": ("visual_editor.mode_text", "Modo activo: Insertar Cuadro de Texto"),
+                "RECT": ("visual_editor.mode_rect", "Modo activo: Insertar Rectángulo"),
+                "CIRCLE": ("visual_editor.mode_circle", "Modo activo: Insertar Círculo"),
+                "LINE": ("visual_editor.mode_line", "Modo activo: Insertar Línea"),
+                "ARROW": ("visual_editor.mode_arrow", "Modo activo: Insertar Flecha"),
+                "STAR": ("visual_editor.mode_star", "Modo activo: Insertar Estrella"),
+            }
+            if cur_mode in hint_keys:
+                k, d = hint_keys[cur_mode]
+                self.lbl_mode_hint.setText(tr(k, d))
 
     def update_theme(self, mode: str):
         """Actualiza el estilo visual del editor visual según el tema."""
@@ -964,7 +1035,7 @@ class EditorPanel(BasePanel):
         self.btn_open_file.setToolTip("Cargar un documento PDF para ver y editar sus páginas")
         self.btn_open_file.clicked.connect(self._choose_file)
 
-        self.btn_save_all = QPushButton(tr("buttons.save", "Guardar / Exportar PDF"))
+        self.btn_save_all = QPushButton(tr("visual_editor.btn_export", "Guardar / Exportar PDF"))
         self.btn_save_all.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
         self.btn_save_all.setMinimumHeight(34)
         self.btn_save_all.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2195,3 +2266,7 @@ def _label(text: str) -> QLabel:
         f"color: {col}; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;"
     )
     return lbl
+
+
+# Alias oficial para compatibilidad
+VisualEditorPanel = EditorPanel

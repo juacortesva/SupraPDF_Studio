@@ -40,6 +40,13 @@ class I18nManager(QObject):
 
     _instance: Optional["I18nManager"] = None
 
+    @classmethod
+    def get_instance(cls) -> "I18nManager":
+        """Retorna la instancia singleton de I18nManager."""
+        if cls._instance is None:
+            cls._instance = I18nManager()
+        return cls._instance
+
     def __new__(cls, *args, **kwargs):
         if cls._instance is None:
             cls._instance = super().__new__(cls)

@@ -139,7 +139,7 @@ class PDFWorker(QThread):
                 status_callback=self.status.emit,
                 **self._kwargs
             )
-            if result:
+            if result is not None and result is not False:
                 self.finished.emit(True, result)
             else:
                 err_msg = "Operación fallida."

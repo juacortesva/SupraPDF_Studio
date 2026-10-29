@@ -72,7 +72,11 @@
     "support_hint": "Soporta {exts}  •  o haz clic para explorar",
     "dialog_title_file": "Seleccionar archivo",
     "dialog_title_files": "Seleccionar archivos PDF",
-    "filter_pdf": "Archivos PDF (*.pdf);;Todos los archivos (*.*)"
+    "filter_pdf": "Archivos PDF (*.pdf);;Todos los archivos (*.*)",
+    "drop_to_load": "Soltar para cargar archivos",
+    "change_hint": "Arrastra otro archivo o haz clic para cambiar",
+    "select_file": "Seleccionar archivo",
+    "pdf_filter": "Archivos PDF (*.pdf);;Todos los archivos (*.*)"
   },
   "output_widget": {
     "label": "Archivo de salida:",
@@ -192,7 +196,12 @@
     },
     "ai_assistant": {
       "title": "Asistente IA Offline",
-      "subtitle": "Procesamiento de lenguaje natural local y privado para tus documentos."
+      "subtitle": "Procesamiento de lenguaje natural local y privado para tus documentos.",
+      "quick_suggestions": "Sugerencias rápidas:",
+      "chip_summary": "Resume los puntos clave de este documento",
+      "chip_dates": "¿Cuáles son las fechas y cifras más importantes?",
+      "chip_metadata": "Audita los metadatos y riesgos de este archivo",
+      "chip_conclusions": "Extrae las conclusiones principales"
     }
   },
   "home": {
@@ -265,7 +274,21 @@
     "btn_privacy": "Términos y Privacidad",
     "btn_whats_new": "Novedades v1.1.0",
     "license_title": "Licencia MIT de SupraPDF Studio",
-    "privacy_title": "Términos y Política de Privacidad 100% Offline"
+    "privacy_title": "Términos y Política de Privacidad 100% Offline",
+    "btn_about": "Acerca de",
+    "btn_github": "Repositorio GitHub",
+    "btn_website": "Sitio Web Oficial",
+    "version_offline": "Versión {version} {codename}  •  100% Offline & Private",
+    "author_license": "Autor: {author}  •  Licencia Propietaria / EULA",
+    "desc_p1": "<b>{app_name}</b> es una suite profesional de ingeniería documental y gestión de archivos PDF, diseñada para profesionales, empresas y organizaciones que exigen <b>máxima privacidad, rendimiento ultrarrápido y cero telemetría</b>.",
+    "principles_title": "Principios Clave de la Arquitectura:",
+    "principle_offline": "<b>100% Desconectada (Offline-First):</b> Cero llamadas a APIs en la nube, cero telemetría externa. Tus archivos nunca salen de tu ordenador.",
+    "principle_native": "<b>Rendimiento Nativo en C++:</b> Motores PyMuPDF y pikepdf de ultra alta velocidad con arquitectura Lazy Loading.",
+    "principle_multilingual": "<b>Soporte Multi-Idioma Permanente:</b> Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso.",
+    "principle_tools": "<b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual, Metadatos forenses y Asistente IA offline.",
+    "footer_credits": "Desarrollado con pasión por <b>{author}</b>. Contacto: <b>{email}</b> • Licencia Propietaria / EULA.",
+    "license_missing": "No se encontró el archivo LICENSE en el directorio raíz.",
+    "privacy_missing": "No se encontró el archivo TERMS_AND_PRIVACY.md en el directorio raíz."
   },
   "convert": {
     "target_md_title": "Markdown (.md)",
@@ -287,5 +310,57 @@
     "done_msg": "imagen(es) extraída(s) exitosamente",
     "no_images": "No se encontraron imágenes incrustadas en este documento.",
     "btn_open_folder": "Abrir carpeta contenedora"
+  },
+  "visual_editor": {
+    "btn_export": "Guardar / Exportar PDF",
+    "pages": "PÁGINAS",
+    "move_up": "Mover arriba",
+    "move_down": "Mover abajo",
+    "rotate_page": "Rotar página 90°",
+    "delete_page": "Eliminar página",
+    "prev_page": "Página anterior",
+    "next_page": "Página siguiente",
+    "tool_select": "Modo Selección / Mover (SELECT)",
+    "tool_pencil": "Dibujo Libre con Lápiz (PENCIL)",
+    "tool_text": "Insertar Cuadro de Texto Editable (TEXT)",
+    "tool_rect": "Insertar Rectángulo (SHAPE - Rect)",
+    "tool_circle": "Insertar Círculo (SHAPE - Circle)",
+    "tool_line": "Insertar Línea (SHAPE - Line)",
+    "tool_arrow": "Insertar Flecha Vectorial (ARROW)",
+    "tool_star": "Insertar Estrella Poligonal (STAR)",
+    "change_color": "Cambiar color de trazo/texto",
+    "undo": "Deshacer último elemento",
+    "clear": "Limpiar elementos de la página",
+    "signature": "Firmar Documento...",
+    "header_footer": "Encabezados y Numeración...",
+    "copy_text": "Copiar texto de la página actual al portapapeles",
+    "zoom_out": "Alejar (Zoom Out)",
+    "zoom_in": "Acercar (Zoom In)",
+    "zoom_fit": "Restablecer zoom 100%",
+    "mode_select": "Modo activo: Seleccionar / Mover elementos",
+    "mode_pencil": "Modo activo: Dibujo Libre con Lápiz",
+    "mode_text": "Modo activo: Insertar Cuadro de Texto",
+    "mode_rect": "Modo activo: Insertar Rectángulo",
+    "mode_circle": "Modo activo: Insertar Círculo",
+    "mode_line": "Modo activo: Insertar Línea",
+    "mode_arrow": "Modo activo: Insertar Flecha",
+    "mode_star": "Modo activo: Insertar Estrella"
+  },
+  "ai_capabilities": {
+    "dialog_title": "¿Qué puedo hacer con el Asistente IA?",
+    "head_title": "Capacidades del Asistente IA Onyx",
+    "head_subtitle": "Inteligencia documental 100% offline y privada — Cero fugas a la nube",
+    "card_rag_title": "Consultas con Citas Exactas (RAG Local BM25)",
+    "card_rag_desc": "Haz preguntas en lenguaje natural sobre tus documentos PDF. El motor analiza el contenido en RAM y responde con citas textuales y números de página verificables.",
+    "card_metadata_title": "Inspección y Sanitización Forense de Metadatos",
+    "card_metadata_desc": "Audita instantáneamente información oculta, software de autoría, fechas de modificación y purga metadatos destructivamente con un solo comando.",
+    "card_extractor_title": "Extracción Nativa de Recursos",
+    "card_extractor_desc": "Recupera todas las fotos, figuras y gráficos incrustados en su calidad original sin rasterizar el documento.",
+    "card_visual_title": "Manipulación y Redacción Visual Inteligente",
+    "card_visual_desc": "Solicita acciones como 'resalta todos los verbos en verde', 'censura los números de tarjeta' o 'subraya las fechas importantes'.",
+    "card_summary_title": "Extracción de Datos y Resumen Ejecutivo",
+    "card_summary_desc": "Genera síntesis clave, extrae tablas, detecta riesgos de copy-paste y recopila conclusiones sin subir un solo byte a servidores externos.",
+    "chk_dont_show": "No volver a mostrar este mensaje al iniciar",
+    "btn_accept": "¡Entendido!"
   }
 }

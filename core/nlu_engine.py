@@ -25,6 +25,7 @@ import math
 import json
 import shutil
 import tempfile
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional, Any
@@ -940,8 +941,8 @@ class LocalNLUEngine:
 
     # Patrones Regex para compresión
     PATTERNS_COMPRESS = [
-        re.compile(r"\b(?:comprimir|reducir\s*peso|reducir\s*tamaño|optimizar|bajar\s*peso|menos\s*pesado|m[aá]s\s*liviano)\b", re.IGNORECASE),
-        re.compile(r"\b(?:compress|shrink|reduce\s*size|optimize\s*size|smaller\s*pdf)\b", re.IGNORECASE),
+        re.compile(r"\b(?:comprimir|reducir\s*peso|reducir\s*tama[ñn]o|optimizar|bajar\s*peso|menos\s*pesado|m[aá]s\s*liviano)\b", re.IGNORECASE),
+        re.compile(r"\b(?:compress|shrink|reduce\s*size|optimize\s*size|smaller\s*pdf|make\s*smaller|lower\s*size)\b", re.IGNORECASE),
         re.compile(r"\b(?:compresser|r[eé]duire\s*la\s*taille|optimiser)\b", re.IGNORECASE),
         re.compile(r"\b(?:comprimir|reduzir\s*tamanho|otimizar)\b", re.IGNORECASE),
         re.compile(r"(?:сжать|оптимизировать|уменьшить\s*размер)", re.IGNORECASE),
@@ -951,31 +952,42 @@ class LocalNLUEngine:
     # Patrones Regex para conversiones
     PATTERNS_CONVERT_PPTX = [
         re.compile(r"\b(?:convertir|pasar|exportar|transformar|guardar|hacer|generar).*?(?:power\s*point|powerpoint|pptx|ppt|presentaci[oó]n|diapositivas?)\b", re.IGNORECASE),
-        re.compile(r"\b(?:pdf\s*a\s*(?:power\s*point|powerpoint|pptx|ppt)|a\s*(?:power\s*point|powerpoint|pptx|presentaci[oó]n))\b", re.IGNORECASE),
+        re.compile(r"\b(?:convert|pass|export|transform|save).*?(?:power\s*point|powerpoint|pptx|ppt|presentation|slides?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:pdf\s*(?:a|to|en)\s*(?:power\s*point|powerpoint|pptx|ppt)|(?:a|to)\s*(?:power\s*point|powerpoint|pptx|presentaci[oó]n|presentation))\b", re.IGNORECASE),
     ]
 
     PATTERNS_CONVERT_EXCEL = [
         re.compile(r"\b(?:convertir|pasar|exportar|transformar|extraer).*?(?:excel|xlsx|xls|hoja\s*de\s*c[aá]lculo|tablas?\s*a\s*excel)\b", re.IGNORECASE),
-        re.compile(r"\b(?:pdf\s*a\s*(?:excel|xlsx)|a\s*(?:excel|xlsx))\b", re.IGNORECASE),
+        re.compile(r"\b(?:convert|pass|export|transform|extract).*?(?:excel|xlsx|xls|spreadsheet|tables?\s*to\s*excel)\b", re.IGNORECASE),
+        re.compile(r"\b(?:pdf\s*(?:a|to)\s*(?:excel|xlsx)|(?:a|to)\s*(?:excel|xlsx))\b", re.IGNORECASE),
     ]
 
     PATTERNS_CONVERT_WORD = [
-        re.compile(r"\b(?:convertir|pasar|exportar|transformar).*?(?:word|docx|doc)\b", re.IGNORECASE),
-        re.compile(r"\b(?:pdf\s*a\s*word|a\s*word)\b", re.IGNORECASE),
+        re.compile(r"\b(?:convertir|pasar|exportar|transformar|guardar).*?(?:word|docx|doc)\b", re.IGNORECASE),
+        re.compile(r"\b(?:convert|pass|export|transform|save).*?(?:word|docx|doc)\b", re.IGNORECASE),
+        re.compile(r"\b(?:converter|passar|exportar|transformar).*?(?:word|docx|doc)\b", re.IGNORECASE),
+        re.compile(r"\b(?:convertir|passer|exporter|transformer).*?(?:word|docx|doc)\b", re.IGNORECASE),
+        re.compile(r"\b(?:pdf\s*(?:a|to|vers|para)\s*(?:word|docx|doc)|(?:a|to|vers|para)\s*(?:word|docx))\b", re.IGNORECASE),
+        re.compile(r"\b(?:convert\s+to\s+word|pass\s+to\s+word|convertir\s+a\s+word|exportar\s+a\s+docx|export\s+to\s+docx)\b", re.IGNORECASE),
+        re.compile(r"(?:конвертировать|преобразовать|перевести)\s*(?:в\s*word|в\s*docx)", re.IGNORECASE),
+        re.compile(r"(?:转换为word|转为word|导出为word|转成word)", re.IGNORECASE),
     ]
 
     PATTERNS_CONVERT_MD = [
         re.compile(r"\b(?:convertir|pasar|exportar|transformar|guardar|extraer).*?(?:a\s+|como\s+|hacia\s+|en\s+)?(?:markdown|\.md\b|md\b)(?!\s*(?:a\s*pdf|en\s*pdf|con\s*pdf))", re.IGNORECASE),
-        re.compile(r"\b(?:pdf\s*a\s*(?:markdown|\.md\b|md\b)|a\s*(?:markdown|\.md\b))(?!\s*(?:a\s*pdf|en\s*pdf))\b", re.IGNORECASE),
+        re.compile(r"\b(?:convert|pass|export|transform|save|extract).*?(?:to\s+|as\s+|into\s+)?(?:markdown|\.md\b|md\b)(?!\s*(?:to\s*pdf|into\s*pdf))", re.IGNORECASE),
+        re.compile(r"\b(?:pdf\s*(?:a|to)\s*(?:markdown|\.md\b|md\b)|(?:a|to)\s*(?:markdown|\.md\b))(?!\s*(?:a\s*pdf|en\s*pdf|to\s*pdf))\b", re.IGNORECASE),
     ]
 
     PATTERNS_CONVERT_IMAGES = [
         re.compile(r"\b(?:convertir|pasar|exportar).*?(?:im[aá]genes?|fotos?|png|jpg|jpeg)\b", re.IGNORECASE),
-        re.compile(r"\b(?:pdf\s*a\s*(?:im[aá]genes?|png|jpg))\b", re.IGNORECASE),
+        re.compile(r"\b(?:convert|pass|export|save).*?(?:images?|pictures?|photos?|png|jpg|jpeg)\b", re.IGNORECASE),
+        re.compile(r"\b(?:pdf\s*(?:a|to)\s*(?:im[aá]genes?|images?|png|jpg)|(?:a|to)\s*(?:images?|png|jpg))\b", re.IGNORECASE),
     ]
 
     PATTERNS_CONSOLIDATE_PDF = [
         re.compile(r"\b(?:convertir|pasar|consolidar|unificar|juntar|unir|combinar).*?(?:a\s*pdf|en\s*un\s*(?:solo\s*)?pdf|en\s*pdf|con\s*(?:mis\s*)?pdfs?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:convert|combine|join|merge|consolidate).*?(?:to\s*pdf|into\s*(?:a\s*)?pdf|in\s*pdf)\b", re.IGNORECASE),
         re.compile(r"\b(?:crear|generar|armar)\s*(?:un\s*(?:solo\s*)?)?pdf\b", re.IGNORECASE),
         re.compile(r"\b(?:convertir|pasar|unir|juntar|combinar)\s+(?:notas?\s+|archivos?\s+|documentos?\s+)?(?:\.md|md|markdown)\s+(?:a|en|con)\s+(?:mis\s+)?pdfs?\b", re.IGNORECASE),
     ]
@@ -985,11 +997,17 @@ class LocalNLUEngine:
         re.compile(r"\b(?:copy\s*paste|copiado|pegado|plagio|plagiar)\b", re.IGNORECASE),
         re.compile(r"\b(?:auditar|auditor[ií]a|inspeccionar|inspecci[oó]n|revisar|analizar)\s*(?:el\s*documento|metadatos|fuentes|integridad|copypaste|copy\s*paste)\b", re.IGNORECASE),
         re.compile(r"\b(?:revisar\s*fuentes|auditar\s*fuentes|integridad\s*del\s*documento)\b", re.IGNORECASE),
+        re.compile(r"\b(?:audit|inspect|check)\s*(?:document|fonts|integrity|copy\s*paste)\b", re.IGNORECASE),
     ]
 
     PATTERNS_EXTRACT_IMAGES = [
-        re.compile(r"\b(?:extraer|sacar|descargar|guardar)\s*(?:todas\s*las\s*)?(?:im[aá]genes|fotos|gr[aá]ficos|figuras)\b", re.IGNORECASE),
-        re.compile(r"\b(?:extraer\s*fotos|extracci[oó]n\s*de\s*im[aá]genes)\b", re.IGNORECASE),
+        re.compile(r"\b(?:extraer|sacar|descargar|guardar)\s*(?:todas\s*las\s*)?(?:im[aá]genes|imagenes|fotos|gr[aá]ficos|figuras)\b", re.IGNORECASE),
+        re.compile(r"\b(?:extraer\s*fotos|extracci[oó]n\s*de\s*im[aá]genes|sacar\s*fotos)\b", re.IGNORECASE),
+        re.compile(r"\b(?:extract\s*images?|get\s*pictures?|extract\s*pictures?|rip\s*images?|save\s*images?|get\s*images?|dump\s*images?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:extraire\s*(?:des|les)?\s*images|enregistrer\s*les\s*images)\b", re.IGNORECASE),
+        re.compile(r"\b(?:extrair\s*(?:as)?\s*imagens|obter\s*imagens|salvar\s*imagens)\b", re.IGNORECASE),
+        re.compile(r"(?:извлечь\s*изображения|достать\s*картинки)", re.IGNORECASE),
+        re.compile(r"(?:提取图片|导出图片)", re.IGNORECASE),
     ]
 
     PATTERNS_PROTECT = [
@@ -1003,18 +1021,22 @@ class LocalNLUEngine:
 
     PATTERNS_DELETE_PAGES = [
         re.compile(r"\b(?:eliminar|quitar|borrar|remover|suprimir)\s*(?:las?\s*)?p[aá]ginas?\b", re.IGNORECASE),
+        re.compile(r"\b(?:delete|remove)\s*(?:the\s*)?pages?\b", re.IGNORECASE),
+        re.compile(r"\b(?:supprimer|enlever)\s*(?:les\s*)?pages?\b", re.IGNORECASE),
+        re.compile(r"\b(?:excluir|remover|apagar)\s*(?:as\s*)?p[aá]ginas?\b", re.IGNORECASE),
     ]
 
     PATTERNS_CLEAN_HEADER = [
         re.compile(r"\b(?:qu[ií]ta(?:le)?|borra(?:r)?|elimina(?:r)?|tapa(?:r)?|oculta(?:r)?|redacta(?:r)?|limpia(?:r)?)\b.*?\b(?:t[ií]tulo|encabezado|marca|header|banner|cabecera|supra\s*pdf|pie(?:\s*de\s*p[aá]gina)?)\b", re.IGNORECASE),
         re.compile(r"\b(?:sin\s*(?:t[ií]tulo|encabezado|cabecera|banner|marca)|quitar\s*(?:el\s*)?encabezado|limpiar\s*(?:el\s*)?encabezado|tapa(?:r)?\s*(?:el\s*)?t[ií]tulo)\b", re.IGNORECASE),
+        re.compile(r"\b(?:remove|clean|delete|hide|redact)\s*(?:header|banner|title|watermark)\b", re.IGNORECASE),
     ]
 
     PATTERNS_SPLIT = [
         re.compile(r"\b(?:s[a|e]para(?:r|me|lo|la|los|las|te)?|s[a|e]p[aá]ra(?:r)?|divid(?:ir|e|a|as|an)|partir|desglosar|ext[a|r]a(?:er|e|igas?|igan?)|extraer|extaer)\b", re.IGNORECASE),
         re.compile(r"\b(?:p[aá]ginas?\s*(?:sueltas?|individuales|separadas?)|por\s*p[aá]ginas?|p[aá]gina\s*por\s*p[aá]gina)\b", re.IGNORECASE),
         re.compile(r"\b(?:en\s*(?:varios|m[uú]ltiples|distintos|diferentes)\s*pdfs?|en\s*pdfs?\s*separados?|damelas\s*en\s*pdfs?)\b", re.IGNORECASE),
-        re.compile(r"\b(?:split|separate|divide|extract\s*pages?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:split|separate|divide|extract\s*pages?|break\s*up\s*pdf)\b", re.IGNORECASE),
         re.compile(r"\b(?:diviser|s[eé]parer|extraire\s*des\s*pages)\b", re.IGNORECASE),
         re.compile(r"\b(?:dividir|separar|extrair\s*p[aá]ginas)\b", re.IGNORECASE),
         re.compile(r"(?:разделить|разбить|извлечь\s*страницы)", re.IGNORECASE),
@@ -1023,11 +1045,12 @@ class LocalNLUEngine:
 
     PATTERNS_BATCH_CONVERT = [
         re.compile(r"\b(?:cada\s*(?:archivo|documento|imagen|foto|diapositiva)\s*(?:a|en)\s*pdf|diapositivas?\s*a\s*pdfs?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:batch\s*convert|each\s*file\s*to\s*pdf)\b", re.IGNORECASE),
     ]
 
     PATTERNS_MERGE = [
         re.compile(r"\b(?:unir|combinar|juntar|consolidar)(?:\s+(?:con|pdfs?|archivos?|documentos?|todo|todos))?\b", re.IGNORECASE),
-        re.compile(r"\b(?:merge|combine|join|stitch|consolidate)\b", re.IGNORECASE),
+        re.compile(r"\b(?:merge|combine|join|stitch|consolidate)(?:\s+(?:files?|documents?|pdfs?|all))?\b", re.IGNORECASE),
         re.compile(r"\b(?:fusionner|combiner|unir|assembler)\b", re.IGNORECASE),
         re.compile(r"\b(?:juntar|combinar|mesclar)\b", re.IGNORECASE),
         re.compile(r"(?:объединить|соединить|склеить)", re.IGNORECASE),
@@ -1041,12 +1064,15 @@ class LocalNLUEngine:
 
     PATTERNS_SINGLE_SHEET = [
         re.compile(r"\b(?:en\s+una\s+sola\s+hoja(?:\s+carta)?|una\s+sola\s+p[aá]gina|hoja\s+carta|tama[ñn]o\s+carta|colocar(?:las|los)?\s+en\s+una\s+(?:sola\s+)?hoja)\b", re.IGNORECASE),
+        re.compile(r"\b(?:single\s+sheet|one\s+sheet|single\s+page|letter\s+sheet|letter\s+size)\b", re.IGNORECASE),
     ]
 
     # Patrones para Resumen Documental Extractivo RAG (Sprint 4 / Sprint 7 / QA Audit)
     PATTERNS_SUMMARIZE = [
-        re.compile(r"\b(?:resum(?:ir|e|en|as)?|res[uú]meme|summar(?:y|ize)|conclusi[oó]n(?:es)?|puntos?\s+clave|principales?\s+puntos?|ideas?\s+principales?)\b", re.IGNORECASE),
-        re.compile(r"\b(?:extrae|extraer)\s+(?:las\s+)?conclusiones\b", re.IGNORECASE),
+        re.compile(r"\b(?:resum(?:ir|e|en|as)?|res[uú]meme|summar(?:y|ize)|conclusi[oó]n(?:es)?|puntos?\s+clave|principales?\s+puntos?|ideas?\s+principales?|key\s+points|main\s+points)\b", re.IGNORECASE),
+        re.compile(r"\b(?:extrae|extraer|extract)\s+(?:las\s+|the\s+)?conclusions?\b", re.IGNORECASE),
+        re.compile(r"\b(?:r[eé]sumer|r[eé]sum[eé]|points?\s+cl[eé]s?|conclusions?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:resumir|resumo|pontos?\s+chave|conclus[oõ]es)\b", re.IGNORECASE),
         re.compile(r"(?:резюме|краткое\s+содержание|сделать\s+резюме|выводы)", re.IGNORECASE),
         re.compile(r"(?:总结|摘要|核心要点|主要结论)", re.IGNORECASE),
     ]
@@ -1054,15 +1080,22 @@ class LocalNLUEngine:
     # Patrones para Auditoría Forense de Metadatos (Sprint 4 / DEC-011)
     PATTERNS_INSPECT_METADATA = [
         re.compile(r"\b(?:audit(?:a|ar|or[ií]a)?|inspecciona(?:r)?|revisa(?:r)?)\s+(?:los\s+)?metadatos\b", re.IGNORECASE),
-        re.compile(r"\b(?:metadatos\s+y\s+riesgos|auditor[ií]a\s+forense|ver\s+metadatos|metadata\s+audit)\b", re.IGNORECASE),
+        re.compile(r"\b(?:metadatos\s+y\s+riesgos|auditor[ií]a\s+forense|ver\s+metadatos)\b", re.IGNORECASE),
+        re.compile(r"\b(?:audit|inspect|check|view|examine)\s+(?:the\s+)?metadata\b", re.IGNORECASE),
+        re.compile(r"\b(?:metadata\s+and\s+risks|metadata\s+audit|forensic\s+audit)\b", re.IGNORECASE),
+        re.compile(r"\b(?:auditer|inspecter|v[eé]rifier)\s+(?:les\s+)?m[eé]tadonn[eé]es\b", re.IGNORECASE),
+        re.compile(r"\b(?:auditar|inspecionar|verificar)\s+(?:os\s+)?metadados\b", re.IGNORECASE),
         re.compile(r"(?:аудит\s+метаданных|инспекция\s+метаданных|проверить\s+метаданные)", re.IGNORECASE),
         re.compile(r"(?:元数据审计|检查元数据|元数据风险)", re.IGNORECASE),
     ]
 
     # Patrones para Consultas RAG Local BM25 con Citas (Sprint 7 / DEC-006)
     PATTERNS_RAG_QUERY = [
-        re.compile(r"\b(?:fechas?\s+y\s+cifras?|fechas?\s+importantes?|cifras?\s+importantes?|datos?\s+clave|cu[aá]les\s+son\s+las\s+fechas)\b", re.IGNORECASE),
-        re.compile(r"\b(?:pregunta|consulta|busca(?:r)?\s+(?:en\s+el|sobre\s+el)\s+(?:documento|pdf)|query)\b", re.IGNORECASE),
+        re.compile(r"\b(?:fechas?\s+y\s+cifras?|fechas?\s+importantes?|cifras?\s+importantes?|datos?\s+clave|cu[aá]les\s+son\s+las\s+fechas|estad[ií]sticas?|n[uú]meros?\s+clave)\b", re.IGNORECASE),
+        re.compile(r"\b(?:dates?\s+and\s+figures?|key\s+numbers?|key\s+figures?|key\s+dates?|important\s+dates?|important\s+figures?|statistics?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:dates?\s+et\s+chiffres?|chiffres?\s+cl[eé]s?|donn[eé]es?\s+cl[eé]s?|statistiques?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:datas?\s+e\s+cifras?|n[uú]meros?\s+chave|estat[ií]sticas?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:pregunta|consulta|busca(?:r)?\s+(?:en\s+el|sobre\s+el)\s+(?:documento|pdf)|query|search\s+(?:in\s+)?(?:the\s+)?document)\b", re.IGNORECASE),
         re.compile(r"(?:даты\s+и\s+цифры|важные\s+даты|ключевые\s+факты)", re.IGNORECASE),
         re.compile(r"(?:重要日期和数据|关键数字|查询内容)", re.IGNORECASE),
     ]
@@ -1070,7 +1103,19 @@ class LocalNLUEngine:
     # Patrones para OCR y digitalización de texto
     PATTERNS_OCR = [
         re.compile(r"\b(?:ocr|digitalizar|digitaliza|hacer\s+buscable|reconocer\s+texto|extraer\s+texto\s+con\s+ocr)\b", re.IGNORECASE),
+        re.compile(r"\b(?:make\s+searchable|recognize\s+text|text\s+recognition)\b", re.IGNORECASE),
     ]
+
+    INTENT_PATTERNS = {
+        "CONVERT_WORD": PATTERNS_CONVERT_WORD,
+        "COMPRESS_PDF": PATTERNS_COMPRESS,
+        "MERGE_ALL": PATTERNS_MERGE,
+        "SPLIT_PAGES": PATTERNS_SPLIT,
+        "QUERY_CONTENT": PATTERNS_RAG_QUERY,
+        "SUMMARIZE_DOCUMENT": PATTERNS_SUMMARIZE,
+        "EXTRACT_IMAGES": PATTERNS_EXTRACT_IMAGES,
+        "INSPECT_METADATA": PATTERNS_INSPECT_METADATA,
+    }
 
     # ──────────────────────────────────────────────────────────────────────────
     # EXTRACTORES DE PARÁMETROS DINÁMICOS
@@ -1195,6 +1240,7 @@ class LocalNLUEngine:
     def parse(self, text: str) -> NLUResult:
         """
         Analiza el texto de entrada y retorna la intención clasificada con sus parámetros.
+        Soporta español, inglés, francés y portugués con tolerancia léxica y normalización de diacríticos.
         """
         raw = text.strip()
         if not raw:
@@ -1206,7 +1252,13 @@ class LocalNLUEngine:
                 action_label="Ayuda"
             )
 
-        lower = raw.lower()
+        # Normalización: minúsculas, remoción de puntuación periférica y versión sin acentos
+        clean_text = raw.strip("¿?¡!.,;:\"'()[]{}«» \t\n\r").lower()
+        nfd = unicodedata.normalize('NFD', clean_text)
+        no_accents = "".join(c for c in nfd if unicodedata.category(c) != 'Mn')
+
+        lower = clean_text
+        matches = lambda patterns: any(p.search(clean_text) or p.search(no_accents) for p in patterns)
 
         # Extraer parámetros dinámicos comunes
         target_path = self._extract_target_path(raw)
@@ -1219,7 +1271,7 @@ class LocalNLUEngine:
             common_params["target_path"] = target_path
 
         # 0. OCR / Digitalización y Reconocimiento de Texto
-        if any(p.search(lower) for p in self.PATTERNS_OCR):
+        if matches(self.PATTERNS_OCR):
             params = dict(common_params)
             return NLUResult(
                 intent="APPLY_OCR",
@@ -1230,9 +1282,9 @@ class LocalNLUEngine:
             )
 
         # 0A. Orquestación Multitarea Compuesta y Traducción 100% Offline (Hoja Carta PDF 612x792 pt)
-        has_translate = any(p.search(lower) for p in self.PATTERNS_TRANSLATE)
-        has_single_sheet = any(p.search(lower) for p in self.PATTERNS_SINGLE_SHEET)
-        if has_translate or (has_single_sheet and any(p.search(lower) for p in self.PATTERNS_MERGE)):
+        has_translate = matches(self.PATTERNS_TRANSLATE)
+        has_single_sheet = matches(self.PATTERNS_SINGLE_SHEET)
+        if has_translate or (has_single_sheet and matches(self.PATTERNS_MERGE)):
             target_lang = self._extract_target_language(raw) if has_translate else None
             post_steps = self._extract_post_steps(raw)
             params = dict(common_params)
@@ -1264,7 +1316,7 @@ class LocalNLUEngine:
             )
 
         # 0. Limpiar / Ocultar Encabezados o Marcas del Documento
-        if any(p.search(lower) for p in self.PATTERNS_CLEAN_HEADER):
+        if matches(self.PATTERNS_CLEAN_HEADER):
             params = dict(common_params)
             return NLUResult(
                 intent="CLEAN_HEADER",
@@ -1290,7 +1342,7 @@ class LocalNLUEngine:
                 )
 
         # 13. Resumen Estructurado Extractivo (RAG)
-        if any(p.search(lower) for p in self.PATTERNS_SUMMARIZE):
+        if matches(self.PATTERNS_SUMMARIZE):
             params = dict(common_params)
             params["max_points_per_page"] = 2
             return NLUResult(
@@ -1302,7 +1354,7 @@ class LocalNLUEngine:
             )
 
         # 14. Auditoría Forense de Metadatos
-        if any(p.search(lower) for p in self.PATTERNS_INSPECT_METADATA):
+        if matches(self.PATTERNS_INSPECT_METADATA):
             params = dict(common_params)
             return NLUResult(
                 intent="INSPECT_METADATA",
@@ -1313,7 +1365,7 @@ class LocalNLUEngine:
             )
 
         # 15. Consulta RAG Local con Citas Estrictas
-        if any(p.search(lower) for p in self.PATTERNS_RAG_QUERY):
+        if matches(self.PATTERNS_RAG_QUERY):
             params = dict(common_params)
             params["query"] = raw
             params["max_results"] = 3
@@ -1326,7 +1378,7 @@ class LocalNLUEngine:
             )
 
         # 1. Auditoría e Inspección de Copy-Paste y Fuentes
-        if any(p.search(lower) for p in self.PATTERNS_INSPECTOR):
+        if matches(self.PATTERNS_INSPECTOR):
             return NLUResult(
                 intent="COPYPASTE_INSPECTOR",
                 confidence=0.96,
@@ -1336,7 +1388,7 @@ class LocalNLUEngine:
             )
 
         # 2. Extracción de imágenes incrustadas
-        if any(p.search(lower) for p in self.PATTERNS_EXTRACT_IMAGES):
+        if matches(self.PATTERNS_EXTRACT_IMAGES):
             params = dict(common_params)
             return NLUResult(
                 intent="EXTRACT_IMAGES",
@@ -1347,7 +1399,7 @@ class LocalNLUEngine:
             )
 
         # 3. Eliminar páginas
-        if any(p.search(lower) for p in self.PATTERNS_DELETE_PAGES):
+        if matches(self.PATTERNS_DELETE_PAGES):
             params = dict(common_params)
             if page_ranges_str:
                 params["page_ranges_str"] = page_ranges_str
@@ -1360,7 +1412,7 @@ class LocalNLUEngine:
             )
 
         # 3.1 Reparación de PDF dañado o corrupto
-        if any(p.search(lower) for p in self.PATTERNS_REPAIR):
+        if matches(self.PATTERNS_REPAIR):
             params = dict(common_params)
             return NLUResult(
                 intent="REPAIR_PDF",
@@ -1371,7 +1423,7 @@ class LocalNLUEngine:
             )
 
         # 3.2 Numeración / Foliado de páginas
-        if any(p.search(lower) for p in self.PATTERNS_NUMBER_PAGES):
+        if matches(self.PATTERNS_NUMBER_PAGES):
             params = dict(common_params)
             pos = "bottom-right"
             if any(w in lower for w in ("centro", "center", "centre", "milieu", "центр", "居中", "中间")):
@@ -1397,7 +1449,7 @@ class LocalNLUEngine:
             )
 
         # 4. Encriptar / Proteger con contraseña
-        if any(p.search(lower) for p in self.PATTERNS_PROTECT):
+        if matches(self.PATTERNS_PROTECT):
             params = dict(common_params)
             if password:
                 params["password"] = password
@@ -1420,7 +1472,7 @@ class LocalNLUEngine:
 
         # 4.4 Dividir / Extraer páginas individuales (SPLIT_PAGES / SPLIT_BURST)
         # Evaluado estrictamente ANTES de BATCH_CONVERT_PDF para evitar desvíos ante typos
-        if any(p.search(lower) for p in self.PATTERNS_SPLIT) and not any(p.search(lower) for p in self.PATTERNS_NUP):
+        if matches(self.PATTERNS_SPLIT) and not matches(self.PATTERNS_NUP):
             params = dict(common_params)
             if page_ranges_str:
                 params["page_ranges_str"] = page_ranges_str
@@ -1433,7 +1485,7 @@ class LocalNLUEngine:
             )
 
         # 4.5 Conversión por lotes a PDFs independientes (hasta 10 archivos)
-        if any(p.search(lower) for p in self.PATTERNS_BATCH_CONVERT):
+        if matches(self.PATTERNS_BATCH_CONVERT):
             params = dict(common_params)
             return NLUResult(
                 intent="BATCH_CONVERT_PDF",
@@ -1444,7 +1496,7 @@ class LocalNLUEngine:
             )
 
         # 5.5 Conversiones a formatos Office / Imágenes (evaluadas ANTES de MERGE para evitar falsos positivos)
-        if any(p.search(lower) for p in self.PATTERNS_CONVERT_PPTX):
+        if matches(self.PATTERNS_CONVERT_PPTX):
             params = dict(common_params)
             params["target"] = "pptx"
             return NLUResult(
@@ -1455,7 +1507,7 @@ class LocalNLUEngine:
                 action_label="Exportar a PowerPoint"
             )
 
-        if any(p.search(lower) for p in self.PATTERNS_CONVERT_EXCEL):
+        if matches(self.PATTERNS_CONVERT_EXCEL):
             params = dict(common_params)
             params["target"] = "xlsx"
             return NLUResult(
@@ -1466,7 +1518,7 @@ class LocalNLUEngine:
                 action_label="Exportar a Excel"
             )
 
-        if any(p.search(lower) for p in self.PATTERNS_CONVERT_WORD):
+        if matches(self.PATTERNS_CONVERT_WORD):
             params = dict(common_params)
             params["target"] = "docx"
             return NLUResult(
@@ -1477,7 +1529,7 @@ class LocalNLUEngine:
                 action_label="Convertir a Word"
             )
 
-        if any(p.search(lower) for p in self.PATTERNS_CONVERT_MD) and not any(p.search(lower) for p in self.PATTERNS_CONSOLIDATE_PDF):
+        if matches(self.PATTERNS_CONVERT_MD) and not matches(self.PATTERNS_CONSOLIDATE_PDF):
             params = dict(common_params)
             params["target"] = "md"
             return NLUResult(
@@ -1488,7 +1540,7 @@ class LocalNLUEngine:
                 action_label="Exportar a Markdown (.md)"
             )
 
-        if any(p.search(lower) for p in self.PATTERNS_CONVERT_IMAGES):
+        if matches(self.PATTERNS_CONVERT_IMAGES):
             params = dict(common_params)
             params["format"] = "jpg" if ("jpg" in lower or "jpeg" in lower) else "png"
             params["dpi"] = 150
@@ -1501,7 +1553,7 @@ class LocalNLUEngine:
             )
 
         # 6. Consolidar múltiples formatos o Unir PDFs
-        if (any(p.search(lower) for p in self.PATTERNS_CONSOLIDATE_PDF) or any(p.search(lower) for p in self.PATTERNS_MERGE)) and not any(p.search(lower) for p in self.PATTERNS_NUP):
+        if (matches(self.PATTERNS_CONSOLIDATE_PDF) or matches(self.PATTERNS_MERGE)) and not matches(self.PATTERNS_NUP):
             params = dict(common_params)
             if other_file:
                 params["other_file"] = other_file
@@ -1514,21 +1566,20 @@ class LocalNLUEngine:
             )
 
         # 7. Imposición N-up (2 en 1 / 4 en 1)
-        for pat in self.PATTERNS_NUP:
-            if pat.search(lower):
-                pages_per_sheet = 4 if ("4" in lower or "cuatro" in lower) else 2
-                params = dict(common_params)
-                params["pages_per_sheet"] = pages_per_sheet
-                return NLUResult(
-                    intent="IMPOSITION_NUP",
-                    confidence=0.95,
-                    parameters=params,
-                    explanation=f"Imposición N-up: Distribuir {pages_per_sheet} páginas por hoja de forma optimizada.",
-                    action_label=f"Crear {pages_per_sheet} en 1"
-                )
+        if matches(self.PATTERNS_NUP):
+            pages_per_sheet = 4 if ("4" in lower or "cuatro" in lower) else 2
+            params = dict(common_params)
+            params["pages_per_sheet"] = pages_per_sheet
+            return NLUResult(
+                intent="IMPOSITION_NUP",
+                confidence=0.95,
+                parameters=params,
+                explanation=f"Imposición N-up: Distribuir {pages_per_sheet} páginas por hoja de forma optimizada.",
+                action_label=f"Crear {pages_per_sheet} en 1"
+            )
 
         # 8. Rotación de páginas
-        if any(p.search(lower) for p in self.PATTERNS_ROTATE):
+        if matches(self.PATTERNS_ROTATE):
             degrees = 90
             deg_match = re.search(r"\b(90|180|270)\b", lower)
             if deg_match:
@@ -1551,7 +1602,7 @@ class LocalNLUEngine:
             )
 
         # 9. Marca de agua
-        if any(p.search(lower) for p in self.PATTERNS_WATERMARK):
+        if matches(self.PATTERNS_WATERMARK):
             extracted_text = None
             quoted = re.search(r"['\"]([^'\"]+)['\"]", raw)
             if quoted:
@@ -1591,7 +1642,7 @@ class LocalNLUEngine:
                 )
 
         # 10. Compresión
-        if any(p.search(lower) for p in self.PATTERNS_COMPRESS):
+        if matches(self.PATTERNS_COMPRESS):
             if "máxima" in lower or "max" in lower or "mucho" in lower:
                 profile = "max"
             elif "calidad" in lower or "lossless" in lower:
@@ -1609,7 +1660,7 @@ class LocalNLUEngine:
             )
 
         # 11. Conversión a Word
-        if any(p.search(lower) for p in self.PATTERNS_CONVERT_WORD):
+        if matches(self.PATTERNS_CONVERT_WORD):
             params = dict(common_params)
             params["target"] = "docx"
             return NLUResult(
@@ -1621,7 +1672,7 @@ class LocalNLUEngine:
             )
 
         # 12. Conversión a Imágenes
-        if any(p.search(lower) for p in self.PATTERNS_CONVERT_IMAGES):
+        if matches(self.PATTERNS_CONVERT_IMAGES):
             params = dict(common_params)
             params["format"] = "png"
             params["dpi"] = 150
@@ -1645,6 +1696,13 @@ class LocalNLUEngine:
             ),
             action_label="Consultar"
         )
+
+    # Alias para compatibilidad con llamadas y suites de tests
+    parse_instruction = parse
+
+
+NLUEngine = LocalNLUEngine
+INTENT_PATTERNS = LocalNLUEngine.INTENT_PATTERNS
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -2226,7 +2284,7 @@ def execute_nlu_action(
         # 17. Consulta de Contenido RAG BM25
         elif intent == "QUERY_CONTENT":
             from core.tools.rag_tools import tool_query_pdf_content
-            query_str = params.get("query", instruction)
+            query_str = params.get("query") or params.get("instruction") or params.get("prompt") or ""
             max_res = params.get("max_results", 3)
             if status_callback:
                 status_callback("Consultando información con citas estrictas...")

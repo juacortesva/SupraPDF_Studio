@@ -67,12 +67,16 @@
     "add_files": "Add Files"
   },
   "drop_zone": {
-    "drag_files": "Drag and drop your files here",
-    "drag_single": "Drag and drop a file here",
+    "drag_files": "Drag your files here",
+    "drag_single": "Drag a file here",
     "support_hint": "Supports {exts}  •  or click to browse",
     "dialog_title_file": "Select file",
     "dialog_title_files": "Select PDF files",
-    "filter_pdf": "PDF Files (*.pdf);;All Files (*.*)"
+    "filter_pdf": "PDF Files (*.pdf);;All Files (*.*)",
+    "drop_to_load": "Release to load files",
+    "change_hint": "Drag another file or click to change",
+    "select_file": "Select file",
+    "pdf_filter": "PDF Files (*.pdf);;All Files (*.*)"
   },
   "output_widget": {
     "label": "Output file:",
@@ -192,7 +196,12 @@
     },
     "ai_assistant": {
       "title": "Offline AI Assistant",
-      "subtitle": "Private local natural language processing for your documents."
+      "subtitle": "Private local natural language processing for your documents.",
+      "quick_suggestions": "Quick suggestions:",
+      "chip_summary": "Summarize key points of this document",
+      "chip_dates": "What are the most important dates and figures?",
+      "chip_metadata": "Audit metadata and risks of this file",
+      "chip_conclusions": "Extract main conclusions"
     }
   },
   "home": {
@@ -265,7 +274,21 @@
     "btn_privacy": "Terms & Privacy",
     "btn_whats_new": "What's New v1.1.0",
     "license_title": "SupraPDF Studio MIT License",
-    "privacy_title": "100% Offline Terms & Privacy Policy"
+    "privacy_title": "100% Offline Terms & Privacy Policy",
+    "btn_about": "About",
+    "btn_github": "GitHub Repository",
+    "btn_website": "Official Website",
+    "version_offline": "Version {version} {codename}  •  100% Offline & Private",
+    "author_license": "Author: {author}  •  Proprietary License / EULA",
+    "desc_p1": "<b>{app_name}</b> is a professional document engineering and PDF management suite designed for professionals, businesses, and organizations requiring <b>maximum privacy, ultra-fast performance, and zero telemetry</b>.",
+    "principles_title": "Key Architecture Principles:",
+    "principle_offline": "<b>100% Offline-First:</b> Zero cloud API calls, zero external telemetry. Your documents never leave your machine.",
+    "principle_native": "<b>Native C++ Performance:</b> Blazing fast PyMuPDF and pikepdf engines with Lazy Loading architecture.",
+    "principle_multilingual": "<b>Permanent Multilingual Support:</b> Spanish, English, French, Portuguese, Simplified Chinese, and Russian.",
+    "principle_tools": "<b>Integrated Tools:</b> Merge, Split, Compress, AES-256 Security, Organize, Bi-directional Office Conversions, Visual Editor, Forensic Metadata, and Offline AI Assistant.",
+    "footer_credits": "Developed with passion by <b>{author}</b>. Contact: <b>{email}</b> • Proprietary License / EULA.",
+    "license_missing": "LICENSE file not found in the root directory.",
+    "privacy_missing": "TERMS_AND_PRIVACY.md file not found in the root directory."
   },
   "convert": {
     "target_md_title": "Markdown (.md)",
@@ -287,5 +310,57 @@
     "done_msg": "image(s) extracted successfully",
     "no_images": "No embedded images found in this document.",
     "btn_open_folder": "Open containing folder"
+  },
+  "visual_editor": {
+    "btn_export": "Save / Export PDF",
+    "pages": "PAGES",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "rotate_page": "Rotate page 90°",
+    "delete_page": "Delete page",
+    "prev_page": "Previous page",
+    "next_page": "Next page",
+    "tool_select": "Selection / Move Mode (SELECT)",
+    "tool_pencil": "Freehand Pencil Drawing (PENCIL)",
+    "tool_text": "Insert Editable Text Box (TEXT)",
+    "tool_rect": "Insert Rectangle (SHAPE - Rect)",
+    "tool_circle": "Insert Circle (SHAPE - Circle)",
+    "tool_line": "Insert Line (SHAPE - Line)",
+    "tool_arrow": "Insert Vector Arrow (ARROW)",
+    "tool_star": "Insert Polygon Star (STAR)",
+    "change_color": "Change stroke/text color",
+    "undo": "Undo last element",
+    "clear": "Clear page elements",
+    "signature": "Sign Document...",
+    "header_footer": "Headers and Numbering...",
+    "copy_text": "Copy current page text to clipboard",
+    "zoom_out": "Zoom Out",
+    "zoom_in": "Zoom In",
+    "zoom_fit": "Reset zoom to 100%",
+    "mode_select": "Active mode: Select / Move elements",
+    "mode_pencil": "Active mode: Freehand Pencil Drawing",
+    "mode_text": "Active mode: Insert Text Box",
+    "mode_rect": "Active mode: Insert Rectangle",
+    "mode_circle": "Active mode: Insert Circle",
+    "mode_line": "Active mode: Insert Line",
+    "mode_arrow": "Active mode: Insert Arrow",
+    "mode_star": "Active mode: Insert Star"
+  },
+  "ai_capabilities": {
+    "dialog_title": "What can I do with the AI Assistant?",
+    "head_title": "Onyx AI Assistant Capabilities",
+    "head_subtitle": "100% offline and private document intelligence — Zero cloud leaks",
+    "card_rag_title": "Queries with Exact Citations (Local BM25 RAG)",
+    "card_rag_desc": "Ask natural language questions about your PDF documents. The engine analyzes content in RAM and replies with verbatim citations and verifiable page numbers.",
+    "card_metadata_title": "Forensic Metadata Inspection and Sanitization",
+    "card_metadata_desc": "Instantly audit hidden information, authoring software, modification dates, and destructively purge metadata with a single command.",
+    "card_extractor_title": "Native Resource Extraction",
+    "card_extractor_desc": "Retrieve all embedded photos, figures, and graphics in their original quality without rasterizing the document.",
+    "card_visual_title": "Intelligent Visual Manipulation and Redaction",
+    "card_visual_desc": "Request actions like 'highlight all verbs in green', 'redact card numbers', or 'underline important dates'.",
+    "card_summary_title": "Data Extraction and Executive Summary",
+    "card_summary_desc": "Generate key summaries, extract tables, detect copy-paste risks, and compile conclusions without uploading a single byte to external servers.",
+    "chk_dont_show": "Do not show this message on startup",
+    "btn_accept": "Got it!"
   }
 }

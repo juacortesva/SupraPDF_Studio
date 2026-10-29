@@ -179,6 +179,8 @@ TOOL_COLORS = {
     "split":        "#22C55E",
     "compress":     "#22C55E",
     "security":     "#22C55E",
+    "repair":       "#22C55E",
+    "reparar":      "#22C55E",
     "organize":     "#22C55E",
     "convert":      "#22C55E",
     "editor":           "#22C55E",

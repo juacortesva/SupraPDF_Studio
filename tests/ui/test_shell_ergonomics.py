@@ -91,24 +91,26 @@ class TestShellErgonomics:
             win.close()
 
     def test_sidebar_excludes_settings_as_document_tool(self, qapp):
-        """Verifica que el Sidebar contiene 15 herramientas operativas documentales y oculta OCR si no hay beta."""
+        """Verifica que el Sidebar contiene 16 herramientas operativas documentales y oculta OCR si no hay beta."""
         from core.settings_manager import settings_manager
         settings_manager.set("enable_beta_features", False, save_now=False)
         sidebar = Sidebar()
         try:
-            assert len(sidebar.TOOLS) == 15
+            assert len(sidebar.TOOLS) == 16
             tool_keys = [t[1] for t in sidebar.TOOLS]
             assert "sidebar.settings" not in tool_keys
             assert "settings" not in tool_keys
+            assert "sidebar.repair" in tool_keys
             assert "sidebar.image_extractor" in tool_keys
             assert "sidebar.ocr" in tool_keys
 
             tool_names = [t[2] for t in sidebar.TOOLS]
             assert "Configuración" not in tool_names
+            assert "Reparar PDF" in tool_names
             assert "Extraer Imágenes" in tool_names
 
-            # Los botones visuales son 15 en total
-            assert len(sidebar._buttons) == 15
+            # Los botones visuales son 16 en total
+            assert len(sidebar._buttons) == 16
             for btn in sidebar._buttons:
                 assert btn.label_text != "Configuración"
 
@@ -125,6 +127,20 @@ class TestShellErgonomics:
         finally:
             settings_manager.set("enable_beta_features", False, save_now=False)
             sidebar.close()
+
+    def test_repair_tool_navigation_and_lazy_instantiation(self, qapp):
+        """Verifica que Reparar PDF navega a RepairPanel como herramienta oficial de primer nivel."""
+        win = MainWindow()
+        try:
+            assert win.lazy_factory.is_instantiated("repair") is False
+            win.navigate_to_tool("repair")
+            assert win.lazy_factory.is_instantiated("repair") is True
+            repair_panel = win.stack.currentWidget()
+            from ui.panels.repair_panel import RepairPanel
+            assert isinstance(repair_panel, RepairPanel)
+            assert win.sidebar.get_current_index() == 7
+        finally:
+            win.close()
 
     def test_brand_footer_exists_and_triggers_about_dialog(self, qapp, monkeypatch):
         """Verifica que el Brand Footer en la base del Sidebar muestra la tarjeta Onyx y dispara AboutDialog."""

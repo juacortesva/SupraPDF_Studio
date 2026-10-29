@@ -120,4 +120,4 @@ class TestImageExtractorPanelUI:
             sidebar.close()
 
         assert "image_extractor" in MainWindow.TOOL_INDEX_MAP
-        assert MainWindow.TOOL_INDEX_MAP["image_extractor"] == 10
+        assert MainWindow.TOOL_INDEX_MAP["image_extractor"] == 11

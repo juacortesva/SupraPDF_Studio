@@ -552,16 +552,16 @@ class HomePanel(BasePanel):
         grid_layout.setSpacing(14)
 
         # 8 herramientas principales con mapeo a índices de stack sincronizados con Sidebar:
-        # 1: Asistente IA, 3: Unir, 4: Dividir, 5: Comprimir, 6: Seguridad, 7: Organizar, 8: Conversiones, 9: Editor
+        # 1: Asistente IA, 3: Unir, 4: Dividir, 5: Comprimir, 6: Seguridad, 8: Organizar, 9: Conversiones, 10: Editor
         tool_cards_def = [
             ("fa5s.robot", "home.cards.ai_title", "Asistente IA", "home.cards.ai_desc", "Comandos inteligentes offline", "#22C55E", 1),
             ("fa5s.link", "home.cards.merge_title", "Unir PDFs", "home.cards.merge_desc", "Combina múltiples PDFs en un solo archivo", "#22C55E", 3),
             ("fa5s.cut", "home.cards.split_title", "Dividir PDF", "home.cards.split_desc", "Separa páginas o extrae rangos", "#22C55E", 4),
             ("fa5s.compress-arrows-alt", "home.cards.compress_title", "Comprimir PDF", "home.cards.compress_desc", "Reduce tamaño conservando calidad", "#22C55E", 5),
             ("fa5s.lock", "home.cards.security_title", "Seguridad AES", "home.cards.security_desc", "Cifra o quita contraseñas", "#22C55E", 6),
-            ("fa5s.th-large", "home.cards.organize_title", "Organizar Páginas", "home.cards.organize_desc", "Reordena, rota o elimina páginas", "#22C55E", 7),
-            ("fa5s.exchange-alt", "home.cards.convert_title", "Conversiones", "home.cards.convert_desc", "A Office, imágenes o viceversa", "#22C55E", 8),
-            ("fa5s.edit", "home.cards.editor_title", "Editor Visual", "home.cards.editor_desc", "Anota, dibuja y firma documentos", "#06B6D4", 9),
+            ("fa5s.th-large", "home.cards.organize_title", "Organizar Páginas", "home.cards.organize_desc", "Reordena, rota o elimina páginas", "#22C55E", 8),
+            ("fa5s.exchange-alt", "home.cards.convert_title", "Conversiones", "home.cards.convert_desc", "A Office, imágenes o viceversa", "#22C55E", 9),
+            ("fa5s.edit", "home.cards.editor_title", "Editor Visual", "home.cards.editor_desc", "Anota, dibuja y firma documentos", "#06B6D4", 10),
         ]
 
         for idx, (icon_name, tkey, tdef, dkey, ddef, color, target_idx) in enumerate(tool_cards_def):

@@ -57,7 +57,8 @@
     "compare": "Comparer",
     "ocr": "Reconnaissance OCR",
     "about_tooltip": "Voir les informations système, licences et conditions (À propos)",
-    "offline_status": "● 100% Hors ligne"
+    "offline_status": "● 100% Hors ligne",
+    "repair": "Réparer PDF"
   },
   "buttons": {
     "browse": "Parcourir...",
@@ -636,7 +637,8 @@
     "btn_confirm": "Commencer à utiliser SupraPDF Studio"
   },
   "tools": {
-    "repair_pdf": "Réparer le PDF endommagé..."
+    "repair_pdf": "Réparer le PDF endommagé...",
+    "repair": "Réparer PDF"
   },
   "ocr": {
     "title": "Reconnaissance OCR haute précision",
@@ -657,5 +659,19 @@
     "tools": {
       "repair_pdf": "Réparer un PDF endommagé..."
     }
+  },
+  "repair_panel": {
+    "title": "Réparation et Reconstruction de PDF",
+    "desc": "Reconstruit les tables xref corrompues et assainit les flux de données illisibles.",
+    "btn_repair": "Réparer le Document",
+    "success_msg": "Document réparé avec succès.",
+    "card_title": "Mode de Reconstruction Avancée",
+    "card_desc": "Applique une récupération approfondie sur la table xref, assainit l'arborescence des pages et défragmente les objets comprimés.",
+    "feat_xref": "• Reconstruction automatique des tables XRef endommagées ou tronquées.",
+    "feat_streams": "• Assainissement et défragmentation des flux de pages et d'objets.",
+    "feat_fallback": "• Moteur redondant de sauvetage secondaire avec PyMuPDF.",
+    "output_label": "Nom du PDF réparé :",
+    "no_file": "Sélectionnez un fichier PDF à réparer.",
+    "processing": "Réparation et reconstruction du PDF..."
   }
 }

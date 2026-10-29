@@ -158,6 +158,7 @@ class Sidebar(QWidget):
         ("fa5s.cut",                 "sidebar.split",            "Dividir PDF",        TOOL_COLORS["split"]),
         ("fa5s.compress-arrows-alt", "sidebar.compress",         "Comprimir PDF",      TOOL_COLORS["compress"]),
         ("fa5s.lock",                "sidebar.security",         "Seguridad",          TOOL_COLORS["security"]),
+        ("fa5s.wrench",              "sidebar.repair",           "Reparar PDF",        TOOL_COLORS.get("repair", "#22C55E")),
         ("fa5s.th-large",            "sidebar.organize",         "Organizar",          TOOL_COLORS["organize"]),
         ("fa5s.exchange-alt",        "sidebar.convert",          "Conversiones",       TOOL_COLORS["convert"]),
         ("fa5s.edit",                "sidebar.editor",           "Editor Visual",      TOOL_COLORS["editor"]),

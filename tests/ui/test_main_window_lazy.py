@@ -7,6 +7,7 @@ despierte paneles perezosamente.
 from ui.main_window import MainWindow
 from ui.panels.home_panel import HomePanel
 from ui.panels.viewer_panel import ViewerPanel
+from ui.panels.repair_panel import RepairPanel
 from ui.panels.metadata_panel import MetadataPanel
 from ui.panels.compare_panel import ComparePanel
 from ui.panels.settings_panel import SettingsPanel
@@ -45,40 +46,48 @@ class TestMainWindowLazyIntegration:
             assert isinstance(viewer_panel, ViewerPanel)
             assert win.stack.currentWidget() is viewer_panel
 
-            # 3. Navegar a Image Extractor (índice 10)
+            # 2c. Navegar a Repair (índice 7)
+            win.navigate_to_panel("repair")
+            assert win.lazy_factory.is_instantiated(7) is True
+            assert win.lazy_factory.is_instantiated("repair") is True
+            repair_panel = win.panels[7]
+            assert isinstance(repair_panel, RepairPanel)
+            assert win.stack.currentWidget() is repair_panel
+
+            # 3. Navegar a Image Extractor (índice 11)
             win.navigate_to_panel("image_extractor")
-            assert win.lazy_factory.is_instantiated(10) is True
+            assert win.lazy_factory.is_instantiated(11) is True
             assert win.lazy_factory.is_instantiated("image_extractor") is True
 
-            # 4. Navegar a Metadata (índice 12)
+            # 4. Navegar a Metadata (índice 13)
             win.navigate_to_panel("metadata")
 
-            assert win.lazy_factory.is_instantiated(12) is True
+            assert win.lazy_factory.is_instantiated(13) is True
             assert win.lazy_factory.is_instantiated("metadata") is True
-            meta_panel = win.panels[12]
+            meta_panel = win.panels[13]
             assert isinstance(meta_panel, MetadataPanel)
             assert win.stack.currentWidget() is meta_panel
 
-            # 5. Navegar a Compare (índice 13)
+            # 5. Navegar a Compare (índice 14)
             win.navigate_to_panel("compare")
 
-            assert win.lazy_factory.is_instantiated(13) is True
+            assert win.lazy_factory.is_instantiated(14) is True
             assert win.lazy_factory.is_instantiated("compare") is True
-            comp_panel = win.panels[13]
+            comp_panel = win.panels[14]
             assert isinstance(comp_panel, ComparePanel)
             assert win.stack.currentWidget() is comp_panel
 
-            # 6. Navegar a OCR (índice 14)
+            # 6. Navegar a OCR (índice 15)
             win.navigate_to_panel("ocr")
-            assert win.lazy_factory.is_instantiated(14) is True
+            assert win.lazy_factory.is_instantiated(15) is True
             assert win.lazy_factory.is_instantiated("ocr") is True
 
-            # 7. Navegar a Settings (índice 15)
+            # 7. Navegar a Settings (índice 16)
             win.navigate_to_tool("settings")
 
-            assert win.lazy_factory.is_instantiated(15) is True
+            assert win.lazy_factory.is_instantiated(16) is True
             assert win.lazy_factory.is_instantiated("settings") is True
-            sett_panel = win.panels[15]
+            sett_panel = win.panels[16]
             assert isinstance(sett_panel, SettingsPanel)
             assert win.stack.currentWidget() is sett_panel
 

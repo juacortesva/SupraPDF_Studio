@@ -14,6 +14,7 @@ from ui.panels.ai_chat_panel import AIChatPanel
 from ui.panels.image_extractor_panel import ImageExtractorPanel
 from ui.panels.security_panel import SecurityPanel
 from ui.panels.editor_panel import EditorPanel
+from ui.panels.repair_panel import RepairPanel
 from ui.main_window import MainWindow
 
 
@@ -213,4 +214,43 @@ class TestComprehensiveI18n:
             sec_panel.close()
             editor_panel.close()
             i18n.set_language(original_lang)
+
+    def test_repair_panel_runtime_retranslation(self, qapp):
+        """Comprueba que RepairPanel responda inmediatamente al cambio de idioma."""
+        original_lang = i18n.current_language
+        panel = RepairPanel()
+        try:
+            # 1. Español
+            i18n.set_language("es")
+            assert panel.lbl_title.text() == "Reparación y Reconstrucción de PDF"
+            assert panel.btn_repair.text() == "Reparar Documento"
+
+            # 2. Inglés
+            i18n.set_language("en")
+            assert panel.lbl_title.text() == "PDF Repair & Reconstruction"
+            assert panel.btn_repair.text() == "Repair Document"
+
+            # 3. Francés
+            i18n.set_language("fr")
+            assert panel.lbl_title.text() == "Réparation et Reconstruction de PDF"
+            assert panel.btn_repair.text() == "Réparer le Document"
+
+            # 4. Portugués
+            i18n.set_language("pt")
+            assert panel.lbl_title.text() == "Reparação e Reconstrução de PDF"
+            assert panel.btn_repair.text() == "Reparar Documento"
+
+            # 5. Ruso
+            i18n.set_language("ru")
+            assert panel.lbl_title.text() == "Восстановление и реконструкция PDF"
+            assert panel.btn_repair.text() == "Восстановить документ"
+
+            # 6. Chino
+            i18n.set_language("zh")
+            assert panel.lbl_title.text() == "PDF 修复与重建"
+            assert panel.btn_repair.text() == "修复文档"
+        finally:
+            panel.close()
+            i18n.set_language(original_lang)
+
 

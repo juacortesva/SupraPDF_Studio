@@ -57,7 +57,8 @@
     "compare": "比较",
     "ocr": "OCR 识别",
     "about_tooltip": "查看系统信息、许可证和条款（关于）",
-    "offline_status": "● 100% 离线"
+    "offline_status": "● 100% 离线",
+    "repair": "修复 PDF"
   },
   "buttons": {
     "browse": "浏览...",
@@ -636,7 +637,8 @@
     "btn_confirm": "开始使用 SupraPDF Studio"
   },
   "tools": {
-    "repair_pdf": "修复受损 PDF..."
+    "repair_pdf": "修复受损 PDF...",
+    "repair": "修复 PDF"
   },
   "ocr": {
     "title": "高精度 OCR 识别",
@@ -657,5 +659,19 @@
     "tools": {
       "repair_pdf": "修复损坏的 PDF..."
     }
+  },
+  "repair_panel": {
+    "title": "PDF 修复与重建",
+    "desc": "重建损坏的 xref 表并清理不可读的数据流。",
+    "btn_repair": "修复文档",
+    "success_msg": "文档修复成功。",
+    "card_title": "高级重建模式",
+    "card_desc": "对 xref 表执行深度恢复，清理页面树并对压缩对象进行碎片整理。",
+    "feat_xref": "• 自动重建损坏或截断的 XRef 表。",
+    "feat_streams": "• 清理并整理页面和对象数据流碎片。",
+    "feat_fallback": "• 基于 PyMuPDF 的冗余辅助恢复引擎。",
+    "output_label": "修复后的 PDF 文件名：",
+    "no_file": "请选择要修复的 PDF 文件。",
+    "processing": "正在修复和重建 PDF..."
   }
 }

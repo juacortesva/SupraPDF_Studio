@@ -77,6 +77,7 @@ from ui.panels.organize_panel import OrganizePanel
 from ui.panels.convert_panel import ConvertPanel
 from ui.panels.editor_panel import EditorPanel
 from ui.panels.image_extractor_panel import ImageExtractorPanel
+from ui.panels.repair_panel import RepairPanel
 from ui.panels.ocr_panel import OCRPanel
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.ai_chat_panel import AIChatPanel
@@ -234,15 +235,16 @@ class AntigravityDualHeader(QWidget):
             (4, "sidebar.split", "Dividir PDF", "fa5s.cut"),
             (5, "sidebar.compress", "Comprimir PDF", "fa5s.compress-arrows-alt"),
             (6, "sidebar.security", "Seguridad AES-256", "fa5s.lock"),
-            (7, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
-            (8, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
-            (9, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
-            (10, "sidebar.image_extractor", "Extraer Imágenes", "fa5s.images"),
-            (11, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
-            (12, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
-            (13, "sidebar.compare", "Comparar Documentos", "fa5s.columns"),
-            (14, "sidebar.ocr", "Reconocimiento OCR", "fa5s.eye"),
-            (15, "sidebar.settings", "Configuración y Preferencias", "fa5s.cog"),
+            (7, "sidebar.repair", "Reparar PDF", "fa5s.wrench"),
+            (8, "sidebar.organize", "Organizar Páginas", "fa5s.th-large"),
+            (9, "sidebar.convert", "Conversiones Bidireccionales", "fa5s.exchange-alt"),
+            (10, "sidebar.editor", "Editor Visual Interactivo", "fa5s.edit"),
+            (11, "sidebar.image_extractor", "Extraer Imágenes", "fa5s.images"),
+            (12, "sidebar.history", "Historial y Auditoría", "fa5s.history"),
+            (13, "sidebar.metadata", "Metadatos Forenses", "fa5s.fingerprint"),
+            (14, "sidebar.compare", "Comparar Documentos", "fa5s.columns"),
+            (15, "sidebar.ocr", "Reconocimiento OCR", "fa5s.eye"),
+            (16, "sidebar.settings", "Configuración y Preferencias", "fa5s.cog"),
         ]
         self.tool_actions = []
         self.action_ocr = None
@@ -253,11 +255,6 @@ class AntigravityDualHeader(QWidget):
             self.tool_actions.append((act, key, tname))
             if key == "sidebar.ocr":
                 self.action_ocr = act
-
-        self.menu_tools.addSeparator()
-        self.act_quick_repair = QAction(qta.icon("fa5s.wrench", color="#22C55E"), tr("menu.tools.repair_pdf", "Reparar PDF dañado..."), self)
-        self.act_quick_repair.triggered.connect(self.win._open_pdf_repair_flow)
-        self.menu_tools.addAction(self.act_quick_repair)
 
         self.btn_tools.setMenu(self.menu_tools)
         self.update_beta_visibility()
@@ -1013,52 +1010,54 @@ class AntigravityDualHeader(QWidget):
         self.search_input.clear()
 
         if "inicio" in q or "home" in q or "dashboard" in q:
-            self.win.navigate_to_tool(0)
+            self.win.navigate_to_tool("home")
         elif "ia" in q or "asistente" in q or "nlu" in q or "agente" in q:
-            self.win.navigate_to_tool(1)
+            self.win.navigate_to_tool("ai_assistant")
         elif "visor" in q or "leer" in q or "visualiz" in q or "abrir" in q:
-            self.win.navigate_to_tool(2)
+            self.win.navigate_to_tool("viewer")
         elif "unir" in q or "combinar" in q or "merge" in q:
-            self.win.navigate_to_tool(3)
+            self.win.navigate_to_tool("merge")
         elif "dividir" in q or "extraer" in q or "split" in q:
-            self.win.navigate_to_tool(4)
+            self.win.navigate_to_tool("split")
         elif "comprimir" in q or "peso" in q or "compress" in q:
-            self.win.navigate_to_tool(5)
+            self.win.navigate_to_tool("compress")
         elif "seguridad" in q or "cifrar" in q or "clave" in q or "desbloquear" in q:
-            self.win.navigate_to_tool(6)
+            self.win.navigate_to_tool("security")
+        elif "reparar" in q or "repair" in q or "corrupt" in q or "reconstru" in q:
+            self.win.navigate_to_tool("repair")
         elif "organizar" in q or "rotar" in q or "eliminar" in q:
-            self.win.navigate_to_tool(7)
+            self.win.navigate_to_tool("organize")
         elif "powerpoint" in q or "pptx" in q:
-            self.win.navigate_to_tool(8)
-            conv_panel = self.win.panels[8]
+            self.win.navigate_to_tool("convert")
+            conv_panel = self.win.lazy_factory.get_or_create("convert")
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("pptx")
         elif "word" in q or "docx" in q:
-            self.win.navigate_to_tool(8)
-            conv_panel = self.win.panels[8]
+            self.win.navigate_to_tool("convert")
+            conv_panel = self.win.lazy_factory.get_or_create("convert")
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("docx")
         elif "excel" in q or "xlsx" in q:
-            self.win.navigate_to_tool(8)
-            conv_panel = self.win.panels[8]
+            self.win.navigate_to_tool("convert")
+            conv_panel = self.win.lazy_factory.get_or_create("convert")
             conv_panel._switch_flow(1)
             conv_panel.view_from_pdf.select_format("xlsx")
         elif "conver" in q or "exportar" in q:
-            self.win.navigate_to_tool(8)
+            self.win.navigate_to_tool("convert")
         elif "editor" in q or "anotar" in q or "firmar" in q:
-            self.win.navigate_to_tool(9)
+            self.win.navigate_to_tool("editor")
         elif "extraer" in q or "foto" in q or "imagen" in q:
-            self.win.navigate_to_tool(10)
+            self.win.navigate_to_tool("image_extractor")
         elif "historial" in q or "auditor" in q:
-            self.win.navigate_to_tool(11)
+            self.win.navigate_to_tool("history")
         elif "metadato" in q or "forense" in q or "xmp" in q or "sanitiz" in q:
-            self.win.navigate_to_tool(12)
+            self.win.navigate_to_tool("metadata")
         elif "compar" in q or "diferencia" in q or "diff" in q:
-            self.win.navigate_to_tool(13)
+            self.win.navigate_to_tool("compare")
         elif "ocr" in q or "reconoc" in q or "escan" in q:
-            self.win.navigate_to_tool(14)
+            self.win.navigate_to_tool("ocr")
         elif "config" in q or "preferencia" in q or "ajuste" in q or "margen" in q:
-            self.win.navigate_to_tool(15)
+            self.win.navigate_to_tool("settings")
         elif "cargar" in q or "abrir" in q or "documento" in q:
             self.win._quick_open_document()
 
@@ -1087,8 +1086,6 @@ class AntigravityDualHeader(QWidget):
         self.btn_tools.setText(tr("header.menu_tools", "Herramientas"))
         for act, key, def_name in self.tool_actions:
             act.setText(tr(key, def_name))
-        if hasattr(self, "act_quick_repair"):
-            self.act_quick_repair.setText(tr("menu.tools.repair_pdf", "Reparar PDF dañado..."))
         self.update_beta_visibility()
 
         self.btn_ayuda.setText(tr("header.menu_help", "Ayuda"))
@@ -1176,22 +1173,26 @@ class MainWindow(QMainWindow):
         "split": 4,
         "compress": 5,
         "security": 6,
-        "organize": 7,
-        "convert": 8,
-        "editor": 9,
-        "image_extractor": 10,
-        "extraer_imagenes": 10,
-        "extractor": 10,
-        "history": 11,
-        "metadata": 12,
-        "metadatos": 12,
-        "compare": 13,
-        "comparar": 13,
-        "comparator": 13,
-        "ocr": 14,
-        "reconocimiento_ocr": 14,
-        "settings": 15,
-        "config": 15,
+        "repair": 7,
+        "reparar": 7,
+        "reparacion": 7,
+        "reconstruir": 7,
+        "organize": 8,
+        "convert": 9,
+        "editor": 10,
+        "image_extractor": 11,
+        "extraer_imagenes": 11,
+        "extractor": 11,
+        "history": 12,
+        "metadata": 13,
+        "metadatos": 13,
+        "compare": 14,
+        "comparar": 14,
+        "comparator": 14,
+        "ocr": 15,
+        "reconocimiento_ocr": 15,
+        "settings": 16,
+        "config": 16,
     }
 
     def __init__(self, initial_file: Optional[str] = None):
@@ -1476,38 +1477,39 @@ class MainWindow(QMainWindow):
         self.lazy_factory.register_panel("split", SplitPanel, index=4)
         self.lazy_factory.register_panel("compress", CompressPanel, index=5)
         self.lazy_factory.register_panel("security", SecurityPanel, index=6)
-        self.lazy_factory.register_panel("organize", OrganizePanel, index=7)
-        self.lazy_factory.register_panel("convert", ConvertPanel, index=8)
-        self.lazy_factory.register_panel("editor", EditorPanel, index=9)
+        self.lazy_factory.register_panel("repair", RepairPanel, index=7, aliases=["reparar", "reparacion", "reconstruir"])
+        self.lazy_factory.register_panel("organize", OrganizePanel, index=8)
+        self.lazy_factory.register_panel("convert", ConvertPanel, index=9)
+        self.lazy_factory.register_panel("editor", EditorPanel, index=10)
         self.lazy_factory.register_panel(
             "image_extractor",
             ImageExtractorPanel,
-            index=10,
+            index=11,
             aliases=["extraer_imagenes", "extractor"]
         )
-        self.lazy_factory.register_panel("history", HistoryPanel, index=11)
-        self.lazy_factory.register_panel("metadata", MetadataPanel, index=12, aliases=["metadatos"])
+        self.lazy_factory.register_panel("history", HistoryPanel, index=12)
+        self.lazy_factory.register_panel("metadata", MetadataPanel, index=13, aliases=["metadatos"])
 
         def _create_compare():
             p = ComparePanel()
             p.action_requested.connect(self._on_viewer_action_requested)
             return p
 
-        self.lazy_factory.register_panel("compare", _create_compare, index=13, aliases=["comparar", "comparator"])
+        self.lazy_factory.register_panel("compare", _create_compare, index=14, aliases=["comparar", "comparator"])
 
         def _create_ocr():
             p = OCRPanel()
             p.action_requested.connect(self._on_viewer_action_requested)
             return p
 
-        self.lazy_factory.register_panel("ocr", _create_ocr, index=14, aliases=["reconocimiento_ocr"])
+        self.lazy_factory.register_panel("ocr", _create_ocr, index=15, aliases=["reconocimiento_ocr"])
 
         def _create_settings():
             p = SettingsPanel()
             p.settings_saved.connect(self._on_settings_saved)
             return p
 
-        self.lazy_factory.register_panel("settings", _create_settings, index=15, aliases=["config"])
+        self.lazy_factory.register_panel("settings", _create_settings, index=16, aliases=["config"])
 
     @property
     def settings_panel(self) -> SettingsPanel:
@@ -1624,7 +1626,8 @@ class MainWindow(QMainWindow):
     def open_settings(self):
         """Abre el panel de Configuración y sincroniza el estado de la UI (UX06)."""
         self.lazy_factory.get_or_create("settings")
-        self._switch_panel(15, record_history=not self._navigating_history)
+        sett_idx = self.TOOL_INDEX_MAP.get("settings", 16)
+        self._switch_panel(sett_idx, record_history=not self._navigating_history)
         if hasattr(self, "sidebar") and hasattr(self.sidebar, "_buttons"):
             for btn in self.sidebar._buttons:
                 btn.set_active(False)
@@ -1636,7 +1639,8 @@ class MainWindow(QMainWindow):
         else:
             idx = target
         if idx is not None:
-            if idx == 15 or target in ("settings", "config"):
+            sett_idx = self.TOOL_INDEX_MAP.get("settings", 16)
+            if idx == sett_idx or target in ("settings", "config"):
                 self.open_settings()
             else:
                 self.sidebar._select_tool(idx, emit_signal=True)
@@ -1748,11 +1752,13 @@ class MainWindow(QMainWindow):
         dlg = AboutDialog(self)
         dlg.exec()
 
-    def _open_pdf_repair_flow(self):
-        """Abre el diálogo modal de reparación y recuperación profunda de PDFs dañados."""
-        from ui.dialogs.repair_dialog import RepairDialog
-        dlg = RepairDialog(parent=self)
-        dlg.exec()
+    def _open_pdf_repair_flow(self, file_path: Optional[str] = None):
+        """Navega al panel oficial de reparación de PDFs y opcionalmente carga un archivo."""
+        self.navigate_to_tool("repair")
+        if file_path:
+            p = self.lazy_factory.get_or_create("repair")
+            if hasattr(p, "_load_file"):
+                p._load_file(file_path)
 
     def _handle_pipeline_transfer(self, target_tool_id: str, file_path: str):
         """

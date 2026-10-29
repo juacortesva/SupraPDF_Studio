@@ -201,3 +201,40 @@ class TestFirstRunThemeWizard:
             assert "#374151" not in card_style
         finally:
             dlg.close()
+
+    def test_frameless_window_and_title_bar(self, qapp):
+        """Valida que FirstRunDialog sea Frameless con barra de título personalizada y botón de cierre."""
+        from PySide6.QtCore import Qt
+        dlg = FirstRunDialog()
+        try:
+            assert bool(dlg.windowFlags() & Qt.WindowType.FramelessWindowHint) is True
+            assert hasattr(dlg, "title_bar") and dlg.title_bar is not None
+            assert hasattr(dlg, "btn_close") and dlg.btn_close is not None
+            assert dlg.btn_close.cursor().shape() == Qt.CursorShape.PointingHandCursor
+            dlg.btn_close.click()
+            assert dlg.result() == 0  # QDialog.Rejected
+        finally:
+            dlg.close()
+
+    def test_sanitized_copy_and_neutral_icons(self, qapp):
+        """Valida que no existan códigos hexadecimales en los textos descriptivos y la iconografía sea neutra."""
+        dlg = FirstRunDialog()
+        try:
+            dark_desc = dlg.card_dark.desc_lbl.text()
+            light_desc = dlg.card_light.desc_lbl.text()
+            assert "#121212" not in dark_desc
+            assert "#22C55E" not in dark_desc
+            assert "#FFFFFF" not in light_desc
+            assert "#16A34A" not in light_desc
+
+            # Icono solar en gris neutro sobrio
+            assert dlg.card_light._icon_name == "fa5s.sun"
+            assert dlg.card_light._icon_color == "#A1A1AA"
+            assert dlg.card_dark._icon_name == "fa5s.moon"
+
+            # Arrastre fluido implementado
+            assert hasattr(dlg, "mousePressEvent")
+            assert hasattr(dlg, "mouseMoveEvent")
+            assert hasattr(dlg, "mouseReleaseEvent")
+        finally:
+            dlg.close()

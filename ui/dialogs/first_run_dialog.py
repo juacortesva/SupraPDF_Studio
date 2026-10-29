@@ -6,7 +6,7 @@ en el primer arranque de la suite, con reactividad en tiempo real y paleta Onyx 
 from typing import Optional
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFrame, QSizePolicy, QComboBox
+    QPushButton, QFrame, QSizePolicy, QComboBox, QWidget
 )
 from PySide6.QtCore import Qt, Signal, QSettings, QSize
 import qtawesome as qta
@@ -133,8 +133,8 @@ class ThemeSelectionCard(QFrame):
             bg_color = "#18181B" if is_dark_active else "#F9FAFB"
             radio_color = "#71717A" if is_dark_active else "#9CA3AF"
             radio_icon_name = "fa5s.circle"
-            title_color = "#F4F4F5" if is_dark_active else "#111827"
-            desc_color = "#A1A1AA" if is_dark_active else "#6B7280"
+            title_color = "#F4F4F5" if is_dark_active else "#18181B"
+            desc_color = "#A1A1AA" if is_dark_active else "#52525B"
 
         self.setStyleSheet(f"""
             ThemeSelectionCard {{
@@ -169,8 +169,11 @@ class FirstRunDialog(QDialog):
     def __init__(self, parent: Optional[QDialog] = None):
         super().__init__(parent)
         self.setWindowTitle(tr("first_run.dialog_title", "Bienvenido a SupraPDF Studio Onyx"))
-        self.setFixedSize(620, 560)
+        self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, False)
+        self.setFixedSize(620, 580)
         self.setModal(True)
+        self._drag_pos = None
         self._selected_theme = "dark"  # Modo oscuro Onyx por defecto recomendado
 
         self._setup_ui()
@@ -180,20 +183,74 @@ class FirstRunDialog(QDialog):
     def _setup_ui(self):
         is_dark = get_resolved_theme() == "dark"
         dialog_bg = "#121212" if is_dark else "#FFFFFF"
-        title_color = "#FFFFFF" if is_dark else "#111827"
-        subtitle_color = "#A1A1AA" if is_dark else "#4B5563"
+        title_color = "#FFFFFF" if is_dark else "#18181B"
+        subtitle_color = "#A1A1AA" if is_dark else "#52525B"
         card_border = "#27272A" if is_dark else "#E5E7EB"
         ctrl_bg = "#18181B" if is_dark else "#F9FAFB"
 
         self.setStyleSheet(f"""
-            QDialog {{
+            FirstRunDialog {{
                 background-color: {dialog_bg};
+                border: 1px solid {card_border};
             }}
         """)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 24, 32, 24)
-        layout.setSpacing(16)
+        root_layout = QVBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        # ── Barra de título personalizada Frameless (38px) ──
+        self.title_bar = QFrame(self)
+        self.title_bar.setFixedHeight(38)
+        self.title_bar.setStyleSheet(f"""
+            QFrame {{
+                background-color: {dialog_bg};
+                border: none;
+                border-bottom: 1px solid {card_border};
+            }}
+        """)
+        tb_layout = QHBoxLayout(self.title_bar)
+        tb_layout.setContentsMargins(14, 0, 8, 0)
+        tb_layout.setSpacing(8)
+
+        self.icon_title = QLabel()
+        self.icon_title.setPixmap(get_icon("fa5s.gem", color=ACCENT).pixmap(16, 16))
+        self.icon_title.setStyleSheet("background: transparent; border: none;")
+        tb_layout.addWidget(self.icon_title)
+
+        self.lbl_window_title = QLabel(tr("first_run.dialog_title", "Bienvenido a SupraPDF Studio Onyx"))
+        self.lbl_window_title.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #A1A1AA; background: transparent; border: none;")
+        tb_layout.addWidget(self.lbl_window_title)
+
+        tb_layout.addStretch()
+
+        self.btn_close = QPushButton()
+        self.btn_close.setFixedSize(28, 28)
+        self.btn_close.setIcon(get_icon("fa5s.times", color="#A1A1AA"))
+        self.btn_close.setIconSize(QSize(13, 13))
+        self.btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_close.setToolTip(tr("common.close", "Cerrar"))
+        self.btn_close.setStyleSheet("""
+            QPushButton {{
+                background: transparent;
+                border: none;
+                border-radius: 4px;
+            }}
+            QPushButton:hover {{
+                background-color: #EF4444;
+            }}
+        """)
+        self.btn_close.clicked.connect(self.reject)
+        tb_layout.addWidget(self.btn_close)
+
+        root_layout.addWidget(self.title_bar)
+
+        # ── Contenedor principal de contenidos ──
+        content_widget = QWidget(self)
+        content_widget.setStyleSheet("background: transparent;")
+        layout = QVBoxLayout(content_widget)
+        layout.setContentsMargins(32, 20, 32, 24)
+        layout.setSpacing(14)
 
         # ── 1. Cabecera con Logotipo y Saludo ──
         header_layout = QVBoxLayout()
@@ -275,7 +332,7 @@ class FirstRunDialog(QDialog):
             title=tr("first_run.theme_dark_title", "Tema Oscuro (Recomendado)"),
             description=tr(
                 "first_run.theme_dark_desc",
-                "Paleta profunda esmeralda de alto contraste (#121212 / #22C55E). Ideal para sesiones prolongadas y menor fatiga visual."
+                "Paleta oscura de alto contraste optimizada para reducir la fatiga visual en sesiones prolongadas."
             ),
             icon_name="fa5s.moon",
             icon_color=ACCENT,
@@ -291,10 +348,10 @@ class FirstRunDialog(QDialog):
             title=tr("first_run.theme_light_title", "Tema Claro"),
             description=tr(
                 "first_run.theme_light_desc",
-                "Paleta luminosa y limpia de alta legibilidad (#FFFFFF / #16A34A). Óptima para entornos iluminados y lectura documental."
+                "Paleta clara y luminosa óptima para entornos iluminados y lectura documental extendida."
             ),
             icon_name="fa5s.sun",
-            icon_color="#F59E0B",
+            icon_color="#A1A1AA",
             recommended=False,
             parent=self
         )
@@ -336,12 +393,13 @@ class FirstRunDialog(QDialog):
         btn_layout.addWidget(self.btn_confirm)
 
         layout.addLayout(btn_layout)
+        root_layout.addWidget(content_widget)
 
     def _update_combo_style(self):
         is_dark = get_resolved_theme() == "dark"
         bg_col = "#18181B" if is_dark else "#FFFFFF"
         bdr_col = "#27272A" if is_dark else "#D1D5DB"
-        txt_col = "#FFFFFF" if is_dark else "#111827"
+        txt_col = "#FFFFFF" if is_dark else "#18181B"
         self.combo_lang.setStyleSheet(f"""
             QComboBox {{
                 background-color: {bg_col};
@@ -377,9 +435,36 @@ class FirstRunDialog(QDialog):
         if lang_code and lang_code != i18n.get_current_language():
             i18n.set_language(lang_code)
 
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            wh = self.windowHandle()
+            if wh is not None and hasattr(wh, "startSystemMove"):
+                wh.startSystemMove()
+                event.accept()
+                return
+            self._drag_pos = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            event.accept()
+        else:
+            super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if hasattr(self, "_drag_pos") and self._drag_pos is not None and (event.buttons() & Qt.MouseButton.LeftButton):
+            self.move(event.globalPosition().toPoint() - self._drag_pos)
+            event.accept()
+        else:
+            super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        self._drag_pos = None
+        super().mouseReleaseEvent(event)
+
     def retranslate_ui(self, lang_code: Optional[str] = None):
         """Actualiza dinámicamente los textos de la interfaz al cambiar de idioma."""
         self.setWindowTitle(tr("first_run.dialog_title", "Bienvenido a SupraPDF Studio Onyx"))
+        if hasattr(self, "lbl_window_title"):
+            self.lbl_window_title.setText(tr("first_run.dialog_title", "Bienvenido a SupraPDF Studio Onyx"))
+        if hasattr(self, "btn_close"):
+            self.btn_close.setToolTip(tr("common.close", "Cerrar"))
         self.title_lbl.setText(tr("first_run.title", "Bienvenido a SupraPDF Studio Onyx"))
         self.subtitle_lbl.setText(tr("first_run.subtitle", "100% Offline, Rápido y Privado. Configura tu idioma y preferencia visual para comenzar:"))
         self.lbl_lang.setText(tr("first_run.language_label", "Idioma del Sistema:"))
@@ -389,7 +474,7 @@ class FirstRunDialog(QDialog):
             title=tr("first_run.theme_dark_title", "Tema Oscuro (Recomendado)"),
             description=tr(
                 "first_run.theme_dark_desc",
-                "Paleta profunda esmeralda de alto contraste (#121212 / #22C55E). Ideal para sesiones prolongadas y menor fatiga visual."
+                "Paleta oscura de alto contraste optimizada para reducir la fatiga visual en sesiones prolongadas."
             ),
             badge_text=tr("first_run.badge_recommended", " RECOMENDADO ")
         )
@@ -397,7 +482,7 @@ class FirstRunDialog(QDialog):
             title=tr("first_run.theme_light_title", "Tema Claro"),
             description=tr(
                 "first_run.theme_light_desc",
-                "Paleta luminosa y limpia de alta legibilidad (#FFFFFF / #16A34A). Óptima para entornos iluminados y lectura documental."
+                "Paleta clara y luminosa óptima para entornos iluminados y lectura documental extendida."
             )
         )
         self.btn_confirm.setText(tr("first_run.btn_confirm", "Comenzar a usar SupraPDF Studio"))

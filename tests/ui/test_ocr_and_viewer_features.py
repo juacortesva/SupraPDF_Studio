@@ -8,13 +8,14 @@ import pymupdf as fitz
 
 from ui.panels.viewer_panel import ViewerPanel
 from ui.panels.editor_panel import EditorPanel
-from ui.panels.convert_panel import ConvertPanel, OcrConvertView
+from ui.panels.convert_panel import ConvertPanel
 from core.ocr.ocr_engine import ocr_engine, OCREngine
 from core.ocr.ocr_tasks import get_language_options, DEFAULT_LANG
 from unittest.mock import patch as mock_patch
 from pathlib import Path
 from utils.tooltip import show_message, TooltipManager, SupraToolTip
 from utils.theme import get_tooltip_colors
+from core.settings_manager import settings_manager
 
 
 @pytest.fixture
@@ -55,15 +56,21 @@ def test_viewer_panel_text_selection_and_no_cyan(qapp, sample_pdf):
         assert "#06B6D4" not in side_style
         assert "#06B6D4" not in tabs_style
 
-        # Botón OCR integrado
+        # Botón OCR integrado (reactivo a preferencia beta)
         assert hasattr(panel, "btn_ocr")
+        settings_manager.set("enable_beta_features", True, save_now=False)
+        panel.update_beta_visibility()
         assert not panel.btn_ocr.isHidden()
+        settings_manager.set("enable_beta_features", False, save_now=False)
+        panel.update_beta_visibility()
+        assert panel.btn_ocr.isHidden()
 
         # Selección de toda la página
         panel._select_all_page_text()
         text = panel.selected_text()
         assert "SupraPDF Studio Onyx" in text
     finally:
+        settings_manager.set("enable_beta_features", False, save_now=False)
         panel.close_document()
 
 
@@ -94,6 +101,7 @@ def test_viewer_search_crash_resilience(qapp, sample_pdf):
         panel._next_match()
         panel._prev_match()
     finally:
+        settings_manager.set("enable_beta_features", False, save_now=False)
         panel.close_document()
 
 
@@ -114,23 +122,21 @@ def test_editor_copy_page_text(qapp, sample_pdf):
             panel._thumb_thread.wait(2000)
 
 
-def test_convert_panel_ocr_flow_integration(qapp):
+def test_convert_panel_clean_bidirectional_flows(qapp):
     panel = ConvertPanel()
-    assert hasattr(panel, "btn_flow_ocr")
-    assert hasattr(panel, "view_ocr")
-    assert isinstance(panel.view_ocr, OcrConvertView)
+    assert hasattr(panel, "btn_flow_to_pdf")
+    assert hasattr(panel, "btn_flow_from_pdf")
+    assert not hasattr(panel, "btn_flow_ocr")
+    assert not hasattr(panel, "view_ocr")
+    assert panel.stack.count() == 2
 
-    # Conmutar al flujo OCR (índice 2)
-    panel._switch_flow(2)
-    assert panel.stack.currentIndex() == 2
-    assert panel.btn_flow_ocr.isChecked()
-
-    # Opciones de OCR
-    ocr_view = panel.view_ocr
-    assert hasattr(ocr_view, "combo_lang")
-    assert ocr_view.combo_lang.count() >= 1
-    assert hasattr(ocr_view, "btn_ocr")
-    assert hasattr(ocr_view, "output_name_bar")
+    # Conmutar entre los dos flujos
+    panel._switch_flow(1)
+    assert panel.stack.currentIndex() == 1
+    assert panel.btn_flow_from_pdf.isChecked()
+    panel._switch_flow(0)
+    assert panel.stack.currentIndex() == 0
+    assert panel.btn_flow_to_pdf.isChecked()
 
 
 def test_ocr_tasks_language_options():
@@ -227,4 +233,5 @@ def test_viewer_search_cleanup_on_new_file(qapp, sample_pdf, tmp_path):
         assert panel.lbl_match_count.text() == "0 coincidencias"
         assert panel._current_file == str(file_b.resolve())
     finally:
+        settings_manager.set("enable_beta_features", False, save_now=False)
         panel.close_document()

@@ -544,9 +544,9 @@
     "language_label": "系统语言：",
     "theme_label": "外观主题：",
     "theme_dark_title": "深色主题（推荐）",
-    "theme_dark_desc": "高对比度深祖母绿调色板（#121212 / #22C55E）。适合长时间工作且有效减轻视力疲劳。",
+    "theme_dark_desc": "高对比度深色调色板，专为减少长时间使用时的视疲劳而优化。",
     "theme_light_title": "浅色主题",
-    "theme_light_desc": "清晰明亮的高可读性调色板（#FFFFFF / #16A34A）。适合明亮环境及白天文档阅读。",
+    "theme_light_desc": "明亮清晰的浅色调色板，非常适合采光良好的环境和长时间文档阅读。",
     "badge_recommended": " 推荐 ",
     "btn_confirm": "开始使用 SupraPDF Studio"
   },
@@ -567,5 +567,10 @@
     "open_viewer": "在查看器中打开",
     "optimize_size": "使用原生压缩优化文件体积（JPEG-75 + 120 DPI 防护栏）",
     "starting": "正在启动光学预处理和 OCR 识别..."
+  },
+  "menu": {
+    "tools": {
+      "repair_pdf": "修复损坏的 PDF..."
+    }
   }
 }

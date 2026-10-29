@@ -6,6 +6,7 @@ from core.settings_manager import settings_manager
 from ui.panels.settings_panel import SettingsPanel
 from ui.panels.viewer_panel import ViewerPanel
 from ui.sidebar import Sidebar
+from ui.main_window import MainWindow
 
 
 def test_settings_beta_features_toggle(qapp):
@@ -37,3 +38,25 @@ def test_settings_beta_features_toggle(qapp):
     finally:
         settings_manager.set("enable_beta_features", False, save_now=True)
         panel.close()
+
+
+def test_header_menu_ocr_visibility_toggle(qapp):
+    """Verifica que la acción OCR en el menú Herramientas responda dinámicamente al toggle de beta."""
+    settings_manager.set("enable_beta_features", False, save_now=True)
+    win = MainWindow()
+    try:
+        assert hasattr(win.header, "action_ocr")
+        assert win.header.action_ocr is not None
+        assert win.header.action_ocr.isVisible() is False
+
+        # Activar funciones Beta
+        settings_manager.set("enable_beta_features", True, save_now=True)
+        win.header.update_beta_visibility()
+        assert win.header.action_ocr.isVisible() is True
+
+        # Desactivar funciones Beta
+        settings_manager.set("enable_beta_features", False, save_now=True)
+        win.header.update_beta_visibility()
+        assert win.header.action_ocr.isVisible() is False
+    finally:
+        win.close()

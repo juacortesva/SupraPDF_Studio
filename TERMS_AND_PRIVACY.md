@@ -1,6 +1,6 @@
 # Términos de Uso y Política de Privacidad — SupraPDF Studio
 
-**Versión:** 1.0.3 Verdant  
+**Versión:** 1.1.0 Onyx  
 **Última actualización:** 2026  
 **Autor y Titular de Derechos:** Juan Cortés / SupraPDF Studio Core Team  
 **Licencia de Software:** Licencia Propietaria / Contrato de Licencia de Usuario Final (EULA)  
@@ -39,7 +39,7 @@ SupraPDF Studio se distribuye bajo los términos del **Contrato de Licencia de U
 
 Para consultas técnicas, auditorías de seguridad, reporte de incidencias o licenciamiento corporativo:
 
-- **Sitio Web Oficial:** [https://suprapdf-studio-web.juacortesva.workers.dev/](https://suprapdf-studio-web.juacortesva.workers.dev/)
-- **Repositorio Oficial:** [https://github.com/juacortesva/suprapdf-studio-releases](https://github.com/juacortesva/suprapdf-studio-releases)
+- **Sitio Web Oficial:** [https://suprapdf.studio](https://suprapdf.studio)
+- **Repositorio Oficial:** [https://github.com/juandavidcortes/SupraPDF-Studio](https://github.com/juandavidcortes/SupraPDF-Studio)
 - **Contacto Oficial y Soporte:** juacortesva@unal.edu.co
 - **Titular:** Juan Cortés / SupraPDF Studio Core Team

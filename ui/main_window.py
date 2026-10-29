@@ -245,18 +245,22 @@ class AntigravityDualHeader(QWidget):
             (15, "sidebar.settings", "Configuración y Preferencias", "fa5s.cog"),
         ]
         self.tool_actions = []
+        self.action_ocr = None
         for idx, key, tname, ticon in self.tool_entries_meta:
             act = QAction(qta.icon(ticon, color="#22C55E"), tr(key, tname), self)
             act.triggered.connect(lambda _, i=idx: self.win.navigate_to_tool(i))
             self.menu_tools.addAction(act)
             self.tool_actions.append((act, key, tname))
+            if key == "sidebar.ocr":
+                self.action_ocr = act
 
         self.menu_tools.addSeparator()
-        self.act_quick_repair = QAction(qta.icon("fa5s.tools", color="#22C55E"), tr("tools.repair_pdf", "Reparar PDF dañado..."), self)
+        self.act_quick_repair = QAction(qta.icon("fa5s.tools", color="#22C55E"), tr("menu.tools.repair_pdf", "Reparar PDF dañado..."), self)
         self.act_quick_repair.triggered.connect(self.win._open_pdf_repair_flow)
         self.menu_tools.addAction(self.act_quick_repair)
 
         self.btn_tools.setMenu(self.menu_tools)
+        self.update_beta_visibility()
         top_layout.addWidget(self.btn_tools)
 
         # 4. Menú Ayuda
@@ -1083,6 +1087,9 @@ class AntigravityDualHeader(QWidget):
         self.btn_tools.setText(tr("header.menu_tools", "Herramientas"))
         for act, key, def_name in self.tool_actions:
             act.setText(tr(key, def_name))
+        if hasattr(self, "act_quick_repair"):
+            self.act_quick_repair.setText(tr("menu.tools.repair_pdf", "Reparar PDF dañado..."))
+        self.update_beta_visibility()
 
         self.btn_ayuda.setText(tr("header.menu_help", "Ayuda"))
         if hasattr(self, "act_website"):
@@ -1116,6 +1123,13 @@ class AntigravityDualHeader(QWidget):
         if hasattr(self, "btn_settings"):
             self.btn_settings.setText("")
             self.btn_settings.setToolTip(tr("header.btn_settings_tooltip", "Ajustes y Preferencias del Sistema"))
+
+    def update_beta_visibility(self):
+        """Muestra u oculta herramientas experimentales en los menús según enable_beta_features."""
+        from core.settings_manager import settings_manager
+        enabled = bool(settings_manager.get("enable_beta_features", False))
+        if hasattr(self, "action_ocr") and self.action_ocr is not None:
+            self.action_ocr.setVisible(enabled)
 
     # ── Eventos de ratón para arrastre fluido de la ventana frameless ──
     def mousePressEvent(self, event: QMouseEvent):
@@ -1551,6 +1565,8 @@ class MainWindow(QMainWindow):
             self.home_panel._update_greeting()
         if hasattr(self, "sidebar") and hasattr(self.sidebar, "update_beta_visibility"):
             self.sidebar.update_beta_visibility()
+        if hasattr(self, "header") and hasattr(self.header, "update_beta_visibility"):
+            self.header.update_beta_visibility()
         if self.lazy_factory.is_instantiated(2):
             viewer = self.panels[2]
             if hasattr(viewer, "update_beta_visibility"):

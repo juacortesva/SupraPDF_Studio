@@ -274,7 +274,7 @@ class AboutDialog(QDialog):
         principle_tools = tr("about.principle_tools", "<b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual, Metadatos forenses y Asistente IA offline.")
         footer_credits = tr(
             "about.footer_credits",
-            f"Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Contacto: <b>{APP_EMAIL}</b> • Licencia Propietaria / EULA.",
+            f"Desarrollado con pasión por <b>{APP_AUTHOR}</b>. Contacto: <b>{APP_EMAIL}</b> • SupraPDF Studio v1.1.0 Onyx (2026) • Licencia Propietaria / EULA.",
             author=APP_AUTHOR, email=APP_EMAIL
         )
 

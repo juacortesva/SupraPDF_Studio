@@ -544,9 +544,9 @@
     "language_label": "Idioma do Sistema:",
     "theme_label": "Tema Visual:",
     "theme_dark_title": "Tema Escuro (Recomendado)",
-    "theme_dark_desc": "Paleta esmeralda profunda de alto contraste (#121212 / #22C55E). Ideal para longas sessões de trabalho.",
+    "theme_dark_desc": "Paleta escura de alto contraste otimizada para reduzir o cansaço visual em sessões prolongadas.",
     "theme_light_title": "Tema Claro",
-    "theme_light_desc": "Paleta luminosa e limpa de alta legibilidade (#FFFFFF / #16A34A). Ideal para ambientes iluminados.",
+    "theme_light_desc": "Paleta clara e luminosa, ideal para ambientes iluminados e leitura prolongada de documentos.",
     "badge_recommended": " RECOMENDADO ",
     "btn_confirm": "Começar a usar o SupraPDF Studio"
   },
@@ -567,5 +567,10 @@
     "open_viewer": "Abrir no Visualizador",
     "optimize_size": "Otimizar tamanho com compressão nativa (JPEG-75 + 120 DPI)",
     "starting": "Iniciando pré-processamento óptico e OCR..."
+  },
+  "menu": {
+    "tools": {
+      "repair_pdf": "Reparar PDF corrompido..."
+    }
   }
 }

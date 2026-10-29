@@ -255,7 +255,7 @@ class AntigravityDualHeader(QWidget):
                 self.action_ocr = act
 
         self.menu_tools.addSeparator()
-        self.act_quick_repair = QAction(qta.icon("fa5s.tools", color="#22C55E"), tr("menu.tools.repair_pdf", "Reparar PDF dañado..."), self)
+        self.act_quick_repair = QAction(qta.icon("fa5s.wrench", color="#22C55E"), tr("menu.tools.repair_pdf", "Reparar PDF dañado..."), self)
         self.act_quick_repair.triggered.connect(self.win._open_pdf_repair_flow)
         self.menu_tools.addAction(self.act_quick_repair)
 
@@ -1749,13 +1749,10 @@ class MainWindow(QMainWindow):
         dlg.exec()
 
     def _open_pdf_repair_flow(self):
-        """Abre el flujo de reparación de PDFs dañados navegando a la pestaña de reparación."""
-        self.navigate_to_tool(6)  # Panel de Seguridad (index 6)
-        if hasattr(self, "panels") and len(self.panels) > 6:
-            sec_panel = self.panels[6]
-            if hasattr(sec_panel, "tabs"):
-                sec_panel.tabs.setCurrentIndex(3)  # Pestaña 'Reparar PDF'
-                sec_panel._on_tab_changed(3)
+        """Abre el diálogo modal de reparación y recuperación profunda de PDFs dañados."""
+        from ui.dialogs.repair_dialog import RepairDialog
+        dlg = RepairDialog(parent=self)
+        dlg.exec()
 
     def _handle_pipeline_transfer(self, target_tool_id: str, file_path: str):
         """

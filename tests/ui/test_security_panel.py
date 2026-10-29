@@ -68,7 +68,9 @@ class TestSecurityPanelResponsiveness:
             assert hasattr(panel, "btn_encrypt")
             assert hasattr(panel, "btn_decrypt")
             assert hasattr(panel, "btn_watermark")
-            assert hasattr(panel, "btn_repair")
+            assert hasattr(panel, "card_watermark")
+            assert hasattr(panel, "slider_wm_opacity")
+            assert panel.tabs.count() == 3
             assert panel.btn_encrypt.minimumHeight() >= 40
         finally:
             panel.close()

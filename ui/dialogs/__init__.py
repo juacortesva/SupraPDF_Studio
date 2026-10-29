@@ -6,6 +6,7 @@ from ui.dialogs.signature_dialog import SignatureDialog, SignaturePadCanvas, rem
 from ui.dialogs.header_footer_dialog import HeaderFooterDialog
 from ui.dialogs.ai_help_dialog import AIHelpDialog, AICapabilitiesDialog, should_show_ai_onboarding, set_show_ai_onboarding
 from ui.dialogs.first_run_dialog import FirstRunDialog, is_first_run, set_first_run_completed
+from ui.dialogs.repair_dialog import RepairDialog
 
 __all__ = [
     "AboutDialog",
@@ -20,4 +21,5 @@ __all__ = [
     "FirstRunDialog",
     "is_first_run",
     "set_first_run_completed",
+    "RepairDialog",
 ]

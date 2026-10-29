@@ -852,6 +852,108 @@ class EditorPanel(BasePanel):
                 k, d = hint_keys[cur_mode]
                 self.lbl_mode_hint.setText(tr(k, d))
 
+        # Título de barra lateral de herramientas
+        if hasattr(self, "tools_title"):
+            self.tools_title.setText(tr("visual_editor.tools_title", "HERRAMIENTAS DE EDICIÓN"))
+
+        # Pestañas laterales de herramientas
+        if hasattr(self, "tool_tabs") and self.tool_tabs.count() >= 4:
+            self.tool_tabs.setTabText(0, tr("visual_editor.tab_canvas", "Lienzo"))
+            self.tool_tabs.setTabText(1, tr("visual_editor.tab_watermark", "Marca Agua"))
+            self.tool_tabs.setTabText(2, tr("visual_editor.tab_signature", "Firma"))
+            self.tool_tabs.setTabText(3, tr("visual_editor.tab_numbering", "Numeración"))
+
+        # Controles Tab Lienzo
+        if hasattr(self, "lbl_tool_draw"):
+            self.lbl_tool_draw.setText(tr("visual_editor.lbl_draw_tool", "Herramienta de dibujo:"))
+        if hasattr(self, "_canvas_mode_btns"):
+            btn_labels = {
+                "SELECT": tr("visual_editor.tool_btn_select", "Mover"),
+                "PENCIL": tr("visual_editor.tool_btn_pencil", "Lápiz"),
+                "TEXT": tr("visual_editor.tool_btn_text", "Texto"),
+                "SHAPE": tr("visual_editor.tool_btn_shape", "Forma"),
+            }
+            for k, btn in self._canvas_mode_btns.items():
+                if k in btn_labels:
+                    btn.setText(btn_labels[k])
+        if hasattr(self, "lbl_shape_type"):
+            self.lbl_shape_type.setText(tr("visual_editor.lbl_shape_kind", "Tipo de forma geométrica (SHAPE):"))
+        if hasattr(self, "combo_shape_kind"):
+            shape_labels = [
+                tr("visual_editor.shape_rect", "Rectángulo"),
+                tr("visual_editor.shape_circle", "Círculo / Elipse"),
+                tr("visual_editor.shape_line", "Línea Recta"),
+                tr("visual_editor.shape_arrow", "Flecha Vectorial"),
+                tr("visual_editor.shape_star", "Estrella Poligonal"),
+            ]
+            for idx, label in enumerate(shape_labels):
+                if idx < self.combo_shape_kind.count():
+                    self.combo_shape_kind.setItemText(idx, label)
+        if hasattr(self, "lbl_stroke_color"):
+            self.lbl_stroke_color.setText(tr("visual_editor.lbl_stroke_color", "Color de trazo y texto:"))
+        if hasattr(self, "btn_pick_color"):
+            self.btn_pick_color.setText(tr("visual_editor.btn_more_colors", "Más..."))
+        if hasattr(self, "lbl_stroke_width"):
+            self.lbl_stroke_width.setText(tr("visual_editor.lbl_stroke_width", "Grosor de línea (px):"))
+        if hasattr(self, "lbl_text_init"):
+            self.lbl_text_init.setText(tr("visual_editor.lbl_init_text", "Texto inicial y tamaño de fuente (pt):"))
+        if hasattr(self, "chk_ann_fill"):
+            self.chk_ann_fill.setText(tr("visual_editor.chk_fill_shapes", "Rellenar formas geométricas"))
+        if hasattr(self, "lbl_stroke_opac"):
+            self.lbl_stroke_opac.setText(tr("visual_editor.lbl_stroke_opacity", "Opacidad del trazo / relleno:"))
+        if hasattr(self, "btn_tab_sig"):
+            self.btn_tab_sig.setText(tr("visual_editor.btn_insert_signature", "Insertar Firma..."))
+        if hasattr(self, "btn_tab_hf"):
+            self.btn_tab_hf.setText(tr("visual_editor.btn_headers", "Encabezados..."))
+
+        # Controles Tab Marca de Agua
+        if hasattr(self, "radio_wm_text"):
+            self.radio_wm_text.setText(tr("visual_editor.wm_custom_text", "Texto personalizado"))
+        if hasattr(self, "radio_wm_img"):
+            self.radio_wm_img.setText(tr("visual_editor.wm_image_png", "Imagen (.PNG)"))
+        if hasattr(self, "wm_img_btn"):
+            self.wm_img_btn.setText(tr("visual_editor.wm_btn_select_img", "Seleccionar Imagen PNG..."))
+        if hasattr(self, "lbl_wm_rot"):
+            self.lbl_wm_rot.setText(tr("visual_editor.wm_rotation", "Ángulo de rotación:"))
+        if hasattr(self, "lbl_wm_opac"):
+            self.lbl_wm_opac.setText(tr("visual_editor.wm_opacity", "Opacidad / Transparencia:"))
+        if hasattr(self, "lbl_wm_scope"):
+            self.lbl_wm_scope.setText(tr("visual_editor.wm_scope", "Aplicar en:"))
+        if hasattr(self, "combo_wm_scope") and self.combo_wm_scope.count() >= 2:
+            self.combo_wm_scope.setItemText(0, tr("visual_editor.scope_all", "Todas las páginas"))
+            self.combo_wm_scope.setItemText(1, tr("visual_editor.scope_current", "Solo página actual"))
+        if hasattr(self, "btn_apply_watermark"):
+            self.btn_apply_watermark.setText(tr("visual_editor.btn_apply_wm", "Aplicar Marca de Agua"))
+
+        # Controles Tab Firma
+        if hasattr(self, "lbl_sig_img"):
+            self.lbl_sig_img.setText(tr("visual_editor.sig_img_label", "Imagen de la firma (.png transparente):"))
+        if hasattr(self, "btn_select_sig"):
+            self.btn_select_sig.setText(tr("visual_editor.btn_load_sig", "Cargar Firma..."))
+        if hasattr(self, "lbl_sig_text"):
+            self.lbl_sig_text.setText(tr("visual_editor.sig_text_label", "Texto aclaratorio / pie:"))
+        if hasattr(self, "sig_text_input"):
+            self.sig_text_input.setPlaceholderText(tr("visual_editor.sig_placeholder", "Ej. Firmado digitalmente"))
+        if hasattr(self, "lbl_sig_pos"):
+            self.lbl_sig_pos.setText(tr("visual_editor.sig_pos_label", "Posición en la página:"))
+        if hasattr(self, "lbl_sig_scope"):
+            self.lbl_sig_scope.setText(tr("visual_editor.sig_scope_label", "Destino:"))
+        if hasattr(self, "combo_sig_scope") and self.combo_sig_scope.count() >= 2:
+            self.combo_sig_scope.setItemText(0, tr("visual_editor.scope_current", "Página actual"))
+            self.combo_sig_scope.setItemText(1, tr("visual_editor.scope_all", "Todas las páginas"))
+        if hasattr(self, "btn_apply_signature"):
+            self.btn_apply_signature.setText(tr("visual_editor.btn_apply_sig", "Estampar Firma"))
+
+        # Controles Tab Numeración
+        if hasattr(self, "lbl_num_fmt"):
+            self.lbl_num_fmt.setText(tr("visual_editor.num_fmt_label", "Formato de numeración:"))
+        if hasattr(self, "lbl_num_pos"):
+            self.lbl_num_pos.setText(tr("visual_editor.num_pos_label", "Ubicación:"))
+        if hasattr(self, "lbl_num_start"):
+            self.lbl_num_start.setText(tr("visual_editor.num_start_label", "Iniciar en número:"))
+        if hasattr(self, "btn_apply_numbers"):
+            self.btn_apply_numbers.setText(tr("visual_editor.btn_apply_num", "Insertar Numeración"))
+
     def update_theme(self, mode: str):
         """Actualiza el estilo visual del editor visual según el tema."""
         if mode == "light":
@@ -1298,11 +1400,11 @@ class EditorPanel(BasePanel):
         tools_layout.setContentsMargins(6, 0, 0, 0)
         tools_layout.setSpacing(8)
 
-        tools_title = QLabel("HERRAMIENTAS DE EDICIÓN")
-        tools_title.setStyleSheet(
+        self.tools_title = QLabel(tr("visual_editor.tools_title", "HERRAMIENTAS DE EDICIÓN"))
+        self.tools_title.setStyleSheet(
             f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;"
         )
-        tools_layout.addWidget(tools_title)
+        tools_layout.addWidget(self.tools_title)
 
         self.tool_tabs = QTabWidget()
         self.tool_tabs.setStyleSheet(f"""
@@ -1323,14 +1425,16 @@ class EditorPanel(BasePanel):
         tab_ann_layout.setContentsMargins(8, 12, 8, 8)
         tab_ann_layout.setSpacing(8)
 
-        tab_ann_layout.addWidget(_label("Herramienta de dibujo:"))
+        self.lbl_tool_draw = _label(tr("visual_editor.lbl_draw_tool", "Herramienta de dibujo:"))
+        tab_ann_layout.addWidget(self.lbl_tool_draw)
         mode_row = QHBoxLayout()
         mode_row.setSpacing(6)
+        self._canvas_mode_btns = {}
         for m_label, m_key, m_icon in (
-            ("Mover", "SELECT", "fa5s.mouse-pointer"),
-            ("Lápiz", "PENCIL", "fa5s.pen"),
-            ("Texto", "TEXT", "fa5s.font"),
-            ("Forma", "SHAPE", "fa5s.shapes"),
+            (tr("visual_editor.tool_btn_select", "Mover"), "SELECT", "fa5s.mouse-pointer"),
+            (tr("visual_editor.tool_btn_pencil", "Lápiz"), "PENCIL", "fa5s.pen"),
+            (tr("visual_editor.tool_btn_text", "Texto"), "TEXT", "fa5s.font"),
+            (tr("visual_editor.tool_btn_shape", "Forma"), "SHAPE", "fa5s.shapes"),
         ):
             mbtn = QPushButton(m_label)
             mbtn.setIcon(get_icon(m_icon, color=ACCENT))
@@ -1338,19 +1442,22 @@ class EditorPanel(BasePanel):
             mbtn.setStyleSheet("font-size: 8pt; padding: 2px 6px; border-radius: 6px;")
             mbtn.clicked.connect(lambda _, mk=m_key: self._set_canvas_tool(mk))
             mode_row.addWidget(mbtn)
+            self._canvas_mode_btns[m_key] = mbtn
         tab_ann_layout.addLayout(mode_row)
 
-        tab_ann_layout.addWidget(_label("Tipo de forma geométrica (SHAPE):"))
+        self.lbl_shape_type = _label(tr("visual_editor.lbl_shape_kind", "Tipo de forma geométrica (SHAPE):"))
+        tab_ann_layout.addWidget(self.lbl_shape_type)
         self.combo_shape_kind = QComboBox()
-        self.combo_shape_kind.addItem("Rectángulo", "rect")
-        self.combo_shape_kind.addItem("Círculo / Elipse", "circle")
-        self.combo_shape_kind.addItem("Línea Recta", "line")
-        self.combo_shape_kind.addItem("Flecha Vectorial", "arrow")
-        self.combo_shape_kind.addItem("Estrella Poligonal", "star")
+        self.combo_shape_kind.addItem(tr("visual_editor.shape_rect", "Rectángulo"), "rect")
+        self.combo_shape_kind.addItem(tr("visual_editor.shape_circle", "Círculo / Elipse"), "circle")
+        self.combo_shape_kind.addItem(tr("visual_editor.shape_line", "Línea Recta"), "line")
+        self.combo_shape_kind.addItem(tr("visual_editor.shape_arrow", "Flecha Vectorial"), "arrow")
+        self.combo_shape_kind.addItem(tr("visual_editor.shape_star", "Estrella Poligonal"), "star")
         self.combo_shape_kind.currentIndexChanged.connect(self._on_shape_kind_changed)
         tab_ann_layout.addWidget(self.combo_shape_kind)
 
-        tab_ann_layout.addWidget(_label("Color de trazo y texto:"))
+        self.lbl_stroke_color = _label(tr("visual_editor.lbl_stroke_color", "Color de trazo y texto:"))
+        tab_ann_layout.addWidget(self.lbl_stroke_color)
         swatches_row = QHBoxLayout()
         swatches_row.setSpacing(6)
         quick_colors = ["#06B6D4", "#EF4444", "#22C55E", "#F59E0B", "#3B82F6", "#FFFFFF"]
@@ -1365,7 +1472,7 @@ class EditorPanel(BasePanel):
             cbtn.clicked.connect(lambda _, hc=hex_col: self._apply_quick_color(hc))
             swatches_row.addWidget(cbtn)
 
-        self.btn_pick_color = QPushButton("Más...")
+        self.btn_pick_color = QPushButton(tr("visual_editor.btn_more_colors", "Más..."))
         self.btn_pick_color.setIcon(get_icon("fa5s.palette", color=ACCENT))
         self.btn_pick_color.setFixedHeight(26)
         self.btn_pick_color.setStyleSheet("font-size: 8pt; padding: 2px 8px;")
@@ -1373,7 +1480,8 @@ class EditorPanel(BasePanel):
         swatches_row.addWidget(self.btn_pick_color)
         tab_ann_layout.addLayout(swatches_row)
 
-        tab_ann_layout.addWidget(_label("Grosor de línea (px):"))
+        self.lbl_stroke_width = _label(tr("visual_editor.lbl_stroke_width", "Grosor de línea (px):"))
+        tab_ann_layout.addWidget(self.lbl_stroke_width)
         width_row = QHBoxLayout()
         self.slider_ann_width = QSlider(Qt.Orientation.Horizontal)
         self.slider_ann_width.setRange(1, 20)
@@ -1387,9 +1495,10 @@ class EditorPanel(BasePanel):
         width_row.addWidget(self.spin_ann_width)
         tab_ann_layout.addLayout(width_row)
 
-        tab_ann_layout.addWidget(_label("Texto inicial y tamaño de fuente (pt):"))
+        self.lbl_text_init = _label(tr("visual_editor.lbl_init_text", "Texto inicial y tamaño de fuente (pt):"))
+        tab_ann_layout.addWidget(self.lbl_text_init)
         txt_row = QHBoxLayout()
-        self.ann_text_input = QLineEdit("Nota importante")
+        self.ann_text_input = QLineEdit(tr("visual_editor.default_note", "Nota importante"))
         self.ann_text_input.textChanged.connect(lambda t: setattr(self.canvas_scene, "default_text", t))
         self.spin_ann_fontsize = QSpinBox()
         self.spin_ann_fontsize.setRange(8, 72)
@@ -1399,11 +1508,12 @@ class EditorPanel(BasePanel):
         txt_row.addWidget(self.spin_ann_fontsize)
         tab_ann_layout.addLayout(txt_row)
 
-        self.chk_ann_fill = QCheckBox("Rellenar formas geométricas")
+        self.chk_ann_fill = QCheckBox(tr("visual_editor.chk_fill_shapes", "Rellenar formas geométricas"))
         self.chk_ann_fill.toggled.connect(lambda c: setattr(self.canvas_scene, "fill_enabled", c))
         tab_ann_layout.addWidget(self.chk_ann_fill)
 
-        tab_ann_layout.addWidget(_label("Opacidad del trazo / relleno:"))
+        self.lbl_stroke_opac = _label(tr("visual_editor.lbl_stroke_opacity", "Opacidad del trazo / relleno:"))
+        tab_ann_layout.addWidget(self.lbl_stroke_opac)
         opac_row = QHBoxLayout()
         self.slider_ann_opacity = QSlider(Qt.Orientation.Horizontal)
         self.slider_ann_opacity.setRange(10, 100)
@@ -1416,10 +1526,10 @@ class EditorPanel(BasePanel):
         tab_ann_layout.addLayout(opac_row)
 
         h_tab_acts = QHBoxLayout()
-        self.btn_tab_sig = QPushButton("Insertar Firma...")
+        self.btn_tab_sig = QPushButton(tr("visual_editor.btn_insert_signature", "Insertar Firma..."))
         self.btn_tab_sig.setIcon(get_icon("fa5s.signature", color=ACCENT))
         self.btn_tab_sig.clicked.connect(self._open_signature_dialog)
-        self.btn_tab_hf = QPushButton("Encabezados...")
+        self.btn_tab_hf = QPushButton(tr("visual_editor.btn_headers", "Encabezados..."))
         self.btn_tab_hf.setIcon(get_icon("fa5s.heading", color=ACCENT))
         self.btn_tab_hf.clicked.connect(self._open_header_footer_dialog)
         h_tab_acts.addWidget(self.btn_tab_sig)
@@ -1427,14 +1537,14 @@ class EditorPanel(BasePanel):
         tab_ann_layout.addLayout(h_tab_acts)
 
         tab_ann_layout.addStretch()
-        self.btn_save_annotations = QPushButton("Guardar / Exportar PDF")
+        self.btn_save_annotations = QPushButton(tr("visual_editor.btn_export", "Guardar / Exportar PDF"))
         self.btn_save_annotations.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
         self.btn_save_annotations.setMinimumHeight(34)
         self.btn_save_annotations.setStyleSheet(get_accent_button_style(ACCENT))
         self.btn_save_annotations.clicked.connect(self._save_modified_pdf)
         tab_ann_layout.addWidget(self.btn_save_annotations)
 
-        self.tool_tabs.addTab(tab_ann, get_icon("fa5s.pen-nib", color=ACCENT), "Lienzo")
+        self.tool_tabs.addTab(tab_ann, get_icon("fa5s.pen-nib", color=ACCENT), tr("visual_editor.tab_canvas", "Lienzo"))
 
         # ── TAB 2: MARCA DE AGUA ──
         tab_wm = QWidget()
@@ -1442,9 +1552,9 @@ class EditorPanel(BasePanel):
         tab_wm_layout.setContentsMargins(8, 12, 8, 8)
         tab_wm_layout.setSpacing(8)
 
-        self.radio_wm_text = QRadioButton("Texto personalizado")
+        self.radio_wm_text = QRadioButton(tr("visual_editor.wm_custom_text", "Texto personalizado"))
         self.radio_wm_text.setChecked(True)
-        self.radio_wm_img = QRadioButton("Imagen (.PNG)")
+        self.radio_wm_img = QRadioButton(tr("visual_editor.wm_image_png", "Imagen (.PNG)"))
         tab_wm_layout.addWidget(self.radio_wm_text)
 
         self.wm_text_input = QLineEdit()
@@ -1464,17 +1574,18 @@ class EditorPanel(BasePanel):
 
         tab_wm_layout.addWidget(self.radio_wm_img)
 
-        self.wm_img_btn = QPushButton("Seleccionar Imagen PNG...")
+        self.wm_img_btn = QPushButton(tr("visual_editor.wm_btn_select_img", "Seleccionar Imagen PNG..."))
         self.wm_img_btn.setIcon(get_icon("fa5s.image", color=ACCENT))
         self.wm_img_btn.setFixedHeight(30)
         self.wm_img_btn.clicked.connect(self._select_wm_image)
         tab_wm_layout.addWidget(self.wm_img_btn)
 
-        self.lbl_wm_img_name = QLabel("Ninguna imagen seleccionada")
+        self.lbl_wm_img_name = QLabel(tr("visual_editor.wm_no_img", "Ninguna imagen seleccionada"))
         self.lbl_wm_img_name.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; background: transparent; border: none;")
         tab_wm_layout.addWidget(self.lbl_wm_img_name)
 
-        tab_wm_layout.addWidget(_label("Ángulo de rotación:"))
+        self.lbl_wm_rot = _label(tr("visual_editor.wm_rotation", "Ángulo de rotación:"))
+        tab_wm_layout.addWidget(self.lbl_wm_rot)
         rot_row = QHBoxLayout()
         self.slider_wm_angle = QSlider(Qt.Orientation.Horizontal)
         self.slider_wm_angle.setRange(-90, 90)
@@ -1487,7 +1598,8 @@ class EditorPanel(BasePanel):
         rot_row.addWidget(self.lbl_wm_angle_val)
         tab_wm_layout.addLayout(rot_row)
 
-        tab_wm_layout.addWidget(_label("Opacidad / Transparencia:"))
+        self.lbl_wm_opac = _label(tr("visual_editor.wm_opacity", "Opacidad / Transparencia:"))
+        tab_wm_layout.addWidget(self.lbl_wm_opac)
         op_row = QHBoxLayout()
         self.slider_wm_opacity = QSlider(Qt.Orientation.Horizontal)
         self.slider_wm_opacity.setRange(10, 90)
@@ -1500,12 +1612,13 @@ class EditorPanel(BasePanel):
         op_row.addWidget(self.lbl_wm_op_val)
         tab_wm_layout.addLayout(op_row)
 
-        tab_wm_layout.addWidget(_label("Aplicar en:"))
+        self.lbl_wm_scope = _label(tr("visual_editor.wm_scope", "Aplicar en:"))
+        tab_wm_layout.addWidget(self.lbl_wm_scope)
         self.combo_wm_scope = QComboBox()
-        self.combo_wm_scope.addItems(["Todas las páginas", "Solo página actual"])
+        self.combo_wm_scope.addItems([tr("visual_editor.scope_all", "Todas las páginas"), tr("visual_editor.scope_current", "Solo página actual")])
         tab_wm_layout.addWidget(self.combo_wm_scope)
 
-        self.btn_apply_watermark = QPushButton("Aplicar Marca de Agua")
+        self.btn_apply_watermark = QPushButton(tr("visual_editor.btn_apply_wm", "Aplicar Marca de Agua"))
         self.btn_apply_watermark.setIcon(get_icon("fa5s.tint", color="#FFFFFF"))
         self.btn_apply_watermark.setMinimumHeight(34)
         self.btn_apply_watermark.setStyleSheet(get_accent_button_style(ACCENT))
@@ -1513,7 +1626,7 @@ class EditorPanel(BasePanel):
         tab_wm_layout.addStretch()
         tab_wm_layout.addWidget(self.btn_apply_watermark)
 
-        self.tool_tabs.addTab(tab_wm, get_icon("fa5s.tint", color=ACCENT), "Marca Agua")
+        self.tool_tabs.addTab(tab_wm, get_icon("fa5s.tint", color=ACCENT), tr("visual_editor.tab_watermark", "Marca Agua"))
 
         # ── TAB 3: FIRMA / ESTAMPAR ──
         tab_sig = QWidget()
@@ -1521,24 +1634,27 @@ class EditorPanel(BasePanel):
         tab_sig_layout.setContentsMargins(8, 12, 8, 8)
         tab_sig_layout.setSpacing(8)
 
-        tab_sig_layout.addWidget(_label("Imagen de la firma (.png transparente):"))
-        self.btn_select_sig = QPushButton("Cargar Firma...")
+        self.lbl_sig_img = _label(tr("visual_editor.sig_img_label", "Imagen de la firma (.png transparente):"))
+        tab_sig_layout.addWidget(self.lbl_sig_img)
+        self.btn_select_sig = QPushButton(tr("visual_editor.btn_load_sig", "Cargar Firma..."))
         self.btn_select_sig.setIcon(get_icon("fa5s.file-signature", color=ACCENT))
         self.btn_select_sig.setMinimumHeight(32)
         self.btn_select_sig.clicked.connect(self._select_sig_image)
         tab_sig_layout.addWidget(self.btn_select_sig)
 
-        self.lbl_sig_file = QLabel("Ninguna firma cargada")
+        self.lbl_sig_file = QLabel(tr("visual_editor.sig_no_file", "Ninguna firma cargada"))
         self.lbl_sig_file.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; background: transparent; border: none;")
         tab_sig_layout.addWidget(self.lbl_sig_file)
 
-        tab_sig_layout.addWidget(_label("Texto aclaratorio / pie:"))
+        self.lbl_sig_text = _label(tr("visual_editor.sig_text_label", "Texto aclaratorio / pie:"))
+        tab_sig_layout.addWidget(self.lbl_sig_text)
         self.sig_text_input = QLineEdit()
-        self.sig_text_input.setPlaceholderText("Ej. Firmado digitalmente")
+        self.sig_text_input.setPlaceholderText(tr("visual_editor.sig_placeholder", "Ej. Firmado digitalmente"))
         self.sig_text_input.textChanged.connect(self._on_tool_input_changed)
         tab_sig_layout.addWidget(self.sig_text_input)
 
-        tab_sig_layout.addWidget(_label("Posición en la página:"))
+        self.lbl_sig_pos = _label(tr("visual_editor.sig_pos_label", "Posición en la página:"))
+        tab_sig_layout.addWidget(self.lbl_sig_pos)
         self.combo_sig_pos = QComboBox()
         self.combo_sig_pos.addItem("Inferior Derecha", "bottom-right")
         self.combo_sig_pos.addItem("Inferior Izquierda", "bottom-left")
@@ -1548,12 +1664,13 @@ class EditorPanel(BasePanel):
         self.combo_sig_pos.currentIndexChanged.connect(self._on_tool_input_changed)
         tab_sig_layout.addWidget(self.combo_sig_pos)
 
-        tab_sig_layout.addWidget(_label("Destino:"))
+        self.lbl_sig_scope = _label(tr("visual_editor.sig_scope_label", "Destino:"))
+        tab_sig_layout.addWidget(self.lbl_sig_scope)
         self.combo_sig_scope = QComboBox()
-        self.combo_sig_scope.addItems(["Página actual", "Todas las páginas"])
+        self.combo_sig_scope.addItems([tr("visual_editor.scope_current", "Página actual"), tr("visual_editor.scope_all", "Todas las páginas")])
         tab_sig_layout.addWidget(self.combo_sig_scope)
 
-        self.btn_apply_signature = QPushButton("Estampar Firma")
+        self.btn_apply_signature = QPushButton(tr("visual_editor.btn_apply_sig", "Estampar Firma"))
         self.btn_apply_signature.setIcon(get_icon("fa5s.signature", color="#FFFFFF"))
         self.btn_apply_signature.setMinimumHeight(34)
         self.btn_apply_signature.setStyleSheet(get_accent_button_style(ACCENT))
@@ -1561,7 +1678,7 @@ class EditorPanel(BasePanel):
         tab_sig_layout.addStretch()
         tab_sig_layout.addWidget(self.btn_apply_signature)
 
-        self.tool_tabs.addTab(tab_sig, get_icon("fa5s.signature", color=ACCENT), "Firma")
+        self.tool_tabs.addTab(tab_sig, get_icon("fa5s.signature", color=ACCENT), tr("visual_editor.tab_signature", "Firma"))
 
         # ── TAB 4: NUMERACIÓN ──
         tab_num = QWidget()
@@ -1569,7 +1686,8 @@ class EditorPanel(BasePanel):
         tab_num_layout.setContentsMargins(8, 12, 8, 8)
         tab_num_layout.setSpacing(8)
 
-        tab_num_layout.addWidget(_label("Formato de numeración:"))
+        self.lbl_num_fmt = _label(tr("visual_editor.num_fmt_label", "Formato de numeración:"))
+        tab_num_layout.addWidget(self.lbl_num_fmt)
         self.combo_num_fmt = QComboBox()
         self.combo_num_fmt.addItem("Sin vista previa de numeración", "")
         self.combo_num_fmt.addItem("Página {page} de {total}", "Página {page} de {total}")
@@ -1580,7 +1698,8 @@ class EditorPanel(BasePanel):
         self.combo_num_fmt.currentIndexChanged.connect(self._on_tool_input_changed)
         tab_num_layout.addWidget(self.combo_num_fmt)
 
-        tab_num_layout.addWidget(_label("Ubicación:"))
+        self.lbl_num_pos = _label(tr("visual_editor.num_pos_label", "Ubicación:"))
+        tab_num_layout.addWidget(self.lbl_num_pos)
         self.combo_num_pos = QComboBox()
         self.combo_num_pos.addItem("Pie de página (Centro)", "bottom-center")
         self.combo_num_pos.addItem("Pie de página (Derecha)", "bottom-right")
@@ -1590,14 +1709,15 @@ class EditorPanel(BasePanel):
         self.combo_num_pos.currentIndexChanged.connect(self._on_tool_input_changed)
         tab_num_layout.addWidget(self.combo_num_pos)
 
-        tab_num_layout.addWidget(_label("Iniciar en número:"))
+        self.lbl_num_start = _label(tr("visual_editor.num_start_label", "Iniciar en número:"))
+        tab_num_layout.addWidget(self.lbl_num_start)
         self.spin_num_start = QSpinBox()
         self.spin_num_start.setRange(1, 9999)
         self.spin_num_start.setValue(1)
         self.spin_num_start.valueChanged.connect(self._on_tool_input_changed)
         tab_num_layout.addWidget(self.spin_num_start)
 
-        self.btn_apply_numbers = QPushButton("Insertar Numeración")
+        self.btn_apply_numbers = QPushButton(tr("visual_editor.btn_apply_num", "Insertar Numeración"))
         self.btn_apply_numbers.setIcon(get_icon("fa5s.list-ol", color="#FFFFFF"))
         self.btn_apply_numbers.setMinimumHeight(34)
         self.btn_apply_numbers.setStyleSheet(get_accent_button_style(ACCENT))
@@ -1605,7 +1725,7 @@ class EditorPanel(BasePanel):
         tab_num_layout.addStretch()
         tab_num_layout.addWidget(self.btn_apply_numbers)
 
-        self.tool_tabs.addTab(tab_num, get_icon("fa5s.list-ol", color=ACCENT), "Numeración")
+        self.tool_tabs.addTab(tab_num, get_icon("fa5s.list-ol", color=ACCENT), tr("visual_editor.tab_numbering", "Numeración"))
 
         tools_layout.addWidget(self.tool_tabs)
         splitter.addWidget(tools_widget)

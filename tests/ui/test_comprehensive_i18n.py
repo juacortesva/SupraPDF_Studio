@@ -12,6 +12,8 @@ from PySide6.QtWidgets import QApplication
 from core.i18n import i18n, tr, SUPPORTED_LANGUAGES
 from ui.panels.ai_chat_panel import AIChatPanel
 from ui.panels.image_extractor_panel import ImageExtractorPanel
+from ui.panels.security_panel import SecurityPanel
+from ui.panels.editor_panel import EditorPanel
 from ui.main_window import MainWindow
 
 
@@ -165,3 +167,50 @@ class TestComprehensiveI18n:
         finally:
             window.close()
             i18n.set_language(original_lang)
+
+    def test_editor_and_security_panels_runtime_retranslation(self, qapp):
+        """Verifica que EditorPanel y SecurityPanel actualicen sus textos dinámicamente."""
+        original_lang = i18n.current_language
+        sec_panel = SecurityPanel()
+        editor_panel = EditorPanel()
+        try:
+            # 1. Español
+            i18n.set_language("es")
+            assert sec_panel.tabs.tabText(0) == "Cifrar"
+            assert sec_panel.tabs.tabText(1) == "Descifrar"
+            assert sec_panel.tabs.tabText(2) == "Marca de Agua"
+            assert "Estampar Marca de Agua" in sec_panel.btn_watermark.text()
+            assert editor_panel.tools_title.text() == "HERRAMIENTAS DE EDICIÓN"
+            assert editor_panel.btn_tab_sig.text() == "Insertar Firma..."
+            assert editor_panel.btn_tab_hf.text() == "Encabezados..."
+            assert "Rellenar" in editor_panel.chk_ann_fill.text()
+            assert "Guardar" in editor_panel.btn_save_annotations.text()
+
+            # 2. Inglés
+            i18n.set_language("en")
+            assert sec_panel.tabs.tabText(0) == "Encrypt"
+            assert sec_panel.tabs.tabText(1) == "Decrypt"
+            assert sec_panel.tabs.tabText(2) == "Watermark"
+            assert "Apply Watermark" in sec_panel.btn_watermark.text()
+            assert editor_panel.tools_title.text() == "EDITING TOOLS"
+            assert editor_panel.btn_tab_sig.text() == "Insert Signature..."
+            assert editor_panel.btn_tab_hf.text() == "Headers..."
+            assert "Fill" in editor_panel.chk_ann_fill.text()
+            assert "Save" in editor_panel.btn_save_annotations.text()
+
+            # 3. Francés
+            i18n.set_language("fr")
+            assert sec_panel.tabs.tabText(0) == "Chiffrer"
+            assert sec_panel.tabs.tabText(1) == "Déchiffrer"
+            assert sec_panel.tabs.tabText(2) == "Filigrane"
+            assert "filigrane" in sec_panel.btn_watermark.text().lower()
+            assert editor_panel.tools_title.text() == "OUTILS D'ÉDITION"
+            assert "signature" in editor_panel.btn_tab_sig.text().lower()
+            assert "En-têtes" in editor_panel.btn_tab_hf.text()
+            assert "Remplir" in editor_panel.chk_ann_fill.text()
+            assert "Enregistrer" in editor_panel.btn_save_annotations.text()
+        finally:
+            sec_panel.close()
+            editor_panel.close()
+            i18n.set_language(original_lang)
+

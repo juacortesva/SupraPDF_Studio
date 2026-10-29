@@ -64,7 +64,10 @@
     "open_file": "Ouvrir le fichier",
     "open_folder": "Ouvrir le dossier",
     "continue_flow": "Continuer le traitement dans...",
-    "add_files": "Ajouter des fichiers"
+    "add_files": "Ajouter des fichiers",
+    "change_file": "Changer de fichier",
+    "show_in_explorer": "Afficher dans l'Explorateur",
+    "continue_in": "Continuer dans..."
   },
   "drop_zone": {
     "drag_files": "Glissez vos fichiers ici",
@@ -157,7 +160,9 @@
     "sec_user_title": "Profil et Personnalisation",
     "sec_user_desc": "Personnalisez votre prénom ou surnom pour l'accueil du tableau de bord.",
     "lbl_user_nickname": "Prénom ou Surnom de Bienvenue :",
-    "placeholder_nickname": "ex. Jean (laisser vide pour utiliser le nom système)"
+    "placeholder_nickname": "ex. Jean (laisser vide pour utiliser le nom système)",
+    "lbl_beta_title": "Fonctionnalités bêta et expérimentales",
+    "lbl_beta_desc": "Active les outils en cours de développement tels que la reconnaissance optique de caractères (OCR)."
   },
   "panels": {
     "merge": {
@@ -346,5 +351,53 @@
     "card_summary_desc": "Générez des synthèses clés, extrayez des tableaux, détectez les risques de copier-coller et compilez des conclusions sans téléverser un seul octet vers des serveurs externes.",
     "chk_dont_show": "Ne plus afficher ce message au démarrage",
     "btn_accept": "Compris !"
+  },
+  "image_extractor": {
+    "title": "Extraire les images",
+    "subtitle": "Récupérez toutes les photos, figures et graphiques intégrés dans leur qualité d'origine sans rastériser le document.",
+    "drop_title": "Sélectionner un PDF pour extraire les images",
+    "no_file": "Aucun document PDF sélectionné",
+    "lbl_output_dir": "Dossier de destination :",
+    "btn_browse": "Parcourir...",
+    "chk_zip": "Compresser les images dans un fichier .zip à la fin",
+    "btn_extract": "Extraire les images",
+    "extracting": "Extraction des images intégrées en cours...",
+    "done_msg": "image(s) extraite(s) avec succès",
+    "no_images": "Aucune image intégrée trouvée dans ce document.",
+    "btn_open_folder": "Ouvrir le dossier",
+    "btn_open_zip": "Ouvrir le ZIP",
+    "zip_included": "y compris le fichier .zip"
+  },
+  "ai_assistant": {
+    "btn_what_can_i_do": "Que puis-je faire ?",
+    "tooltip_help": "Voir le guide complet des fonctionnalités de l'assistant IA (AI04)",
+    "btn_clear": "Effacer",
+    "tooltip_clear": "Effacer les messages à l'écran",
+    "btn_history": "Historique",
+    "tooltip_history": "Afficher/Masquer le volet latéral d'historique",
+    "badge_offline": "Assistant IA • 100% Hors ligne",
+    "status_executing": "Exécution : {action}",
+    "input_placeholder": "Entrez une instruction (ex. « résumer ce fichier », « auditer les métadonnées »)...",
+    "btn_send": "Envoyer",
+    "pages_count": "{count} pages",
+    "files_count": "{count} fichiers",
+    "more_files": "(+{count} de plus)",
+    "tooltip_attach": "Joindre des fichiers (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "tooltip_remove_file": "Supprimer le fichier joint",
+    "bubble_you": "Vous",
+    "welcome_msg": "Comment puis-je vous aider aujourd'hui ?\n\n100% Privé et Hors ligne • Analysez, rédigez et consultez vos documents.",
+    "badge_ready": "Prêt",
+    "new_conversation": "+ Nouvelle conversation",
+    "search_placeholder": "Rechercher dans l'historique... (FTS5)",
+    "default_conversation_title": "Nouvelle conversation",
+    "unpin_conversation": "Détacher du haut",
+    "pin_conversation": "Épingler en haut",
+    "rename_conversation": "Renommer la conversation...",
+    "delete_conversation": "Supprimer la conversation",
+    "rename_dialog_title": "Renommer la conversation",
+    "rename_dialog_prompt": "Nouveau titre :",
+    "delete_dialog_title": "Supprimer la conversation",
+    "delete_dialog_msg": "Voulez-vous supprimer définitivement « {title} » ?\nCette action est irréversible.",
+    "btn_open_output_folder": "Afficher le dossier de sortie"
   }
 }

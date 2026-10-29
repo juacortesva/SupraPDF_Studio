@@ -64,7 +64,10 @@
     "open_file": "Open File",
     "open_folder": "Open Folder",
     "continue_flow": "Continue processing in...",
-    "add_files": "Add Files"
+    "add_files": "Add Files",
+    "change_file": "Change file",
+    "show_in_explorer": "Show in Explorer",
+    "continue_in": "Continue in..."
   },
   "drop_zone": {
     "drag_files": "Drag your files here",
@@ -158,8 +161,8 @@
     "sec_user_desc": "Personalize your name or nickname for the greeting on the home dashboard.",
     "lbl_user_nickname": "Welcome Name or Nickname:",
     "placeholder_nickname": "e.g., Alex (leave blank to use system username)",
-    "lbl_beta_title": "Enable experimental features (Beta)",
-    "lbl_beta_desc": "Activates tools under development such as Optical Character Recognition (OCR)."
+    "lbl_beta_title": "Beta & Experimental Features",
+    "lbl_beta_desc": "Enable in-development tools such as Optical Character Recognition (OCR)."
   },
   "panels": {
     "merge": {
@@ -299,17 +302,19 @@
   },
   "image_extractor": {
     "title": "Extract Images",
-    "subtitle": "Extract all embedded photos, figures and graphics in their original quality without rasterizing the document.",
+    "subtitle": "Recover all embedded photos, figures and graphics in original quality without rasterizing the document.",
     "drop_title": "Select PDF to extract images",
     "no_file": "No PDF document selected",
-    "lbl_output_dir": "Output directory:",
+    "lbl_output_dir": "Destination folder:",
     "btn_browse": "Browse...",
     "chk_zip": "Compress images into a .zip file upon completion",
     "btn_extract": "Extract Images",
     "extracting": "Extracting embedded images...",
     "done_msg": "image(s) extracted successfully",
     "no_images": "No embedded images found in this document.",
-    "btn_open_folder": "Open containing folder"
+    "btn_open_folder": "Open Folder",
+    "btn_open_zip": "Open ZIP",
+    "zip_included": "including .zip file"
   },
   "visual_editor": {
     "btn_export": "Save / Export PDF",
@@ -362,5 +367,37 @@
     "card_summary_desc": "Generate key summaries, extract tables, detect copy-paste risks, and compile conclusions without uploading a single byte to external servers.",
     "chk_dont_show": "Do not show this message on startup",
     "btn_accept": "Got it!"
+  },
+  "ai_assistant": {
+    "btn_what_can_i_do": "What can I do?",
+    "tooltip_help": "View full guide of AI Assistant capabilities (AI04)",
+    "btn_clear": "Clear",
+    "tooltip_clear": "Clear messages on screen",
+    "btn_history": "History",
+    "tooltip_history": "Show/Hide history sidebar",
+    "badge_offline": "AI Assistant • 100% Offline",
+    "status_executing": "Executing: {action}",
+    "input_placeholder": "Enter an instruction (e.g. 'summarize this file', 'audit metadata')...",
+    "btn_send": "Send",
+    "pages_count": "{count} pages",
+    "files_count": "{count} files",
+    "more_files": "(+{count} more)",
+    "tooltip_attach": "Attach files (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "tooltip_remove_file": "Remove attached file",
+    "bubble_you": "You",
+    "welcome_msg": "How can I help you today?\n\n100% Private & Offline • Analyze, draft and query your documents.",
+    "badge_ready": "Ready",
+    "new_conversation": "+ New Conversation",
+    "search_placeholder": "Search history... (FTS5)",
+    "default_conversation_title": "New conversation",
+    "unpin_conversation": "Unpin from top",
+    "pin_conversation": "Pin to top",
+    "rename_conversation": "Rename conversation...",
+    "delete_conversation": "Delete conversation",
+    "rename_dialog_title": "Rename Conversation",
+    "rename_dialog_prompt": "New title:",
+    "delete_dialog_title": "Delete Conversation",
+    "delete_dialog_msg": "Do you want to permanently delete '{title}'?\nThis action cannot be undone.",
+    "btn_open_output_folder": "Show Output Folder"
   }
 }

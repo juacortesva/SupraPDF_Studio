@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal, QSize
 import qtawesome as qta
 from core.database.chat_repository import ChatRepository
+from core.i18n import i18n, tr
 from utils.theme import get_resolved_theme, TOOL_COLORS
 
 ACCENT = TOOL_COLORS.get("ai_assistant", "#22C55E")
@@ -32,6 +33,12 @@ class ChatThreadsWidget(QWidget):
         self._setup_ui()
         self.refresh_list()
         self.update_theme(get_resolved_theme())
+        i18n.language_changed.connect(self.retranslate_ui)
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza los textos del panel lateral de hilos al cambiar de idioma."""
+        self.btn_new_chat.setText(tr("ai_assistant.new_conversation", "+ Nueva Conversación"))
+        self.search_input.setPlaceholderText(tr("ai_assistant.search_placeholder", "Buscar en historial..."))
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
@@ -39,7 +46,7 @@ class ChatThreadsWidget(QWidget):
         layout.setSpacing(8)
 
         # 1. Botón + Nueva Conversación
-        self.btn_new_chat = QPushButton("+ Nueva Conversación")
+        self.btn_new_chat = QPushButton(tr("ai_assistant.new_conversation", "+ Nueva Conversación"))
         self.btn_new_conversation = self.btn_new_chat
         self.btn_new_chat.setIcon(qta.icon("fa5s.plus", color="#FFFFFF"))
         self.btn_new_chat.setMinimumHeight(34)
@@ -64,7 +71,7 @@ class ChatThreadsWidget(QWidget):
 
         # 2. Barra de Búsqueda FTS5
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Buscar en historial... (FTS5)")
+        self.search_input.setPlaceholderText(tr("ai_assistant.search_placeholder", "Buscar en historial..."))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setFixedHeight(30)
         self.search_input.addAction(qta.icon("fa5s.search", color="#71717A"), QLineEdit.ActionPosition.LeadingPosition)
@@ -164,10 +171,11 @@ class ChatThreadsWidget(QWidget):
             self._current_conv_id = conv_id
             self.conversation_selected.emit(conv_id)
 
-    def create_conversation(self, title: str = "Nueva conversación") -> str:
+    def create_conversation(self, title: str = None) -> str:
         """Crea un nuevo hilo, lo selecciona y emite la señal."""
+        default_title = tr("ai_assistant.default_conversation_title", "Nueva conversación")
         if isinstance(title, bool) or not title:
-            title = "Nueva conversación"
+            title = default_title
         conv_id = self.repo.create_conversation(title=title)
         self._current_conv_id = conv_id
         self.refresh_list()
@@ -198,10 +206,10 @@ class ChatThreadsWidget(QWidget):
 
         menu = QMenu(self)
         is_pinned = conv["is_pinned"]
-        pin_text = "Desfijar de la parte superior" if is_pinned else "Fijar al inicio"
+        pin_text = tr("ai_assistant.unpin_conversation", "Desfijar de la parte superior") if is_pinned else tr("ai_assistant.pin_conversation", "Fijar al inicio")
         act_pin = menu.addAction(qta.icon("fa5s.thumbtack", color=ACCENT), pin_text)
-        act_rename = menu.addAction(qta.icon("fa5s.edit", color="#38BDF8"), "Renombrar conversación...")
-        act_delete = menu.addAction(qta.icon("fa5s.trash-alt", color="#EF4444"), "Eliminar conversación")
+        act_rename = menu.addAction(qta.icon("fa5s.edit", color="#38BDF8"), tr("ai_assistant.rename_conversation", "Renombrar conversación..."))
+        act_delete = menu.addAction(qta.icon("fa5s.trash-alt", color="#EF4444"), tr("ai_assistant.delete_conversation", "Eliminar conversación"))
 
         chosen = menu.exec(self.list_widget.mapToGlobal(pos))
         if chosen == act_pin:
@@ -209,15 +217,23 @@ class ChatThreadsWidget(QWidget):
             self.refresh_list(self.search_input.text())
         elif chosen == act_rename:
             new_title, ok = QInputDialog.getText(
-                self, "Renombrar Conversación", "Nuevo título:", text=conv["title"]
+                self,
+                tr("ai_assistant.rename_dialog_title", "Renombrar Conversación"),
+                tr("ai_assistant.rename_dialog_prompt", "Nuevo título:"),
+                text=conv["title"]
             )
             if ok and new_title.strip():
                 self.repo.update_conversation_title(conv_id, new_title.strip())
                 self.refresh_list(self.search_input.text())
         elif chosen == act_delete:
+            dialog_msg = tr(
+                "ai_assistant.delete_dialog_msg",
+                "¿Deseas eliminar definitivamente '{title}'?\nEsta acción no se puede deshacer."
+            ).replace("{title}", conv["title"])
             res = QMessageBox.question(
-                self, "Eliminar Conversación",
-                f"¿Deseas eliminar definitivamente '{conv['title']}'?\nEsta acción no se puede deshacer.",
+                self,
+                tr("ai_assistant.delete_dialog_title", "Eliminar Conversación"),
+                dialog_msg,
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
             if res == QMessageBox.StandardButton.Yes:

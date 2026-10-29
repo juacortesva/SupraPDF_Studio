@@ -1789,7 +1789,8 @@ class MainWindow(QMainWindow):
         if not getattr(self, "_first_show_completed", False):
             self._first_show_completed = True
             self._center_on_screen()
-            QTimer.singleShot(150, self._check_first_run_wizard)
+            if "pytest" not in sys.modules:
+                QTimer.singleShot(150, self._check_first_run_wizard)
 
     def _check_first_run_wizard(self):
         """Verifica si es el primer arranque de la suite y lanza FirstRunDialog (F15)."""

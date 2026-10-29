@@ -64,7 +64,10 @@
     "open_file": "Abrir Archivo",
     "open_folder": "Abrir Carpeta",
     "continue_flow": "Continuar procesando en...",
-    "add_files": "Añadir Archivos"
+    "add_files": "Añadir Archivos",
+    "change_file": "Cambiar archivo",
+    "show_in_explorer": "Mostrar en Explorador",
+    "continue_in": "Continuar en..."
   },
   "drop_zone": {
     "drag_files": "Arrastra aquí tus archivos",
@@ -158,8 +161,8 @@
     "sec_user_desc": "Personaliza tu nombre o apodo para el saludo de bienvenida en el panel de inicio.",
     "lbl_user_nickname": "Nombre o Apodo de Bienvenida:",
     "placeholder_nickname": "Ej: Juan (dejar en blanco para usar el usuario del sistema)",
-    "lbl_beta_title": "Habilitar funciones experimentales (Beta)",
-    "lbl_beta_desc": "Activa herramientas en desarrollo como el Reconocimiento Óptico de Caracteres (OCR)."
+    "lbl_beta_title": "Funciones Beta y Experimentales",
+    "lbl_beta_desc": "Habilita herramientas en desarrollo como el Reconocimiento Óptico de Caracteres (OCR)."
   },
   "panels": {
     "merge": {
@@ -309,7 +312,9 @@
     "extracting": "Extrayendo imágenes incrustadas...",
     "done_msg": "imagen(es) extraída(s) exitosamente",
     "no_images": "No se encontraron imágenes incrustadas en este documento.",
-    "btn_open_folder": "Abrir carpeta contenedora"
+    "btn_open_folder": "Abrir Carpeta",
+    "btn_open_zip": "Abrir ZIP",
+    "zip_included": "incluyendo archivo .zip"
   },
   "visual_editor": {
     "btn_export": "Guardar / Exportar PDF",
@@ -362,5 +367,37 @@
     "card_summary_desc": "Genera síntesis clave, extrae tablas, detecta riesgos de copy-paste y recopila conclusiones sin subir un solo byte a servidores externos.",
     "chk_dont_show": "No volver a mostrar este mensaje al iniciar",
     "btn_accept": "¡Entendido!"
+  },
+  "ai_assistant": {
+    "btn_what_can_i_do": "¿Qué puedo hacer?",
+    "tooltip_help": "Ver guía completa de capacidades del Asistente IA (AI04)",
+    "btn_clear": "Limpiar",
+    "tooltip_clear": "Limpiar mensajes en pantalla",
+    "btn_history": "Historial",
+    "tooltip_history": "Mostrar/Ocultar panel lateral de historial",
+    "badge_offline": "Asistente IA • 100% Offline",
+    "status_executing": "Ejecutando: {action}",
+    "input_placeholder": "Escribe una instrucción (ej: 'resume este archivo', 'auditar metadatos')...",
+    "btn_send": "Enviar",
+    "pages_count": "{count} págs",
+    "files_count": "{count} archivos",
+    "more_files": "(+{count} más)",
+    "tooltip_attach": "Adjuntar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "tooltip_remove_file": "Quitar archivo adjunto",
+    "bubble_you": "Tú",
+    "welcome_msg": "¿En qué puedo ayudarte hoy?\n\n100% Privado y Offline • Analiza, redacta y consulta tus documentos.",
+    "badge_ready": "Listo",
+    "new_conversation": "+ Nueva Conversación",
+    "search_placeholder": "Buscar en historial... (FTS5)",
+    "default_conversation_title": "Nueva conversación",
+    "unpin_conversation": "Desfijar de la parte superior",
+    "pin_conversation": "Fijar al inicio",
+    "rename_conversation": "Renombrar conversación...",
+    "delete_conversation": "Eliminar conversación",
+    "rename_dialog_title": "Renombrar Conversación",
+    "rename_dialog_prompt": "Nuevo título:",
+    "delete_dialog_title": "Eliminar Conversación",
+    "delete_dialog_msg": "¿Deseas eliminar definitivamente '{title}'?\nEsta acción no se puede deshacer.",
+    "btn_open_output_folder": "Mostrar Carpeta de Salidas"
   }
 }

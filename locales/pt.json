@@ -64,7 +64,10 @@
     "open_file": "Abrir Arquivo",
     "open_folder": "Abrir Pasta",
     "continue_flow": "Continuar fluxo em...",
-    "add_files": "Adicionar Arquivos"
+    "add_files": "Adicionar Arquivos",
+    "change_file": "Alterar arquivo",
+    "show_in_explorer": "Mostrar no Explorador",
+    "continue_in": "Continuar em..."
   },
   "drop_zone": {
     "drag_files": "Arraste seus arquivos aqui",
@@ -157,7 +160,9 @@
     "sec_user_title": "Perfil e Personalização",
     "sec_user_desc": "Personalize seu nome ou apelido para a saudação de boas-vindas no início.",
     "lbl_user_nickname": "Nome ou Apelido de Boas-vindas:",
-    "placeholder_nickname": "ex.: João (deixe em branco para usar o usuário do sistema)"
+    "placeholder_nickname": "ex.: João (deixe em branco para usar o usuário do sistema)",
+    "lbl_beta_title": "Recursos Beta e Experimentais",
+    "lbl_beta_desc": "Ativa ferramentas em desenvolvimento, como o Reconhecimento Óptico de Caracteres (OCR)."
   },
   "panels": {
     "merge": {
@@ -346,5 +351,53 @@
     "card_summary_desc": "Gere sínteses essenciais, extraia tabelas, detecte riscos de copiar e colar e compile conclusões sem enviar um único byte para servidores externos.",
     "chk_dont_show": "Não mostrar esta mensagem ao iniciar",
     "btn_accept": "Entendido!"
+  },
+  "image_extractor": {
+    "title": "Extrair Imagens",
+    "subtitle": "Recupere todas as fotos, figuras e gráficos incorporados em sua qualidade original sem rasterizar o documento.",
+    "drop_title": "Selecionar PDF para extrair imagens",
+    "no_file": "Nenhum documento PDF selecionado",
+    "lbl_output_dir": "Pasta de destino:",
+    "btn_browse": "Procurar...",
+    "chk_zip": "Comprimir imagens em um arquivo .zip ao finalizar",
+    "btn_extract": "Extrair Imagens",
+    "extracting": "Extraindo imagens incorporadas...",
+    "done_msg": "imagem(ns) extraída(s) com sucesso",
+    "no_images": "Nenhuma imagem incorporada encontrada neste documento.",
+    "btn_open_folder": "Abrir Pasta",
+    "btn_open_zip": "Abrir ZIP",
+    "zip_included": "incluindo arquivo .zip"
+  },
+  "ai_assistant": {
+    "btn_what_can_i_do": "O que posso fazer?",
+    "tooltip_help": "Ver guia completo de recursos do Assistente IA (AI04)",
+    "btn_clear": "Limpar",
+    "tooltip_clear": "Limpar mensagens na tela",
+    "btn_history": "Histórico",
+    "tooltip_history": "Mostrar/Ocultar painel lateral de histórico",
+    "badge_offline": "Assistente IA • 100% Offline",
+    "status_executing": "Executando: {action}",
+    "input_placeholder": "Digite uma instrução (ex: 'resumir este arquivo', 'auditar metadados')...",
+    "btn_send": "Enviar",
+    "pages_count": "{count} págs",
+    "files_count": "{count} arquivos",
+    "more_files": "(+{count} a mais)",
+    "tooltip_attach": "Anexar arquivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "tooltip_remove_file": "Remover arquivo anexado",
+    "bubble_you": "Você",
+    "welcome_msg": "Como posso ajudar você hoje?\n\n100% Privado e Offline • Analise, redija e consulte seus documentos.",
+    "badge_ready": "Pronto",
+    "new_conversation": "+ Nova Conversa",
+    "search_placeholder": "Pesquisar no histórico... (FTS5)",
+    "default_conversation_title": "Nova conversa",
+    "unpin_conversation": "Desafixar do topo",
+    "pin_conversation": "Fixar no topo",
+    "rename_conversation": "Renomear conversa...",
+    "delete_conversation": "Excluir conversa",
+    "rename_dialog_title": "Renomear Conversa",
+    "rename_dialog_prompt": "Novo título:",
+    "delete_dialog_title": "Excluir Conversa",
+    "delete_dialog_msg": "Deseja excluir definitivamente '{title}'?\nEsta ação não pode ser desfeita.",
+    "btn_open_output_folder": "Mostrar Pasta de Saída"
   }
 }

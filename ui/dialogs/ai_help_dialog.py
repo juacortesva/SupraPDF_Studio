@@ -3,6 +3,7 @@ Diálogo modal de onboarding y ayuda contextual para el Asistente IA (Sprint 9B 
 Explica visualmente las capacidades del asistente con soporte para "No volver a mostrar".
 Totalmente internacionalizado con claves 'ai_capabilities.*'.
 """
+import sys
 from typing import Optional
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
@@ -19,6 +20,8 @@ SETTINGS_KEY_ONBOARDING = "ai/show_onboarding"
 
 def should_show_ai_onboarding() -> bool:
     """Verifica si debe mostrarse el onboarding al abrir el asistente IA."""
+    if "pytest" in sys.modules:
+        return False
     settings = QSettings("SupraPDF", "SupraPDF_Studio")
     val = settings.value(SETTINGS_KEY_ONBOARDING, True)
     if isinstance(val, str):

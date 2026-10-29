@@ -64,7 +64,10 @@
     "open_file": "打开文件",
     "open_folder": "打开所在文件夹",
     "continue_flow": "继续在其他工具中处理...",
-    "add_files": "添加文件"
+    "add_files": "添加文件",
+    "change_file": "更改文件",
+    "show_in_explorer": "在资源管理器中显示",
+    "continue_in": "继续在..."
   },
   "drop_zone": {
     "drag_files": "拖动您的文件到此处",
@@ -157,7 +160,9 @@
     "sec_user_title": "个人资料与个性化",
     "sec_user_desc": "自定义欢迎面板上的称呼或昵称。",
     "lbl_user_nickname": "欢迎问候昵称：",
-    "placeholder_nickname": "例如：小明（留空则默认使用系统用户名）"
+    "placeholder_nickname": "例如：小明（留空则默认使用系统用户名）",
+    "lbl_beta_title": "Beta 与实验性功能",
+    "lbl_beta_desc": "启用开发中的工具，如光学字符识别 (OCR)。"
   },
   "panels": {
     "merge": {
@@ -346,5 +351,53 @@
     "card_summary_desc": "生成核心要点摘要、提取表格、检测复制粘贴风险并汇编结论，且无需向外部服务器上传任何字节。",
     "chk_dont_show": "启动时不再显示此消息",
     "btn_accept": "明白了！"
+  },
+  "image_extractor": {
+    "title": "提取图片",
+    "subtitle": "以原始质量恢复所有嵌入的照片、插图和图表，无需栅格化文档。",
+    "drop_title": "选择要提取图片的 PDF",
+    "no_file": "未选择 PDF 文档",
+    "lbl_output_dir": "目标文件夹：",
+    "btn_browse": "浏览...",
+    "chk_zip": "完成后将图片压缩为 .zip 文件",
+    "btn_extract": "提取图片",
+    "extracting": "正在提取嵌入的图片...",
+    "done_msg": "张图片已成功提取",
+    "no_images": "在此文档中未找到嵌入的图片。",
+    "btn_open_folder": "打开文件夹",
+    "btn_open_zip": "打开 ZIP",
+    "zip_included": "包括 .zip 文件"
+  },
+  "ai_assistant": {
+    "btn_what_can_i_do": "我能做什么？",
+    "tooltip_help": "查看 AI 助手完整功能指南 (AI04)",
+    "btn_clear": "清除",
+    "tooltip_clear": "清除屏幕上的消息",
+    "btn_history": "历史记录",
+    "tooltip_history": "显示/隐藏历史侧边栏",
+    "badge_offline": "AI 助手 • 100% 离线",
+    "status_executing": "正在执行：{action}",
+    "input_placeholder": "输入指令（例如：'总结此文件'、'审核元数据'）...",
+    "btn_send": "发送",
+    "pages_count": "{count} 页",
+    "files_count": "{count} 个文件",
+    "more_files": "（另有 +{count} 个）",
+    "tooltip_attach": "附加文件 (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "tooltip_remove_file": "移除附加文件",
+    "bubble_you": "你",
+    "welcome_msg": "今天有什么我可以帮您的？\n\n100% 私密离线 • 分析、起草和查询您的文档。",
+    "badge_ready": "就绪",
+    "new_conversation": "+ 新对话",
+    "search_placeholder": "搜索历史记录... (FTS5)",
+    "default_conversation_title": "新对话",
+    "unpin_conversation": "取消置顶",
+    "pin_conversation": "置顶",
+    "rename_conversation": "重命名对话...",
+    "delete_conversation": "删除对话",
+    "rename_dialog_title": "重命名对话",
+    "rename_dialog_prompt": "新标题：",
+    "delete_dialog_title": "删除对话",
+    "delete_dialog_msg": "您确定要永久删除“{title}”吗？\n此操作无法撤消。",
+    "btn_open_output_folder": "显示输出文件夹"
   }
 }

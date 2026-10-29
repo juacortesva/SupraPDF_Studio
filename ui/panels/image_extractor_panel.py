@@ -42,8 +42,6 @@ from utils.theme import TOOL_COLORS, get_accent_button_style, get_resolved_theme
 ACCENT = TOOL_COLORS.get("image_extractor", "#22C55E")
 
 
-
-
 def _run_extraction(pdf_path: str, out_dir: str, compress_zip: bool, progress_callback=None, status_callback=None):
     """Ejecuta la extracción de imágenes en segundo plano asegurando emisión de progreso."""
     def on_prog(pct, msg=""):
@@ -72,6 +70,7 @@ class ImageExtractorPanel(BasePanel):
         self._current_file: Optional[str] = None
         self._output_dir: Optional[str] = None
         self._extracted_images: List[str] = []
+        self._zip_path: Optional[str] = None
         self._worker: Optional[PDFWorker] = None
 
         self._setup_ui()
@@ -138,7 +137,6 @@ class ImageExtractorPanel(BasePanel):
         file_card_layout.setContentsMargins(14, 10, 14, 10)
 
         self.lbl_file_info = QLabel(tr("image_extractor.no_file", "Ningún documento PDF seleccionado"))
-        self.lbl_file_info.setStyleSheet("font-size: 9.5pt; font-weight: 500;")
         file_card_layout.addWidget(self.lbl_file_info, 1)
 
         self.btn_change_file = QPushButton(tr("buttons.change_file", "Cambiar archivo"))
@@ -157,7 +155,6 @@ class ImageExtractorPanel(BasePanel):
         card_layout.setSpacing(12)
 
         self.lbl_dest = QLabel(tr("image_extractor.lbl_output_dir", "Carpeta de destino:"))
-        self.lbl_dest.setStyleSheet("font-size: 9pt; font-weight: 600;")
         card_layout.addWidget(self.lbl_dest)
 
         dest_row = QHBoxLayout()
@@ -177,7 +174,6 @@ class ImageExtractorPanel(BasePanel):
 
         self.chk_zip = QCheckBox(tr("image_extractor.chk_zip", "Comprimir imágenes en un archivo .zip al finalizar"))
         self.chk_zip.setChecked(False)
-        self.chk_zip.setStyleSheet("font-size: 9pt; color: #E2E8F0;")
         card_layout.addWidget(self.chk_zip)
 
         self.main_layout.addWidget(self.card_options)
@@ -195,25 +191,36 @@ class ImageExtractorPanel(BasePanel):
         self.progress_panel = ProgressPanel(self, accent_color=ACCENT, tool_id="image_extractor")
         self.main_layout.addWidget(self.progress_panel)
 
-        # 7. Tarjeta de Resultados
+        # 7. ÚNICO Contenedor de Resultados Final
         self.card_result = QFrame()
         self.card_result.setObjectName("cardResult")
         result_layout = QVBoxLayout(self.card_result)
         result_layout.setContentsMargins(18, 16, 18, 16)
-        result_layout.setSpacing(10)
+        result_layout.setSpacing(12)
 
         self.lbl_result_msg = QLabel(tr("image_extractor.done_msg", "Imágenes extraídas exitosamente."))
-        self.lbl_result_msg.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E;")
+        self.lbl_result_msg.setWordWrap(True)
         result_layout.addWidget(self.lbl_result_msg)
 
         res_btn_row = QHBoxLayout()
         res_btn_row.setSpacing(10)
 
-        self.btn_open_folder = QPushButton(tr("image_extractor.btn_open_folder", "Abrir carpeta contenedora"))
+        # Botón Primario (Acento): "Abrir Carpeta"
+        self.btn_open_folder = QPushButton(tr("image_extractor.btn_open_folder", "Abrir Carpeta"))
         self.btn_open_folder.setIcon(qta.icon("fa5s.folder-open", color="#FFFFFF"))
         self.btn_open_folder.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_open_folder.setMinimumHeight(36)
         self.btn_open_folder.clicked.connect(self._open_destination_folder)
         res_btn_row.addWidget(self.btn_open_folder)
+
+        # Botón Secundario: "Abrir ZIP" (visible solo si se creó zip)
+        self.btn_open_zip = QPushButton(tr("image_extractor.btn_open_zip", "Abrir ZIP"))
+        self.btn_open_zip.setIcon(qta.icon("fa5s.file-archive", color="#FFFFFF"))
+        self.btn_open_zip.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_open_zip.setMinimumHeight(36)
+        self.btn_open_zip.clicked.connect(self._open_zip_file)
+        self.btn_open_zip.setVisible(False)
+        res_btn_row.addWidget(self.btn_open_zip)
 
         res_btn_row.addStretch()
         result_layout.addLayout(res_btn_row)
@@ -245,6 +252,7 @@ class ImageExtractorPanel(BasePanel):
         self.file_card.setVisible(True)
         self.btn_extract.setEnabled(True)
         self.card_result.setVisible(False)
+        self.btn_open_zip.setVisible(False)
 
     def _add_files(self, file_paths: List[str]):
         self._load_file(file_paths)
@@ -283,6 +291,7 @@ class ImageExtractorPanel(BasePanel):
 
         self.btn_extract.setEnabled(False)
         self.card_result.setVisible(False)
+        self.btn_open_zip.setVisible(False)
         start_msg = tr("image_extractor.extracting", "Extrayendo imágenes incrustadas...")
         self.progress_panel.start(start_msg)
 
@@ -315,31 +324,57 @@ class ImageExtractorPanel(BasePanel):
             self._extracted_images = []
 
         count = len(self._extracted_images)
+        stem = Path(self._current_file).stem if self._current_file else ""
+        potential_zip = os.path.join(self._output_dir, f"{stem}_imagenes.zip") if self._output_dir and stem else ""
+        has_zip = bool(self.chk_zip.isChecked() and potential_zip and os.path.isfile(potential_zip))
+        self._zip_path = potential_zip if has_zip else None
+
         if count > 0:
-            zip_note = " (incluyendo archivo .zip)" if self.chk_zip.isChecked() else ""
+            zip_note = f" ({tr('image_extractor.zip_included', 'incluyendo archivo .zip')})" if has_zip else ""
             msg = f"{count} {tr('image_extractor.done_msg', 'imagen(es) extraída(s) exitosamente')}{zip_note}."
             self.lbl_result_msg.setText(msg)
-            self.lbl_result_msg.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E;")
+            self.lbl_result_msg.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #22C55E; background: transparent; border: none;")
+            self.btn_open_folder.setVisible(True)
+            self.btn_open_zip.setVisible(has_zip)
             self.card_result.setVisible(True)
-            self.progress_panel.finish(True, msg, output_path=self._output_dir)
+            self.progress_panel.finish(True, msg, output_path=None)
+            self.progress_panel.actions_widget.setVisible(False)
         else:
             msg = tr("image_extractor.no_images", "No se encontraron imágenes incrustadas en este documento.")
             self.lbl_result_msg.setText(msg)
-            self.lbl_result_msg.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #F59E0B;")
+            self.lbl_result_msg.setStyleSheet("font-size: 9.5pt; font-weight: 600; color: #F59E0B; background: transparent; border: none;")
+            self.btn_open_folder.setVisible(False)
+            self.btn_open_zip.setVisible(False)
             self.card_result.setVisible(True)
-            self.progress_panel.finish(True, msg, output_path=self._output_dir)
+            self.progress_panel.finish(True, msg, output_path=None)
+            self.progress_panel.actions_widget.setVisible(False)
 
     def _on_worker_error(self, err_msg: str):
         self.btn_extract.setEnabled(True)
-        self.progress_panel.finish(False, f"Error: {err_msg}")
+        self.card_result.setVisible(False)
+        self.progress_panel.finish(False, f"Error: {err_msg}", output_path=None)
+        self.progress_panel.actions_widget.setVisible(False)
 
     def _open_destination_folder(self):
         target = self._output_dir or self.txt_output_dir.text()
         if target and os.path.exists(target):
             if sys.platform == "win32":
-                os.startfile(target)
-            else:
-                QDesktopServices.openUrl(QUrl.fromLocalFile(target))
+                try:
+                    os.startfile(target)
+                    return
+                except Exception:
+                    pass
+            QDesktopServices.openUrl(QUrl.fromLocalFile(target))
+
+    def _open_zip_file(self):
+        if self._zip_path and os.path.exists(self._zip_path):
+            if sys.platform == "win32":
+                try:
+                    subprocess.Popen(f'explorer /select,"{os.path.normpath(self._zip_path)}"')
+                    return
+                except Exception:
+                    pass
+            QDesktopServices.openUrl(QUrl.fromLocalFile(self._zip_path))
 
     def update_theme(self, mode: str):
         bg_card = "#18181B" if mode == "dark" else "#FFFFFF"
@@ -349,8 +384,8 @@ class ImageExtractorPanel(BasePanel):
 
         self.setStyleSheet(f"background-color: {'#09090B' if mode == 'dark' else '#F8FAFC'};")
 
-        self.lbl_title.setStyleSheet(f"font-size: 14pt; font-weight: 700; color: {txt_col};")
-        self.lbl_subtitle.setStyleSheet(f"font-size: 9pt; color: {sub_col};")
+        self.lbl_title.setStyleSheet(f"font-size: 14pt; font-weight: 700; color: {txt_col}; background: transparent; border: none;")
+        self.lbl_subtitle.setStyleSheet(f"font-size: 9pt; color: {sub_col}; background: transparent; border: none;")
 
         card_qss = f"""
             QFrame#cardOptions, QFrame#cardResult, QFrame#fileCard {{
@@ -363,7 +398,11 @@ class ImageExtractorPanel(BasePanel):
         self.card_result.setStyleSheet(card_qss)
         self.file_card.setStyleSheet(card_qss)
 
+        self.lbl_file_info.setStyleSheet(f"font-size: 9.5pt; font-weight: 500; color: {txt_col}; background: transparent; border: none;")
+        self.lbl_dest.setStyleSheet(f"font-size: 9pt; font-weight: 600; color: {txt_col}; background: transparent; border: none;")
+
         self.btn_extract.setStyleSheet(get_accent_button_style(ACCENT))
+        self.btn_open_folder.setStyleSheet(get_accent_button_style(ACCENT))
 
         btn_sec_qss = f"""
             QPushButton {{
@@ -376,11 +415,15 @@ class ImageExtractorPanel(BasePanel):
             }}
             QPushButton:hover {{
                 background-color: {'#3F3F46' if mode == 'dark' else '#E2E8F0'};
+                border-color: {ACCENT};
             }}
         """
         self.btn_change_file.setStyleSheet(btn_sec_qss)
         self.btn_browse_dir.setStyleSheet(btn_sec_qss)
-        self.btn_open_folder.setStyleSheet(btn_sec_qss)
+        self.btn_open_zip.setStyleSheet(btn_sec_qss)
+
+        chk_txt = "#E4E4E7" if mode == "dark" else "#1E293B"
+        self.chk_zip.setStyleSheet(f"QCheckBox {{ font-size: 9pt; color: {chk_txt}; background: transparent; border: none; }}")
 
         self.txt_output_dir.setStyleSheet(f"""
             QLineEdit {{
@@ -404,9 +447,12 @@ class ImageExtractorPanel(BasePanel):
             )
         )
         self.drop_zone.lbl_prompt.setText(tr("image_extractor.drop_title", "Seleccionar PDF para extraer imágenes"))
+        if not self._current_file:
+            self.lbl_file_info.setText(tr("image_extractor.no_file", "Ningún documento PDF seleccionado"))
         self.lbl_dest.setText(tr("image_extractor.lbl_output_dir", "Carpeta de destino:"))
         self.btn_browse_dir.setText(tr("image_extractor.btn_browse", "Examinar..."))
         self.chk_zip.setText(tr("image_extractor.chk_zip", "Comprimir imágenes en un archivo .zip al finalizar"))
         self.btn_extract.setText(tr("image_extractor.btn_extract", "Extraer Imágenes"))
         self.btn_change_file.setText(tr("buttons.change_file", "Cambiar archivo"))
-        self.btn_open_folder.setText(tr("image_extractor.btn_open_folder", "Abrir carpeta contenedora"))
+        self.btn_open_folder.setText(tr("image_extractor.btn_open_folder", "Abrir Carpeta"))
+        self.btn_open_zip.setText(tr("image_extractor.btn_open_zip", "Abrir ZIP"))

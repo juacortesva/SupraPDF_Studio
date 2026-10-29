@@ -70,7 +70,7 @@ class UserMessageBubble(QFrame):
 
         header = QHBoxLayout()
         header.addStretch()
-        lbl_user = QLabel("Tú")
+        lbl_user = QLabel(tr("ai_assistant.bubble_you", "Tú"))
         lbl_user.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
         icon_user = QLabel()
         icon_user.setPixmap(get_icon("fa5s.user", color=ACCENT).pixmap(14, 14))
@@ -151,7 +151,7 @@ class AIMessageBubble(QFrame):
         icon_ai = QLabel()
         icon_ai.setPixmap(get_icon("fa5s.robot", color=ACCENT).pixmap(16, 16))
         icon_ai.setStyleSheet("background: transparent; border: none;")
-        lbl_ai = QLabel("Asistente IA • 100% Offline")
+        lbl_ai = QLabel(tr("ai_assistant.badge_offline", "Asistente IA • 100% Offline"))
         lbl_ai.setStyleSheet(f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;")
         header.addWidget(icon_ai)
         header.addWidget(lbl_ai)
@@ -481,7 +481,7 @@ class AIMessageBubble(QFrame):
         btn_cont_txt = "#FFFFFF" if is_dark else "#111827"
         btn_cont_hov = "#33363A" if is_dark else "#E2E8F0"
 
-        btn_open = QPushButton("Abrir Carpeta" if is_folder else "Abrir Archivo")
+        btn_open = QPushButton(tr("buttons.open_folder", "Abrir Carpeta") if is_folder else tr("buttons.open_file", "Abrir Archivo"))
         open_icon_col = "#FFFFFF" if is_dark else "#15803D"
         btn_open.setIcon(get_icon("fa5s.folder-open" if is_folder else "fa5s.file-alt", color=open_icon_col))
         btn_open.setMinimumHeight(32)
@@ -505,7 +505,7 @@ class AIMessageBubble(QFrame):
         btn_open.clicked.connect(lambda: self._open_file_or_dir(output_path))
         self.actions_row.addWidget(btn_open)
 
-        btn_folder = QPushButton("Mostrar en Explorador")
+        btn_folder = QPushButton(tr("buttons.show_in_explorer", "Mostrar en Explorador"))
         btn_folder.setIcon(get_icon("fa5s.search-location", color=ACCENT))
         btn_folder.setMinimumHeight(32)
         btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -529,7 +529,7 @@ class AIMessageBubble(QFrame):
         btn_folder.clicked.connect(lambda: self._open_folder(output_path))
         self.actions_row.addWidget(btn_folder)
 
-        btn_cont = QPushButton("Continuar en...")
+        btn_cont = QPushButton(tr("buttons.continue_in", "Continuar en..."))
         btn_cont.setIcon(get_icon("fa5s.share-square", color=ACCENT))
         btn_cont.setMinimumHeight(32)
         btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -627,7 +627,8 @@ class AIMessageBubble(QFrame):
                         doc = fitz.open(fp)
                         cnt = doc.page_count
                         doc.close()
-                        size_str = f"{cnt} pág{'s' if cnt != 1 else ''} • {size_str}"
+                        pg_txt = tr("ai_assistant.pages_count", "{count} págs").replace("{count}", str(cnt))
+                        size_str = f"{pg_txt} • {size_str}"
                     except Exception:
                         pass
                 except Exception:
@@ -686,7 +687,7 @@ class AIMessageBubble(QFrame):
         summary_row = QHBoxLayout()
         summary_row.setSpacing(8)
 
-        btn_folder_all = QPushButton("Mostrar Carpeta de Salidas")
+        btn_folder_all = QPushButton(tr("ai_assistant.btn_open_output_folder", "Mostrar Carpeta de Salidas"))
         btn_folder_all.setIcon(get_icon("fa5s.folder-open", color=ACCENT))
         btn_folder_all.setMinimumHeight(32)
         btn_folder_all.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -711,7 +712,7 @@ class AIMessageBubble(QFrame):
         btn_folder_all.clicked.connect(lambda _, d=out_dir: self._open_folder(d))
         summary_row.addWidget(btn_folder_all)
 
-        btn_cont = QPushButton("Continuar en...")
+        btn_cont = QPushButton(tr("buttons.continue_in", "Continuar en..."))
         btn_cont.setIcon(get_icon("fa5s.share-square", color=ACCENT))
         btn_cont.setMinimumHeight(32)
         btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -813,7 +814,7 @@ class AttachmentDockWidget(QFrame):
         self.btn_remove.setIcon(get_icon("fa5s.times", color="#EF4444"))
         self.btn_remove.setIconSize(QSize(14, 14))
         self.btn_remove.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_remove.setToolTip("Quitar archivo adjunto")
+        self.btn_remove.setToolTip(tr("ai_assistant.tooltip_remove_file", "Quitar archivo adjunto"))
         self.btn_remove.setStyleSheet("background: transparent; border: none;")
         self.btn_remove.clicked.connect(self._on_remove_clicked)
         layout.addWidget(self.btn_remove)
@@ -849,7 +850,7 @@ class AttachmentDockWidget(QFrame):
                     doc = fitz.open(first)
                     cnt = doc.page_count
                     doc.close()
-                    self.page_badge.setText(f"{cnt} pág{'s' if cnt != 1 else ''}")
+                    self.page_badge.setText(tr("ai_assistant.pages_count", "{count} págs").replace("{count}", str(cnt)))
                     self.page_badge.show()
                 except Exception:
                     self.page_badge.hide()
@@ -859,8 +860,9 @@ class AttachmentDockWidget(QFrame):
                 self.page_badge.show()
         else:
             self.icon_lbl.setPixmap(get_icon("fa5s.layer-group", color=ACCENT).pixmap(16, 16))
-            self.name_lbl.setText(f"{Path(first).name} (+{len(self._current_files) - 1} más)")
-            self.page_badge.setText(f"{len(self._current_files)} archivos")
+            more_txt = tr("ai_assistant.more_files", "(+{count} más)").replace("{count}", str(len(self._current_files) - 1))
+            self.name_lbl.setText(f"{Path(first).name} {more_txt}")
+            self.page_badge.setText(tr("ai_assistant.files_count", "{count} archivos").replace("{count}", str(len(self._current_files))))
             self.page_badge.show()
 
         self.setVisible(True)
@@ -948,17 +950,29 @@ class AIChatPanel(BasePanel):
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del asistente IA al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.ai_assistant.title", "Asistente IA Offline"))
-        self.lbl_subtitle.setText(tr("panels.ai_assistant.subtitle", "Automatización mediante lenguaje natural y consolidación multiformato. 100% offline."))
+        self.lbl_subtitle.setText(tr("panels.ai_assistant.subtitle", "Inteligencia documental 100% offline y privada — Cero dependencias en la nube (Onyx)"))
+        if hasattr(self, "btn_help"):
+            self.btn_help.setText(tr("ai_assistant.btn_what_can_i_do", "¿Qué puedo hacer?"))
+            self.btn_help.setToolTip(tr("ai_assistant.tooltip_help", "Ver guía completa de capacidades del Asistente IA (AI04)"))
+        if hasattr(self, "btn_clear_chat"):
+            self.btn_clear_chat.setText(tr("ai_assistant.btn_clear", "Limpiar"))
+            self.btn_clear_chat.setToolTip(tr("ai_assistant.tooltip_clear", "Limpiar mensajes en pantalla"))
+        if hasattr(self, "btn_toggle_threads"):
+            self.btn_toggle_threads.setText(tr("ai_assistant.btn_history", "Historial"))
+            self.btn_toggle_threads.setToolTip(tr("ai_assistant.tooltip_history", "Mostrar/Ocultar panel lateral de historial"))
         if hasattr(self, "btn_attach"):
-            self.btn_attach.setToolTip(tr("buttons.add_files", "Cargar Archivos"))
-        if hasattr(self, "btn_new_chat"):
-            self.btn_new_chat.setText(tr("buttons.new_chat", "Nuevo Chat"))
-        self.btn_clear_chat.setText(tr("buttons.clear", "Limpiar Chat"))
+            self.btn_attach.setToolTip(tr("ai_assistant.tooltip_attach", "Adjuntar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)"))
+        if hasattr(self, "txt_input"):
+            self.txt_input.setPlaceholderText(tr("ai_assistant.input_placeholder", "Escribe una instrucción (ej: 'resume este archivo', 'auditar metadatos')..."))
+        if hasattr(self, "btn_send"):
+            self.btn_send.setText(tr("ai_assistant.btn_send", "Enviar"))
         if hasattr(self, "lbl_chips"):
             self.lbl_chips.setText(tr("panels.ai_assistant.quick_suggestions", "Sugerencias rápidas:"))
         for btn in getattr(self, "_chip_buttons", []):
             if hasattr(btn, "_i18n_key"):
-                btn.setText(tr(btn._i18n_key, btn._default_prompt))
+                btn.setText(tr(btn._i18n_key, getattr(btn, "_default_prompt", "")))
+        if hasattr(self, "threads_widget") and hasattr(self.threads_widget, "retranslate_ui"):
+            self.threads_widget.retranslate_ui(lang_code)
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -982,8 +996,8 @@ class AIChatPanel(BasePanel):
         """Muestra el saludo limpio inicial erradicando el muro de texto (AI04)."""
         row = QHBoxLayout()
         bubble = AIMessageBubble(
-            "¿En qué puedo ayudarte hoy?\n\n100% Privado y Offline • Analiza, redacta y consulta tus documentos.",
-            intent_badge="Listo"
+            tr("ai_assistant.welcome_msg", "¿En qué puedo ayudarte hoy?\n\n100% Privado y Offline • Analiza, redacta y consulta tus documentos."),
+            intent_badge=tr("ai_assistant.badge_ready", "Listo")
         )
         bubble.setMaximumWidth(700)
         row.addWidget(bubble)
@@ -1396,26 +1410,26 @@ class AIChatPanel(BasePanel):
         header_row.addLayout(title_box, 1)
 
         # Botones de cabecera: Ayuda contextual permanente + Nuevo Chat + Limpiar + Historial
-        self.btn_help = QPushButton("¿Qué puedo hacer?")
+        self.btn_help = QPushButton(tr("ai_assistant.btn_what_can_i_do", "¿Qué puedo hacer?"))
         self.btn_help.setIcon(get_icon("fa5s.info-circle", color=ACCENT))
         self.btn_help.setMinimumHeight(32)
-        self.btn_help.setToolTip("Ver guía completa de capacidades del Asistente IA (AI04)")
+        self.btn_help.setToolTip(tr("ai_assistant.tooltip_help", "Ver guía completa de capacidades del Asistente IA (AI04)"))
         self.btn_help.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_help.clicked.connect(self._open_help_dialog)
 
-        self.btn_clear_chat = QPushButton(tr("buttons.clear", "Limpiar"))
+        self.btn_clear_chat = QPushButton(tr("ai_assistant.btn_clear", "Limpiar"))
         self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
         self.btn_clear_chat.setMinimumHeight(32)
-        self.btn_clear_chat.setToolTip("Limpiar mensajes en pantalla")
+        self.btn_clear_chat.setToolTip(tr("ai_assistant.tooltip_clear", "Limpiar mensajes en pantalla"))
         self.btn_clear_chat.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear_chat.clicked.connect(self._clear_chat)
 
-        self.btn_toggle_threads = QPushButton("Historial")
+        self.btn_toggle_threads = QPushButton(tr("ai_assistant.btn_history", "Historial"))
         self.btn_toggle_threads.setIcon(get_icon("fa5s.history", color="#ABABAB"))
         self.btn_toggle_threads.setMinimumHeight(32)
         self.btn_toggle_threads.setCheckable(True)
         self.btn_toggle_threads.setChecked(True)
-        self.btn_toggle_threads.setToolTip("Mostrar/Ocultar panel lateral de historial")
+        self.btn_toggle_threads.setToolTip(tr("ai_assistant.tooltip_history", "Mostrar/Ocultar panel lateral de historial"))
         self.btn_toggle_threads.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_toggle_threads.clicked.connect(self._toggle_threads_panel)
 
@@ -1501,12 +1515,12 @@ class AIChatPanel(BasePanel):
         self.btn_attach.setIconSize(QSize(18, 18))
         self.btn_attach.setFixedSize(36, 36)
         self.btn_attach.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_attach.setToolTip("Adjuntar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)")
+        self.btn_attach.setToolTip(tr("ai_assistant.tooltip_attach", "Adjuntar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)"))
         self.btn_attach.clicked.connect(self._choose_file)
         self.btn_load_file = self.btn_attach  # Alias de compatibilidad
 
         self.txt_input = QLineEdit()
-        self.txt_input.setPlaceholderText("Escribe una instrucción (ej: 'resume este archivo', 'auditar metadatos', 'resaltar montos en verde')...")
+        self.txt_input.setPlaceholderText(tr("ai_assistant.input_placeholder", "Escribe una instrucción (ej: 'resume este archivo', 'auditar metadatos')..."))
         self.txt_input.setMinimumHeight(38)
         self.txt_input.setStyleSheet(f"""
             QLineEdit {{
@@ -1527,7 +1541,7 @@ class AIChatPanel(BasePanel):
         self.txt_input.textChanged.connect(self._on_chat_text_changed)
         self.txt_input.returnPressed.connect(self._on_send_clicked)
 
-        self.btn_send = QPushButton("Enviar")
+        self.btn_send = QPushButton(tr("ai_assistant.btn_send", "Enviar"))
         self.btn_send.setIcon(get_icon("fa5s.paper-plane", color="#FFFFFF"))
         self.btn_send.setMinimumHeight(38)
         self.btn_send.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2026,7 +2040,7 @@ class AIChatPanel(BasePanel):
         )
         ai_bubble = self._add_ai_message(
             f"Entendido: {result.explanation}\nProcesando {target_desc}...",
-            intent_badge=f"Ejecutando: {result.intent}"
+            intent_badge=tr("ai_assistant.status_executing", "Ejecutando: {action}").replace("{action}", result.intent)
         )
         ai_bubble.show_progress(10)
         self._active_ai_bubble = ai_bubble

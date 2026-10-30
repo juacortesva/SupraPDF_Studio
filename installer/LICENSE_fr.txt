@@ -1,0 +1,19 @@
+SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 Juan Cortés
+
+Licence MIT
+
+L'autorisation est accordée, gracieusement, à toute personne acquérant une copie
+de ce logiciel et des fichiers de documentation associés (le "Logiciel"), de commercialiser
+le Logiciel sans restriction, notamment les droits d'utiliser, de copier, de modifier,
+de fusionner, de publier, de distribuer, de sous-licencier et/ou de vendre des copies du Logiciel.
+
+L'avis de copyright ci-dessus et cette notice d'autorisation doivent être inclus dans toute
+copie ou partie substantielle du Logiciel.
+
+LE LOGICIEL EST FOURNI "TEL QUEL", SANS GARANTIE D'AUCUNE SORTE, EXPRESSE OU IMPLICITE.
+EN AUCUN CAS LES AUTEURS OU TITULAIRES DU DROIT D'AUTEUR NE SERONT RESPONSABLES DE TOUTE
+RÉCLAMATION, DOMMAGES OU AUTRES RESPONSABILITÉS.
+
+---
+Dépôt Officiel des Versions :
+https://github.com/juacortesva/suprapdf-studio-releases

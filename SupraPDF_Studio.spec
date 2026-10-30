@@ -1,8 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-Especificación PyInstaller para SupraPDF Studio v1.0.3 Verdant Mainline.
+Especificación PyInstaller para SupraPDF Studio v1.1.0 Onyx (2026).
 Empaquetado profesional en modo directorio / standalone para Windows (100% Offline).
-Autor: Juan Cortés
+Autor: Juan David Cortés Vaca
 """
 
 import sys
@@ -19,6 +19,9 @@ datas = [
     ('docs', 'docs'),
     ('assets', 'assets'),
     ('locales', 'locales'),
+    ('LICENSE', '.'),
+    ('LICENSE_*.txt', '.'),
+    ('TERMS_AND_PRIVACY*.md', '.'),
 ]
 
 # Agregar datos y fuentes de qtawesome, pikepdf y pdf2docx
@@ -34,6 +37,8 @@ hiddenimports = [
     'PySide6.QtCore',
     'PySide6.QtGui',
     'PySide6.QtWidgets',
+    'PySide6.QtPdf',
+    'PySide6.QtPdfWidgets',
 
     # Iconos vectoriales
     'qtawesome',
@@ -54,6 +59,8 @@ hiddenimports = [
     'pdf2docx',
     'docx',
     'markdown',
+    'openpyxl',
+    'pptx',
     'comtypes',
     'comtypes.client',
     'comtypes.stream',
@@ -63,7 +70,7 @@ hiddenimports = [
     # Auditoría e Historial Local
     'sqlite3',
 
-    # Módulos internos
+    # Módulos internos consolidados v1.1.0
     'core.config',
     'core.i18n',
     'core.settings_manager',
@@ -71,6 +78,7 @@ hiddenimports = [
     'core.nlu_engine',
     'core.nlu_agent',
     'core.history_repository',
+    'core.chat_repository',
     'core.pipeline_manager',
     'core.editor',
     'core.converter',
@@ -80,6 +88,8 @@ hiddenimports = [
     'core.merger',
     'core.organizer',
     'core.worker',
+    'core.image_extractor',
+    'core.pdf_repair',
 ] + collect_submodules('pdf2docx') + collect_submodules('comtypes') + collect_submodules('qtawesome') + collect_submodules('markdown')
 
 a = Analysis(

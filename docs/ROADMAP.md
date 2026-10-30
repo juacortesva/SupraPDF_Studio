@@ -13,8 +13,8 @@ Este documento establece el mapa de evolución técnica y estratégica de **Supr
 | **v1.0.2** | Verdant | **Completado (100%)** | Geometría responsiva, permisos HKA en instalador Inno Setup y Win32 JumpList. |
 | **v1.0.3** | Verdant Mainline | **Completado (100%)** | Hotfix de producción: Hit-testing High-DPI en portátiles, selectores seguros y editor 768p. |
 | **v1.1.0** | **Onyx (2026)** | **Completado (100%)** | **Evolución mayor integral:** Visor nativo, Extracción lossless, Reparación PDF de 1er nivel, i18n total en 6 idiomas, Herramientas Recientes dinámicas y paleta Onyx. |
-| **v1.2.0** | Obsidian | *Planificado* | OCR offline maduro en CPU, indexación local de carpetas y firma digital criptográfica con certificados X.509. |
-| **v2.0.0** | Quantum | *Futuro* | Motor híbrido de maquetación avanzada, sincronización P2P local cifrada y plugins offline sandboxed. |
+| **v1.2.0** | — | *Planificado* | OCR offline maduro en CPU, indexación local de carpetas y firma digital criptográfica con certificados X.509. |
+| **v2.0.0** | — | *Futuro* | Motor híbrido de maquetación avanzada, sincronización P2P local cifrada y plugins offline sandboxed. |
 
 ---
 
@@ -37,7 +37,7 @@ El ciclo de desarrollo de **SupraPDF Studio 1.1.0 Onyx** ha sido ejecutado satis
 
 ---
 
-## 3. Próximos Pasos: Objetivos v1.2.0 "Obsidian"
+## 3. Próximos Pasos: Objetivos v1.2.0
 
 - [ ] **Maduración del Motor de OCR 100% Offline:**
   - Optimización de segmentación por columnas y bloques de lectura en documentos con maquetación compleja sin requerir Language Packs externos.
@@ -51,7 +51,7 @@ El ciclo de desarrollo de **SupraPDF Studio 1.1.0 Onyx** ha sido ejecutado satis
 
 ---
 
-## 4. Visión de Futuro: v2.0.0 "Quantum"
+## 4. Visión de Futuro: v2.0.0
 
 - [ ] **Arquitectura de Plugins Offline Aislados:**
   - API de extensiones para permitir a la comunidad incorporar nuevos procesadores de documentos en entornos protegidos (sandbox local).

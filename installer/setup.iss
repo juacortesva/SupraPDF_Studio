@@ -4,12 +4,13 @@
 
 #define MyAppName "SupraPDF Studio"
 #define MyAppVersion "1.1.0"
+#define MyAppYear "2026"
 #define MyAppCodename "Onyx"
 #define MyAppPublisher "Juan David Cortés Vaca"
-#define MyAppURL "https://suprapdf.studio"
-#define MyAppSupportURL "https://suprapdf.studio/docs"
-#define MyAppUpdatesURL "https://suprapdf.studio/downloads"
-#define MyAppFeedbackURL "https://suprapdf.studio/feedback"
+#define MyAppURL "https://github.com/juacortesva/suprapdf-studio-releases"
+#define MyAppSupportURL "https://github.com/juacortesva/suprapdf-studio-releases"
+#define MyAppUpdatesURL "https://github.com/juacortesva/suprapdf-studio-releases"
+#define MyAppFeedbackURL "https://github.com/juacortesva/suprapdf-studio-releases/issues"
 #define MyAppExeName "SupraPDF_Studio.exe"
 #define GA4MeasurementId "G-CZQPY904NN"
 #define GA4ApiSecret "OnyxInstall2026"
@@ -18,10 +19,10 @@
 ; Identificador de aplicación único para upgrades y desinstalaciones limpias
 AppId={{C6B5E86E-A2E8-49A4-BD8C-8D4C868C697F}
 AppName={#MyAppName}
-AppVerName={#MyAppName} {#MyAppVersion} ({#MyAppCodename})
+AppVerName={#MyAppName} v{#MyAppVersion} ({#MyAppYear})
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-AppCopyright=Copyright © 2026 {#MyAppPublisher}
+AppCopyright=Copyright © {#MyAppYear} {#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppSupportURL}
 AppUpdatesURL={#MyAppUpdatesURL}
@@ -50,15 +51,15 @@ ChangesAssociations=yes
 ; Estilo visual moderno Fluent y selector de idioma
 WizardStyle=modern dark
 ShowLanguageDialog=yes
-LicenseFile=terms_es.txt
+LicenseFile=LICENSE_es.txt
 
 [Languages]
-Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "terms_es.txt"
-Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "terms_en.txt"
-Name: "french"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "terms_fr.txt"
-Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"; LicenseFile: "terms_pt.txt"
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"; LicenseFile: "terms_zh.txt"
-Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "terms_ru.txt"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "LICENSE_es.txt"
+Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "LICENSE_en.txt"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "LICENSE_fr.txt"
+Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"; LicenseFile: "LICENSE_pt.txt"
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl,compiler:Languages\ChineseSimplified.isl"; LicenseFile: "LICENSE_zh.txt"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "LICENSE_ru.txt"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -67,8 +68,6 @@ Name: "associate_pdf"; Description: "Asociar archivos PDF con SupraPDF Studio"; 
 [Files]
 ; Archivos empaquetados de la distribución compilada por PyInstaller
 Source: "..\dist\SupraPDF_Studio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; Motor OCR Autónomo y Portable (Tesseract OCR + tessdata)
-Source: "..\bin\tesseract\*"; DestDir: "{app}\bin\tesseract"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Iconos de la aplicación y del instalador/desinstalador
 Source: "..\assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\installer_setup.ico"; DestDir: "{app}"; Flags: ignoreversion

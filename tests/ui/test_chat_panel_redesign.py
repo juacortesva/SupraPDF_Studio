@@ -11,8 +11,9 @@ import os
 import tempfile
 from pathlib import Path
 import pytest
-from PySide6.QtCore import Qt, QSettings
-from PySide6.QtWidgets import QPushButton, QLineEdit
+from PySide6.QtCore import Qt, QSettings, QMimeData, QUrl, QPointF
+from PySide6.QtGui import QDropEvent
+from PySide6.QtWidgets import QPushButton, QLineEdit, QFileDialog
 import pymupdf as fitz
 
 from ui.dialogs.ai_help_dialog import (
@@ -34,6 +35,28 @@ def temp_pdf():
     for i in range(3):
         page = doc.new_page(width=300, height=300)
         page.insert_text((50, 50), f"Página de prueba {i + 1}")
+    doc.save(pdf_path)
+    doc.close()
+
+    yield pdf_path
+
+    if os.path.exists(pdf_path):
+        try:
+            os.remove(pdf_path)
+        except OSError:
+            pass
+
+
+@pytest.fixture
+def temp_pdf_b():
+    """Genera un segundo archivo PDF temporal de 2 páginas para pruebas multi-adjunto."""
+    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
+        pdf_path = f.name
+
+    doc = fitz.open()
+    for i in range(2):
+        page = doc.new_page(width=300, height=300)
+        page.insert_text((50, 50), f"Segundo PDF página {i + 1}")
     doc.save(pdf_path)
     doc.close()
 
@@ -109,15 +132,44 @@ class TestAttachmentDockWidget:
         assert dock.name_lbl.text() == "Sin archivo"
 
     def test_dock_set_file_shows_page_count_and_name(self, qapp, temp_pdf):
-        """Al asociar un archivo PDF, el dock se vuelve visible y muestra badge con número de páginas."""
+        """Al asociar un archivo PDF, el encabezado muestra el conteo sin duplicar el nombre y el chip muestra nombre y páginas."""
         dock = AttachmentDockWidget()
         dock.set_file(temp_pdf)
 
         assert dock.isVisible()
         assert dock.is_attached()
-        assert Path(temp_pdf).name in dock.name_lbl.text()
-        assert "3 págs" in dock.page_badge.text()
-        assert dock.page_badge.isVisible()
+        assert "1" in dock.name_lbl.text()
+        assert Path(temp_pdf).name not in dock.name_lbl.text()
+
+        chips = dock.get_chip_widgets()
+        assert len(chips) == 1
+        assert Path(temp_pdf).name in chips[0].lbl_name.text()
+        assert "3 págs" in chips[0].lbl_badge.text()
+        assert chips[0].lbl_badge.isVisible()
+
+    def test_dock_flow_layout_wraps_and_caps_height_at_two_rows(self, qapp, tmp_path):
+        """Con múltiples adjuntos, FlowLayout desactiva scroll horizontal y acota la altura a <= 2 filas con scroll vertical."""
+        files = []
+        for idx in range(8):
+            f = tmp_path / f"documento_prueba_largo_{idx + 1}.md"
+            f.write_text(f"# Documento {idx + 1}\n", encoding="utf-8")
+            files.append(str(f))
+
+        dock = AttachmentDockWidget()
+        dock.resize(420, 120)
+        dock.set_file(files)
+        dock.show()
+        qapp.processEvents()
+
+        assert "8" in dock.name_lbl.text()
+        assert len(dock.get_chip_widgets()) == 8
+        assert dock._chips_scroll.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        assert dock._chips_scroll.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAsNeeded
+
+        row_h = max(c.sizeHint().height() for c in dock.get_chip_widgets())
+        max_expected_h = (row_h * 2) + dock._chips_layout.v_spacing + 12
+        assert dock._chips_scroll.height() <= max_expected_h
+        dock.close()
 
     def test_dock_remove_file_emits_signal_and_hides(self, qapp, temp_pdf):
         """Al presionar el botón de eliminar, el dock se limpia, oculta y emite file_removed."""
@@ -318,3 +370,171 @@ class TestAIChatPanelIntegration:
         """Verifica que ui.panels.chat_panel exporta los mismos símbolos que ui.panels.ai_chat_panel."""
         assert AliasAIChatPanel is AIChatPanel
         assert AliasDock is AttachmentDockWidget
+
+
+class TestMultiAttachmentAccumulationAndChips:
+    """Pruebas de acumulación por clip/drag-and-drop, deduplicación y chips estilo Gmail con X individual."""
+
+    def test_choose_file_accumulates_without_replacing(self, qapp, temp_pdf, temp_pdf_b, temp_chat_repo, monkeypatch):
+        """Adjuntar archivo A y luego archivo B vía clip (_choose_file) conserva ambos en _current_files y dock."""
+        panel = AIChatPanel(repository=temp_chat_repo)
+        panel.show()
+
+        selections = iter([([temp_pdf], ""), ([temp_pdf_b], "")])
+        monkeypatch.setattr(QFileDialog, "getOpenFileNames", lambda *args, **kwargs: next(selections))
+
+        panel._choose_file()
+        assert panel._current_files == [temp_pdf]
+        assert panel._current_file == temp_pdf
+        assert len(panel.attachment_dock.get_chip_widgets()) == 1
+
+        panel._choose_file()
+        assert panel._current_files == [temp_pdf, temp_pdf_b]
+        assert panel._current_file == temp_pdf
+        assert panel.active_session_context["attached_files"] == [temp_pdf, temp_pdf_b]
+        assert panel.attachment_dock.isVisible()
+        assert len(panel.attachment_dock.get_chip_widgets()) == 2
+        panel.close()
+
+    def test_choose_file_deduplicates_existing_attachment(self, qapp, temp_pdf, temp_chat_repo, monkeypatch):
+        """Intentar adjuntar el mismo archivo A dos veces no genera duplicados."""
+        panel = AIChatPanel(repository=temp_chat_repo)
+        panel.show()
+
+        alt_case_path = temp_pdf.upper() if os.name == "nt" else temp_pdf
+        selections = iter([([temp_pdf], ""), ([alt_case_path], "")])
+        monkeypatch.setattr(QFileDialog, "getOpenFileNames", lambda *args, **kwargs: next(selections))
+
+        panel._choose_file()
+        panel._choose_file()
+
+        assert len(panel._current_files) == 1
+        assert len(panel.attachment_dock.get_chip_widgets()) == 1
+        panel.close()
+
+    def test_drop_event_accumulates_onto_existing_attachments(self, qapp, temp_pdf, temp_pdf_b, temp_chat_repo):
+        """Arrastrar B cuando A ya está cargado conserva tanto A como B."""
+        panel = AIChatPanel(repository=temp_chat_repo)
+        panel.show()
+        panel._load_file([temp_pdf])
+
+        mime = QMimeData()
+        mime.setUrls([QUrl.fromLocalFile(temp_pdf_b)])
+        drop_event = QDropEvent(
+            QPointF(10, 10),
+            Qt.DropAction.CopyAction,
+            mime,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        panel.dropEvent(drop_event)
+
+        assert drop_event.isAccepted()
+        assert panel._current_files == [temp_pdf, temp_pdf_b]
+        assert panel._current_file == temp_pdf
+        assert len(panel.attachment_dock.get_chip_widgets()) == 2
+        panel.close()
+
+    def test_individual_chip_close_removes_only_clicked_file(self, qapp, temp_pdf, temp_pdf_b, temp_chat_repo):
+        """Click en X individual de A con [A, B] deja solo [B], actualiza _current_file y emite single_file_removed(A)."""
+        panel = AIChatPanel(repository=temp_chat_repo)
+        panel.show()
+        panel._load_file([temp_pdf, temp_pdf_b])
+
+        emitted: list[str] = []
+        panel.attachment_dock.single_file_removed.connect(lambda fp: emitted.append(fp))
+
+        btn_close_a = panel.attachment_dock.get_chip_close_button(temp_pdf)
+        assert btn_close_a is not None
+        btn_close_a.click()
+
+        assert emitted == [temp_pdf]
+        assert panel._current_files == [temp_pdf_b]
+        assert panel._current_file == temp_pdf_b
+        assert panel.active_session_context["attached_files"] == [temp_pdf_b]
+        assert panel.attachment_dock.isVisible()
+        assert panel.attachment_dock.is_attached()
+        assert len(panel.attachment_dock.get_chip_widgets()) == 1
+        assert "1" in panel.attachment_dock.name_lbl.text()
+        assert Path(temp_pdf_b).name not in panel.attachment_dock.name_lbl.text()
+        assert Path(temp_pdf_b).name in panel.attachment_dock.get_chip_widgets()[0].lbl_name.text()
+        panel.close()
+
+    def test_individual_chip_close_on_last_file_hides_dock(self, qapp, temp_pdf_b, temp_chat_repo):
+        """Click en X individual del último archivo [B] vacía la lista, limpia _current_file y oculta el dock."""
+        panel = AIChatPanel(repository=temp_chat_repo)
+        panel.show()
+        panel._load_file([temp_pdf_b])
+
+        btn_close_b = panel.attachment_dock.get_chip_close_button(temp_pdf_b)
+        assert btn_close_b is not None
+        btn_close_b.click()
+
+        assert panel._current_files == []
+        assert panel._current_file is None
+        assert panel.active_session_context["attached_files"] == []
+        assert not panel.attachment_dock.is_attached()
+        assert not panel.attachment_dock.isVisible()
+        assert len(panel.attachment_dock.get_chip_widgets()) == 0
+        panel.close()
+
+    def test_global_btn_remove_clears_all_attachments(self, qapp, temp_pdf, temp_pdf_b, temp_chat_repo):
+        """Click en btn_remove global con [A, B] limpia ambos archivos y oculta el dock."""
+        panel = AIChatPanel(repository=temp_chat_repo)
+        panel.show()
+        panel._load_file([temp_pdf, temp_pdf_b])
+        assert len(panel._current_files) == 2
+
+        panel.attachment_dock.btn_remove.click()
+
+        assert panel._current_files == []
+        assert panel._current_file is None
+        assert panel.active_session_context["attached_files"] == []
+        assert not panel.attachment_dock.is_attached()
+        assert not panel.attachment_dock.isVisible()
+        assert len(panel.attachment_dock.get_chip_widgets()) == 0
+        panel.close()
+
+    def test_welcome_bubble_and_messages_update_theme_live(self, qapp, temp_chat_repo):
+        """La burbuja de bienvenida y los mensajes ya renderizados cambian su estilo al alternar dark <-> light."""
+        from ui.panels.ai_chat_panel import AIMessageBubble, UserMessageBubble
+
+        panel = AIChatPanel(repository=temp_chat_repo)
+        panel.show()
+
+        # Añadir también una burbuja de usuario para verificar ambos tipos
+        panel._add_user_message("Hola asistente")
+
+        def _collect_bubbles():
+            found = []
+            for i in range(panel.chat_layout.count()):
+                item = panel.chat_layout.itemAt(i)
+                if not item:
+                    continue
+                if item.widget() is not None and isinstance(item.widget(), (AIMessageBubble, UserMessageBubble)):
+                    found.append(item.widget())
+                elif item.layout() is not None:
+                    for j in range(item.layout().count()):
+                        cw = item.layout().itemAt(j).widget()
+                        if cw is not None and isinstance(cw, (AIMessageBubble, UserMessageBubble)):
+                            found.append(cw)
+            return found
+
+        bubbles = _collect_bubbles()
+        ai_bubbles = [b for b in bubbles if isinstance(b, AIMessageBubble)]
+        user_bubbles = [b for b in bubbles if isinstance(b, UserMessageBubble)]
+        assert len(ai_bubbles) >= 1
+        assert len(user_bubbles) >= 1
+
+        panel.update_theme("dark")
+        assert "#16201D" in ai_bubbles[0].styleSheet()
+        assert "#143D2A" in user_bubbles[0].styleSheet()
+
+        panel.update_theme("light")
+        assert "#FFFFFF" in ai_bubbles[0].styleSheet()
+        assert "#DCFCE7" in user_bubbles[0].styleSheet()
+
+        panel.update_theme("dark")
+        assert "#16201D" in ai_bubbles[0].styleSheet()
+        assert "#143D2A" in user_bubbles[0].styleSheet()
+        panel.close()

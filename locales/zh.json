@@ -794,6 +794,8 @@
     "more_files": "（另有 +{count} 个）",
     "tooltip_attach": "附加文件 (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
     "tooltip_remove_file": "移除附加文件",
+    "tooltip_remove_all": "移除所有附加文件",
+    "attachments_header": "附件 ({count})",
     "bubble_you": "你",
     "welcome_msg": "今天有什么我可以帮您的？\n\n100% 私密离线 • 分析、起草和查询您的文档。",
     "badge_ready": "就绪",

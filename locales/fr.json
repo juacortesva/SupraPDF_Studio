@@ -794,6 +794,8 @@
     "more_files": "(+{count} de plus)",
     "tooltip_attach": "Joindre des fichiers (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
     "tooltip_remove_file": "Supprimer le fichier joint",
+    "tooltip_remove_all": "Supprimer tous les fichiers joints",
+    "attachments_header": "Fichiers joints ({count})",
     "bubble_you": "Vous",
     "welcome_msg": "Comment puis-je vous aider aujourd'hui ?\n\n100% Privé et Hors ligne • Analysez, rédigez et consultez vos documents.",
     "badge_ready": "Prêt",

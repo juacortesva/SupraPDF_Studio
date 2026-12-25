@@ -794,6 +794,8 @@
     "more_files": "(+{count} more)",
     "tooltip_attach": "Attach files (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
     "tooltip_remove_file": "Remove attached file",
+    "tooltip_remove_all": "Remove all attached files",
+    "attachments_header": "Attached files ({count})",
     "bubble_you": "You",
     "welcome_msg": "How can I help you today?\n\n100% Private & Offline • Analyze, draft and query your documents.",
     "badge_ready": "Ready",

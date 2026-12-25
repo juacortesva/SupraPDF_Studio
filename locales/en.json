@@ -598,10 +598,10 @@
     "send_web_btn": "Send via GitHub / Web"
   },
   "about": {
-    "btn_license": "View MIT License",
+    "btn_license": "View AGPL-3.0 License",
     "btn_privacy": "Terms & Privacy",
     "btn_whats_new": "What's New v1.1.0",
-    "license_title": "SupraPDF Studio MIT License",
+    "license_title": "SupraPDF Studio GNU AGPL-3.0 License",
     "privacy_title": "100% Offline Terms & Privacy Policy",
     "btn_about": "About",
     "btn_github": "GitHub Repository",
@@ -632,7 +632,9 @@
     "whats_new_v102_name": "<b>Native Windows Name Detection:</b> Dynamic personalized greeting using the user's first names from Windows / Microsoft account.",
     "whats_new_v102_repair": "<b>Professional PDF Repair (pikepdf):</b> Automated cleanup of broken XRef tables and rescue of corrupted documents.",
     "whats_new_v102_foliado": "<b>Page Pagination & Numbering:</b> Flexible typographic numbering with quadrant selection and dynamic formats.",
-    "whats_new_v102_watermark": "<b>Watermark Engine:</b> Stamp typographic watermarks with customizable rotation and opacity across UI and assistant."
+    "whats_new_v102_watermark": "<b>Watermark Engine:</b> Stamp typographic watermarks with customizable rotation and opacity across UI and assistant.",
+    "btn_third_party": "Third-Party Notices",
+    "third_party_missing": "THIRD_PARTY_NOTICES.md file not found in the root directory."
   },
   "convert": {
     "target_md_title": "Markdown (.md)",

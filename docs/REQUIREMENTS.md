@@ -1,7 +1,8 @@
 # Matriz de Especificación de Requisitos de Software (SRS) — SupraPDF Studio
 
 **Documento:** Especificación Formal de Requisitos (SRS)  
-**Versión del Producto:** 1.0.3 Verdant  
+**Versión del Producto:** 1.1.0 Onyx  
+**Licencia:** GNU AGPL-3.0-only (ver [ADR-023](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md))  
 **Fecha de Consolidación:** Octubre 2026  
 **Clasificación:** Ingeniería de Software & Auditoría Técnica  
 **Autor:** SupraPDF Studio Core Team (`juacortesva@unal.edu.co`)  
@@ -115,7 +116,7 @@ El presente documento define formalmente los **Requisitos Funcionales (RF)** y *
 ## 3. Requisitos No Funcionales (RNF-01 a RNF-08)
 
 ### RNF-01: Privacidad Absoluta y Cero Exfiltración (Zero-Telemetry Guarantee)
-- **Especificación:** El sistema debe operar con un aislamiento de red del 100%. No debe emitir paquetes HTTP/HTTPS, WebSockets, consultas DNS no esenciales ni telemetría alguna.
+- **Especificación:** La aplicación de escritorio (`SupraPDF_Studio.exe`) debe operar con un aislamiento de red del 100%, sin emitir paquetes HTTP/HTTPS, WebSockets, consultas DNS no esenciales ni telemetría de uso en tiempo de ejecución. *(Nota de transparencia del instalador: únicamente `installer/setup.iss` envía un evento HTTP anónimo único `installer_completed` sin datos personales para contabilizar instalaciones; ver `PRIVACY.md` y `ADR-023`.)*
 - **Verificación:** Proceso auditable mediante herramientas de captura de paquetes (Wireshark, Microsoft Network Monitor) mostrando cero bytes salientes.
 
 ### RNF-02: Rendimiento Nativo y Procesamiento Concurrente Multi-Hilo

@@ -1,58 +1,71 @@
 # Declaración de Privacidad y Soberanía Local — SupraPDF Studio
 
-**Versión:** 1.0.3 Verdant  
+**Versión:** 1.1.0 Onyx  
+**Licencia:** GNU AGPL-3.0-only  
 **Estado:** Activa y Vigente  
-**Entidad Responsable:** SupraPDF Studio Core Team  
+**Titular y Autor:** Juan David Cortés Vaca  
 **Canal de Contacto:** juacortesva@unal.edu.co  
 
 ---
 
-## 1. Compromiso Fundamental de Privacidad: 100% Offline (Zero-Telemetry)
+## 1. Compromiso Fundamental de Privacidad: Aplicación 100% Offline (Zero-Telemetry)
 
-SupraPDF Studio ha sido concebido, estructurado y programado bajo el principio inquebrantable de **Privacidad por Diseño y por Defecto (Privacy by Design and by Default)**. A diferencia de las suites PDF tradicionales basadas en la web o servicios SaaS con procesamiento en la nube, SupraPDF Studio opera como un entorno de ejecución **estrictamente aislado (Air-Gapped)**.
+La aplicación de escritorio **SupraPDF Studio** (`SupraPDF_Studio.exe`) ha sido concebida, estructurada y programada bajo el principio de **Privacidad por Diseño y por Defecto (Privacy by Design and by Default)**. A diferencia de las suites PDF basadas en la web o servicios SaaS con procesamiento en la nube, **SupraPDF Studio opera 100% offline y nunca envía tus documentos ni telemetría de uso**.
 
-### 1.1. Inexistencia de Transmisión Saliente
-- **Cero Telemetría:** La aplicación no incluye ningún código, librería ni hook destinado a la recopilación de telemetría, métricas de rendimiento, hábitos de navegación, eventos de clic o identificadores únicos de hardware.
-- **Sin Conexiones a la Nube:** SupraPDF Studio no establece conexiones salientes de red HTTP, HTTPS, WebSockets ni sockets TCP/UDP directos. Ninguna de sus funciones requiere acceso a Internet para operar.
-- **Cero Exfiltración Documental (Zero-Exfiltration Guarantee):** Ningún archivo cargado, manipulado, generado, convertido o firmado en la aplicación es transmitido jamás fuera del entorno físico de su máquina local.
-
----
-
-## 2. Tratamiento de Documentos y Memoria Volátil
-
-### 2.1. Procesamiento en Espacio de Usuario Local
-- Todo el procesamiento de parsing, renderizado, renderizado C++ con `PyMuPDF` (`fitz`), reestructuración de árboles de objetos mediante `pikepdf`, foliado tipográfico y compresión ocurre en la memoria RAM volátil del equipo del usuario y en el espacio de usuario local asignado por el sistema operativo.
-- Al cerrar el proceso de SupraPDF Studio o al limpiar las colas de trabajo, la memoria RAM asociada a los buffers de documentos se libera inmediatamente mediante los recolectores de basura de Python y los destructores C++ nativos subyacentes.
-
-### 2.2. Inteligencia Artificial y NLU 100% Desconectados
-- Los módulos de Asistente IA, análisis de intención heurística (NLU) y traducción de textos operan de forma estrictamente local mediante modelos neuronales embebidos y parseadores sintácticos locales.
-- Ninguna instrucción de usuario, prompt, contenido de documento o texto traducido se envía a servidores de OpenAI, Google, Microsoft, Anthropic ni a ninguna API de terceros.
+### 1.1. Inexistencia de Transmisión Saliente en la Aplicación
+- **Cero Telemetría en Tiempo de Ejecución:** `SupraPDF_Studio.exe` no incluye código, librerías ni hooks destinados a la recopilación de telemetría de uso, métricas de rendimiento, hábitos de navegación, eventos de clic o identificadores de hardware.
+- **Sin Conexiones a la Nube:** La aplicación no establece conexiones salientes de red HTTP, HTTPS, WebSockets ni sockets TCP/UDP para sus herramientas. Ninguna función documental requiere acceso a Internet para operar (las únicas aperturas de enlaces externos ocurren únicamente cuando el usuario hace clic voluntariamente en botones de GitHub o del sitio web oficial).
+- **Cero Exfiltración Documental (Zero-Exfiltration Guarantee):** Ningún archivo cargado, manipulado, generado, convertido, reconocido por OCR o firmado en la aplicación es transmitido jamás fuera del equipo local.
 
 ---
 
-## 3. Persistencia de Datos y Auditoría Local
+## 2. Transparencia del Instalador de Windows (Ping Anónimo Único de Instalación)
 
-SupraPDF Studio únicamente almacena información en el almacenamiento persistente del usuario bajo su total supervisión y control:
+Para mantener transparencia total sobre el comportamiento de red de todo el ciclo de distribución, se distingue explícitamente entre la **aplicación instalada** y el **instalador de Windows**:
+
+- **Aplicación (`SupraPDF_Studio.exe`):** Funciona **100% offline** y **nunca** envía documentos ni telemetría de uso.
+- **Instalador de Windows (`SupraPDF_Studio_Setup_v1.1.0_Onyx.exe`):** Al completar la fase de instalación (`ssPostInstall`), el instalador envía **un único evento HTTP anónimo (`installer_completed`)** mediante **Google Analytics 4 Measurement Protocol**, **únicamente para contabilizar instalaciones** (incluyendo instalaciones silenciosas como WinGet).
+- **Qué datos exactos se envían en el payload JSON:**
+  - `client_id`: un UUID v4 aleatorio efímero generado en el momento y descartado inmediatamente (nunca se almacena ni se vincula al equipo).
+  - `name`: `"installer_completed"`.
+  - `params`: `app_version` (`"1.1.0"`), `app_codename` (`"Onyx"`), `os_platform` (`"Windows"`).
+- **Qué NO se envía:** No se recopilan ni transmiten nombres de usuario, correos electrónicos, nombres de equipo, identificadores de hardware, rutas locales, documentos ni métricas de uso posterior.
+- **Comportamiento offline y no bloqueante:** La petición es asíncrona con timeout máximo de 1.5 segundos y falla de forma completamente silenciosa; si instalas sin conexión a Internet o tras un firewall corporativo, la instalación concluye normalmente sin errores ni reintentos.
+
+---
+
+## 3. Tratamiento de Documentos y Memoria Volátil
+
+### 3.1. Procesamiento en Espacio de Usuario Local
+- Todo el procesamiento documental mediante `PyMuPDF` (`fitz`), `pikepdf` (`qpdf`), `Pillow`, `img2pdf`, `pdf2docx`, `opencv-python-headless` y el motor OCR nativo de Windows (`Windows.Media.Ocr` vía `winsdk`) ocurre exclusivamente en la memoria RAM volátil y el almacenamiento local del usuario.
+- Al cerrar `SupraPDF_Studio.exe` o limpiar las colas de trabajo, la memoria RAM asociada a los buffers de documentos se libera inmediatamente.
+
+### 3.2. Asistente IA y NLU 100% Desconectados
+- Los módulos de Asistente IA y análisis de intención heurística (NLU) operan de forma estrictamente local en CPU.
+- Ninguna instrucción de usuario, prompt ni contenido de documento se envía a APIs externas de inteligencia artificial.
+
+---
+
+## 4. Persistencia de Datos y Auditoría Local
+
+SupraPDF Studio únicamente almacena información localmente bajo el control del usuario:
 
 1. **Configuración de Preferencias (`config/user_settings.json` o `%APPDATA%/SupraPDF_Studio/config/`):**
-   - Almacena exclusivamente el tema visual seleccionado (Oscuro/Claro/Sistema), el idioma de interfaz preferido y la ruta de descarga predeterminada.
-2. **Historial de Auditoría Local (`%APPDATA%/SupraPDF_Studio/history.db`):**
-   - Una base de datos SQLite local que registra las operaciones ejecutadas para conveniencia del usuario (nombre de archivo, herramienta empleada, timestamp, estado).
-   - Esta base de datos es 100% local, no cifrada para acceso transparente del usuario, y puede ser purgada en cualquier instante desde el panel de Historial o eliminando el archivo manualmente.
+   - Almacena únicamente preferencias locales como el tema visual (Oscuro/Claro/Sistema), el idioma de interfaz y la carpeta de salida predeterminada.
+2. **Historial de Auditoría y Conversaciones Locales (`history.db`, `conversations.db`):**
+   - Bases de datos SQLite 100% locales que registran operaciones y conversaciones para conveniencia del usuario y pueden eliminarse en cualquier momento.
 
 ---
 
-## 4. Derechos del Usuario y Soberanía Documental
+## 5. Derechos del Usuario, Código Abierto y Soberanía Documental
 
-- **Propiedad Exclusiva:** Los derechos de autor, secretos comerciales, marcas y contenidos contenidos en los documentos procesados pertenecen con exclusividad inalienable al Usuario. SupraPDF Studio no ostenta, retiene ni reclama derecho alguno sobre dichos activos.
-- **Auditoría Transparente:** El usuario o su equipo de seguridad corporativo pueden monitorear el comportamiento del proceso `SupraPDF_Studio.exe` mediante utilidades del sistema (como Wireshark, Sysinternals TCPView, Process Monitor o Windows Defender Firewall) para verificar la ausencia absoluta de tráfico de red.
+- **Propiedad Exclusiva:** Los derechos de autor, secretos comerciales y contenidos de los documentos procesados pertenecen exclusivamente al usuario.
+- **Auditoría Abierta (GNU AGPL-3.0):** SupraPDF Studio es software libre bajo **GNU AGPL-3.0-only** (`LICENSE`), por lo que cualquier usuario o equipo de seguridad puede inspeccionar el código fuente y auditar `SupraPDF_Studio.exe` con herramientas como Wireshark, TCPView o Windows Defender Firewall.
 
 ---
 
-## 5. Contacto y Consultas de Cumplimiento
-
-Si tiene preguntas sobre las garantías de privacidad de SupraPDF Studio o requiere certificaciones de cumplimiento de soberanía de datos (GDPR, HIPAA, ISO 27001):
+## 6. Contacto y Consultas de Cumplimiento
 
 - **Contacto Oficial y Soporte:** `juacortesva@unal.edu.co`
-- **Sitio Web Oficial:** `https://suprapdf-studio-web.juacortesva.workers.dev/`
+- **Sitio Web Oficial:** `https://suprapdf.studio`
 - **Repositorio Oficial:** `https://github.com/juacortesva/suprapdf-studio-releases`

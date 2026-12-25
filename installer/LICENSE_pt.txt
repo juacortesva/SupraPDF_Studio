@@ -1,18 +1,31 @@
-SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 Juan Cortés
+SupraPDF Studio v1.1.0 Onyx (2026)
+Copyright (c) 2026 Juan David Cortés Vaca
 
-Licença MIT
+Licença Pública Geral Affero GNU v3.0 (GNU AGPL-3.0-only)
 
-É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
-deste software e dos arquivos de documentação associados (o "Software"), para negociar
-o Software sem restrições, incluindo os direitos de usar, copiar, modificar, fundir,
-publicar, distribuir, sublicenciar e/ou vender cópias do Software.
+Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo sob os
+termos da Licença Pública Geral Affero GNU, apenas versão 3, conforme publicada
+pela Free Software Foundation.
 
-O aviso de direitos autorais acima e este aviso de permissão devem ser incluídos em todas
-as cópias ou partes substanciais do Software.
+Este programa é distribuído na esperança de que seja útil, mas SEM NENHUMA
+GARANTIA; sem mesmo a garantia implícita de COMERCIALIZAÇÃO ou ADEQUAÇÃO A UM
+PROPÓSITO ESPECÍFICO. Consulte a Licença Pública Geral Affero GNU para obter
+mais detalhes.
 
-O SOFTWARE É FORNECIDO "COMO ESTÁ", SEM GARANTIA DE QUALQUER TIPO, EXPRESSA OU IMPLÍCITA.
-EM NENHUM CASO OS AUTORES OU TITULARES DE DIREITOS AUTORAIS SERÃO RESPONSÁVEIS POR QUALQUER
-REIVINDICAÇÃO, DANOS OU OUTRAS RESPONSABILIDADES.
+Sob a GNU AGPL-3.0, se você redistribuir cópias ou versões modificadas deste
+software — ou se modificá-lo e permitir que usuários interajam com ele
+remotamente através de uma rede de computadores — deverá disponibilizar o
+Código-Fonte Correspondente sob a mesma licença GNU AGPL-3.0.
+
+AVISO LEGAL:
+Esta tradução tem caráter meramente informativo. A versão oficial, completa e
+juridicamente vinculativa é o texto oficial em inglês da GNU Affero General
+Public License v3.0 localizado no arquivo `LICENSE` no diretório raiz desta
+distribuição (também disponível em
+https://www.gnu.org/licenses/agpl-3.0.en.html).
+
+Para licenças e atribuições de componentes de terceiros incluídos, consulte o
+arquivo `THIRD_PARTY_NOTICES.md`.
 
 ---
 Repositório Oficial de Releases:

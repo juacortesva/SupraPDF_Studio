@@ -3,8 +3,8 @@
 
 **Versión del Documento:** 1.0.0  
 **Lanzamiento Oficial:** v1.0.0 "Verdant"  
-**Autor y Arquitecto Principal:** Juan Cortés  
-**Licencia:** MIT (Copyright (c) 2026 Juan Cortés)  
+**Autor y Arquitecto Principal:** Juan David Cortés Vaca  
+**Licencia:** GNU AGPL-3.0-only (Copyright (c) 2026 Juan David Cortés Vaca)  
 **Estado:** Aprobado / Producción  
 
 ---
@@ -26,7 +26,8 @@ SupraPDF_Studio/
 ├── requirements.txt            # Dependencias oficiales del entorno
 ├── SupraPDF_Studio.spec        # Configuración de empaquetado optimizada para PyInstaller
 ├── CONTRIBUTING.md             # Guía de contribución y estándares de código
-├── LICENSE                     # Licencia MIT oficial (Juan Cortés 2026)
+├── LICENSE                     # Licencia oficial GNU AGPL-3.0-only (ver ADR-023)
+├── THIRD_PARTY_NOTICES.md      # Inventario y atribuciones de licencias de terceros
 ├── TERMS_AND_PRIVACY.md        # Política de privacidad y términos 100% offline
 ├── docs/                       # Suite de Documentación Técnica Corporativa
 │   ├── ENTERPRISE_SPEC.md      # Especificación técnica y arquitectura (este documento)
@@ -60,7 +61,7 @@ SupraPDF_Studio/
 ├── ui/                         # Capa de Presentación (PySide6 / Qt6 Fluent UI)
 │   ├── main_window.py          # Ventana Frameless Antigravity, WM_NCHITTEST y Aero Snap
 │   ├── sidebar.py              # Barra lateral de navegación con iconos vectoriales (11 módulos)
-│   ├── about_dialog.py         # Diálogo Acerca de con visor de licencia MIT y política offline
+│   ├── about_dialog.py         # Diálogo Acerca de con visor de licencia AGPL-3.0, avisos de terceros y política offline
 │   ├── feedback_dialog.py      # Diálogo corporativo de calificación y feedback local
 │   ├── drop_zone.py            # Componente Drag & Drop adaptativo y responsivo
 │   ├── output_name_widget.py   # Selector de plantillas de nombres dinámicas y carpetas

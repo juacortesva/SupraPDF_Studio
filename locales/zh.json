@@ -598,10 +598,10 @@
     "send_web_btn": "通过 GitHub / 网页提交"
   },
   "about": {
-    "btn_license": "查看 MIT 许可协议",
+    "btn_license": "查看 AGPL-3.0 许可协议",
     "btn_privacy": "条款与隐私政策",
     "btn_whats_new": "v1.1.0 新特性",
-    "license_title": "SupraPDF Studio MIT 许可协议",
+    "license_title": "SupraPDF Studio GNU AGPL-3.0 许可协议",
     "privacy_title": "100% 离线条款与隐私政策",
     "btn_about": "关于",
     "btn_github": "GitHub 仓库",
@@ -632,7 +632,9 @@
     "whats_new_v102_name": "<b>Windows 原生账户名称检测：</b> 根据 Windows / Microsoft 账户姓名实现动态个性化问候。",
     "whats_new_v102_repair": "<b>专业级 PDF 修复 (pikepdf)：</b> 自动清理受损的交叉引用表（XRef）并抢救损坏的文档。",
     "whats_new_v102_foliado": "<b>页码编排与编号：</b> 灵活的版式页码添加，支持象限位置选择与动态格式。",
-    "whats_new_v102_watermark": "<b>水印引擎：</b> 在界面与助手中加盖具有可调旋转角度与透明度的自定义水印。"
+    "whats_new_v102_watermark": "<b>水印引擎：</b> 在界面与助手中加盖具有可调旋转角度与透明度的自定义水印。",
+    "btn_third_party": "第三方组件声明",
+    "third_party_missing": "根目录中未找到 THIRD_PARTY_NOTICES.md 文件。"
   },
   "convert": {
     "target_md_title": "Markdown (.md)",

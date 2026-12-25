@@ -598,10 +598,10 @@
     "send_web_btn": "Enviar vía GitHub / Web"
   },
   "about": {
-    "btn_license": "Ver Licencia MIT",
+    "btn_license": "Ver Licencia AGPL-3.0",
     "btn_privacy": "Términos y Privacidad",
     "btn_whats_new": "Novedades v1.1.0",
-    "license_title": "Licencia MIT de SupraPDF Studio",
+    "license_title": "Licencia GNU AGPL-3.0 de SupraPDF Studio",
     "privacy_title": "Términos y Política de Privacidad 100% Offline",
     "btn_about": "Acerca de",
     "btn_github": "Repositorio GitHub",
@@ -632,7 +632,9 @@
     "whats_new_v102_name": "<b>Detección de Nombre Nativo de Windows:</b> Saludo dinámico enriquecido con los nombres de pila de la cuenta de Windows / Microsoft.",
     "whats_new_v102_repair": "<b>Reparación Profesional de PDFs (pikepdf):</b> Saneamiento automático de árboles XRef rotos y rescate de documentos corruptos.",
     "whats_new_v102_foliado": "<b>Foliado y Numeración de Páginas:</b> Numeración tipográfica flexible con selección de cuadrantes y formatos dinámicos.",
-    "whats_new_v102_watermark": "<b>Motor de Marcas de Agua:</b> Estampado de marcas de agua con rotación y transparencia en interfaz y asistente."
+    "whats_new_v102_watermark": "<b>Motor de Marcas de Agua:</b> Estampado de marcas de agua con rotación y transparencia en interfaz y asistente.",
+    "btn_third_party": "Avisos de Terceros",
+    "third_party_missing": "No se encontró el archivo THIRD_PARTY_NOTICES.md en el directorio raíz."
   },
   "convert": {
     "target_md_title": "Markdown (.md)",

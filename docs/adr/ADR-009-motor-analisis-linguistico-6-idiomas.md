@@ -1,6 +1,6 @@
 # ADR-009: Motor de Análisis Morfosintáctico y Clasificación Gramatical en 6 Idiomas
 
-**Estado:** Aceptado  
+**Estado:** Aceptado *(Superado parcialmente por [ADR-023](ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md) en lo relativo a compatibilidad con EULA cerrada)*  
 **Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-002`  
 **Resolución:** Alternativa C (Léxico Estructurado SQLite + Trigram Tagger por Reglas)  

@@ -83,7 +83,7 @@ SupraPDF_Studio/
 │   ├── pipeline_manager.py  # Gestor de continuidad y transferencia entre herramientas
 │   └── settings_manager.py  # Singleton de preferencias de usuario persistidas en JSON
 ├── docs/                    # Documentación técnica corporativa
-│   ├── adr/                 # Architecture Decision Records (ADR-001 a ADR-007)
+│   ├── adr/                 # Architecture Decision Records (ADR-001 a ADR-023)
 │   ├── architecture/        # Modelos C4, pipeline NLU y flujos de datos
 │   ├── requirements/        # Especificación SRS bajo norma ISO/IEC/IEEE 29148
 │   └── DEVELOPMENT.md       # Esta guía técnica de desarrollo
@@ -112,7 +112,8 @@ SupraPDF_Studio/
 │       └── settings_panel.py# Configuración y preferencias (índice 10)
 ├── utils/                   # Utilidades de tema cromático y formateadores
 ├── CONTRIBUTING.md          # Guía de contribución y código de conducta
-├── LICENSE                  # Licencia MIT (Copyright Juan Cortés 2026)
+├── LICENSE                  # Licencia GNU AGPL-3.0-only (Copyright (c) 2026 Juan David Cortés Vaca)
+├── THIRD_PARTY_NOTICES.md   # Inventario de licencias de terceros distribuidos
 ├── main.py                  # Punto de entrada principal de la aplicación
 ├── SupraPDF_Studio.spec     # Especificación de PyInstaller optimizada
 └── TERMS_AND_PRIVACY.md     # Términos y política de privacidad 100% offline

@@ -1,21 +1,31 @@
-SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 Juan Cortés
+SupraPDF Studio v1.1.0 Onyx (2026)
+Copyright (c) 2026 Juan David Cortés Vaca
 
-Licencia MIT
+Licencia Pública General de Affero de GNU v3.0 (GNU AGPL-3.0-only)
 
-Por la presente se concede permiso, libre de cargos, a cualquier persona que obtenga una copia
-de este software y de los archivos de documentación asociados (el "Software"), para utilizar
-el Software sin restricción, incluyendo sin limitación los derechos de usar, copiar, modificar,
-fusionar, publicar, distribuir, sublicenciar y/o vender copias del Software, y para permitir a
-las personas a las que se les proporcione el Software a hacer lo mismo, sujeto a las siguientes condiciones:
+Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo los
+términos de la Licencia Pública General de Affero de GNU, únicamente versión 3,
+publicada por la Free Software Foundation.
 
-El aviso de copyright anterior y este aviso de permiso se incluirán en todas las copias o
-partes sustanciales del Software.
+Este programa se distribuye con la esperanza de que sea útil, pero SIN NINGUNA
+GARANTÍA; ni siquiera la garantía implícita de COMERCIABILIDAD o IDONEIDAD PARA
+UN PROPÓSITO PARTICULAR. Consulta la Licencia Pública General de Affero de GNU
+para obtener más detalles.
 
-EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA,
-INCLUYENDO PERO NO LIMITADO A GARANTÍAS DE COMERCIALIZACIÓN, IDONEIDAD PARA UN PROPÓSITO PARTICULAR
-Y NO INFRACCIÓN. EN NINGÚN CASO LOS AUTORES O TITULARES DEL COPYRIGHT SERÁN RESPONSABLES DE
-NINGUNA RECLAMACIÓN, DAÑOS U OTRAS RESPONSABILIDADES, YA SEA EN UNA ACCIÓN DE CONTRATO, AGRAVIO O
-CUALQUIER OTRO MOTIVO, QUE SURJA DE O EN CONEXIÓN CON EL SOFTWARE O EL USO U OTRO TIPO DE ACCIONES EN EL SOFTWARE.
+Conforme a GNU AGPL-3.0, si redistribuyes copias o versiones modificadas de
+este software —o si lo modificas y permites que usuarios interactúen con él de
+forma remota a través de una red informática— debes poner a disposición el
+Código Fuente Correspondiente bajo la misma licencia GNU AGPL-3.0.
+
+AVISO LEGAL:
+Esta es una nota informativa en español. La versión oficial, completa y
+legalmente vinculante es el texto oficial en inglés de la GNU Affero General
+Public License v3.0 contenido en el archivo `LICENSE` en el directorio raíz de
+esta distribución (también disponible en
+https://www.gnu.org/licenses/agpl-3.0.en.html).
+
+Para consultar las licencias y atribuciones de componentes de terceros
+incluidos, revisa el archivo `THIRD_PARTY_NOTICES.md`.
 
 ---
 Repositorio Oficial de Releases:

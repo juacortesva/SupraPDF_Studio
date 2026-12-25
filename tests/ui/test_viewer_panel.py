@@ -16,9 +16,12 @@ try:
 except ImportError:
     fitz = None
 
+from PySide6.QtCore import QPointF
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtPdfWidgets import QPdfView
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+from ui.main_window import MainWindow
 from ui.panels.viewer_panel import ViewerPanel
 from ui.lazy_panel_factory import LazyPanelFactory
 
@@ -182,3 +185,195 @@ class TestViewerPanel:
             assert emitted_bridges[1] == ("metadata", os.path.abspath(sample_viewer_pdf))
         finally:
             panel.close_document()
+
+    def test_viewer_rotate_four_consecutive_steps_preserves_state_and_cleans_temps(
+        self, qapp, sample_viewer_pdf, monkeypatch
+    ):
+        """Valida ciclo 90° -> 180° -> 270° -> 0° sin Permission denied, conservando página, zoom y ruta original."""
+        warnings = []
+        monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: warnings.append(args))
+
+        panel = ViewerPanel()
+        try:
+            original_abs = os.path.abspath(sample_viewer_pdf)
+            panel._load_file(sample_viewer_pdf)
+            panel.navigator.jump(1, QPointF())
+            panel._zoom_reset()
+            panel.pdf_view.setZoomFactor(1.5)
+            panel.pdf_view.setPageMode(QPdfView.PageMode.SinglePage)
+
+            assert panel.navigator.currentPage() == 1
+            assert panel.list_thumbnails.currentRow() == 1
+
+            seen_temps = []
+
+            # Rotaciones 1, 2 y 3: 90°, 180°, 270°
+            for expected_angle in (90, 180, 270):
+                prev_temp = panel._rotated_temp_file
+                panel._rotate_view()
+
+                assert not warnings, f"Se produjo advertencia inesperada al rotar a {expected_angle}°: {warnings}"
+                assert panel._rotation_angle == expected_angle
+                assert panel._current_file == original_abs
+                assert panel.pdf_document.status() == QPdfDocument.Status.Ready
+                assert panel._rotated_temp_file is not None
+                assert os.path.exists(panel._rotated_temp_file)
+
+                if prev_temp is not None:
+                    assert panel._rotated_temp_file != prev_temp
+                    assert not os.path.exists(prev_temp)
+
+                seen_temps.append(panel._rotated_temp_file)
+
+                # Verificar ángulo real en el PDF cargado
+                with fitz.open(panel._rotated_temp_file) as rotated_doc:
+                    assert [p.rotation for p in rotated_doc] == [expected_angle] * 3
+
+                # Verificar orientación real en QPdfDocument (página original 612x792)
+                ps = panel.pdf_document.pagePointSize(1)
+                if expected_angle in (90, 270):
+                    assert ps.width() > ps.height()
+                else:
+                    assert ps.height() > ps.width()
+
+                # Preservar página, miniatura, zoom y modo de vista
+                assert panel.navigator.currentPage() == 1
+                assert panel.spin_page.value() == 2
+                assert panel.list_thumbnails.currentRow() == 1
+                assert panel.pdf_view.zoomMode() == QPdfView.ZoomMode.Custom
+                assert panel.pdf_view.zoomFactor() == pytest.approx(1.5)
+                assert panel.pdf_view.pageMode() == QPdfView.PageMode.SinglePage
+
+            assert len(set(seen_temps)) == 3
+
+            # Rotación 4: 270° -> 0° (recarga original y borra temporal de 270°)
+            temp_270 = panel._rotated_temp_file
+            panel._rotate_view()
+
+            assert not warnings
+            assert panel._rotation_angle == 0
+            assert panel._current_file == original_abs
+            assert panel._rotated_temp_file is None
+            assert not os.path.exists(temp_270)
+            assert panel.pdf_document.status() == QPdfDocument.Status.Ready
+            ps_0 = panel.pdf_document.pagePointSize(1)
+            assert ps_0.height() > ps_0.width()
+            assert panel.navigator.currentPage() == 1
+            assert panel.spin_page.value() == 2
+            assert panel.list_thumbnails.currentRow() == 1
+        finally:
+            panel.close_document()
+
+    def test_viewer_load_second_pdf_deletes_previous_rotated_temp(
+        self, qapp, sample_viewer_pdf, temp_viewer_dir
+    ):
+        """Abrir un segundo PDF tras rotar el primero debe eliminar el temporal supra_viewer_rot_*.pdf anterior."""
+        second_pdf = os.path.join(temp_viewer_dir, "segundo_visor.pdf")
+        doc = fitz.open()
+        page = doc.new_page(width=612, height=792)
+        page.insert_text(fitz.Point(72, 100), "Segundo documento PDF", fontsize=12)
+        doc.save(second_pdf)
+        doc.close()
+
+        panel = ViewerPanel()
+        try:
+            panel._load_file(sample_viewer_pdf)
+            panel._rotate_view()
+            first_temp = panel._rotated_temp_file
+            assert first_temp is not None and os.path.exists(first_temp)
+
+            panel._load_file(second_pdf)
+            assert panel._current_file == os.path.abspath(second_pdf)
+            assert panel._rotation_angle == 0
+            assert panel._rotated_temp_file is None
+            assert not os.path.exists(first_temp)
+        finally:
+            panel.close_document()
+
+    def test_viewer_rotate_save_failure_is_transactional(
+        self, qapp, sample_viewer_pdf, monkeypatch
+    ):
+        """Un fallo en doc.save() no altera _rotation_angle, borra el temporal fallido y conserva el previo."""
+        warnings = []
+        monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: warnings.append(args))
+
+        panel = ViewerPanel()
+        try:
+            panel._load_file(sample_viewer_pdf)
+            panel._rotate_view()
+            prev_temp = panel._rotated_temp_file
+            assert panel._rotation_angle == 90
+            assert prev_temp is not None and os.path.exists(prev_temp)
+
+            created_temps = []
+            real_mkstemp = tempfile.mkstemp
+
+            def spy_mkstemp(*args, **kwargs):
+                fd, path = real_mkstemp(*args, **kwargs)
+                created_temps.append(path)
+                return fd, path
+
+            def failing_save(self, *args, **kwargs):
+                raise PermissionError("simulated save error")
+
+            monkeypatch.setattr(tempfile, "mkstemp", spy_mkstemp)
+            monkeypatch.setattr(fitz.Document, "save", failing_save)
+
+            panel._rotate_view()
+
+            assert len(warnings) == 1
+            assert len(created_temps) == 1
+            assert not os.path.exists(created_temps[0])
+            assert panel._rotation_angle == 90
+            assert panel._rotated_temp_file == prev_temp
+            assert os.path.exists(prev_temp)
+            assert panel.pdf_document.status() == QPdfDocument.Status.Ready
+        finally:
+            panel.close_document()
+
+    def test_viewer_open_another_button_triggers_dialog_once(self, qapp, monkeypatch):
+        """btn_open_another.clicked debe abrir el diálogo de archivo una única vez por clic."""
+        calls = []
+
+        def fake_get_open_file_name(*args, **kwargs):
+            calls.append((args, kwargs))
+            return "", ""
+
+        monkeypatch.setattr(QFileDialog, "getOpenFileName", fake_get_open_file_name)
+
+        panel = ViewerPanel()
+        try:
+            panel.btn_open_another.click()
+            assert len(calls) == 1
+        finally:
+            panel.close_document()
+
+    def test_viewer_close_document_and_main_window_close_cleanup_rotated_temp(
+        self, qapp, sample_viewer_pdf, monkeypatch
+    ):
+        """close_document() y MainWindow.closeEvent() deben liberar handles y borrar supra_viewer_rot_*.pdf."""
+        monkeypatch.setattr(MainWindow, "_record_recent_tool", lambda *args, **kwargs: None)
+        # 1. Cierre directo con close_document()
+        panel = ViewerPanel()
+        panel._load_file(sample_viewer_pdf)
+        panel._rotate_view()
+        direct_temp = panel._rotated_temp_file
+        assert direct_temp is not None and os.path.exists(direct_temp)
+
+        panel.close_document()
+        assert panel._rotated_temp_file is None
+        assert not os.path.exists(direct_temp)
+
+        # 2. Cierre mediante MainWindow.closeEvent()
+        win = MainWindow()
+        try:
+            win.open_pdf_in_viewer(sample_viewer_pdf)
+            viewer = win.panels[win.TOOL_INDEX_MAP["viewer"]]
+            viewer._rotate_view()
+            win_temp = viewer._rotated_temp_file
+            assert win_temp is not None and os.path.exists(win_temp)
+        finally:
+            win.close()
+
+        assert viewer._rotated_temp_file is None
+        assert not os.path.exists(win_temp)

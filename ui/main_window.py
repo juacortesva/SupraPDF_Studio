@@ -1993,4 +1993,10 @@ class MainWindow(QMainWindow):
             if worker and worker.isRunning():
                 worker.cancel()
                 worker.wait(1000)
+            close_doc = getattr(panel, 'close_document', None)
+            if callable(close_doc):
+                try:
+                    close_doc()
+                except Exception:
+                    pass
         event.accept()

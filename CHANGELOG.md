@@ -24,6 +24,18 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - **`THIRD_PARTY_NOTICES.md`:** Inventario completo de componentes de terceros empaquetados con versiones y licencias verificadas en `.dist-info`, incluyendo atribución de `assets/` e `installer/ChineseSimplified.isl`.
 - **Acceso a avisos de terceros en `AboutDialog`:** Nuevo botón internacionalizado en los 6 idiomas para consultar `THIRD_PARTY_NOTICES.md` dentro de la aplicación.
 - **[ADR-023](docs/adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md):** Registro formal de decisión arquitectónica sobre la migración a `GNU AGPL-3.0-only` y la transparencia del evento anónimo de instalación.
+- **Catálogo compartido de herramientas (`utils/tool_catalog.py`):** Registro centralizado de metadatos, iconos y rutas de herramientas consumido por `HomePanel` y los flujos de actividad reciente.
+- **Adjuntos acumulativos con chips estilo Gmail en `AIChatPanel`:** Soporte para acumular múltiples archivos adjuntos en chips con `FlowLayout` de 2 filas y nuevas cadenas internacionalizadas en los 6 archivos `locales/*.json`.
+
+### Fixed
+- **Ciclo de vida y rotación en `ViewerPanel` (`ui/panels/viewer_panel.py`, `ui/main_window.py`):**
+  - Liberación determinista del handle de archivo en Windows mediante `_close_and_release_document()` para evitar errores `Permission denied` al rotar o recargar.
+  - Rotación acumulativa en ciclo `90°/180°/270°/0°`, limpieza automática de archivos temporales rotados, corrección de doble conexión en `btn_open_another` y liberación de documentos al cerrar la ventana en `MainWindow.closeEvent()`.
+  - Reemplazo de `QPdfSearchModel` mediante `_replace_search_model()` en lugar de `setDocument(None)` para eliminar el warning `QObject::connect(QPdfDocument, QPdfSearchModel): invalid nullptr parameter` en Qt 6.
+- **`Recent Activity` en `HomePanel` y `QMessageBox` en tema claro (`ui/panels/home_panel.py`, `utils/theme.py`, `ui/main_window.py`):**
+  - Alineación de `Recent Activity` con `HistoryRepository`.
+  - Corrección de contraste y estilos de botones de `QMessageBox` en tema claro (`utils/theme.py`) y acotación de hojas de estilo de contenedores principales por `objectName` (`#main_body_widget`, `#main_stack`).
+- **Actualización en caliente de burbujas en `AIChatPanel`:** Refresco inmediato de los estilos de burbujas al cambiar entre tema claro y oscuro.
 
 ### Removed
 - Eliminación de `bin/tesseract/` (`tesseract.exe`, `stub_tesseract.py`, `tessdata/eng.traineddata`, `tessdata/spa.traineddata`), dejando un fallback seguro sin subprocesos en `core/ocr/windows_ocr.py`.

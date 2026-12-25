@@ -13,6 +13,8 @@ Este documento establece el mapa de evolución técnica y estratégica de **Supr
 | **v1.0.2** | Verdant | **Completado (100%)** | Geometría responsiva, permisos HKA en instalador Inno Setup y Win32 JumpList. |
 | **v1.0.3** | Verdant Mainline | **Completado (100%)** | Hotfix de producción: Hit-testing High-DPI en portátiles, selectores seguros y editor 768p. |
 | **v1.1.0** | **Onyx (2026)** | **Completado (100%)** | **Evolución mayor integral:** Visor nativo, Extracción lossless, Reparación PDF de 1er nivel, i18n total en 6 idiomas, Herramientas Recientes dinámicas y paleta Onyx. |
+| **v1.1.1** | Oleada A | *En preparación (`master`)* | Migración legal `GNU AGPL-3.0-only` (`ADR-023`), estabilidad de rotación y `QPdfSearchModel` en `ViewerPanel`, `Recent Activity` + `utils/tool_catalog.py` + `QMessageBox` en tema claro, adjuntos acumulativos en `AIChatPanel`. *(Pendiente cerrar 2 tests obsoletos de Tesseract y publicar + PR WinGet).* |
+| **v1.1.2** | Oleada B | *Planificado* | Pulido de ergonomía UI (incl. desactivar cambio accidental con rueda del mouse en `QComboBox` en Configuración y paneles con scroll). |
 | **v1.2.0** | — | *Planificado* | OCR offline maduro en CPU, indexación local de carpetas y firma digital criptográfica con certificados X.509. |
 | **v2.0.0** | — | *Futuro* | Motor híbrido de maquetación avanzada, sincronización P2P local cifrada y plugins offline sandboxed. |
 

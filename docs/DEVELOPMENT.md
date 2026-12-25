@@ -110,7 +110,7 @@ SupraPDF_Studio/
 │       ├── history_panel.py # Historial y auditoría local (índice 8)
 │       ├── ai_chat_panel.py # Asistente IA Offline (índice 9)
 │       └── settings_panel.py# Configuración y preferencias (índice 10)
-├── utils/                   # Utilidades de tema cromático y formateadores
+├── utils/                   # Utilidades transversales (`theme.py`, `tool_catalog.py`, formateadores)
 ├── CONTRIBUTING.md          # Guía de contribución y código de conducta
 ├── LICENSE                  # Licencia GNU AGPL-3.0-only (Copyright (c) 2026 Juan David Cortés Vaca)
 ├── THIRD_PARTY_NOTICES.md   # Inventario de licencias de terceros distribuidos

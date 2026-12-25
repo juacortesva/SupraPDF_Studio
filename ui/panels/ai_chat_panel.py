@@ -25,9 +25,9 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QScrollArea, QFrame,
     QFileDialog, QMessageBox, QMenu, QToolButton,
-    QProgressBar, QSizePolicy, QGridLayout
+    QProgressBar, QSizePolicy, QGridLayout, QLayout
 )
-from PySide6.QtCore import Qt, QTimer, QSize, QUrl, Signal
+from PySide6.QtCore import Qt, QTimer, QSize, QUrl, Signal, QRect, QPoint
 from core.database.chat_repository import ChatRepository
 from ui.dialogs.ai_help_dialog import AIHelpDialog, should_show_ai_onboarding
 from ui.chat_threads_widget import ChatThreadsWidget
@@ -213,6 +213,7 @@ class AIMessageBubble(QFrame):
         self.main_layout.addWidget(self.actions_widget)
 
         self._current_output = None
+        self._current_report = None
 
         self.update_theme(get_resolved_theme())
 
@@ -277,7 +278,9 @@ class AIMessageBubble(QFrame):
                 """)
 
         if hasattr(self, "_current_output") and self._current_output:
-            self.attach_result_actions(self._current_output)
+            self.attach_result_actions(self._current_output, theme_mode=mode)
+        if hasattr(self, "_current_report") and self._current_report:
+            self.attach_inspector_report(self._current_report, theme_mode=mode)
 
     def show_progress(self, value: int):
         self.prog_bar.show()
@@ -286,16 +289,17 @@ class AIMessageBubble(QFrame):
     def set_status_text(self, text: str):
         self.msg_lbl.setText(text)
 
-    def attach_inspector_report(self, report: dict):
+    def attach_inspector_report(self, report: dict, theme_mode: Optional[str] = None):
         """Construye y renderiza una tarjeta ejecutiva de reporte de integridad y copy-paste."""
         self.prog_bar.hide()
+        self._current_report = report
 
         while self.report_layout.count() > 0:
             it = self.report_layout.takeAt(0)
             if it.widget():
                 it.widget().deleteLater()
 
-        is_dark = get_resolved_theme() == "dark"
+        is_dark = (theme_mode if theme_mode is not None else get_resolved_theme()) == "dark"
         card_bg = "#111A16" if is_dark else "#F8FAFC"
         card_bdr = "#27272A" if is_dark else "#CBD5E1"
         card_title_col = "#FFFFFF" if is_dark else "#111827"
@@ -437,7 +441,7 @@ class AIMessageBubble(QFrame):
         self.report_layout.addWidget(card)
         self.report_container.show()
 
-    def attach_result_actions(self, output_path):
+    def attach_result_actions(self, output_path, theme_mode: Optional[str] = None):
         """Muestra las acciones del resultado: tarjeta de archivo único o lista multi-archivo (2 a 10)."""
         self.prog_bar.hide()
         self._current_output = output_path
@@ -457,7 +461,7 @@ class AIMessageBubble(QFrame):
                     if child.widget():
                         child.widget().deleteLater()
 
-        is_dark = get_resolved_theme() == "dark"
+        is_dark = (theme_mode if theme_mode is not None else get_resolved_theme()) == "dark"
 
         if isinstance(output_path, (list, tuple)) and len(output_path) >= 2:
             self._render_multi_files_card(output_path, is_dark)
@@ -770,31 +774,157 @@ class AIMessageBubble(QFrame):
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+class _FlowLayout(QLayout):
+    """Layout ligero con salto automático de línea (wrap) para chips de adjuntos."""
+
+    def __init__(self, parent=None, margin: int = 0, h_spacing: int = 6, v_spacing: int = 6):
+        super().__init__(parent)
+        self._items = []
+        self.h_spacing = h_spacing
+        self.v_spacing = v_spacing
+        self.setContentsMargins(margin, margin, margin, margin)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index: int):
+        if 0 <= index < len(self._items):
+            return self._items[index]
+        return None
+
+    def takeAt(self, index: int):
+        if 0 <= index < len(self._items):
+            return self._items.pop(index)
+        return None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self._do_layout(QRect(0, 0, width, 0), test_only=True)
+
+    def setGeometry(self, rect: QRect):
+        super().setGeometry(rect)
+        self._do_layout(rect, test_only=False)
+
+    def sizeHint(self) -> QSize:
+        return self.minimumSize()
+
+    def minimumSize(self) -> QSize:
+        size = QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        m = self.contentsMargins()
+        size += QSize(m.left() + m.right(), m.top() + m.bottom())
+        return size
+
+    def _do_layout(self, rect: QRect, test_only: bool) -> int:
+        m = self.contentsMargins()
+        effective = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
+        x = effective.x()
+        y = effective.y()
+        line_height = 0
+
+        for item in self._items:
+            widget = item.widget()
+            if widget is not None and widget.isHidden():
+                continue
+            item_size = item.sizeHint()
+            next_x = x + item_size.width() + self.h_spacing
+            if next_x - self.h_spacing > effective.right() + 1 and line_height > 0:
+                x = effective.x()
+                y = y + line_height + self.v_spacing
+                next_x = x + item_size.width() + self.h_spacing
+                line_height = 0
+
+            if not test_only:
+                item.setGeometry(QRect(QPoint(x, y), item_size))
+
+            x = next_x
+            line_height = max(line_height, item_size.height())
+
+        return y + line_height - rect.y() + m.bottom()
+
+
 class AttachmentDockWidget(QFrame):
     """Dock compacto de archivos adjuntos situado inmediatamente encima de la entrada de texto (AI03)."""
 
     file_removed = Signal()
+    single_file_removed = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._current_files: list[str] = []
+        self._chip_widgets: list[QFrame] = []
+        self._theme_mode: str = get_resolved_theme()
         self._setup_ui()
         self.setVisible(False)
 
+    @staticmethod
+    def _norm_path(fp: str) -> str:
+        return os.path.normcase(os.path.abspath(fp))
+
+    @staticmethod
+    def _icon_name_for_ext(ext: str) -> str:
+        ext_l = ext.lower()
+        if ext_l == ".pdf":
+            return "fa5s.file-pdf"
+        if ext_l in (".md", ".markdown"):
+            return "fa5s.file-code"
+        if ext_l in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
+            return "fa5s.file-image"
+        if ext_l in (".docx", ".doc"):
+            return "fa5s.file-word"
+        if ext_l in (".xlsx", ".xls"):
+            return "fa5s.file-excel"
+        if ext_l in (".pptx", ".ppt"):
+            return "fa5s.file-powerpoint"
+        return "fa5s.file-alt"
+
+    @staticmethod
+    def _truncate_filename(name: str, max_len: int = 24) -> str:
+        if len(name) <= max_len:
+            return name
+        p = Path(name)
+        ext = p.suffix
+        stem = p.stem
+        avail = max(6, max_len - len(ext) - 1)
+        return f"{stem[:avail]}…{ext}"
+
+    @staticmethod
+    def _get_pdf_page_count(fp: str) -> Optional[int]:
+        try:
+            doc = fitz.open(fp)
+            cnt = doc.page_count
+            doc.close()
+            return cnt
+        except Exception:
+            return None
+
     def _setup_ui(self):
         self.setObjectName("AttachmentDockWidget")
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 6, 12, 6)
-        layout.setSpacing(8)
+        outer_layout = QVBoxLayout(self)
+        outer_layout.setContentsMargins(10, 6, 10, 6)
+        outer_layout.setSpacing(5)
+
+        header_layout = QHBoxLayout()
+        header_layout.setContentsMargins(0, 0, 0, 0)
+        header_layout.setSpacing(8)
 
         self.icon_lbl = QLabel()
         self.icon_lbl.setPixmap(get_icon("fa5s.file-pdf", color=ACCENT).pixmap(16, 16))
         self.icon_lbl.setStyleSheet("background: transparent; border: none;")
-        layout.addWidget(self.icon_lbl)
+        header_layout.addWidget(self.icon_lbl)
 
         self.name_lbl = QLabel(tr("ai_chat_panel.no_file", "Sin archivo"))
         self.name_lbl.setStyleSheet("font-size: 8.5pt; font-weight: 600; background: transparent; border: none;")
-        layout.addWidget(self.name_lbl)
+        header_layout.addWidget(self.name_lbl)
 
         self.page_badge = QLabel("")
         self.page_badge.setStyleSheet(f"""
@@ -807,9 +937,9 @@ class AttachmentDockWidget(QFrame):
             padding: 1px 6px;
         """)
         self.page_badge.hide()
-        layout.addWidget(self.page_badge)
+        header_layout.addWidget(self.page_badge)
 
-        layout.addStretch()
+        header_layout.addStretch()
 
         self.btn_remove = QToolButton()
         self.btn_remove.setIcon(get_icon("fa5s.times", color="#EF4444"))
@@ -818,9 +948,145 @@ class AttachmentDockWidget(QFrame):
         self.btn_remove.setToolTip(tr("ai_assistant.tooltip_remove_file", "Quitar archivo adjunto"))
         self.btn_remove.setStyleSheet("background: transparent; border: none;")
         self.btn_remove.clicked.connect(self._on_remove_clicked)
-        layout.addWidget(self.btn_remove)
+        header_layout.addWidget(self.btn_remove)
+
+        outer_layout.addLayout(header_layout)
+
+        # Contenedor de chips individuales estilo Gmail con FlowLayout (hasta 2 filas + scroll vertical)
+        self._chips_scroll = QScrollArea(self)
+        self._chips_scroll.setObjectName("AttachmentChipsScroll")
+        self._chips_scroll.setWidgetResizable(True)
+        self._chips_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._chips_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._chips_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._chips_scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self._chips_scroll.setFixedHeight(36)
+
+        self._chips_container = QWidget()
+        self._chips_container.setObjectName("AttachmentChipsContainer")
+        self._chips_layout = _FlowLayout(self._chips_container, margin=2, h_spacing=6, v_spacing=6)
+
+        self._chips_scroll.setWidget(self._chips_container)
+        self._chips_scroll.hide()
+        outer_layout.addWidget(self._chips_scroll)
 
         self.update_theme(get_resolved_theme())
+
+    def _update_chips_scroll_height(self):
+        if not self._chip_widgets:
+            self._chips_scroll.setFixedHeight(0)
+            return
+
+        vp_width = self._chips_scroll.viewport().width()
+        if vp_width <= 20:
+            vp_width = max(240, self.width() - 24)
+
+        content_height = self._chips_layout.heightForWidth(vp_width)
+        row_h = max((c.sizeHint().height() for c in self._chip_widgets), default=28)
+        m = self._chips_layout.contentsMargins()
+        v_pad = m.top() + m.bottom() + 2
+        min_one_row = row_h + v_pad
+        max_two_rows = (row_h * 2) + self._chips_layout.v_spacing + v_pad
+        target_h = max(min_one_row, min(content_height + 2, max_two_rows))
+        self._chips_scroll.setFixedHeight(target_h)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self._chip_widgets:
+            self._update_chips_scroll_height()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._chip_widgets:
+            self._update_chips_scroll_height()
+            QTimer.singleShot(0, self._update_chips_scroll_height)
+
+    def _clear_chips(self):
+        self._chip_widgets.clear()
+        while self._chips_layout.count() > 0:
+            item = self._chips_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+
+    def _rebuild_chips(self, page_counts: dict[str, Optional[int]]):
+        self._clear_chips()
+
+        for fp in self._current_files:
+            p = Path(fp)
+            ext = p.suffix.lower()
+            chip = QFrame(self._chips_container)
+            chip.setObjectName("AttachmentChip")
+            chip.filepath = fp
+            chip.setToolTip(fp)
+            chip.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+
+            chip_layout = QHBoxLayout(chip)
+            chip_layout.setContentsMargins(8, 2, 5, 2)
+            chip_layout.setSpacing(5)
+
+            lbl_icon = QLabel(chip)
+            lbl_icon.setPixmap(get_icon(self._icon_name_for_ext(ext), color=ACCENT).pixmap(12, 12))
+            lbl_icon.setStyleSheet("background: transparent; border: none;")
+            chip_layout.addWidget(lbl_icon)
+
+            lbl_name = QLabel(self._truncate_filename(p.name), chip)
+            lbl_name.setToolTip(fp)
+            chip_layout.addWidget(lbl_name)
+            chip.lbl_name = lbl_name
+
+            badge_text = ""
+            if ext == ".pdf":
+                cnt = page_counts.get(fp)
+                if cnt is not None:
+                    badge_text = tr("ai_assistant.pages_count", "{count} págs").replace("{count}", str(cnt))
+            elif ext:
+                badge_text = ext.upper().lstrip(".")
+
+            lbl_badge = QLabel(badge_text, chip)
+            if not badge_text:
+                lbl_badge.hide()
+            chip_layout.addWidget(lbl_badge)
+            chip.lbl_badge = lbl_badge
+
+            btn_close = QToolButton(chip)
+            btn_close.setObjectName("AttachmentChipClose")
+            btn_close.setIconSize(QSize(10, 10))
+            btn_close.setFixedSize(18, 18)
+            btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
+            remove_prefix = tr("ai_assistant.tooltip_remove_file", "Quitar archivo adjunto")
+            btn_close.setToolTip(f"{remove_prefix}: {p.name}")
+            btn_close.clicked.connect(lambda _checked=False, path=fp: self._on_chip_close_clicked(path))
+            chip_layout.addWidget(btn_close)
+            chip.btn_close = btn_close
+
+            self._chips_layout.addWidget(chip)
+            self._chip_widgets.append(chip)
+
+        self._apply_chips_theme(self._theme_mode)
+        self._chips_scroll.setVisible(bool(self._chip_widgets))
+        self._update_chips_scroll_height()
+        QTimer.singleShot(0, self._update_chips_scroll_height)
+
+    def _on_chip_close_clicked(self, filepath: str):
+        target_norm = self._norm_path(filepath)
+        remaining = [f for f in self._current_files if self._norm_path(f) != target_norm]
+        if remaining:
+            self.set_file(remaining)
+        else:
+            self.clear_file()
+        self.single_file_removed.emit(filepath)
+
+    def get_chip_widgets(self) -> list[QFrame]:
+        return list(self._chip_widgets)
+
+    def get_chip_close_button(self, filepath: str) -> Optional[QToolButton]:
+        target_norm = self._norm_path(filepath)
+        for chip in self._chip_widgets:
+            if self._norm_path(getattr(chip, "filepath", "")) == target_norm:
+                return getattr(chip, "btn_close", None)
+        return None
 
     def _on_remove_clicked(self):
         self.clear_file()
@@ -840,36 +1106,32 @@ class AttachmentDockWidget(QFrame):
             self.clear_file()
             return
 
-        first = self._current_files[0]
-        ext = Path(first).suffix.lower()
+        page_counts: dict[str, Optional[int]] = {}
+        for fp in self._current_files:
+            if Path(fp).suffix.lower() == ".pdf":
+                page_counts[fp] = self._get_pdf_page_count(fp)
 
-        if len(self._current_files) == 1:
-            self.name_lbl.setText(Path(first).name)
-            if ext == ".pdf":
-                self.icon_lbl.setPixmap(get_icon("fa5s.file-pdf", color=ACCENT).pixmap(16, 16))
-                try:
-                    doc = fitz.open(first)
-                    cnt = doc.page_count
-                    doc.close()
-                    self.page_badge.setText(tr("ai_assistant.pages_count", "{count} págs").replace("{count}", str(cnt)))
-                    self.page_badge.show()
-                except Exception:
-                    self.page_badge.hide()
-            else:
-                self.icon_lbl.setPixmap(get_icon("fa5s.file-alt", color=ACCENT).pixmap(16, 16))
-                self.page_badge.setText(ext.upper().replace(".", ""))
-                self.page_badge.show()
+        count = len(self._current_files)
+        self.icon_lbl.setPixmap(get_icon("fa5s.paperclip", color=ACCENT).pixmap(15, 15))
+        self.name_lbl.setText(
+            tr("ai_assistant.attachments_header", "Archivos adjuntos ({count})").format(count=count)
+        )
+        self.page_badge.setText("")
+        self.page_badge.hide()
+
+        if count == 1:
+            self.btn_remove.setToolTip(tr("ai_assistant.tooltip_remove_file", "Quitar archivo adjunto"))
         else:
-            self.icon_lbl.setPixmap(get_icon("fa5s.layer-group", color=ACCENT).pixmap(16, 16))
-            more_txt = tr("ai_assistant.more_files", "(+{count} más)").replace("{count}", str(len(self._current_files) - 1))
-            self.name_lbl.setText(f"{Path(first).name} {more_txt}")
-            self.page_badge.setText(tr("ai_assistant.files_count", "{count} archivos").replace("{count}", str(len(self._current_files))))
-            self.page_badge.show()
+            self.btn_remove.setToolTip(tr("ai_assistant.tooltip_remove_all", "Quitar todos los archivos adjuntos"))
 
+        self.btn_remove.show()
+        self._rebuild_chips(page_counts)
         self.setVisible(True)
 
     def clear_file(self):
         self._current_files = []
+        self._clear_chips()
+        self._chips_scroll.hide()
         self.name_lbl.setText("")
         self.page_badge.hide()
         self.setVisible(False)
@@ -877,7 +1139,101 @@ class AttachmentDockWidget(QFrame):
     def is_attached(self) -> bool:
         return bool(self._current_files)
 
+    def retranslate_ui(self, lang_code: str = None):
+        if self._current_files:
+            self.set_file(list(self._current_files))
+        else:
+            self.btn_remove.setToolTip(tr("ai_assistant.tooltip_remove_file", "Quitar archivo adjunto"))
+            if self.name_lbl.text():
+                self.name_lbl.setText(tr("ai_chat_panel.no_file", "Sin archivo"))
+
+    def _apply_chips_theme(self, mode: str):
+        if mode == "light":
+            scroll_bg = "transparent"
+            sb_handle = "#86EFAC"
+            chip_style = f"""
+                #AttachmentChip {{
+                    background-color: #FFFFFF;
+                    border: 1px solid #86EFAC;
+                    border-radius: 11px;
+                }}
+                #AttachmentChip:hover {{
+                    border-color: {ACCENT};
+                }}
+            """
+            name_style = "color: #14532D; font-size: 8pt; font-weight: 600; background: transparent; border: none;"
+            badge_style = "background-color: #DCFCE7; color: #166534; border: none; border-radius: 4px; font-size: 7pt; font-weight: 600; padding: 0px 4px;"
+            close_style = """
+                QToolButton#AttachmentChipClose {
+                    background: transparent;
+                    border: none;
+                    border-radius: 9px;
+                }
+                QToolButton#AttachmentChipClose:hover {
+                    background-color: #FEE2E2;
+                }
+            """
+            close_icon_color = "#DC2626"
+        else:
+            scroll_bg = "transparent"
+            sb_handle = "#166534"
+            chip_style = f"""
+                #AttachmentChip {{
+                    background-color: #1A3329;
+                    border: 1px solid {ACCENT};
+                    border-radius: 11px;
+                }}
+                #AttachmentChip:hover {{
+                    background-color: #204034;
+                }}
+            """
+            name_style = "color: #F4F4F5; font-size: 8pt; font-weight: 600; background: transparent; border: none;"
+            badge_style = "background-color: #122B24; color: #86EFAC; border: none; border-radius: 4px; font-size: 7pt; font-weight: 600; padding: 0px 4px;"
+            close_style = """
+                QToolButton#AttachmentChipClose {
+                    background: transparent;
+                    border: none;
+                    border-radius: 9px;
+                }
+                QToolButton#AttachmentChipClose:hover {
+                    background-color: #451A1A;
+                }
+            """
+            close_icon_color = "#F87171"
+
+        self._chips_scroll.setStyleSheet(f"""
+            QScrollArea#AttachmentChipsScroll {{
+                background: {scroll_bg};
+                border: none;
+            }}
+            QScrollBar:vertical {{
+                background: transparent;
+                width: 6px;
+                margin: 0px;
+            }}
+            QScrollBar::handle:vertical {{
+                background: {sb_handle};
+                border-radius: 3px;
+                min-height: 18px;
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
+            }}
+        """)
+        self._chips_container.setStyleSheet("background: transparent; border: none;")
+
+        for chip in self._chip_widgets:
+            chip.setStyleSheet(chip_style)
+            if hasattr(chip, "lbl_name"):
+                chip.lbl_name.setStyleSheet(name_style)
+            if hasattr(chip, "lbl_badge"):
+                chip.lbl_badge.setStyleSheet(badge_style)
+            if hasattr(chip, "btn_close"):
+                chip.btn_close.setStyleSheet(close_style)
+                chip.btn_close.setIcon(get_icon("fa5s.times", color=close_icon_color))
+
     def update_theme(self, mode: str):
+        self._theme_mode = mode
         if mode == "light":
             self.setStyleSheet("""
                 #AttachmentDockWidget {
@@ -914,6 +1270,7 @@ class AttachmentDockWidget(QFrame):
                 font-weight: 600;
                 padding: 1px 6px;
             """)
+        self._apply_chips_theme(mode)
 
 
 class AIChatPanel(BasePanel):
@@ -974,6 +1331,8 @@ class AIChatPanel(BasePanel):
                 btn.setText(tr(btn._i18n_key, getattr(btn, "_default_prompt", "")))
         if hasattr(self, "threads_widget") and hasattr(self.threads_widget, "retranslate_ui"):
             self.threads_widget.retranslate_ui(lang_code)
+        if hasattr(self, "attachment_dock") and hasattr(self.attachment_dock, "retranslate_ui"):
+            self.attachment_dock.retranslate_ui(lang_code)
         if hasattr(self, "output_name_bar"):
             self.output_name_bar.lbl_label.setText(tr("ai_assistant.output_file_label", "Archivo de salida:"))
             default_stem_names = {
@@ -1370,10 +1729,20 @@ class AIChatPanel(BasePanel):
         if hasattr(self, "chat_layout"):
             for i in range(self.chat_layout.count()):
                 item = self.chat_layout.itemAt(i)
-                if item:
-                    w = item.widget()
-                    if hasattr(w, "update_theme"):
-                        w.update_theme(mode)
+                if not item:
+                    continue
+                w = item.widget()
+                if w is not None and hasattr(w, "update_theme"):
+                    w.update_theme(mode)
+                    continue
+                row_layout = item.layout()
+                if row_layout is not None:
+                    for j in range(row_layout.count()):
+                        child = row_layout.itemAt(j)
+                        if child:
+                            cw = child.widget()
+                            if cw is not None and hasattr(cw, "update_theme"):
+                                cw.update_theme(mode)
 
     def _setup_ui(self):
         outer_layout = QHBoxLayout(self)
@@ -1511,6 +1880,7 @@ class AIChatPanel(BasePanel):
         # ── Dock de Archivos Adjuntos Adyacente a la Entrada de Texto (AI03) ──
         self.attachment_dock = AttachmentDockWidget(self)
         self.attachment_dock.file_removed.connect(self._remove_file)
+        self.attachment_dock.single_file_removed.connect(self._remove_single_file)
         main_layout.addWidget(self.attachment_dock)
 
         # Referencias de compatibilidad hacia atrás
@@ -1518,7 +1888,6 @@ class AIChatPanel(BasePanel):
         self.lbl_file_name = self.attachment_dock.name_lbl
         self.lbl_file_details = self.attachment_dock.page_badge
         self.btn_remove_file = self.attachment_dock.btn_remove
-        self.btn_add_more_files = self.attachment_dock.btn_remove
 
         # ── Campo de Entrada y Botón de Envío ──
         input_row = QHBoxLayout()
@@ -1532,6 +1901,7 @@ class AIChatPanel(BasePanel):
         self.btn_attach.setToolTip(tr("ai_assistant.tooltip_attach", "Adjuntar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)"))
         self.btn_attach.clicked.connect(self._choose_file)
         self.btn_load_file = self.btn_attach  # Alias de compatibilidad
+        self.btn_add_more_files = self.btn_attach  # Alias de compatibilidad hacia adjuntar más archivos
 
         self.txt_input = QLineEdit()
         self.txt_input.setPlaceholderText(tr("ai_assistant.input_placeholder", "Escribe una instrucción (ej: 'resume este archivo', 'auditar metadatos')..."))
@@ -1692,14 +2062,21 @@ class AIChatPanel(BasePanel):
                     return
         event.ignore()
 
+    @staticmethod
+    def _norm_path(fp: str) -> str:
+        return os.path.normcase(os.path.abspath(fp))
+
     def dropEvent(self, event):
         files = []
         for url in event.mimeData().urls():
-            fp = url.toLocalFile()
+            raw_fp = url.toLocalFile()
+            if not raw_fp:
+                continue
+            fp = os.path.normpath(raw_fp)
             if os.path.isfile(fp) and Path(fp).suffix.lower() in SUPPORTED_MULTIFORMAT_EXTS:
                 files.append(fp)
         if files:
-            self._load_file(files)
+            self._load_file(files, append=True)
             event.acceptProposedAction()
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -1720,31 +2097,24 @@ class AIChatPanel(BasePanel):
         )
         if filepaths:
             remember_last_open_dir(filepaths[0])
-            self._load_file(filepaths)
+            self._load_file(filepaths, append=True)
 
     def _add_more_files(self):
-        initial_dir = get_default_open_dir()
-        filepaths, _ = QFileDialog.getOpenFileNames(
-            self,
-            "Añadir más archivos a la cola",
-            initial_dir,
-            "Todos los formatos compatibles (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
-        )
-        if filepaths:
-            remember_last_open_dir(filepaths[0])
-            combined = list(self._current_files)
-            for f in filepaths:
-                if f not in combined:
-                    combined.append(f)
-            self._load_file(combined)
+        self._choose_file()
 
-    def _load_file(self, filepaths: list):
+    def _load_file(self, filepaths: list, append: bool = False):
         if not filepaths:
             return
+        if isinstance(filepaths, str):
+            filepaths = [filepaths]
 
-        valid_files = []
+        valid_incoming: list[str] = []
+        seen_incoming: set[str] = set()
         for fp in filepaths:
             if not fp or not os.path.exists(fp):
+                continue
+            norm = self._norm_path(fp)
+            if norm in seen_incoming:
                 continue
             ext = Path(fp).suffix.lower()
             if ext == ".pdf":
@@ -1754,64 +2124,69 @@ class AIChatPanel(BasePanel):
                     continue
             elif ext not in SUPPORTED_MULTIFORMAT_EXTS:
                 continue
-            valid_files.append(fp)
+            seen_incoming.add(norm)
+            valid_incoming.append(fp)
 
-        if not valid_files:
+        if not valid_incoming:
             return
 
-        self._current_files = valid_files
-        self._current_file = valid_files[0]
-        self.active_session_context["attached_files"] = list(valid_files)
+        if append and self._current_files:
+            combined = list(self._current_files)
+            existing_norms = {self._norm_path(f) for f in combined}
+            for fp in valid_incoming:
+                norm = self._norm_path(fp)
+                if norm not in existing_norms:
+                    existing_norms.add(norm)
+                    combined.append(fp)
+            final_files = combined
+        else:
+            final_files = valid_incoming
+
+        self._current_files = final_files
+        self._current_file = final_files[0] if final_files else None
+        self.active_session_context["attached_files"] = list(final_files)
         self._refresh_file_banner()
-        if hasattr(self, "attachment_dock"):
-            self.attachment_dock.set_file(self._current_files)
 
     def _refresh_file_banner(self):
         if not self._current_files:
             self._remove_file()
             return
 
-        self.btn_remove_file.show()
-        self.btn_add_more_files.show()
-
         if len(self._current_files) == 1:
             fp = self._current_files[0]
             ext = Path(fp).suffix.lower()
-            size_mb = os.path.getsize(fp) / (1024 * 1024)
-            self.lbl_file_name.setText(Path(fp).name)
             if ext == ".pdf":
-                try:
-                    doc = fitz.open(fp)
-                    cnt = doc.page_count
-                    doc.close()
-                    self.lbl_file_details.setText(f"• {cnt} páginas • {size_mb:.2f} MB")
-                except Exception:
-                    self.lbl_file_details.setText(f"• {size_mb:.2f} MB")
                 self.output_name_bar.set_suggested_name(f"{Path(fp).stem}_Procesado", ".pdf")
             else:
-                self.lbl_file_details.setText(f"• Formato {ext.upper()} • {size_mb:.2f} MB (Invariante PDF: Salida .PDF)")
                 self.output_name_bar.set_suggested_name(f"{Path(fp).stem}_Consolidado", ".pdf")
         else:
-            exts = sorted({Path(f).suffix.lower() for f in self._current_files})
-            total_mb = sum(os.path.getsize(f) for f in self._current_files if os.path.exists(f)) / (1024 * 1024)
-            self.lbl_file_name.setText(f"{len(self._current_files)} archivos cargados ({', '.join(exts)})")
-            self.lbl_file_details.setText(f"• {total_mb:.2f} MB total • Listos para orquestar/consolidar en PDF")
             self.output_name_bar.set_suggested_name("Documento_Unido", ".pdf")
+
+        if hasattr(self, "attachment_dock"):
+            self.attachment_dock.set_file(self._current_files)
+
+    def _remove_single_file(self, filepath: str):
+        if not filepath or not self._current_files:
+            return
+        target_norm = self._norm_path(filepath)
+        remaining = [f for f in self._current_files if self._norm_path(f) != target_norm]
+        if not remaining:
+            self._remove_file()
+            return
+        self._current_files = remaining
+        self._current_file = remaining[0]
+        self.active_session_context["attached_files"] = list(remaining)
+        self._refresh_file_banner()
 
     def _remove_file(self):
         self._current_file = None
         self._current_files.clear()
         self.active_session_context["attached_files"] = []
-        if hasattr(self, "lbl_file_name") and hasattr(self.lbl_file_name, "setText"):
-            self.lbl_file_name.setText(tr("ai_chat_panel.no_file_loaded", "Ningún archivo cargado actualmente."))
-        if hasattr(self, "lbl_file_details") and hasattr(self.lbl_file_details, "setText"):
-            self.lbl_file_details.setText("")
-        if hasattr(self, "btn_remove_file") and hasattr(self.btn_remove_file, "hide"):
-            self.btn_remove_file.hide()
-        if hasattr(self, "btn_add_more_files") and hasattr(self.btn_add_more_files, "hide"):
-            self.btn_add_more_files.hide()
         if hasattr(self, "attachment_dock"):
             self.attachment_dock.clear_file()
+        if hasattr(self, "output_name_bar"):
+            default_stem = tr("ai_assistant.default_output_name", "Documento_Procesado")
+            self.output_name_bar.set_suggested_name(default_stem, ".pdf")
 
     # ──────────────────────────────────────────────────────────────────────────
     # INTERACCIÓN DEL CHAT Y GESTIÓN DE SESIONES
@@ -2173,6 +2548,7 @@ class AIChatPanel(BasePanel):
                     self.last_generated_artifact = out_p
                     self.active_session_context["last_output_file"] = out_p
                     if out_p.lower().endswith(".pdf"):
+                        self.active_session_context["attached_files"] = [out_p]
                         self._current_file = out_p
                         self._current_files = [out_p]
                         self._refresh_file_banner()

@@ -794,6 +794,8 @@
     "more_files": "(+{count} a mais)",
     "tooltip_attach": "Anexar arquivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
     "tooltip_remove_file": "Remover arquivo anexado",
+    "tooltip_remove_all": "Remover todos os arquivos anexados",
+    "attachments_header": "Arquivos anexados ({count})",
     "bubble_you": "Você",
     "welcome_msg": "Como posso ajudar você hoje?\n\n100% Privado e Offline • Analise, redija e consulte seus documentos.",
     "badge_ready": "Pronto",

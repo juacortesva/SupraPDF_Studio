@@ -794,6 +794,8 @@
     "more_files": "(ещё +{count})",
     "tooltip_attach": "Прикрепить файлы (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
     "tooltip_remove_file": "Удалить прикрепленный файл",
+    "tooltip_remove_all": "Удалить все прикрепленные файлы",
+    "attachments_header": "Прикрепленные файлы ({count})",
     "bubble_you": "Вы",
     "welcome_msg": "Чем я могу помочь вам сегодня?\n\n100% Конфиденциально и Офлайн • Анализируйте, составляйте и запрашивайте документы.",
     "badge_ready": "Готово",

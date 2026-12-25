@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-Especificación PyInstaller para SupraPDF Studio v1.1.0 Onyx (2026).
+Especificación PyInstaller para SupraPDF Studio v1.1.1 Onyx (2026).
 Empaquetado profesional en modo directorio / standalone para Windows (100% Offline).
 Autor: Juan David Cortés Vaca
 """
@@ -22,6 +22,7 @@ datas = [
     ('LICENSE', '.'),
     ('LICENSE_*.txt', '.'),
     ('THIRD_PARTY_NOTICES.md', '.'),
+    ('PRIVACY.md', '.'),
     ('TERMS_AND_PRIVACY*.md', '.'),
 ]
 
@@ -106,7 +107,7 @@ hiddenimports = [
     # Auditoría e Historial Local
     'sqlite3',
 
-    # Módulos internos consolidados v1.1.0
+    # Módulos internos consolidados v1.1.1
     'core.config',
     'core.i18n',
     'core.settings_manager',

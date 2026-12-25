@@ -9,10 +9,7 @@ import pymupdf as fitz
 from ui.panels.viewer_panel import ViewerPanel
 from ui.panels.editor_panel import EditorPanel
 from ui.panels.convert_panel import ConvertPanel
-from core.ocr.ocr_engine import ocr_engine, OCREngine
 from core.ocr.ocr_tasks import get_language_options, DEFAULT_LANG
-from unittest.mock import patch as mock_patch
-from pathlib import Path
 from utils.tooltip import show_message, TooltipManager, SupraToolTip
 from utils.theme import get_tooltip_colors
 from core.settings_manager import settings_manager
@@ -162,40 +159,6 @@ def test_custom_tooltip_system(qapp):
     tip.show_text("Prueba de tooltip Onyx", QPoint(100, 100))
     assert tip.text() == "Prueba de tooltip Onyx"
     tip.hide()
-
-
-def test_portable_tesseract_path_resolution():
-    """Valida que ocr_engine detecte correctamente la ruta portable en bin/tesseract."""
-    path = ocr_engine.get_tesseract_path()
-    assert path is not None
-    assert Path(path).is_file()
-    assert path.lower().replace("\\", "/").endswith("bin/tesseract/tesseract.exe")
-
-    # Disponibilidad autónoma sin instalación global
-    assert ocr_engine.is_tesseract_available() is True
-    assert ocr_engine.is_available() is True
-
-    # Comprobación del prefijo de tessdata y modelos disponibles
-    tessdata_env = os.environ.get("TESSDATA_PREFIX")
-    assert tessdata_env is not None
-    assert Path(tessdata_env).is_dir()
-    assert (Path(tessdata_env) / "eng.traineddata").is_file()
-    assert (Path(tessdata_env) / "spa.traineddata").is_file()
-
-    langs = ocr_engine.get_available_languages()
-    assert "eng" in langs
-    assert "spa" in langs
-
-
-def test_portable_tesseract_independence_from_program_files():
-    """Certifica que Tesseract se resuelva positivamente sin instalaciones globales en Program Files."""
-    # Simulamos que shutil.which no encuentra tesseract en el PATH del sistema
-    with mock_patch("shutil.which", return_value=None):
-        engine = OCREngine()
-        resolved_path = engine.get_tesseract_path()
-        assert resolved_path is not None
-        assert "bin" in resolved_path and "tesseract.exe" in resolved_path
-        assert engine.is_tesseract_available() is True
 
 
 def test_viewer_search_cleanup_on_new_file(qapp, sample_pdf, tmp_path):

@@ -6,9 +6,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
-## [Unreleased]
+## [1.1.1] - Onyx (2026-12-25)
 
 ### Changed
+- **Bump de versión a `v1.1.1 Onyx`:** Actualización en `core/config.py`, `version_info.txt`, `installer/setup.iss` (incluyendo referencia a `ADR-023`), `SupraPDF_Studio.spec` (incorporando `PRIVACY.md` en `datas`), `main.py`, `ui/about_dialog.py`, `locales/*.json` (`btn_whats_new`), `PRIVACY.md`, `THIRD_PARTY_NOTICES.md`, `README.md` y tests de versión.
 - **Migración integral a licencia `GNU AGPL-3.0-only` ([ADR-023](docs/adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md)):**
   - Reemplazo de `LICENSE` con el texto oficial completo de GNU Affero General Public License v3.0 (FSF).
   - Unificación de `LICENSE_en.txt`, `LICENSE_es.txt`, `LICENSE_fr.txt`, `LICENSE_pt.txt`, `LICENSE_ru.txt`, `LICENSE_zh.txt` y sus copias en `installer/LICENSE_*.txt` bajo `GNU AGPL-3.0-only` con `Copyright (c) 2026 Juan David Cortés Vaca` y nota indicando que la versión oficial en inglés de `LICENSE` es la legalmente vinculante.
@@ -39,6 +40,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Removed
 - Eliminación de `bin/tesseract/` (`tesseract.exe`, `stub_tesseract.py`, `tessdata/eng.traineddata`, `tessdata/spa.traineddata`), dejando un fallback seguro sin subprocesos en `core/ocr/windows_ocr.py`.
+- Eliminación de los 2 tests obsoletos de Tesseract en `tests/ui/test_ocr_and_viewer_features.py` (`test_portable_tesseract_path_resolution` y `test_portable_tesseract_independence_from_program_files`) y sus imports sin uso.
+- Eliminación del script obsoleto `scripts/provision_tesseract.py`.
 - Eliminación de archivos huérfanos de EULA cerrada en `installer/terms_*.txt`.
 
 ---

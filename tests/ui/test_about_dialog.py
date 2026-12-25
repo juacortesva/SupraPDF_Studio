@@ -1,6 +1,6 @@
 """
 Pruebas unitarias para AboutDialog (ui/about_dialog.py).
-Certifica el cumplimiento de F16 (cero fondos sombreados indeseados), versión 1.1.0 Onyx,
+Certifica el cumplimiento de F16 (cero fondos sombreados indeseados), versión 1.1.1 Onyx,
 y dimensiones elásticas sin desborde horizontal de botones.
 """
 import os
@@ -15,7 +15,7 @@ class TestAboutDialog:
 
     def test_about_dialog_version_branding(self, qapp):
         dlg = AboutDialog()
-        assert APP_VERSION == "1.1.0"
+        assert APP_VERSION == "1.1.1"
         assert RELEASE_CODENAME == "Onyx"
         assert dlg.windowTitle() == "Acerca de SupraPDF Studio"
 
@@ -31,7 +31,7 @@ class TestAboutDialog:
         found_ver = False
         for lbl in labels:
             text = lbl.text()
-            if "1.1.0" in text and "Onyx" in text:
+            if "1.1.1" in text and "Onyx" in text:
                 found_ver = True
             # Verificar stylesheet individual o herencia
             lbl_style = lbl.styleSheet()
@@ -46,7 +46,7 @@ class TestAboutDialog:
         dlg = AboutDialog()
         dlg._show_general_info()
         html_info = dlg.browser.toHtml()
-        assert "1.1.0" in html_info
+        assert "1.1.1" in html_info
         assert "Onyx" in html_info
 
         dlg._show_whats_new()
@@ -74,7 +74,7 @@ class TestAboutDialog:
 
         # Etiqueta concisa de novedades
         txt = dlg.btn_whats_new.text()
-        assert "v1.1.0" in txt
+        assert "v1.1.1" in txt
         assert len(txt) <= 24, f"Texto demasiado largo ('{txt}') puede causar truncamiento"
 
         # Verificar todos los locales
@@ -85,7 +85,7 @@ class TestAboutDialog:
                 with open(fpath, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     btn_text = data.get("about", {}).get("btn_whats_new", "")
-                    assert "1.1.0" in btn_text, f"Falta 1.1.0 en {fname}"
+                    assert "1.1.1" in btn_text, f"Falta 1.1.1 en {fname}"
                     assert len(btn_text) <= 25, f"Texto demasiado largo en {fname}: '{btn_text}'"
 
         dlg.close()

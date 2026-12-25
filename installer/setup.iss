@@ -1,9 +1,9 @@
-; Script de Inno Setup para SupraPDF Studio (v1.1.0 Onyx)
+; Script de Inno Setup para SupraPDF Studio (v1.1.1 Onyx)
 ; Generador oficial de instalador profesional para Windows (100% Offline)
 ; Autor: Juan David Cortés Vaca
 
 #define MyAppName "SupraPDF Studio"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppYear "2026"
 #define MyAppCodename "Onyx"
 #define MyAppPublisher "Juan David Cortés Vaca"
@@ -38,7 +38,7 @@ UninstallDisplayIcon={app}\installer_setup.ico
 
 ; Parámetros de salida y compresión ultra
 OutputDir=Output
-OutputBaseFilename=SupraPDF_Studio_Setup_v1.1.0_Onyx
+OutputBaseFilename=SupraPDF_Studio_Setup_v1.1.1_Onyx
 Compression=lzma2/ultra64
 SolidCompression=yes
 
@@ -104,7 +104,7 @@ Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\SupraPDFS
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-// Telemetría Anónima de Instalación Segura y No Bloqueante (ADR-016)
+// Telemetría Anónima de Instalación Segura y No Bloqueante (ADR-023)
 
 function GetRandomHex(const Len: Integer): string;
 var

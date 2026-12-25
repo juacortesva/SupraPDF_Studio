@@ -7,7 +7,7 @@ Autor: Juan David Cortés Vaca
 
 import sys
 import os
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 block_cipher = None
 
@@ -21,13 +21,51 @@ datas = [
     ('locales', 'locales'),
     ('LICENSE', '.'),
     ('LICENSE_*.txt', '.'),
+    ('THIRD_PARTY_NOTICES.md', '.'),
     ('TERMS_AND_PRIVACY*.md', '.'),
 ]
 
-# Agregar datos y fuentes de qtawesome, pikepdf y pdf2docx
+# Agregar datos y fuentes de qtawesome, pikepdf y pdf2docx.
+# NOTA (QtAwesome 1.4.2): qtawesome._instance() verifica hashes MD5 y carga
+# todas las entradas de _BUNDLED_FONTS al inicializar; eliminar subconjuntos no
+# usados (la app solo renderiza fa5s y fa5b) provoca FileNotFoundError en tiempo
+# de ejecución. Se conserva collect_data_files('qtawesome') intacto y se documenta
+# en THIRD_PARTY_NOTICES.md.
 for pkg in ['qtawesome', 'pikepdf', 'pdf2docx']:
     try:
         datas += collect_data_files(pkg)
+    except Exception:
+        pass
+
+# Preservar metadatos .dist-info y archivos de licencia embebidos de paquetes clave
+for pkg in [
+    'pymupdf',
+    'PySide6',
+    'shiboken6',
+    'img2pdf',
+    'pikepdf',
+    'pdf2docx',
+    'opencv-python-headless',
+    'pillow',
+    'QtAwesome',
+    'numpy',
+    'lxml',
+    'Markdown',
+    'python-docx',
+    'python-pptx',
+    'openpyxl',
+    'xlsxwriter',
+    'fonttools',
+    'fire',
+    'termcolor',
+    'comtypes',
+    'winsdk',
+    'packaging',
+    'typing_extensions',
+    'QtPy',
+]:
+    try:
+        datas += copy_metadata(pkg)
     except Exception:
         pass
 
@@ -64,8 +102,6 @@ hiddenimports = [
     'comtypes',
     'comtypes.client',
     'comtypes.stream',
-    'win32com',
-    'win32com.client',
 
     # Auditoría e Historial Local
     'sqlite3',

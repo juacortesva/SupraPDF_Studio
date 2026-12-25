@@ -5,7 +5,7 @@ para SupraPDF Studio (v1.1.0 Onyx).
 Utiliza la API oficial del sistema operativo Windows 10/11 (winsdk.windows.media.ocr)
 para reconocimiento de alta precisión en memoria y generación de PDFs buscables con capa
 de texto transparente (render_mode=3) y compresión JPEG calidad 75 (optimize=True).
-Incluye fallback automático y limpio a stub_tesseract si winsdk no está disponible.
+Incluye clase de respaldo segura (sin dependencias externas) si `winsdk` no está disponible.
 """
 
 from __future__ import annotations
@@ -14,9 +14,6 @@ import asyncio
 import concurrent.futures
 import io
 import os
-import subprocess
-import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple, Union
@@ -148,14 +145,14 @@ class OcrWord(dict):
 
 class StubTesseractFallbackEngine:
     """
-    Motor de respaldo limpio basado en `bin/tesseract/stub_tesseract.py` cuando `winsdk`
+    Motor de respaldo seguro sin dependencias externas ni subprocesos cuando `winsdk`
     no está instalado o el entorno no soporta WinRT.
+    Mantiene la interfaz esperada sin provocar fallos de importación ni ejecución.
     """
 
     def __init__(self, lang_code: str = "es"):
         self.lang_code = lang_code
         self.is_fallback = True
-        self._stub_script = Path(__file__).resolve().parents[2] / "bin" / "tesseract" / "stub_tesseract.py"
 
     @property
     def recognizer_language(self):
@@ -164,39 +161,7 @@ class StubTesseractFallbackEngine:
         return _Lang()
 
     def recognize_pil_image(self, img: Image.Image) -> List[OcrWord]:
-        """Intenta extraer palabras de respaldo sin provocar crash."""
-        if self._stub_script.is_file():
-            try:
-                with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
-                    tmp_path = tmp.name
-                    img.save(tmp_path, format="PNG")
-                try:
-                    res = subprocess.run(
-                        [sys.executable, str(self._stub_script), tmp_path, "stdout", "-l", self.lang_code],
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE,
-                        text=True,
-                        encoding="utf-8",
-                        errors="replace",
-                        timeout=15,
-                    )
-                    txt = (res.stdout or "").strip()
-                    if txt:
-                        words: List[OcrWord] = []
-                        w_img, h_img = max(1, img.width), max(1, img.height)
-                        tokens = txt.split()
-                        step_x = max(10.0, (w_img - 40.0) / max(1, len(tokens)))
-                        for idx, tok in enumerate(tokens):
-                            words.append(OcrWord(tok, 20.0 + idx * step_x, h_img * 0.1, step_x * 0.8, 16.0))
-                        return words
-                finally:
-                    if os.path.exists(tmp_path):
-                        try:
-                            os.remove(tmp_path)
-                        except OSError:
-                            pass
-            except Exception:
-                pass
+        """Retorna una lista vacía de forma segura cuando el motor OCR nativo no está disponible."""
         return []
 
 

@@ -598,10 +598,10 @@
     "send_web_btn": "Enviar via GitHub / Web"
   },
   "about": {
-    "btn_license": "Ver Licença MIT",
+    "btn_license": "Ver Licença AGPL-3.0",
     "btn_privacy": "Termos e Privacidade",
     "btn_whats_new": "Novidades v1.1.0",
-    "license_title": "Licença MIT do SupraPDF Studio",
+    "license_title": "Licença GNU AGPL-3.0 do SupraPDF Studio",
     "privacy_title": "Termos e Política de Privacidade 100% Offline",
     "btn_about": "Sobre",
     "btn_github": "Repositório GitHub",
@@ -632,7 +632,9 @@
     "whats_new_v102_name": "<b>Detecção de Nome Nativo do Windows:</b> Saudação dinâmica enriquecida com os primeiros nomes da conta Windows / Microsoft.",
     "whats_new_v102_repair": "<b>Reparação Profissional de PDFs (pikepdf):</b> Correção automática de tabelas XRef corrompidas e recuperação de documentos danificados.",
     "whats_new_v102_foliado": "<b>Foliação e Numeração de Páginas:</b> Numeração tipográfica flexível com seleção de quadrantes e formatos dinâmicos.",
-    "whats_new_v102_watermark": "<b>Motor de Marcas d'Água:</b> Aplicação de marcas d'água com rotação e transparência configuráveis na interface e assistente."
+    "whats_new_v102_watermark": "<b>Motor de Marcas d'Água:</b> Aplicação de marcas d'água com rotação e transparência configuráveis na interface e assistente.",
+    "btn_third_party": "Avisos de Terceiros",
+    "third_party_missing": "Arquivo THIRD_PARTY_NOTICES.md não encontrado."
   },
   "convert": {
     "target_md_title": "Markdown (.md)",

@@ -1,7 +1,7 @@
 """
 Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.1.0 Onyx).
-Presenta la información del autor (Juan Cortés), arquitectura 100% offline,
-y accesos directos para consultar la Licencia Propietaria / EULA, Términos y Privacidad, y Novedades.
+Presenta la información del autor (Juan David Cortés Vaca), arquitectura 100% offline,
+y accesos directos para consultar la Licencia GNU AGPL-3.0, Avisos de Terceros, Términos y Privacidad, y Novedades.
 Cumple con el Requisito F16 erradicando fondos sombreados o artefactos en etiquetas.
 Totalmente internacionalizado para soportar cambio de idioma dinámico.
 """
@@ -159,7 +159,7 @@ class AboutDialog(QDialog):
         self.btn_about = self.btn_info
         nav_h.addWidget(self.btn_info)
 
-        self.btn_license = QPushButton(tr("about.btn_license", "Ver Licencia MIT"))
+        self.btn_license = QPushButton(tr("about.btn_license", "Ver Licencia AGPL-3.0"))
         self.btn_license.setIcon(qta.icon("fa5s.certificate", color="#22C55E"))
         self.btn_license.setStyleSheet(btn_style)
         self.btn_license.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -208,6 +208,15 @@ class AboutDialog(QDialog):
         self.btn_web.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(OFFICIAL_WEBSITE_URL)))
         bottom_h.addWidget(self.btn_web)
 
+        self.btn_third_party = QPushButton(tr("about.btn_third_party", "Avisos de Terceros"))
+        self.btn_third_party.setIcon(qta.icon("fa5s.file-alt", color="#22C55E"))
+        self.btn_third_party.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_third_party.setStyleSheet(btn_style)
+        self.btn_third_party.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_third_party.setMinimumWidth(0)
+        self.btn_third_party.clicked.connect(self._show_third_party)
+        bottom_h.addWidget(self.btn_third_party)
+
         bottom_h.addStretch()
 
         self.btn_close = QPushButton(tr("buttons.close", "Cerrar"))
@@ -237,11 +246,12 @@ class AboutDialog(QDialog):
         self.author_lbl.setText(tr("about.author_license", f"SupraPDF Studio v{APP_VERSION} {RELEASE_CODENAME} (2026) - Copyright (c) 2026 {APP_AUTHOR}", author=APP_AUTHOR))
 
         self.btn_info.setText(tr("about.btn_about", "Acerca de"))
-        self.btn_license.setText(tr("about.btn_license", "Ver Licencia MIT"))
+        self.btn_license.setText(tr("about.btn_license", "Ver Licencia AGPL-3.0"))
         self.btn_privacy.setText(tr("about.btn_privacy", "Términos y Privacidad"))
         self.btn_whats_new.setText(tr("about.btn_whats_new", "Novedades v1.1.0"))
         self.btn_git.setText(tr("about.btn_github", "Repositorio GitHub"))
         self.btn_web.setText(tr("about.btn_website", "Sitio Web Oficial"))
+        self.btn_third_party.setText(tr("about.btn_third_party", "Avisos de Terceros"))
         self.btn_close.setText(tr("buttons.close", "Cerrar"))
 
         if self._current_tab == "info":
@@ -250,6 +260,8 @@ class AboutDialog(QDialog):
             self._show_license()
         elif self._current_tab == "privacy":
             self._show_privacy()
+        elif self._current_tab == "third_party":
+            self._show_third_party()
         elif self._current_tab == "whats_new":
             self._show_whats_new()
 
@@ -329,6 +341,23 @@ class AboutDialog(QDialog):
                 content = str(e)
 
         self.browser.setPlainText(content)
+
+    def _show_third_party(self):
+        self._current_tab = "third_party"
+        root = get_root_dir()
+        notices_path = os.path.join(root, "THIRD_PARTY_NOTICES.md")
+        content = tr("about.third_party_missing", "No se encontró el archivo THIRD_PARTY_NOTICES.md en el directorio raíz.")
+        if os.path.exists(notices_path):
+            try:
+                with open(notices_path, "r", encoding="utf-8") as f:
+                    content = f.read()
+            except Exception as e:
+                content = str(e)
+
+        if hasattr(self.browser, "setMarkdown"):
+            self.browser.setMarkdown(content)
+        else:
+            self.browser.setPlainText(content)
 
     def _show_whats_new(self):
         self._current_tab = "whats_new"

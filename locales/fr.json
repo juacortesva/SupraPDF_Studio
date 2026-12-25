@@ -598,10 +598,10 @@
     "send_web_btn": "Envoyer via GitHub / Web"
   },
   "about": {
-    "btn_license": "Voir la Licence MIT",
+    "btn_license": "Voir la Licence AGPL-3.0",
     "btn_privacy": "Conditions et Confidentialité",
     "btn_whats_new": "Nouveautés v1.1.0",
-    "license_title": "Licence MIT SupraPDF Studio",
+    "license_title": "Licence GNU AGPL-3.0 SupraPDF Studio",
     "privacy_title": "Conditions et Politique de Confidentialité 100% Hors-Ligne",
     "btn_about": "À propos",
     "btn_github": "Dépôt GitHub",
@@ -632,7 +632,9 @@
     "whats_new_v102_name": "<b>Détection du nom Windows natif :</b> Salutation dynamique enrichie avec les prénoms du compte Windows / Microsoft.",
     "whats_new_v102_repair": "<b>Réparation professionnelle de PDF (pikepdf) :</b> Nettoyage automatique des tables XRef corrompues et récupération de documents.",
     "whats_new_v102_foliado": "<b>Pagination et numérotation :</b> Numérotation typographique flexible avec sélection de quadrant et formats dynamiques.",
-    "whats_new_v102_watermark": "<b>Moteur de filigranes :</b> Application de filigranes typographiques avec rotation et transparence personnalisables."
+    "whats_new_v102_watermark": "<b>Moteur de filigranes :</b> Application de filigranes typographiques avec rotation et transparence personnalisables.",
+    "btn_third_party": "Licences Tiers",
+    "third_party_missing": "Fichier THIRD_PARTY_NOTICES.md introuvable."
   },
   "convert": {
     "target_md_title": "Markdown (.md)",

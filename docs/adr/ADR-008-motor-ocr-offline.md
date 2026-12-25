@@ -1,6 +1,6 @@
 # ADR-008: Selección del Motor de Reconocimiento Óptico de Caracteres (OCR) 100% Offline
 
-**Estado:** Aceptado  
+**Estado:** Aceptado *(Superado parcialmente por [ADR-023](ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md) en lo relativo a Tesseract empaquetado y licencia EULA)*  
 **Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-001`  
 **Resolución:** Alternativa A (Tesseract OCR C++ Embebido / Empaquetado)  

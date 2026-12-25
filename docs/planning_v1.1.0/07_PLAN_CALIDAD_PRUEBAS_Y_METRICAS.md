@@ -134,24 +134,24 @@ Para certificar empíricamente la optimización de rendimiento del requisito `F1
 
 ## 4. Matriz de Auditoría Legal y Licencias de Dependencias
 
-Todas las bibliotecas utilizadas o evaluadas para SupraPDF Studio 1.1.0 han sido auditadas para verificar su compatibilidad estricta con la distribución comercial y la Licencia Personal Gratuita (EULA) del software:
+Todas las bibliotecas utilizadas o evaluadas para SupraPDF Studio 1.1.0 han sido auditadas para verificar su compatibilidad estricta con la licencia libre oficial **GNU AGPL-3.0-only** del software (ver [`LICENSE`](../../LICENSE) y [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md)):
 
-| Biblioteca / Módulo | Versión Auditada | Finalidad en la Suite | Licencia Exacta | Compatibilidad EULA | Peso Añadido en Instalador | Requisitos Especiales de Compilación |
+| Biblioteca / Módulo | Versión Auditada | Finalidad en la Suite | Licencia Exacta | Compatibilidad AGPL-3.0 | Peso Añadido en Instalador | Requisitos Especiales de Compilación |
 | :--- | :---: | :--- | :---: | :---: | :---: | :--- |
-| **PySide6** | 6.12.0 | Framework de interfaz GUI Qt6 | LGPLv3 | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | DLLs dinámicas enlazadas (modo onedir) |
-| **PyMuPDF (`fitz`)** | 1.28.2 | Motor gráfico vectorial y PDF | AGPLv3 / Com. | **Compatible** | 0 MiB (Ya en v1.0.3) | Binarios nativos precompilados en rueda |
-| **pikepdf** | 10.17.0 | Motor criptográfico QPDF C++ | MPL-2.0 | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Enlace dinámico C++ |
-| **Pillow** | 12.3.0 | Procesamiento de imágenes | HPND (BSD-style)| **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Enlace estándar |
-| **img2pdf** | 0.6.3 | Incrustación passthrough JPEG | LGPLv3 | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Python puro |
-| **pdf2docx** | 0.5.13 | Conversión PDF a DOCX | GPLv3 / BSD | **Compatible** | 0 MiB (Ya en v1.0.3) | Módulo desacoplado |
+| **PySide6** | 6.12.0 | Framework de interfaz GUI Qt6 | LGPL-3.0-only | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | DLLs dinámicas enlazadas (modo onedir) |
+| **PyMuPDF (`fitz`)** | 1.28.2 | Motor gráfico vectorial y PDF | AGPL-3.0-only | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Binarios nativos precompilados en rueda |
+| **pikepdf** | 10.17.0 | Motor criptográfico QPDF C++ | MPL-2.0 (+ qpdf/OpenSSL Apache-2.0) | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Enlace dinámico C++ (`qpdf30.dll`) |
+| **Pillow** | 12.3.0 | Procesamiento de imágenes | MIT-CMU | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Enlace estándar |
+| **img2pdf** | 0.6.3 | Incrustación passthrough JPEG | LGPL-3.0 | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Python puro |
+| **pdf2docx** | 0.5.13 | Conversión PDF a DOCX | MIT | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Módulo desacoplado |
 | **python-docx** | 1.2.0 | Manipulación de documentos Word| MIT | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Python puro |
 | **openpyxl** | 3.1.5 | Exportación de tablas Excel | MIT | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Python puro |
 | **python-pptx** | 1.0.2 | Exportación a presentaciones | MIT | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Python puro |
-| **markdown** | 3.11.2 | Ingesta y renderizado Markdown | BSD 3-Clause | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Python puro |
+| **markdown** | 3.11.2 | Ingesta y renderizado Markdown | BSD-3-Clause | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Python puro |
 | **comtypes** | 1.4.17 | Integración JumpList Windows | MIT | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Llamadas nativas COM |
-| **qtawesome** | 1.4.2 | Iconos vectoriales FontAwesome | MIT (Font OFL) | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Fuentes incrustadas |
-| **opencv-headless** | 5.0.0.93 | Comparación visual de píxeles | Apache 2.0 | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Precompilado sin dependencias GUI de Qt |
-| **Tesseract / Tessdata**| 5.x / Fast | Motor OCR offline (DEC-001) | Apache 2.0 | **Totalmente Compatible** | **+18 a +25 MiB** | Binarios C++ o datos tessdata en assets |
+| **qtawesome** | 1.4.2 | Iconos vectoriales FontAwesome | MIT (Fonts OFL/Apache/CC-BY) | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Fuentes incrustadas (verificadas por MD5) |
+| **opencv-headless** | 5.0.0.93 | Comparación visual de píxeles | Apache-2.0 | **Totalmente Compatible** | 0 MiB (Ya en v1.0.3) | Precompilado sin dependencias GUI de Qt |
+| **winsdk (WinRT OCR)** | 1.0.0b10 | Motor OCR nativo Windows 10/11 | MIT | **Totalmente Compatible** | **< 2 MiB** | API nativa `Windows.Media.Ocr` (reemplazó a Tesseract) |
 | **spaCy** (Candidato) | 3.7+ | Análisis morfosintáctico (DEC-002)| MIT | **Totalmente Compatible** | **+40 a +45 MiB** | Modelos empaquetados en assets/models |
 | **CTranslate2** (Cand.)| 4.x | Traducción neuronal (DEC-003) | MIT | **Totalmente Compatible** | **+40 a +130 MiB** | Pesos cuantizados INT8 sin red |
 | **onnxruntime** (Cand.)| 1.18+ | Embeddings RAG local (DEC-006)| MIT | **Totalmente Compatible** | **+25 a +30 MiB** | Runtime C++ embebido |

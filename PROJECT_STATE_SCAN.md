@@ -13,7 +13,7 @@
 ### 1.1 Linaje Evolutivo y Estado Operativo
 SupraPDF Studio ha consolidado su versión canónica de producción mayor **v1.1.0 "Onyx"**, tras completar integralmente los 13 sprints y fases de ingeniería definidos en el plan maestro de evolución. Esta versión unificada supera el ciclo fundacional v1.0.x ("Verdant Mainline"), elevando el estándar de la suite en fidelidad visual, ergonomía de escritorio, reactividad internacional y sanación estructural de documentos.
 
-La suite está concebida, desarrollada y distribuida bajo el paradigma inmutable **100% Offline (Air-Gapped)**: procesamiento estrictamente en CPU/RAM local, cero telemetría, cero peticiones de red hacia APIs de terceros y máxima soberanía de datos personales y corporativos.
+La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrollada y distribuida bajo el paradigma inmutable **100% Offline (Air-Gapped)** y licencia libre **GNU AGPL-3.0-only**: procesamiento estrictamente en CPU/RAM local, cero telemetría en tiempo de ejecución, cero peticiones de red hacia APIs de terceros y máxima soberanía de datos personales y corporativos. *(Únicamente el instalador de Windows envía un evento anónimo único de conteo de instalación vía GA4 Measurement Protocol; ver `PRIVACY.md`.)*
 
 ```
 [Sprint v1.0.0 Verdant] ───► [v1.0.1 - v1.0.3 Mainline] ───► [Release Mayor v1.1.0 Onyx (2026)]
@@ -36,11 +36,11 @@ La suite está concebida, desarrollada y distribuida bajo el paradigma inmutable
 | **Estructura Modular** | **14 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** |
 | **Volumen de Código** | ~32.000 LOC estructuradas en `core/`, `ui/`, `utils/`, `locales/`, `docs/`, `tests/` |
 | **Suite de Pruebas Automatizadas**| **264 pruebas unitarias e integración en pytest (100% superadas con éxito)** |
-| **Filosofía de Aislamiento** | 100% Offline, Cero Nube, Procesamiento en RAM Volátil, Licencia Gratuita Personal/Educativa |
-| **Framework de Interfaz** | PySide6 6.7+ (Qt para Python) con estilo Windows 11 Fluent UI / Antigravity |
-| **Motor Vectorial y Gráfico** | PyMuPDF (`fitz` 1.24+), QPainter, QPdfView, QGraphicsScene / View, QtAwesome |
-| **Motor Criptográfico y PDF** | Pikepdf (QPDF C++ Core Engine), PyMuPDF Crypt, hashlib, AES-256 CBC/GCM |
-| **Procesamiento de Documentos**| python-docx, openpyxl, python-pptx, markdown, reportlab, Pillow, img2pdf |
+| **Filosofía de Aislamiento** | 100% Offline en la app, Cero Nube, Procesamiento en RAM Volátil, Licencia **GNU AGPL-3.0-only** |
+| **Framework de Interfaz** | PySide6 6.12.0 (Qt 6 para Python, LGPL-3.0) con estilo Windows 11 Fluent UI / acento Verdant Green (`#22C55E`) |
+| **Motor Vectorial y Gráfico** | PyMuPDF 1.28.2 (`fitz`, AGPL-3.0), QPainter, QPdfView, QGraphicsScene / View, QtAwesome 1.4.2 |
+| **Motor Criptográfico y PDF** | pikepdf 10.17.0 (MPL-2.0, QPDF 12.4.2 C++ + OpenSSL 3.6.0), PyMuPDF Crypt, hashlib, AES-256 |
+| **Procesamiento de Documentos**| pdf2docx 0.5.13 (MIT), python-docx, openpyxl, xlsxwriter, python-pptx, Markdown, Pillow, img2pdf, opencv-python-headless, winsdk (Windows.Media.Ocr) |
 | **Motor NLU Local** | Heurístico, determinista y multilingüe 100% en CPU (tolerancia léxica en ES, EN, FR, PT, RU, ZH) |
 | **Persistencia Local** | SQLite 3 (`data/history.db`, `data/conversations.db` con FTS5), JSON estructurado (`config/`) |
 | **Integración con el SO** | Win32 Frameless con Aero Snap magnético, Windows Shell COM (JumpList), WinRT / Secur32 API |
@@ -109,7 +109,7 @@ SupraPDF_Studio/
 │   ├── ru.json                 # Ruso
 │   └── zh.json                 # Chino Simplificado
 ├── docs/                       # Documentación formal de arquitectura y requerimientos
-│   ├── adr/                    # Architecture Decision Records (ADR-001 a ADR-022)
+│   ├── adr/                    # Architecture Decision Records (ADR-001 a ADR-023; ver [ADR-023](docs/adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md))
 │   ├── requirements/           # Matrices formales SRS y especificaciones
 │   └── planning_v1.1.0/        # Planes maestros de ingeniería y catálogos de decisiones
 ├── tests/                      # Suite de 264 pruebas automatizadas (pytest)

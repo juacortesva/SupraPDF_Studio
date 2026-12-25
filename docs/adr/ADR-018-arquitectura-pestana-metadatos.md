@@ -1,6 +1,6 @@
 # ADR-018: Arquitectura de la Pestaña Dedicada de Metadatos PDF e Inspección Forense
 
-**Estado:** Aceptado  
+**Estado:** Aceptado *(Superado parcialmente por [ADR-023](ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md) en lo relativo a referencias a EULA propietaria)*  
 **Fecha:** 2026-10-25  
 **Decisión Atómica Asociada:** `DEC-011`  
 **Resolución:** Alternativa A (pikepdf QPDF nativo para XMP, sanitización profunda y lectura rápida de UI en PyMuPDF)  

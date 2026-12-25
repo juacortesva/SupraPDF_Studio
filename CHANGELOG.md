@@ -6,6 +6,31 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Migración integral a licencia `GNU AGPL-3.0-only` ([ADR-023](docs/adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md)):**
+  - Reemplazo de `LICENSE` con el texto oficial completo de GNU Affero General Public License v3.0 (FSF).
+  - Unificación de `LICENSE_en.txt`, `LICENSE_es.txt`, `LICENSE_fr.txt`, `LICENSE_pt.txt`, `LICENSE_ru.txt`, `LICENSE_zh.txt` y sus copias en `installer/LICENSE_*.txt` bajo `GNU AGPL-3.0-only` con `Copyright (c) 2026 Juan David Cortés Vaca` y nota indicando que la versión oficial en inglés de `LICENSE` es la legalmente vinculante.
+  - Actualización de `version_info.txt` a versión `1.1.0.0` y `LegalCopyright` coherente con `GNU AGPL-3.0`.
+  - Alineación de `README.md`, `SECURITY.md`, `PROJECT_STATE_SCAN.md`, `docs/DEVELOPMENT.md`, `docs/ENTERPRISE_SPEC.md`, `CONTRIBUTING.md`, `docs/REQUIREMENTS.md`, `docs/planning_v1.1.0/07_PLAN_CALIDAD_PRUEBAS_Y_METRICAS.md` y `.gitignore`.
+- **Transparencia del ping anónimo del instalador:**
+  - Actualización de `PRIVACY.md`, `TERMS_AND_PRIVACY.md` y las 6 variantes `TERMS_AND_PRIVACY_*.md` distinguiendo explícitamente entre la aplicación (`SupraPDF_Studio.exe`, 100% offline y sin telemetría de uso) y el único evento anónimo `installer_completed` enviado por `installer/setup.iss` (GA4 Measurement Protocol sin PII, no bloqueante).
+- **Diálogo `AboutDialog` y localizaciones (`locales/*.json`):**
+  - Actualización de la etiqueta del botón de licencia a `AGPL-3.0` y eliminación de menciones previas a `MIT` / `EULA` en los 6 idiomas.
+  - Limpieza de `SupraPDF_Studio.spec` eliminando imports no instalados (`win32com`, `win32com.client`), incorporando `THIRD_PARTY_NOTICES.md` en `datas` y añadiendo `copy_metadata` para los paquetes clave distribuidos.
+
+### Added
+- **`THIRD_PARTY_NOTICES.md`:** Inventario completo de componentes de terceros empaquetados con versiones y licencias verificadas en `.dist-info`, incluyendo atribución de `assets/` e `installer/ChineseSimplified.isl`.
+- **Acceso a avisos de terceros en `AboutDialog`:** Nuevo botón internacionalizado en los 6 idiomas para consultar `THIRD_PARTY_NOTICES.md` dentro de la aplicación.
+- **[ADR-023](docs/adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md):** Registro formal de decisión arquitectónica sobre la migración a `GNU AGPL-3.0-only` y la transparencia del evento anónimo de instalación.
+
+### Removed
+- Eliminación de `bin/tesseract/` (`tesseract.exe`, `stub_tesseract.py`, `tessdata/eng.traineddata`, `tessdata/spa.traineddata`), dejando un fallback seguro sin subprocesos en `core/ocr/windows_ocr.py`.
+- Eliminación de archivos huérfanos de EULA cerrada en `installer/terms_*.txt`.
+
+---
+
 ## [1.1.0] - Onyx (2026)
 
 ### Added

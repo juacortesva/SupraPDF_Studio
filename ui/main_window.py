@@ -1413,7 +1413,8 @@ class MainWindow(QMainWindow):
 
         # === Cuerpo central: Sidebar + Stack de Paneles ===
         body_widget = QWidget()
-        body_widget.setStyleSheet("background: transparent; border: none;")
+        body_widget.setObjectName("main_body_widget")
+        body_widget.setStyleSheet("QWidget#main_body_widget { background: transparent; border: none; }")
         main_layout = QHBoxLayout(body_widget)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
@@ -1430,7 +1431,8 @@ class MainWindow(QMainWindow):
         self.btn_settings = self.header.btn_settings
 
         self.stack = QStackedWidget()
-        self.stack.setStyleSheet("background-color: #18181B; border: none;")
+        self.stack.setObjectName("main_stack")
+        self.stack.setStyleSheet("QStackedWidget#main_stack { background-color: #18181B; border: none; }")
 
         self.lazy_factory = LazyPanelFactory(stack_widget=self.stack, main_window=self)
         self._register_lazy_panels()
@@ -1549,7 +1551,7 @@ class MainWindow(QMainWindow):
             self.sidebar.update_theme(mode)
         if hasattr(self, "stack"):
             bg_col = "#18181B" if mode == "dark" else "#F8FAFC"
-            self.stack.setStyleSheet(f"background-color: {bg_col}; border: none;")
+            self.stack.setStyleSheet(f"QStackedWidget#main_stack {{ background-color: {bg_col}; border: none; }}")
         if hasattr(self, "panels"):
             for p in self.panels:
                 if hasattr(p, "update_theme"):

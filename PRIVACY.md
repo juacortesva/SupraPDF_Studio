@@ -1,6 +1,6 @@
 # Declaración de Privacidad y Soberanía Local — SupraPDF Studio
 
-**Versión:** 1.1.0 Onyx  
+**Versión:** 1.1.1 Onyx  
 **Licencia:** GNU AGPL-3.0-only  
 **Estado:** Activa y Vigente  
 **Titular y Autor:** Juan David Cortés Vaca  
@@ -24,11 +24,11 @@ La aplicación de escritorio **SupraPDF Studio** (`SupraPDF_Studio.exe`) ha sido
 Para mantener transparencia total sobre el comportamiento de red de todo el ciclo de distribución, se distingue explícitamente entre la **aplicación instalada** y el **instalador de Windows**:
 
 - **Aplicación (`SupraPDF_Studio.exe`):** Funciona **100% offline** y **nunca** envía documentos ni telemetría de uso.
-- **Instalador de Windows (`SupraPDF_Studio_Setup_v1.1.0_Onyx.exe`):** Al completar la fase de instalación (`ssPostInstall`), el instalador envía **un único evento HTTP anónimo (`installer_completed`)** mediante **Google Analytics 4 Measurement Protocol**, **únicamente para contabilizar instalaciones** (incluyendo instalaciones silenciosas como WinGet).
+- **Instalador de Windows (`SupraPDF_Studio_Setup_v1.1.1_Onyx.exe`):** Al completar la fase de instalación (`ssPostInstall`), el instalador envía **un único evento HTTP anónimo (`installer_completed`)** mediante **Google Analytics 4 Measurement Protocol**, **únicamente para contabilizar instalaciones** (incluyendo instalaciones silenciosas como WinGet).
 - **Qué datos exactos se envían en el payload JSON:**
   - `client_id`: un UUID v4 aleatorio efímero generado en el momento y descartado inmediatamente (nunca se almacena ni se vincula al equipo).
   - `name`: `"installer_completed"`.
-  - `params`: `app_version` (`"1.1.0"`), `app_codename` (`"Onyx"`), `os_platform` (`"Windows"`).
+  - `params`: `app_version` (`"1.1.1"`), `app_codename` (`"Onyx"`), `os_platform` (`"Windows"`).
 - **Qué NO se envía:** No se recopilan ni transmiten nombres de usuario, correos electrónicos, nombres de equipo, identificadores de hardware, rutas locales, documentos ni métricas de uso posterior.
 - **Comportamiento offline y no bloqueante:** La petición es asíncrona con timeout máximo de 1.5 segundos y falla de forma completamente silenciosa; si instalas sin conexión a Internet o tras un firewall corporativo, la instalación concluye normalmente sin errores ni reintentos.
 

@@ -1,11 +1,11 @@
 # Dossier de Estado del Proyecto y Radiografía Técnica (PROJECT_STATE_SCAN)
-**SupraPDF Studio — v1.1.0 "Onyx" (base de producción) / Oleada A `v1.1.1` en `master` (sin compilar/publicar)**  
+**SupraPDF Studio — v1.1.1 "Onyx" (corte en preparación en `chore/release-v1.1.1-onyx`, sin compilar/publicar)**  
 *Fecha de auditoría:* 25 de Diciembre de 2026  
 *Autor y Líder de Desarrollo:* Juan David Cortés (`juacortesva`)  
 *Repositorio Oficial de Releases:* `https://github.com/juacortesva/suprapdf-studio-releases`  
 *Entorno de referencia:* Windows 11 / Windows 10 (Arquitectura x86_64)  
 *Versión Canónica Publicada:* `v1.1.0 Onyx` (Desktop Suite Integral)  
-*Estado de `master`:* Oleada A (`v1.1.1`) mergeada en `master` (aún sin compilar ni publicar)
+*Estado de la rama `chore/release-v1.1.1-onyx`:* Oleada A cerrada y bump `v1.1.1 Onyx` aplicado (aún sin compilar ni publicar)
 
 ---
 
@@ -29,14 +29,14 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 ### 1.2 Ficha Técnica del Sistema
 
-| Parámetro | Especificación Técnica v1.1.0 Onyx |
+| Parámetro | Especificación Técnica v1.1.1 Onyx |
 | :--- | :--- |
 | **Nombre Oficial** | SupraPDF Studio |
-| **Versión Canónica** | v1.1.0 |
+| **Versión Canónica** | v1.1.1 |
 | **Nombre Clave de Versión** | Onyx (2026) |
-| **Estructura Modular** | **14 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** |
+| **Estructura Modular** | **14 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** *(incluye `ComparePanel` en `ui/panels/compare_panel.py`)* |
 | **Volumen de Código** | ~32.000 LOC estructuradas en `core/`, `ui/`, `utils/`, `locales/`, `docs/`, `tests/` |
-| **Suite de Pruebas Automatizadas**| Baseline v1.1.0: 264 pruebas + pruebas añadidas en Oleada A (`test_viewer_panel.py`, `test_history_repository.py`, `test_home_recent_activity.py`, `test_chat_panel_redesign.py`); **2 tests preexistentes en rojo** en `tests/ui/test_ocr_and_viewer_features.py` (ver §3) |
+| **Suite de Pruebas Automatizadas**| Baseline v1.1.0: 264 pruebas + pruebas añadidas en Oleada A (`test_viewer_panel.py`, `test_history_repository.py`, `test_home_recent_activity.py`, `test_chat_panel_redesign.py`). Los 2 tests obsoletos de Tesseract en `tests/ui/test_ocr_and_viewer_features.py` fueron retirados (ver §3). |
 | **Filosofía de Aislamiento** | 100% Offline en la app, Cero Nube, Procesamiento en RAM Volátil, Licencia **GNU AGPL-3.0-only** |
 | **Framework de Interfaz** | PySide6 6.12.0 (Qt 6 para Python, LGPL-3.0) con estilo Windows 11 Fluent UI / acento Verdant Green (`#22C55E`) |
 | **Motor Vectorial y Gráfico** | PyMuPDF 1.28.2 (`fitz`, AGPL-3.0), QPainter, QPdfView, QGraphicsScene / View, QtAwesome 1.4.2 |
@@ -67,8 +67,10 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 13. **Historial (`HistoryPanel`):** Auditoría local de todas las operaciones ejecutadas con fecha, hora, estado, tamaño y enlace directo a la carpeta contenedora.
 14. **Metadatos (`MetadataPanel`):** Inspección exhaustiva y purga forense de información confidencial y propiedades de autoría en el documento.
 
+15. **Comparador PDF (`ComparePanel`):** Comparativa visual y textual side-by-side (`ui/panels/compare_panel.py`).
+
 ### 2.2 Herramienta Experimental Confinada
-15. **Reconocimiento OCR (`OCRPanel` — [BETA]):** Motor de captura de texto basado en `Windows.Media.Ocr`, confinado detrás de la bandera `enable_beta_features` en Configuración.
+16. **Reconocimiento OCR (`OCRPanel` — [BETA]):** Motor de captura de texto basado en `Windows.Media.Ocr`, confinado detrás de la bandera `enable_beta_features` en Configuración.
 
 ---
 
@@ -76,10 +78,7 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 - **Baseline v1.1.0 Onyx:** 264 pruebas automatizadas (`tests/core/`: 119; `tests/ui/`: 145).
 - **Cobertura añadida en Oleada A (`master`):** Nuevas pruebas en `tests/ui/test_viewer_panel.py`, `tests/core/test_history_repository.py`, `tests/ui/test_home_recent_activity.py` y ampliación en `tests/ui/test_chat_panel_redesign.py`.
-- **Tests preexistentes en rojo (2):** En `tests/ui/test_ocr_and_viewer_features.py`:
-  1. `test_portable_tesseract_path_resolution`
-  2. `test_portable_tesseract_independence_from_program_files`
-  - *Causa:* Ambos asumen la presencia de `bin/tesseract/tesseract.exe`, eliminado deliberadamente en la migración legal/técnica de `ADR-023` (`44a5eb2`). Pendientes de actualización/retiro antes de cortar `v1.1.1`.
+- **Tests obsoletos de Tesseract retirados:** Se eliminaron `test_portable_tesseract_path_resolution` y `test_portable_tesseract_independence_from_program_files` en `tests/ui/test_ocr_and_viewer_features.py` (dependían de `bin/tesseract/tesseract.exe`, eliminado en `ADR-023`) junto con `scripts/provision_tesseract.py`.
 - **Matriz de Internacionalización (i18n):**
   - Paridad simétrica al 100% en los 6 idiomas: `es.json`, `en.json`, `fr.json`, `pt.json`, `ru.json`, `zh.json`.
   - Cero cadenas vacías, cero textos residuales en español en idiomas extranjeros y validación automatizada en tiempo de ejecución.
@@ -105,12 +104,14 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
    - **Ya mergeado en `master`** (rama `fix/ai-chat-attachments` ya cerrada/eliminada).
    - Adjuntos acumulativos con chips en `FlowLayout` estilo Gmail de 2 filas, actualización en caliente de burbujas al cambiar de tema, nuevas claves en los 6 `locales/*.json` y pruebas en `tests/ui/test_chat_panel_redesign.py`.
 
-### 4.2 Backlog — Oleada B (`v1.1.2`)
-- **Desactivar cambio accidental con rueda del mouse en `QComboBox`** (Configuración y paneles con scroll).
+### 4.2 Backlog — Oleadas B–E (resumen; detalle en `docs/ROADMAP.md`)
+- **Oleada B (`v1.1.2`):** i18n pendiente (#5), UI de `history_panel.py` (#6) y `split_panel.py` (#7), protección contra sobrescritura (#8), bloqueo de rueda del mouse en `QComboBox`, y limpieza de strings obsoletos de Tesseract (`viewer_panel.py:1131`, `pdf_image_tools.py:148`).
+- **Oleada C (`v1.1.3` / `v1.2.0`):** miniaturas en segundo plano / tema en `ViewerPanel` (#9) y zoom touchpad pinch-to-zoom (#10).
+- **Oleada D (`v1.2.0`):** impresión desde Visor PDF (#11), carpeta de entrada predeterminada (#12), ajustes `JPG -> PDF` en Conversiones (#13), `Continue processing in...` (#14), panel lateral de Chats (#15).
+- **Oleada E (`v1.2.0+`):** `Organizar PDF` drag-and-drop (#16), unificación `Visor PDF` + `Editor Visual` (#17), tokens globales + selector de 3 colores (#18).
 
 ### 4.3 Siguiente Paso Inmediato
-- Con `fix/ai-chat-attachments` (`7593b5b`) y `fix/viewer-searchmodel-warning` (`5264d4a`) ya mergeados en `master`, el pendiente técnico para cerrar Oleada A es **actualizar/resolver los 2 tests obsoletos de Tesseract** en `tests/ui/test_ocr_and_viewer_features.py` (que esperan `bin/tesseract/tesseract.exe` eliminado por `ADR-023`) y verificar la suite completa en verde.
-- A continuación, **cortar, compilar y publicar `v1.1.1`** (incluyendo PR en `microsoft/winget-pkgs` con `License: AGPL-3.0`).
+- Verificar la suite completa en verde en `chore/release-v1.1.1-onyx`, luego **commit, compilar (`Compilar.bat` + Inno Setup) y publicar `v1.1.1 Onyx`** (incluyendo PR en `microsoft/winget-pkgs` con `License: AGPL-3.0`).
 
 ---
 
@@ -131,10 +132,11 @@ SupraPDF_Studio/
 │   ├── sidebar.py              # Barra de navegación lateral con QScrollArea y Brand Footer
 │   ├── about_dialog.py         # Diálogo Acerca de con soporte i18n completo y avisos legales
 │   ├── first_run_dialog.py     # Diálogo frameless de primer inicio con selector de idioma
-│   └── panels/                 # 14 Paneles de primer nivel + 1 panel experimental
+│   └── panels/                 # Paneles de primer nivel (incl. compare_panel.py) + 1 panel experimental
 ├── utils/                      # Utilidades transversales de UI y catálogo compartido
 │   ├── theme.py                # Motor de temas claro/oscuro y QSS (incl. QMessageBox)
 │   └── tool_catalog.py         # Catálogo compartido de metadatos y rutas de herramientas
+├── installer/                  # Script Inno Setup (setup.iss), LICENSE_*.txt y ChineseSimplified.isl
 ├── locales/                    # Diccionarios simétricos de internacionalización
 │   ├── es.json                 # Español (Base Canónica)
 │   ├── en.json                 # Inglés
@@ -150,5 +152,9 @@ SupraPDF_Studio/
 │   └── ROADMAP.md              # Mapa de ruta y cumplimiento de hitos
 ├── tests/                      # Suite de pruebas automatizadas (pytest)
 ├── CHANGELOG.md                # Bitácora formal de cambios (Keep a Changelog)
+├── PRIVACY.md                  # Declaración de privacidad y transparencia del instalador
+├── THIRD_PARTY_NOTICES.md      # Inventario de componentes de terceros y licencias
+├── SupraPDF_Studio.spec        # Especificación PyInstaller (incl. datas legales y copy_metadata)
+├── version_info.txt            # Metadatos de versión PE para SupraPDF_Studio.exe
 └── main.py                     # Punto de entrada con splash screen transparente
 ```

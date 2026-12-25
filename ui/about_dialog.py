@@ -1,5 +1,5 @@
 """
-Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.1.0 Onyx).
+Diálogo corporativo 'Acerca de SupraPDF Studio' (v1.1.1 Onyx).
 Presenta la información del autor (Juan David Cortés Vaca), arquitectura 100% offline,
 y accesos directos para consultar la Licencia GNU AGPL-3.0, Avisos de Terceros, Términos y Privacidad, y Novedades.
 Cumple con el Requisito F16 erradicando fondos sombreados o artefactos en etiquetas.
@@ -178,7 +178,7 @@ class AboutDialog(QDialog):
         self.btn_terms = self.btn_privacy
         nav_h.addWidget(self.btn_privacy)
 
-        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", "Novedades v1.1.0"))
+        self.btn_whats_new = QPushButton(tr("about.btn_whats_new", "Novedades v1.1.1"))
         self.btn_whats_new.setIcon(qta.icon("fa5s.bullhorn", color="#22C55E"))
         self.btn_whats_new.setStyleSheet(btn_style)
         self.btn_whats_new.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -248,7 +248,7 @@ class AboutDialog(QDialog):
         self.btn_info.setText(tr("about.btn_about", "Acerca de"))
         self.btn_license.setText(tr("about.btn_license", "Ver Licencia AGPL-3.0"))
         self.btn_privacy.setText(tr("about.btn_privacy", "Términos y Privacidad"))
-        self.btn_whats_new.setText(tr("about.btn_whats_new", "Novedades v1.1.0"))
+        self.btn_whats_new.setText(tr("about.btn_whats_new", "Novedades v1.1.1"))
         self.btn_git.setText(tr("about.btn_github", "Repositorio GitHub"))
         self.btn_web.setText(tr("about.btn_website", "Sitio Web Oficial"))
         self.btn_third_party.setText(tr("about.btn_third_party", "Avisos de Terceros"))

@@ -342,8 +342,6 @@ class ViewerPanel(BasePanel):
         self.btn_open_another.setToolTip(tr("panels.viewer.tooltip_open", "Abrir otro documento PDF"))
         self.btn_open_another.clicked.connect(self._open_file_dialog)
         tb_layout.addWidget(self.btn_open_another)
-        self.btn_open_another.clicked.connect(self._open_file_dialog)
-        tb_layout.addWidget(self.btn_open_another)
 
         v_layout.addWidget(self.toolbar_widget)
 
@@ -515,7 +513,8 @@ class ViewerPanel(BasePanel):
             self.pdf_view.setSearchModel(None)
             self.search_model.setDocument(None)
             self.bookmark_model.setDocument(None)
-            self.pdf_document.close()
+            self._close_and_release_document()
+            self._cleanup_rotated_temp()
 
             self._current_file = os.path.abspath(path)
             remember_last_open_dir(self._current_file)
@@ -641,35 +640,126 @@ class ViewerPanel(BasePanel):
             self.pdf_view.setPageMode(QPdfView.PageMode.SinglePage)
             self.btn_view_mode.setIcon(qta.icon("fa5s.file", color=ico_color))
 
+    def _close_and_release_document(self) -> None:
+        """Cierra QPdfDocument y libera de forma determinista el handle de archivo en Windows."""
+        old_doc = getattr(self, "pdf_document", None)
+        if old_doc is None:
+            return
+        old_doc.close()
+        new_doc = QPdfDocument(self)
+        if hasattr(self, "pdf_view") and self.pdf_view is not None:
+            self.pdf_view.setDocument(new_doc)
+        self.pdf_document = new_doc
+        old_doc.setParent(None)
+        del old_doc
+
+    def _remove_temp_file(self, path: str | None) -> None:
+        """Elimina de forma segura un archivo temporal si existe."""
+        if path and os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+    def _cleanup_rotated_temp(self) -> None:
+        """Elimina el temporal de rotación activo y limpia su referencia."""
+        self._remove_temp_file(self._rotated_temp_file)
+        self._rotated_temp_file = None
+
     def _rotate_view(self):
-        """Rota las páginas del documento 90° en pantalla recargando la vista nativa."""
+        """Rota las páginas del documento 90° en pantalla de forma transaccional."""
         if not self._current_file:
             return
 
-        try:
-            import pymupdf as fitz
-            doc = fitz.open(self._current_file)
-            self._rotation_angle = (self._rotation_angle + 90) % 360
-            for page in doc:
-                page.set_rotation((page.rotation + 90) % 360)
+        next_angle = (self._rotation_angle + 90) % 360
+        old_temp = self._rotated_temp_file
+        prev_target = old_temp or self._current_file
+        new_temp: Optional[str] = None
 
-            # Guardar en archivo temporal para que QPdfDocument lo cargue
-            if not self._rotated_temp_file:
-                fd, self._rotated_temp_file = tempfile.mkstemp(prefix="supra_viewer_rot_", suffix=".pdf")
+        if next_angle == 0:
+            target_path = self._current_file
+        else:
+            try:
+                import pymupdf as fitz
+                fd, new_temp = tempfile.mkstemp(prefix="supra_viewer_rot_", suffix=".pdf")
                 os.close(fd)
+                with fitz.open(self._current_file) as doc:
+                    for page in doc:
+                        page.set_rotation((page.rotation + next_angle) % 360)
+                    doc.save(new_temp)
+                target_path = new_temp
+            except Exception as e:
+                self._remove_temp_file(new_temp)
+                QMessageBox.warning(self, "Rotación", f"No se pudo rotar la vista:\n{str(e)}")
+                return
 
-            doc.save(self._rotated_temp_file)
-            doc.close()
+        curr_page = self.navigator.currentPage()
+        zoom_mode = self.pdf_view.zoomMode()
+        zoom_factor = self.pdf_view.zoomFactor()
+        page_mode = self.pdf_view.pageMode()
 
-            curr_page = self.navigator.currentPage()
-            self._reset_search_state()
-            self._clear_selection()
-            self.pdf_document.load(self._rotated_temp_file)
-            self.navigator.jump(curr_page, QPointF())
-            self._populate_thumbnails()
-            self._rerun_search_if_active()
-        except Exception as e:
-            QMessageBox.warning(self, "Rotación", f"No se pudo rotar la vista:\n{str(e)}")
+        self._reset_search_state(clear_input=False)
+        self._clear_selection()
+        self.pdf_view.setSearchModel(None)
+        self.search_model.setDocument(None)
+        self.bookmark_model.setDocument(None)
+        self._close_and_release_document()
+        self.pdf_document.load(target_path)
+
+        if self.pdf_document.status() != QPdfDocument.Status.Ready:
+            self._close_and_release_document()
+            if prev_target and os.path.exists(prev_target):
+                self.pdf_document.load(prev_target)
+            self.search_model.setDocument(self.pdf_document)
+            self.pdf_view.setSearchModel(self.search_model)
+            self.bookmark_model.setDocument(self.pdf_document)
+            self.pdf_view.setPageMode(page_mode)
+            self.pdf_view.setZoomMode(zoom_mode)
+            if zoom_mode == QPdfView.ZoomMode.Custom:
+                self.pdf_view.setZoomFactor(zoom_factor)
+            self._on_zoom_factor_changed(self.pdf_view.zoomFactor())
+            prev_count = self.pdf_document.pageCount()
+            if prev_count > 0:
+                safe_prev_page = min(max(curr_page, 0), prev_count - 1)
+                self.navigator.jump(safe_prev_page, QPointF())
+            self._remove_temp_file(new_temp)
+            QMessageBox.warning(self, "Rotación", "No se pudo cargar la vista rotada del documento.")
+            return
+
+        self._rotation_angle = next_angle
+        self._rotated_temp_file = new_temp
+        if old_temp and old_temp != new_temp:
+            self._remove_temp_file(old_temp)
+
+        self.search_model.setDocument(self.pdf_document)
+        self.pdf_view.setSearchModel(self.search_model)
+        self.bookmark_model.setDocument(self.pdf_document)
+
+        self.pdf_view.setPageMode(page_mode)
+        self.pdf_view.setZoomMode(zoom_mode)
+        if zoom_mode == QPdfView.ZoomMode.Custom:
+            self.pdf_view.setZoomFactor(zoom_factor)
+        self._on_zoom_factor_changed(self.pdf_view.zoomFactor())
+
+        page_count = self.pdf_document.pageCount()
+        safe_page = min(max(curr_page, 0), page_count - 1) if page_count > 0 else 0
+        if page_count > 0:
+            self.navigator.jump(safe_page, QPointF())
+            self.spin_page.blockSignals(True)
+            self.spin_page.setValue(safe_page + 1)
+            self.spin_page.blockSignals(False)
+
+        self._populate_thumbnails()
+        if self.list_thumbnails.count() > safe_page:
+            self.list_thumbnails.blockSignals(True)
+            self.list_thumbnails.setCurrentRow(safe_page)
+            self.list_thumbnails.blockSignals(False)
+
+        vp = self.pdf_view.viewport()
+        if vp is not None:
+            vp.update()
+
+        self._rerun_search_if_active()
 
     # ══════════════════════════════════════════════════════════════════════════
     # BÚSQUEDA INTERACTIVA
@@ -1470,14 +1560,10 @@ class ViewerPanel(BasePanel):
         if hasattr(self, "bookmark_model") and self.bookmark_model is not None:
             self.bookmark_model.setDocument(None)
         if hasattr(self, "pdf_document") and self.pdf_document is not None:
-            self.pdf_document.close()
+            self._close_and_release_document()
         self._current_file = None
-        if self._rotated_temp_file and os.path.exists(self._rotated_temp_file):
-            try:
-                os.remove(self._rotated_temp_file)
-            except Exception:
-                pass
-            self._rotated_temp_file = None
+        self._rotation_angle = 0
+        self._cleanup_rotated_temp()
 
     def closeEvent(self, event):
         """Limpia recursos, archivos temporales de rotación y cierra el documento."""

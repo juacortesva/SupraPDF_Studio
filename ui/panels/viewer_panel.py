@@ -511,7 +511,7 @@ class ViewerPanel(BasePanel):
             self._clear_selection()
 
             self.pdf_view.setSearchModel(None)
-            self.search_model.setDocument(None)
+            self._replace_search_model()
             self.bookmark_model.setDocument(None)
             self._close_and_release_document()
             self._cleanup_rotated_temp()
@@ -640,6 +640,21 @@ class ViewerPanel(BasePanel):
             self.pdf_view.setPageMode(QPdfView.PageMode.SinglePage)
             self.btn_view_mode.setIcon(qta.icon("fa5s.file", color=ico_color))
 
+    def _replace_search_model(self) -> None:
+        """Reemplaza QPdfSearchModel para evitar QObject::connect con nullptr en Qt 6."""
+        old_model = getattr(self, "search_model", None)
+        if old_model is not None:
+            try:
+                old_model.countChanged.disconnect(self._on_search_count_changed)
+            except (TypeError, RuntimeError):
+                pass
+        new_model = QPdfSearchModel(self)
+        new_model.countChanged.connect(self._on_search_count_changed)
+        self.search_model = new_model
+        if old_model is not None:
+            old_model.setParent(None)
+            del old_model
+
     def _close_and_release_document(self) -> None:
         """Cierra QPdfDocument y libera de forma determinista el handle de archivo en Windows."""
         old_doc = getattr(self, "pdf_document", None)
@@ -701,7 +716,7 @@ class ViewerPanel(BasePanel):
         self._reset_search_state(clear_input=False)
         self._clear_selection()
         self.pdf_view.setSearchModel(None)
-        self.search_model.setDocument(None)
+        self._replace_search_model()
         self.bookmark_model.setDocument(None)
         self._close_and_release_document()
         self.pdf_document.load(target_path)
@@ -1556,7 +1571,7 @@ class ViewerPanel(BasePanel):
         if hasattr(self, "pdf_view") and self.pdf_view is not None:
             self.pdf_view.setSearchModel(None)
         if hasattr(self, "search_model") and self.search_model is not None:
-            self.search_model.setDocument(None)
+            self._replace_search_model()
         if hasattr(self, "bookmark_model") and self.bookmark_model is not None:
             self.bookmark_model.setDocument(None)
         if hasattr(self, "pdf_document") and self.pdf_document is not None:

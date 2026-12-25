@@ -7,10 +7,11 @@ e indicador de seguridad y privacidad 100% local.
 """
 import os
 import random
+import subprocess
 from datetime import datetime
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
-    QPushButton, QFrame, QScrollArea, QSizePolicy
+    QPushButton, QFrame, QScrollArea, QSizePolicy, QMessageBox
 )
 from PySide6.QtCore import Qt, Signal, QSize
 from PySide6.QtGui import QDesktopServices, QColor
@@ -19,6 +20,7 @@ import qtawesome as qta
 
 from ui.panels.base_panel import BasePanel
 from utils.theme import COLORS, TOOL_COLORS, theme_manager, get_resolved_theme, get_theme_tokens, ThemeTokens
+from utils.tool_catalog import TOOL_METADATA, get_tool_meta, get_tool_label, resolve_tool_id
 from core.i18n import tr, tr_list, i18n
 from core.history_repository import history_repo
 from core.config import APP_NAME, APP_AUTHOR, get_windows_display_name
@@ -36,144 +38,7 @@ def _get_display_user_name() -> str:
     return get_windows_display_name()
 
 
-# Metadatos canónicos de las herramientas disponibles
-TOOL_METADATA = {
-    "ai_assistant": {
-        "icon": "fa5s.robot",
-        "title_key": "sidebar.ai_assistant",
-        "default_title": "Asistente IA",
-        "desc_key": "home.recent_tool_descs.ai_assistant",
-        "default_desc": "Comandos inteligentes y consultas offline",
-        "accent": TOOL_COLORS.get("ai_assistant", "#22C55E"),
-        "index": 1,
-    },
-    "viewer": {
-        "icon": "fa5s.book-open",
-        "title_key": "sidebar.viewer",
-        "default_title": "Visor PDF",
-        "desc_key": "home.recent_tool_descs.viewer",
-        "default_desc": "Lectura fluida y búsqueda de alta precisión",
-        "accent": TOOL_COLORS.get("viewer", "#22C55E"),
-        "index": 2,
-    },
-    "merge": {
-        "icon": "fa5s.link",
-        "title_key": "sidebar.merge",
-        "default_title": "Unir PDFs",
-        "desc_key": "home.recent_tool_descs.merge",
-        "default_desc": "Combina múltiples PDFs en un solo archivo",
-        "accent": TOOL_COLORS.get("merge", "#22C55E"),
-        "index": 3,
-    },
-    "split": {
-        "icon": "fa5s.cut",
-        "title_key": "sidebar.split",
-        "default_title": "Dividir PDF",
-        "desc_key": "home.recent_tool_descs.split",
-        "default_desc": "Separa páginas o extrae rangos específicos",
-        "accent": TOOL_COLORS.get("split", "#22C55E"),
-        "index": 4,
-    },
-    "compress": {
-        "icon": "fa5s.compress-arrows-alt",
-        "title_key": "sidebar.compress",
-        "default_title": "Comprimir PDF",
-        "desc_key": "home.recent_tool_descs.compress",
-        "default_desc": "Reduce tamaño conservando calidad visual",
-        "accent": TOOL_COLORS.get("compress", "#22C55E"),
-        "index": 5,
-    },
-    "security": {
-        "icon": "fa5s.lock",
-        "title_key": "sidebar.security",
-        "default_title": "Seguridad AES",
-        "desc_key": "home.recent_tool_descs.security",
-        "default_desc": "Cifra, descifra y protege con contraseñas",
-        "accent": TOOL_COLORS.get("security", "#22C55E"),
-        "index": 6,
-    },
-    "repair": {
-        "icon": "fa5s.wrench",
-        "title_key": "sidebar.repair",
-        "default_title": "Reparar PDF",
-        "desc_key": "home.recent_tool_descs.repair",
-        "default_desc": "Reconstruye tablas xref y sanea flujos",
-        "accent": TOOL_COLORS.get("repair", "#22C55E"),
-        "index": 7,
-    },
-    "organize": {
-        "icon": "fa5s.th-large",
-        "title_key": "sidebar.organize",
-        "default_title": "Organizar Páginas",
-        "desc_key": "home.recent_tool_descs.organize",
-        "default_desc": "Reordena, rota o elimina páginas visualmente",
-        "accent": TOOL_COLORS.get("organize", "#22C55E"),
-        "index": 8,
-    },
-    "convert": {
-        "icon": "fa5s.exchange-alt",
-        "title_key": "sidebar.convert",
-        "default_title": "Conversiones",
-        "desc_key": "home.recent_tool_descs.convert",
-        "default_desc": "A Office, imágenes, markdown o viceversa",
-        "accent": TOOL_COLORS.get("convert", "#22C55E"),
-        "index": 9,
-    },
-    "editor": {
-        "icon": "fa5s.edit",
-        "title_key": "sidebar.editor",
-        "default_title": "Editor Visual",
-        "desc_key": "home.recent_tool_descs.editor",
-        "default_desc": "Anota, dibuja, resalta y firma documentos",
-        "accent": TOOL_COLORS.get("editor", "#06B6D4"),
-        "index": 10,
-    },
-    "image_extractor": {
-        "icon": "fa5s.images",
-        "title_key": "sidebar.image_extractor",
-        "default_title": "Extraer Imágenes",
-        "desc_key": "home.recent_tool_descs.image_extractor",
-        "default_desc": "Extrae imágenes incrustadas en calidad original",
-        "accent": TOOL_COLORS.get("image_extractor", "#22C55E"),
-        "index": 11,
-    },
-    "history": {
-        "icon": "fa5s.history",
-        "title_key": "sidebar.history",
-        "default_title": "Historial",
-        "desc_key": "home.recent_tool_descs.history",
-        "default_desc": "Registro y auditoría local de operaciones",
-        "accent": TOOL_COLORS.get("history", "#64748B"),
-        "index": 12,
-    },
-    "metadata": {
-        "icon": "fa5s.fingerprint",
-        "title_key": "sidebar.metadata",
-        "default_title": "Metadatos",
-        "desc_key": "home.recent_tool_descs.metadata",
-        "default_desc": "Inspecciona y sanitiza metadatos forenses",
-        "accent": TOOL_COLORS.get("metadata", "#22C55E"),
-        "index": 13,
-    },
-    "compare": {
-        "icon": "fa5s.columns",
-        "title_key": "sidebar.compare",
-        "default_title": "Comparar",
-        "desc_key": "home.recent_tool_descs.compare",
-        "default_desc": "Comparador visual y textual con mapa de diferencias",
-        "accent": TOOL_COLORS.get("compare", "#8B5CF6"),
-        "index": 14,
-    },
-    "ocr": {
-        "icon": "fa5s.eye",
-        "title_key": "sidebar.ocr",
-        "default_title": "Reconocimiento OCR",
-        "desc_key": "home.recent_tool_descs.ocr",
-        "default_desc": "Reconocimiento óptico de caracteres en escaneos",
-        "accent": TOOL_COLORS.get("ocr", "#22C55E"),
-        "index": 15,
-    },
-}
+# TOOL_METADATA y TOOL_COLORS se reexportan desde utils.tool_catalog / utils.theme por compatibilidad.
 
 
 class RecentToolCard(QFrame):
@@ -357,6 +222,10 @@ class RecentActivityItem(QFrame):
         self.action_buttons = []
         self.btn_open_file = None
         self.btn_open_folder = None
+        self.resolved_path = ""
+        self.file_exists = False
+        self.tool_id = "generic"
+        self.tool_meta = {}
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFixedHeight(52)
         self._setup_ui()
@@ -380,7 +249,10 @@ class RecentActivityItem(QFrame):
             }}
         """)
         if hasattr(self, "name_lbl"):
-            txt_col = "#FFFFFF" if is_dark else "#111827"
+            if self.resolved_path and not self.file_exists:
+                txt_col = "#A1A1AA" if is_dark else "#64748B"
+            else:
+                txt_col = "#FFFFFF" if is_dark else "#111827"
             self.name_lbl.setStyleSheet(f"""
                 QLabel {{
                     font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
@@ -442,6 +314,9 @@ class RecentActivityItem(QFrame):
                         border-color: #22C55E;
                     }}
                 """)
+        if getattr(self, "btn_open_file", None) is not None:
+            open_col = "#22C55E" if self.file_exists else ("#71717A" if is_dark else "#94A3B8")
+            self.btn_open_file.setIcon(qta.icon("fa5s.external-link-alt", color=open_col))
         if getattr(self, "btn_open_folder", None) is not None:
             self.btn_open_folder.setIcon(qta.icon("fa5s.folder-open", color="#94A3B8" if is_dark else "#64748B"))
 
@@ -451,42 +326,41 @@ class RecentActivityItem(QFrame):
         layout.setSpacing(10)
         layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        # 1. Icono de documento / operación
-        op = str(self.record.get("operation", "pdf")).lower()
-        if "compress" in op:
-            icon_name, icon_col = "fa5s.compress-arrows-alt", TOOL_COLORS.get("compress", "#22C55E")
-        elif "merge" in op:
-            icon_name, icon_col = "fa5s.link", TOOL_COLORS.get("merge", "#22C55E")
-        elif "split" in op:
-            icon_name, icon_col = "fa5s.cut", TOOL_COLORS.get("split", "#22C55E")
-        elif "security" in op or "encrypt" in op:
-            icon_name, icon_col = "fa5s.lock", TOOL_COLORS.get("security", "#22C55E")
-        elif "convert" in op:
-            icon_name, icon_col = "fa5s.exchange-alt", TOOL_COLORS.get("convert", "#22C55E")
-        elif "extract" in op:
-            icon_name, icon_col = "fa5s.images", TOOL_COLORS.get("image_extractor", "#22C55E")
-        elif "repair" in op:
-            icon_name, icon_col = "fa5s.wrench", TOOL_COLORS.get("repair", "#22C55E")
-        elif "ai" in op or "assistant" in op:
-            icon_name, icon_col = "fa5s.robot", TOOL_COLORS.get("ai_assistant", "#22C55E")
-        else:
-            icon_name, icon_col = "fa5s.file-pdf", "#EF4444"
+        # 1. Icono y metadatos de herramienta desde el catálogo unificado
+        raw_tool_id = self.record.get("tool_id")
+        self.tool_id = resolve_tool_id(raw_tool_id)
+        self.tool_meta = get_tool_meta(raw_tool_id)
+        tool_label = get_tool_label(raw_tool_id)
 
-        icon_lbl = QLabel()
-        icon_lbl.setPixmap(qta.icon(icon_name, color=icon_col).pixmap(18, 18))
-        icon_lbl.setFixedSize(24, 24)
-        icon_lbl.setStyleSheet("background: transparent; border: none;")
-        layout.addWidget(icon_lbl)
+        icon_name = self.tool_meta["icon"]
+        icon_col = self.tool_meta["color"]
 
-        # 2. Información del archivo: Nombre y timestamp
+        self.icon_lbl = QLabel()
+        self.icon_lbl.setPixmap(qta.icon(icon_name, color=icon_col).pixmap(18, 18))
+        self.icon_lbl.setFixedSize(24, 24)
+        self.icon_lbl.setStyleSheet("background: transparent; border: none;")
+        layout.addWidget(self.icon_lbl)
+
+        # 2. Información del archivo: Nombre real, herramienta y timestamp
         info_v = QVBoxLayout()
         info_v.setContentsMargins(0, 0, 0, 0)
         info_v.setSpacing(2)
 
-        target_path = self.record.get("target_path", "")
-        file_name = os.path.basename(target_path) if target_path else self.record.get("operation", "Documento")
+        output_path = (self.record.get("output_path") or "").strip()
+        input_path = (self.record.get("input_path") or "").strip()
+        resolved_path = output_path or input_path
+        self.resolved_path = resolved_path
+        self.file_exists = bool(resolved_path and os.path.exists(resolved_path))
+
+        file_name = os.path.basename(resolved_path) if resolved_path else tool_label
+        missing_msg = tr("panels.history.file_not_found", "El archivo ya no existe en la ruta registrada.")
 
         self.name_lbl = QLabel(file_name)
+        if resolved_path:
+            if self.file_exists:
+                self.name_lbl.setToolTip(resolved_path)
+            else:
+                self.name_lbl.setToolTip(f"{resolved_path}\n{missing_msg}")
         self.name_lbl.setStyleSheet("""
             QLabel {
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
@@ -508,7 +382,13 @@ class RecentActivityItem(QFrame):
             except Exception:
                 display_ts = raw_ts[:16]
 
-        self.ts_lbl = QLabel(display_ts)
+        subtitle_parts = [tool_label]
+        if display_ts:
+            subtitle_parts.append(display_ts)
+        if resolved_path and not self.file_exists:
+            subtitle_parts.append(tr("dialogs.file_not_found_title", "Archivo no encontrado"))
+
+        self.ts_lbl = QLabel(" • ".join(subtitle_parts))
         self.ts_lbl.setStyleSheet("""
             QLabel {
                 font-size: 8pt;
@@ -520,10 +400,10 @@ class RecentActivityItem(QFrame):
         info_v.addWidget(self.ts_lbl)
         layout.addLayout(info_v, 1)
 
-        # 3. Badge de estado
+        # 3. Badge de estado (traducido vía i18n)
         status = str(self.record.get("status", "SUCCESS")).upper()
         is_success = "SUCCESS" in status or "COMPLET" in status
-        status_txt = "Éxito" if is_success else "Error"
+        status_txt = tr("dialogs.success", "Éxito") if is_success else tr("dialogs.error", "Error")
         scolor = "#22C55E" if is_success else "#EF4444"
         sbg = "#143D2A" if is_success else "#3A1414"
 
@@ -540,14 +420,17 @@ class RecentActivityItem(QFrame):
         """)
         layout.addWidget(self.status_lbl)
 
-        if target_path and os.path.exists(target_path):
+        if resolved_path:
             btn_open = QPushButton()
-            btn_open.setIcon(qta.icon("fa5s.external-link-alt", color="#22C55E"))
+            open_icon_col = "#22C55E" if self.file_exists else "#94A3B8"
+            btn_open.setIcon(qta.icon("fa5s.external-link-alt", color=open_icon_col))
             btn_open.setIconSize(QSize(16, 16))
-            btn_open.setToolTip(tr("buttons.open_file", "Abrir archivo"))
+            btn_open.setToolTip(
+                tr("buttons.open_file", "Abrir Archivo") if self.file_exists else missing_msg
+            )
             btn_open.setFixedSize(32, 32)
             btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_open.clicked.connect(lambda: self._open_file(target_path))
+            btn_open.clicked.connect(lambda _=False, p=resolved_path: self._open_file(p))
             layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignVCenter)
             self.btn_open_file = btn_open
             self.action_buttons.append(btn_open)
@@ -555,26 +438,55 @@ class RecentActivityItem(QFrame):
             btn_folder = QPushButton()
             btn_folder.setIcon(qta.icon("fa5s.folder-open", color="#94A3B8"))
             btn_folder.setIconSize(QSize(16, 16))
-            btn_folder.setToolTip(tr("buttons.open_folder", "Abrir carpeta"))
+            btn_folder.setToolTip(tr("buttons.open_folder", "Abrir Carpeta"))
             btn_folder.setFixedSize(32, 32)
             btn_folder.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_folder.clicked.connect(lambda: self._open_folder(target_path))
+            btn_folder.clicked.connect(lambda _=False, p=resolved_path: self._open_folder(p))
             layout.addWidget(btn_folder, 0, Qt.AlignmentFlag.AlignVCenter)
             self.btn_open_folder = btn_folder
             self.action_buttons.append(btn_folder)
 
     def _open_file(self, path: str):
+        norm_path = os.path.normpath(path) if path else ""
+        if not norm_path or not os.path.exists(norm_path):
+            QMessageBox.warning(
+                self,
+                tr("dialogs.file_not_found_title", "Archivo no encontrado"),
+                tr("panels.history.file_not_found", "El archivo ya no existe en la ruta registrada."),
+            )
+            return
         try:
             if os.name == "nt":
-                os.startfile(os.path.normpath(path))
+                os.startfile(norm_path)
             else:
-                QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.normpath(path)))
+                QDesktopServices.openUrl(QUrl.fromLocalFile(norm_path))
         except Exception:
-            QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.normpath(path)))
+            QDesktopServices.openUrl(QUrl.fromLocalFile(norm_path))
 
     def _open_folder(self, path: str):
-        folder = os.path.dirname(os.path.normpath(path))
-        if os.path.exists(folder):
+        norm_path = os.path.normpath(path) if path else ""
+        if norm_path and os.path.exists(norm_path):
+            folder = norm_path if os.path.isdir(norm_path) else os.path.dirname(norm_path)
+            try:
+                if os.name == "nt":
+                    if os.path.isfile(norm_path):
+                        subprocess.Popen(f'explorer /select,"{norm_path}"')
+                    else:
+                        os.startfile(folder)
+                else:
+                    QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
+            except Exception:
+                try:
+                    if os.name == "nt" and os.path.exists(folder):
+                        os.startfile(folder)
+                    else:
+                        QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
+                except Exception:
+                    QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
+            return
+
+        folder = os.path.dirname(norm_path) if norm_path else ""
+        if folder and os.path.exists(folder):
             try:
                 if os.name == "nt":
                     os.startfile(folder)
@@ -582,6 +494,13 @@ class RecentActivityItem(QFrame):
                     QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
             except Exception:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
+            return
+
+        QMessageBox.warning(
+            self,
+            tr("dialogs.file_not_found_title", "Archivo no encontrado"),
+            tr("dialogs.file_not_found_msg", "El archivo resultante ya no se encuentra en la ruta."),
+        )
 
 
 class HomePanel(BasePanel):
@@ -617,9 +536,10 @@ class HomePanel(BasePanel):
         self._apply_scroll_style(get_resolved_theme())
 
         self.container = QWidget()
+        self.container.setObjectName("home_container")
         container = self.container
         init_bg = "#121215" if get_resolved_theme() == "dark" else "#F8FAFC"
-        container.setStyleSheet(f"background-color: {init_bg};")
+        container.setStyleSheet(f"QWidget#home_container {{ background-color: {init_bg}; }}")
         c_layout = QVBoxLayout(container)
         c_layout.setContentsMargins(36, 30, 36, 36)
         c_layout.setSpacing(24)
@@ -628,7 +548,8 @@ class HomePanel(BasePanel):
         # 1. ENCABEZADO: SALUDO DINÁMICO + SPLASH QUOTE MINECRAFT
         # ══════════════════════════════════════════════════════════════════════
         welcome_box = QWidget()
-        welcome_box.setStyleSheet("background: transparent;")
+        welcome_box.setObjectName("home_welcome_box")
+        welcome_box.setStyleSheet("QWidget#home_welcome_box { background: transparent; }")
         wb_layout = QVBoxLayout(welcome_box)
         wb_layout.setContentsMargins(0, 0, 0, 0)
         wb_layout.setSpacing(8)
@@ -710,7 +631,8 @@ class HomePanel(BasePanel):
         c_layout.addWidget(self.lbl_recent_tools)
 
         self.recent_tools_container = QWidget()
-        self.recent_tools_container.setStyleSheet("background: transparent;")
+        self.recent_tools_container.setObjectName("recent_tools_container")
+        self.recent_tools_container.setStyleSheet("QWidget#recent_tools_container { background: transparent; }")
         self.recent_tools_layout = QGridLayout(self.recent_tools_container)
         self.recent_tools_layout.setContentsMargins(0, 0, 0, 0)
         self.recent_tools_layout.setSpacing(14)
@@ -758,7 +680,8 @@ class HomePanel(BasePanel):
 
         # Contenedor de lista de actividad reciente
         self.recent_list_container = QWidget()
-        self.recent_list_container.setStyleSheet("background: transparent;")
+        self.recent_list_container.setObjectName("recent_list_container")
+        self.recent_list_container.setStyleSheet("QWidget#recent_list_container { background: transparent; }")
         self.recent_list_layout = QVBoxLayout(self.recent_list_container)
         self.recent_list_layout.setContentsMargins(0, 0, 0, 0)
         self.recent_list_layout.setSpacing(6)
@@ -973,7 +896,7 @@ class HomePanel(BasePanel):
         if hasattr(self, "scroll"):
             self._apply_scroll_style(mode)
         if hasattr(self, "container"):
-            self.container.setStyleSheet(f"background-color: {bg_col};")
+            self.container.setStyleSheet(f"QWidget#home_container {{ background-color: {bg_col}; }}")
         if hasattr(self, "sep"):
             self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
         if hasattr(self, "lbl_greeting"):

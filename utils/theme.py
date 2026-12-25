@@ -792,9 +792,28 @@ QSplitter::handle {{
 /* ===== MESSAGE BOX ===== */
 QMessageBox {{
     background-color: {p['bg_secondary']};
+    color: {p['text_primary']};
 }}
 QMessageBox QLabel {{
+    background-color: transparent;
     color: {p['text_primary']};
+}}
+QMessageBox QPushButton {{
+    background-color: {p['bg_tertiary'] if is_dark else p['bg_primary']};
+    color: {p['text_primary']};
+    border: 1px solid {p['border']};
+    border-radius: 6px;
+    padding: 6px 18px;
+    min-width: 72px;
+    min-height: 28px;
+    font-weight: 600;
+}}
+QMessageBox QPushButton:hover {{
+    background-color: {p['bg_hover']};
+    border-color: {p['accent_primary']};
+}}
+QMessageBox QPushButton:pressed {{
+    background-color: {p['bg_root']};
 }}
 """
 

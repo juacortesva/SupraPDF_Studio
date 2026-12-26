@@ -66,6 +66,7 @@ if sys.platform == "win32":
         return ctypes.c_short((lp >> 16) & 0xFFFF).value
 
 from ui.sidebar import Sidebar
+from ui.panels.base_panel import BasePanel
 from ui.panels.home_panel import HomePanel
 from ui.panels.viewer_panel import ViewerPanel
 from ui.panels.compare_panel import ComparePanel
@@ -458,7 +459,9 @@ class AntigravityDualHeader(QWidget):
 
         # Centro: Buscador rápido estilo Ctrl + K
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Buscar herramienta o documento... (Ctrl+K)")
+        self.search_input.setPlaceholderText(
+            tr("header.search_placeholder", "Buscar herramienta o documento... (Ctrl+K)")
+        )
         self.search_input.setFixedWidth(400)
         self.search_input.setFixedHeight(34)
         self.search_input.addAction(
@@ -1432,7 +1435,6 @@ class MainWindow(QMainWindow):
 
         self.stack = QStackedWidget()
         self.stack.setObjectName("main_stack")
-        self.stack.setStyleSheet("QStackedWidget#main_stack { background-color: #18181B; border: none; }")
 
         self.lazy_factory = LazyPanelFactory(stack_widget=self.stack, main_window=self)
         self._register_lazy_panels()
@@ -1489,7 +1491,12 @@ class MainWindow(QMainWindow):
             index=11,
             aliases=["extraer_imagenes", "extractor"]
         )
-        self.lazy_factory.register_panel("history", HistoryPanel, index=12)
+        def _create_history():
+            p = HistoryPanel()
+            p.history_cleared.connect(self._on_history_cleared)
+            return p
+
+        self.lazy_factory.register_panel("history", _create_history, index=12)
         self.lazy_factory.register_panel("metadata", MetadataPanel, index=13, aliases=["metadatos"])
 
         def _create_compare():
@@ -1519,45 +1526,35 @@ class MainWindow(QMainWindow):
         return self.lazy_factory.get_or_create("settings")
 
     def _apply_rounded_frame_style(self, maximized: bool = False):
-        """Aplica el estilo Fluent de esquinas redondeadas (14px) o cuadrado al maximizar compensando el offset nativo."""
-        mode = get_resolved_theme()
-        bg_col = "#121215" if mode == "dark" else "#F1F5F9"
-        border_col = "#27272A" if mode == "dark" else "#E2E8F0"
-        if maximized:
-            self.outer_layout.setContentsMargins(8, 8, 8, 8)
-            self.central_container.setStyleSheet(f"""
-                QFrame#central_widget {{
-                    background-color: {bg_col};
-                    border-radius: 0px;
-                    border: none;
-                }}
-            """)
-        else:
-            self.outer_layout.setContentsMargins(6, 6, 6, 6)
-            self.central_container.setStyleSheet(f"""
-                QFrame#central_widget {{
-                    background-color: {bg_col};
-                    border-radius: 14px;
-                    border: 1px solid {border_col};
-                }}
-            """)
+        """Aplica el estilo Fluent de esquinas redondeadas (14px) o cuadrado al maximizar mediante propiedad dinámica (sin re-pulir el árbol completo)."""
+        is_max = bool(maximized)
+        margins = (8, 8, 8, 8) if is_max else (6, 6, 6, 6)
+        if self.outer_layout.contentsMargins().left() != margins[0]:
+            self.outer_layout.setContentsMargins(*margins)
+        prev = self.central_container.property("maximized")
+        if prev != is_max:
+            self.central_container.setProperty("maximized", is_max)
+            st = self.central_container.style()
+            if st is not None:
+                st.unpolish(self.central_container)
+                st.polish(self.central_container)
+            self.central_container.update()
 
     def _on_theme_changed(self, mode: str):
-        """Actualiza el tema de la ventana principal y sus componentes dependientes."""
-        self._apply_rounded_frame_style(self.isMaximized())
+        """Actualiza el tema de la ventana principal (shell/#main_stack vienen del QSS global; Sidebar y BasePanels se suscriben directamente)."""
         if hasattr(self, "header") and hasattr(self.header, "update_theme"):
             self.header.update_theme(mode)
-        if hasattr(self, "sidebar") and hasattr(self.sidebar, "update_theme"):
-            self.sidebar.update_theme(mode)
-        if hasattr(self, "stack"):
-            bg_col = "#18181B" if mode == "dark" else "#F8FAFC"
-            self.stack.setStyleSheet(f"QStackedWidget#main_stack {{ background-color: {bg_col}; border: none; }}")
         if hasattr(self, "panels"):
             for p in self.panels:
-                if hasattr(p, "update_theme"):
+                if not isinstance(p, BasePanel) and hasattr(p, "update_theme"):
                     p.update_theme(mode)
 
     update_theme = _on_theme_changed
+
+    def _on_history_cleared(self):
+        """Refresca vistas conectadas (p. ej. Actividad Reciente en HomePanel) al limpiar el historial."""
+        if hasattr(self, "home_panel") and hasattr(self.home_panel, "refresh_recent_activity"):
+            self.home_panel.refresh_recent_activity()
 
     def _on_settings_saved(self, new_settings: dict):
         """Propaga los cambios de preferencias a los paneles activos cuando el usuario guarda en Configuración."""
@@ -1575,7 +1572,6 @@ class MainWindow(QMainWindow):
             viewer = self.panels[2]
             if hasattr(viewer, "update_beta_visibility"):
                 viewer.update_beta_visibility()
-        self.retranslate_ui()
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos de toda la interfaz en tiempo real al cambiar el idioma."""
@@ -1723,6 +1719,8 @@ class MainWindow(QMainWindow):
         """Cambia el panel visible y actualiza el historial de navegación."""
         if 0 <= index < len(self.panels):
             panel = self.lazy_factory.get_or_create(index)
+            if hasattr(panel, "ensure_theme_synced"):
+                panel.ensure_theme_synced()
             self.stack.setCurrentIndex(index)
             if hasattr(panel, "load_history"):
                 panel.load_history()

@@ -24,7 +24,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, QTimer, Q
 from PySide6.QtGui import (
     QAbstractTextDocumentLayout, QColor, QFont, QGuiApplication, QPainter, QPalette, QPen, QTextDocument,
 )
-from PySide6.QtWidgets import QApplication, QToolTip, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QToolTip, QWidget
 
 _PAD_X = 10
 _PAD_Y = 6
@@ -167,7 +167,17 @@ class TooltipManager(QObject):
             while owner is not None and not owner.toolTip():
                 owner = owner.parentWidget()
             if owner is None:
-                return False  # vistas de items, QTabBar, QMenu... mantienen su tooltip nativo
+                parent = obj.parentWidget()
+                if isinstance(parent, QAbstractItemView) and obj is parent.viewport():
+                    idx = parent.indexAt(event.pos())
+                    if idx.isValid():
+                        tip_text = idx.data(Qt.ItemDataRole.ToolTipRole)
+                        if isinstance(tip_text, str) and tip_text:
+                            self._owner = obj
+                            self.tip.show_text(tip_text, event.globalPos())
+                            return True
+                    self.hide()
+                return False  # QTabBar, QMenu u otras vistas sin tooltip mantienen comportamiento nativo
             self._owner = owner
             self.tip.show_text(owner.toolTip(), event.globalPos())
             return True

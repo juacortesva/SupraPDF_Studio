@@ -96,7 +96,6 @@ class SettingsPanel(BasePanel):
         self._setup_ui()
         self.load_from_manager()
         i18n.language_changed.connect(self.retranslate_ui)
-        theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
 
     def _setup_ui(self):
@@ -169,7 +168,7 @@ class SettingsPanel(BasePanel):
         self.sep_head.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         layout.addWidget(self.sep_head)
 
-        # Estilo común para comboboxes
+        # Estilo común para comboboxes (el desplegable usa OnyxComboPopup vectorial)
         init_dark = get_resolved_theme() == "dark"
         self.combo_style = f"""
             QComboBox {{
@@ -178,19 +177,14 @@ class SettingsPanel(BasePanel):
                 border-radius: 7px;
                 color: {'#FFFFFF' if init_dark else '#0F172A'};
                 font-size: 9.5pt;
-                padding: 6px 28px 6px 12px;
+                padding: 6px 32px 6px 12px;
                 min-height: 26px;
             }}
-            QComboBox:hover, QComboBox:focus {{
+            QComboBox:hover {{
                 border-color: #22C55E;
             }}
-            QComboBox QAbstractItemView {{
-                background-color: {'#18181B' if init_dark else '#FFFFFF'};
-                border: 1px solid #22C55E;
-                color: {'#FFFFFF' if init_dark else '#0F172A'};
-                selection-background-color: {'#143D2A' if init_dark else '#DCFCE7'};
-                selection-color: {'#22C55E' if init_dark else '#15803D'};
-                padding: 4px;
+            QComboBox:focus, QComboBox:on {{
+                border: 1.5px solid #22C55E;
             }}
         """
 
@@ -1157,19 +1151,15 @@ class SettingsPanel(BasePanel):
                     border: 1px solid {cmb_bdr};
                     border-radius: 6px;
                     color: {cmb_txt};
-                    padding: 5px 28px 5px 12px;
+                    padding: 5px 32px 5px 12px;
                     font-size: 9pt;
                     font-weight: 500;
                 }}
                 QComboBox:hover {{
                     border-color: #22C55E;
                 }}
-                QComboBox QAbstractItemView {{
-                    background-color: {cmb_bg};
-                    border: 1px solid {cmb_bdr};
-                    color: {cmb_txt};
-                    selection-background-color: {'#27272A' if is_dark else '#DCFCE7'};
-                    selection-color: {'#FFFFFF' if is_dark else '#15803D'};
+                QComboBox:focus, QComboBox:on {{
+                    border: 1.5px solid #22C55E;
                 }}
             """)
 

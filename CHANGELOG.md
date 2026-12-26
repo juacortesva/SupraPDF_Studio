@@ -6,9 +6,21 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
-## [Unreleased] - v1.1.2 Onyx (Oleada B: B0–B3.7)
+## [Unreleased]
+
+---
+
+## [1.1.2] - Onyx (2026-12-26)
+
+### Changed
+- **Bump de versión a `v1.1.2 Onyx`:** Actualización en `core/config.py`, `version_info.txt` (`1.1.2.0`), `installer/setup.iss` (`SupraPDF_Studio_Setup_v1.1.2_Onyx`), `SupraPDF_Studio.spec`, `main.py`, `ui/about_dialog.py`, `locales/*.json` (`btn_whats_new`), `PRIVACY.md`, `THIRD_PARTY_NOTICES.md`, `README.md`, `docs/REQUIREMENTS.md` y tests de versión.
+- **Rendimiento de cambio de tema (Lote B4.2–B4.3):** Reducción del tiempo de cambio de tema de `~7.1–9.7 s` a `~1.2 s` con 7 paneles cargados (`~0.4 s` en arranque fresco) mediante aplicación única de `setStyle("Fusion")`, corrección de fuga de `QMenu` en `HistoryPanel`, despacho único con actualización diferida (`_theme_dirty`) en `BasePanel`, caché de QSS/iconos y suspensión temporal de event filters durante `app.setStyleSheet`.
 
 ### Added
+- **Selector vectorial `OnyxComboPopup` (`ui/widgets/onyx_combo_popup.py` — Lote B4.4–B4.5):**
+  - Nuevo popup vectorial con esquinas redondeadas de `8 px` con antialiasing, separación de `4 px`, sin `setMask` ni bordes dobles, junto con `QComboBox::drop-down` transparente continuo en todos los estados y temas.
+- **Asistente IA (`AIChatPanel` — `#16`, Lote B4):**
+  - Toggle izquierdo para contraer/mostrar el panel de Chats, botones superiores solo-icono con tooltips localizados, elisión responsiva con `…` y tooltip completo, actualización en caliente de la burbuja de bienvenida y paridad i18n al 100% en los 6 idiomas.
 - **Visor PDF (`ViewerPanel` — Lote B1, `25504a1` / `51d7c21`, `f979d5a`):**
   - Impresión directa desde el Visor PDF mediante `QtPrintSupport` (`QPrinter` / `QPrintDialog`).
   - Miniaturas progresivas sobre fondo blanco preservando la relación de aspecto real de cada página.
@@ -38,7 +50,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
   - Eliminada ruta inexistente del compilador `ChineseSimplified`, corregidos `hiddenimports` en `SupraPDF_Studio.spec` y ajustado el glob de artefactos en el workflow de CI.
 - **Estabilidad de `pytest` y aislamiento de datos de usuario (`fc6f961` / `b2a1c1d`, `d1978f4`):**
   - `QT_QPA_PLATFORM=offscreen` por defecto, limpieza determinista de widgets top-level/timers/workers tras cada test y bloqueo rápido de diálogos modales no mockeados en `tests/conftest.py`.
-  - Aislamiento de sesión (`autouse=True`) tanto para `settings_manager` (`config/user_settings.json`) como para `history_repo` (`%APPDATA%/SupraPDF_Studio/history.db`), evitando contaminación del historial real durante la suite de pruebas (`316 passed, 0 failed`).
+  - Aislamiento de sesión (`autouse=True`) tanto para `settings_manager` (`config/user_settings.json`) como para `history_repo` (`%APPDATA%/SupraPDF_Studio/history.db`), evitando contaminación del historial real durante la suite de pruebas (`334 passed, 0 failed`).
+- **Limpiar Historial (`HistoryPanel` / `HistoryRepository` — Lote B4):**
+  - Corregido el botón `Limpiar Historial` para ejecutar el borrado real de registros en SQLite y refrescar inmediatamente la tabla visible.
+- **Diálogo `AIHelpDialog` (Lote B4.1):**
+  - Fondo transparente limpio en el checkbox y contraste Onyx corregido en tema claro y oscuro.
+- **Inicio y buscador global en tema claro (`HomePanel`, `MainWindow` — Lote B4.3):**
+  - Arranque en modo claro de `HomePanel` con `update_theme` inicial, saludo sin banda sombreada y frase motivacional en ámbar quemado (`#B45309`) en tema claro.
+  - Placeholder del buscador global traducido desde el arranque (`tr("header.search_placeholder", ...)`).
 - **Dividir PDF (`SplitPanel` — Lotes B3 / B3.5 / B3.6, `317ae91`, `9f6927a`, `d1978f4`):**
   - i18n dinámico al cargar archivos, herencia de flechas globales en `pages_per_part`, eliminación del fondo sombreado detrás de cada `QRadioButton` y reemplazo de `QGroupBox` con título flotante por tarjeta `QFrame#split_mode_card` con título interno `QLabel` sin superposiciones.
 - **Historial (`HistoryPanel` — Lotes B3 / B3.5 / B3.6 / B3.7, `317ae91`, `9f6927a`, `d1978f4`, `0bbd68d`):**

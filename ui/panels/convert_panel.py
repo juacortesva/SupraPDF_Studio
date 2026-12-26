@@ -616,8 +616,6 @@ class AnyToPdfView(QWidget):
             cmb_bg = tokens.bg_input
             cmb_bdr = "#CBD5E1" if is_light else tokens.border_subtle
             cmb_txt = tokens.text_primary
-            sel_bg = "#DCFCE7" if is_light else "#27272A"
-            sel_txt = "#15803D" if is_light else "#FFFFFF"
             self.img_options_bar.setStyleSheet(f"""
                 QFrame#img_options_bar {{
                     background-color: {bar_bg};
@@ -637,17 +635,11 @@ class AnyToPdfView(QWidget):
                     border-radius: 6px;
                     color: {cmb_txt};
                     font-size: 8.5pt;
-                    padding: 4px 28px 4px 10px;
+                    padding: 4px 32px 4px 10px;
                     min-height: 24px;
                 }}
-                QComboBox:hover, QComboBox:focus {{ border-color: #22C55E; }}
-                QComboBox QAbstractItemView {{
-                    background-color: {cmb_bg};
-                    border: 1px solid {cmb_bdr};
-                    color: {cmb_txt};
-                    selection-background-color: {sel_bg};
-                    selection-color: {sel_txt};
-                }}
+                QComboBox:hover {{ border-color: #22C55E; }}
+                QComboBox:focus, QComboBox:on {{ border: 1.5px solid #22C55E; }}
             """
             self.combo_margin.setStyleSheet(cmb_style)
             self.combo_page_size.setStyleSheet(cmb_style)
@@ -1073,7 +1065,6 @@ class ConvertPanel(BasePanel):
         super().__init__(parent)
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
-        theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):

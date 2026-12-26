@@ -6,11 +6,11 @@
 
 <p align="center">
   <strong>Suite Profesional de Escritorio para Gestión, Seguridad y Transformación Documental PDF</strong><br>
-  Versión Oficial v1.1.1 Onyx • 100% Offline • Privacidad Absoluta • Motor Nativo C++ • Windows 10/11
+  Versión Oficial v1.1.2 Onyx • 100% Offline • Privacidad Absoluta • Motor Nativo C++ • Windows 10/11
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-v1.1.1%20Onyx-22C55E?style=for-the-badge&logo=git&logoColor=white" alt="Versión v1.1.1 Onyx">
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-v1.1.2%20Onyx-22C55E?style=for-the-badge&logo=git&logoColor=white" alt="Versión v1.1.2 Onyx">
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11 x64">
   <img src="https://img.shields.io/badge/Arquitectura-100%25%20Offline%20%2F%20Local--First-22C55E?style=for-the-badge&logo=shield&logoColor=white" alt="100% Offline / Local-First">
   <img src="https://img.shields.io/badge/Licencia-GNU%20AGPL--3.0-22C55E?style=for-the-badge&logo=gnu&logoColor=white" alt="Licencia GNU AGPL-3.0">
@@ -20,7 +20,7 @@
 
 ## Solución Definitiva para el Flujo Documental Empresarial
 
-**SupraPDF Studio** (`v1.1.1 Onyx`) es una suite de escritorio nativa y de código abierto diseñada para profesionales independientes, estudios jurídicos, áreas financieras y organizaciones corporativas que exigen autonomía operativa total y protección inquebrantable de su información.
+**SupraPDF Studio** (`v1.1.2 Onyx`) es una suite de escritorio nativa y de código abierto diseñada para profesionales independientes, estudios jurídicos, áreas financieras y organizaciones corporativas que exigen autonomía operativa total y protección inquebrantable de su información.
 
 Permite editar, organizar, convertir, comparar, inspeccionar metadatos forenses, foliar, reparar, aplicar OCR nativo en Windows y asegurar documentos PDF directamente en la máquina local, con asistencia conversacional inteligente (NLU), **sin requerir conexión a Internet, sin enviar un solo byte de tus documentos a servidores remotos y sin cuotas periódicas de suscripción**.
 
@@ -53,7 +53,7 @@ Permite editar, organizar, convertir, comparar, inspeccionar metadatos forenses,
 
 ## Soberanía de Datos: SupraPDF Studio frente a Herramientas en la Nube
 
-| Factor Clave | Herramientas Web en la Nube (iLovePDF, Smallpdf) | SupraPDF Studio (`v1.1.1 Onyx`) |
+| Factor Clave | Herramientas Web en la Nube (iLovePDF, Smallpdf) | SupraPDF Studio (`v1.1.2 Onyx`) |
 | :--- | :--- | :--- |
 | **Privacidad y Exfiltración** | Archivos subidos a servidores y procesados en la nube. | **Cero exfiltración:** 100% procesado en la memoria local del equipo. |
 | **Cumplimiento Legal** | Riesgo de violación en normativas de confidencialidad y RGPD. | **Cumplimiento automático:** La aplicación no transfiere documentos a terceros. |
@@ -74,7 +74,7 @@ Permite editar, organizar, convertir, comparar, inspeccionar metadatos forenses,
 - **Conexión de Red:** Ninguna (la aplicación `SupraPDF_Studio.exe` opera 100% offline).
 
 ### Instalación Rápida
-1. Descargue el instalador oficial: **`SupraPDF_Studio_Setup_v1.1.1_Onyx.exe`**.
+1. Descargue el instalador oficial: **`SupraPDF_Studio_Setup_v1.1.2_Onyx.exe`**.
 2. Ejecute el instalador con un solo clic (no requiere privilegios elevados de administrador).
 3. Inicie **SupraPDF Studio** desde el acceso directo del Escritorio o el Menú Inicio.
 

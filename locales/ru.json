@@ -106,7 +106,10 @@
     "default_filename": "Созданный_Документ.pdf",
     "prefix_placeholder": "Префикс для серии файлов (например, {stem})",
     "prefix_tooltip": "Текст послужит базовым именем или префиксом для создаваемых файлов: {префикс}_{индекс}.pdf",
-    "default_placeholder": "По умолчанию: {filename}"
+    "default_placeholder": "По умолчанию: {filename}",
+    "prefix_label": "Базовое имя / Префикс:",
+    "dir_selected_btn": "В: {folder}",
+    "dir_selected_tooltip": "Папка вывода: {path}"
   },
   "progress": {
     "processing": "Обработка...",
@@ -446,7 +449,9 @@
       "status_completed": "Выполнено",
       "status_failed": "Ошибка",
       "clear_confirm_title": "Очистить историю",
-      "clear_confirm_msg": "Вы уверены, что хотите удалить все записи аудита?\nЭто действие не удалит ваши файлы с диска."
+      "clear_confirm_msg": "Вы уверены, что хотите удалить все записи аудита?\nЭто действие не удалит ваши файлы с диска.",
+      "empty_state": "В истории нет записанных операций.",
+      "clear_error_msg": "Не удалось очистить историю операций.\n{error}"
     },
     "ai_assistant": {
       "title": "Автономный ИИ-ассистент",
@@ -631,7 +636,7 @@
   "about": {
     "btn_license": "Лицензия AGPL-3.0",
     "btn_privacy": "Условия и конфиденциальность",
-    "btn_whats_new": "Что нового в v1.1.1",
+    "btn_whats_new": "Что нового в v1.1.2",
     "license_title": "Лицензия GNU AGPL-3.0 SupraPDF Studio",
     "privacy_title": "100% Офлайн Условия и Конфиденциальность",
     "btn_about": "О программе",
@@ -813,9 +818,9 @@
   },
   "ai_assistant": {
     "btn_what_can_i_do": "Что я могу сделать?",
-    "tooltip_help": "Просмотреть полное руководство по возможностям ИИ-ассистента (AI04)",
+    "tooltip_help": "Что я могу сделать? — Возможности ИИ-ассистента",
     "btn_clear": "Очистить",
-    "tooltip_clear": "Очистить сообщения на экране",
+    "tooltip_clear": "Очистить беседу на экране",
     "btn_history": "История",
     "tooltip_history": "Показать/Скрыть боковую панель истории",
     "badge_offline": "ИИ-ассистент • 100% Офлайн",
@@ -845,7 +850,12 @@
     "delete_dialog_msg": "Вы действительно хотите удалить '{title}' навсегда?\nЭто действие нельзя отменить.",
     "btn_open_output_folder": "Показать папку вывода",
     "output_file_label": "Выходной файл:",
-    "default_output_name": "Обработанный_документ"
+    "default_output_name": "Обработанный_документ",
+    "threads_title": "Чаты",
+    "tooltip_collapse_threads": "Скрыть чаты",
+    "tooltip_expand_threads": "Показать чаты",
+    "tooltip_updated": "Обновлено: {date}",
+    "tooltip_match": "Совпадение: {snippet}"
   },
   "first_run": {
     "dialog_title": "Добро пожаловать в SupraPDF Studio Onyx",
@@ -903,6 +913,24 @@
     "tooltip_show_in_folder": "Показать в проводнике",
     "no_file": "Нет файла",
     "quick_suggestions": "Быстрые подсказки:",
-    "no_file_loaded": "В данный момент файл не загружен."
+    "no_file_loaded": "В данный момент файл не загружен.",
+    "dialog_select_files": "Выбрать файлы (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "filter_all_supported": "Все поддерживаемые форматы (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)",
+    "invalid_pdf_title": "Недопустимый файл PDF",
+    "risk_low": "Низкий риск • Целостный документ",
+    "risk_medium": "Средний риск • Смешанное редактирование",
+    "risk_high": "Высокий риск • Возможное копирование",
+    "meta_author": "Автор",
+    "meta_creator": "Создатель",
+    "meta_producer": "Производитель",
+    "meta_modified": "Изменен",
+    "fonts_detected": "<b>Обнаруженные шрифты:</b> {count} шрифтов ({samples})",
+    "fonts_none": "Не обнаружено",
+    "hidden_text_label": "Скрытый текст",
+    "hidden_text_alert": "Внимание: обнаружен скрытый микротекст ({count})",
+    "hidden_text_none": "Скрытый микротекст не найден",
+    "duplicates_label": "Дубликаты",
+    "duplicates_found": "{count} повторяющихся одинаковых абзацев",
+    "duplicates_none": "Аномальных дубликатов нет"
   }
 }

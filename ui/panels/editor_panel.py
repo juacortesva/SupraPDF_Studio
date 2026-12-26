@@ -1051,7 +1051,6 @@ class EditorPanel(BasePanel):
         self._mini_buttons: list[QToolButton] = []
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
-        theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):

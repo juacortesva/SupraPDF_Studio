@@ -521,7 +521,7 @@ class HomePanel(BasePanel):
         self._cards: list[RecentToolCard] = []
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
-        theme_manager.theme_changed.connect(self.update_theme)
+        self.update_theme(get_resolved_theme())
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -565,6 +565,8 @@ class HomePanel(BasePanel):
                 font-size: 20pt;
                 font-weight: 800;
                 color: #FFFFFF;
+                background: transparent;
+                border: none;
             }
         """)
         top_greeting_row.addWidget(self.lbl_greeting)
@@ -906,6 +908,30 @@ class HomePanel(BasePanel):
                     font-size: 20pt;
                     font-weight: 800;
                     color: {txt_col};
+                    background: transparent;
+                    border: none;
+                }}
+            """)
+        splash_col = "#FCD34D" if is_dark else "#B45309"
+        splash_hov = "#FDE68A" if is_dark else "#92400E"
+        if hasattr(self, "splash_icon"):
+            self.splash_icon.setPixmap(qta.icon("fa5s.bolt", color=splash_col).pixmap(14, 14))
+            self.splash_icon.setStyleSheet("background: transparent; border: none;")
+        if hasattr(self, "lbl_splash"):
+            self.lbl_splash.setStyleSheet(f"""
+                QPushButton {{
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 9.5pt;
+                    font-style: italic;
+                    font-weight: 600;
+                    color: {splash_col};
+                    background: transparent;
+                    border: none;
+                    text-align: left;
+                    padding: 0px;
+                }}
+                QPushButton:hover {{
+                    color: {splash_hov};
                 }}
             """)
         if hasattr(self, "lbl_recent_tools"):
@@ -916,6 +942,7 @@ class HomePanel(BasePanel):
                     font-weight: 700;
                     color: {txt_col};
                     background: transparent;
+                    border: none;
                 }}
             """)
         if hasattr(self, "lbl_recent_section"):
@@ -926,6 +953,7 @@ class HomePanel(BasePanel):
                     font-weight: 700;
                     color: {txt_col};
                     background: transparent;
+                    border: none;
                 }}
             """)
         for card in self._cards:

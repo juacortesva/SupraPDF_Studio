@@ -1,18 +1,18 @@
 # Dossier de Estado del Proyecto y Radiografía Técnica (PROJECT_STATE_SCAN)
-**SupraPDF Studio — `v1.1.1 "Onyx"` publicada + Oleada B (`v1.1.2-dev`, B0–B3.7) en `master`**  
-*Fecha de auditoría:* 25 de Diciembre de 2026  
+**SupraPDF Studio — `v1.1.2 "Onyx"` (Cierre de Oleada B: B0–B4.5)**  
+*Fecha de auditoría:* 26 de Diciembre de 2026  
 *Autor y Líder de Desarrollo:* Juan David Cortés (`juacortesva`)  
 *Repositorio Oficial de Releases:* `https://github.com/juacortesva/suprapdf-studio-releases`  
 *Entorno de referencia:* Windows 11 / Windows 10 (Arquitectura x86_64)  
-*Versión Canónica Publicada:* `v1.1.1 Onyx` (Desktop Suite Integral — `Latest`)  
-*Estado de la rama `master`:* HEAD en `a56247c` (15 commits por delante de `origin/master`), con cierres integrados de B0 (`c0e4f98`), `fix/pytest-qt-hangs` (`b2a1c1d`), B1 (`51d7c21`), B2/B2.5/B2.6 (`a6b84bd`) y B3/B3.5/B3.6/B3.7 (`a56247c`); pendiente Lote B4 antes de etiquetar `v1.1.2`.
+*Versión Canónica:* `v1.1.2 Onyx` (Desktop Suite Integral — cierre formal listo para merge a `master`, build y publicación)  
+*Estado de rama de cierre:* Rama `fix/wave-b4-final-polish` (HEAD base `4b6b746`) con cierre completo de B0–B4.5 y bump a `v1.1.2 Onyx` pendiente de commit, merge a `master`, build PyInstaller/Inno Setup y etiquetado `v1.1.2`.
 
 ---
 
 ## 1. Estado del Proyecto y Ficha Técnica
 
 ### 1.1 Linaje Evolutivo y Estado Operativo
-SupraPDF Studio ha consolidado y publicado su versión canónica de producción **`v1.1.1 "Onyx"`** (25 de diciembre de 2026), cerrando formalmente la **Oleada A** sobre la base de `v1.1.0 "Onyx"` (que completó los 13 sprints y fases del plan maestro de evolución).
+SupraPDF Studio ha completado el cierre técnico de **`v1.1.2 "Onyx"`** (26 de diciembre de 2026), culminando la **Oleada B (B0–B4.5)** sobre la base de producción **`v1.1.1 "Onyx"`** (25 de diciembre de 2026, Oleada A) y `v1.1.0 "Onyx"` (que completó los 13 sprints y fases del plan maestro de evolución).
 
 La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrollada y distribuida bajo el paradigma inmutable **100% Offline (Air-Gapped)** y licencia libre **`GNU AGPL-3.0-only`** (`ADR-023`; migrada desde MIT): procesamiento estrictamente en CPU/RAM local, cero telemetría en tiempo de ejecución, cero peticiones de red hacia APIs de terceros y máxima soberanía de datos personales y corporativos. *(Únicamente el instalador de Windows envía un evento anónimo único de conteo de instalación vía GA4 Measurement Protocol; ver `PRIVACY.md`.)*
 
@@ -22,31 +22,31 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 - Tag legado `v1.2.0`: respaldado como `legacy-privatepdf-v1.2.0`.
 
 ```
-[Sprint v1.0.0 Verdant] ───► [v1.0.1 - v1.0.3 Mainline] ───► [v1.1.0 Onyx (2026)] ───► [v1.1.1 Onyx (Oleada A, 25/12/2026)]
- • 10 Paneles Base            • Estabilización Win32          • 14 Módulos + 1 Beta     • Licencia GNU AGPL-3.0-only (ADR-023)
- • Motor NLU Heurístico       • Saneamiento High-DPI          • Visor PDF Nativo        • Estabilidad Visor / QPdfSearchModel
- • Win32 JumpList COM         • Selectores Seguros            • Reparación XRef         • Home Recent Activity + tool_catalog.py
- • Temas Claro / Oscuro       • Responsividad 768p            • i18n 6 Idiomas          • Adjuntos acumulativos AIChatPanel
-                                                              • Paleta Obsidiana        • Release, Web Prod y WinGet PR #517605
+[Sprint v1.0.0 Verdant] ───► [v1.0.1 - v1.0.3 Mainline] ───► [v1.1.0 Onyx (2026)] ───► [v1.1.1 Onyx (25/12/2026)] ───► [v1.1.2 Onyx (26/12/2026)]
+ • 10 Paneles Base            • Estabilización Win32          • 15 Módulos + 1 Beta     • Licencia GNU AGPL-3.0-only      • Oleada B completa (B0–B4.5)
+ • Motor NLU Heurístico       • Saneamiento High-DPI          • Visor PDF Nativo        • Estabilidad Visor/SearchModel   • Impresión, Editor & Historial
+ • Win32 JumpList COM         • Selectores Seguros            • Reparación XRef         • Home Recent + tool_catalog.py   • AIChat #16 & Tema ~1.2 s
+ • Temas Claro / Oscuro       • Responsividad 768p            • i18n 6 Idiomas          • Adjuntos acumulativos IA        • OnyxComboPopup vectorial
+                                                              • Paleta Obsidiana        • Release, Web y WinGet #517605   • 334 passed, 0 failed
 ```
 
 ### 1.2 Ficha Técnica del Sistema
 
-| Parámetro | Especificación Técnica v1.1.1 Onyx |
+| Parámetro | Especificación Técnica v1.1.2 Onyx |
 | :--- | :--- |
 | **Nombre Oficial** | SupraPDF Studio |
-| **Versión Canónica** | v1.1.1 |
+| **Versión Canónica** | v1.1.2 |
 | **Nombre Clave de Versión** | Onyx (2026) |
 | **Estructura Modular** | **15 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** *(16 entradas en `Sidebar.TOOLS`, incluyendo `ComparePanel` en `ui/panels/compare_panel.py`)* |
 | **Volumen de Código** | ~32.000 LOC estructuradas en `core/`, `ui/`, `utils/`, `locales/`, `docs/`, `tests/` |
-| **Suite de Pruebas Automatizadas**| **316 passed, 0 failed** en `master` (`a56247c`, cierre B3.7) con `QT_QPA_PLATFORM=offscreen`, limpieza determinista de widgets Qt y aislamiento de `settings_manager` e `history_repo` en `tests/conftest.py`. (Cierre Oleada A `v1.1.1`: 284 passed; baseline `v1.1.0`: 264 passed.) |
+| **Suite de Pruebas Automatizadas**| **334 passed, 0 failed** en `fix/wave-b4-final-polish` (base `4b6b746`, cierre B4–B4.5) con `QT_QPA_PLATFORM=offscreen`, limpieza determinista de widgets Qt y aislamiento de `settings_manager` e `history_repo` en `tests/conftest.py`. (Oleada B0–B3.7: 316 passed; Oleada A `v1.1.1`: 284 passed; baseline `v1.1.0`: 264 passed.) |
 | **Filosofía de Aislamiento** | 100% Offline en la app, Cero Nube, Procesamiento en RAM Volátil, Licencia **`GNU AGPL-3.0-only`** (`ADR-023`) |
 | **Framework de Interfaz** | PySide6 6.12.0 (Qt 6 para Python, LGPL-3.0) con estilo Windows 11 Fluent UI / acento Verdant Green (`#22C55E`) |
 | **Motor Vectorial y Gráfico** | PyMuPDF 1.28.2 (`fitz`, AGPL-3.0), QPainter, QPdfView, QGraphicsScene / View, QtAwesome 1.4.2 |
 | **Motor Criptográfico y PDF** | pikepdf 10.17.0 (MPL-2.0, QPDF 12.4.2 C++ + OpenSSL 3.6.0), PyMuPDF Crypt, hashlib, AES-256 |
 | **Procesamiento de Documentos**| pdf2docx 0.5.13 (MIT), python-docx, openpyxl, xlsxwriter, python-pptx, Markdown, Pillow, img2pdf, opencv-python-headless, winsdk (Windows.Media.Ocr) |
 | **Motor NLU Local** | Heurístico, determinista y multilingüe 100% en CPU (tolerancia léxica en ES, EN, FR, PT, RU, ZH) |
-| **Persistencia Local** | SQLite 3 (`data/history.db`, `data/conversations.db` con FTS5), JSON estructurado (`config/`) |
+| **Persistencia Local** | SQLite 3 (`%APPDATA%\SupraPDF_Studio\history.db`, gestionado por `core/history_repository.py` para auditoría y `core/history/chat_repository.py` —reexportado en `core/database/chat_repository.py`— para conversaciones y FTS5 conforme a `ADR-015`; no existe un archivo `conversations.db` separado), JSON estructurado (`config/user_settings.json`) |
 | **Integración con el SO** | Win32 Frameless con Aero Snap magnético, Windows Shell COM (JumpList), WinRT / Secur32 API |
 | **Empaquetado y Distribución** | PyInstaller (Standalone Onedir), Inno Setup Compiler 6+ (LZMA2 Ultra) |
 
@@ -79,13 +79,13 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 ## 3. Estado de la Suite de Calidad y Pruebas (QA Metrics)
 
-- **Resultado actual en `master` (`a56247c`, cierre B3.7):** **316 passed, 0 failed** (`venv\Scripts\python.exe -m pytest -q`).
+- **Resultado actual en `fix/wave-b4-final-polish` (base `4b6b746`, cierre B4–B4.5):** **334 passed, 0 failed** (`venv\Scripts\python.exe -m pytest -q`).
 - **Infraestructura de pruebas (`tests/conftest.py`):**
   - `QT_QPA_PLATFORM=offscreen` forzado antes de importar PySide6, teardown automático de widgets top-level/timers/workers y guard rápido contra diálogos modales bloqueantes no mockeados (`b2a1c1d`).
   - Fixtures de sesión `autouse=True` para aislar `settings_manager` (`_isolate_settings_manager`) y `history_repo` (`_isolate_history_repository`), garantizando que `pytest` nunca modifique `config/user_settings.json` ni contamine `%APPDATA%\SupraPDF_Studio\history.db` (`d1978f4`).
-- **Evolución de cobertura:** Baseline `v1.1.0 Onyx` (264) → Oleada A `v1.1.1` (284) → Oleada B0–B3.7 (316), incorporando `tests/ui/test_wave_b2_settings_convert_wheel.py`, `tests/ui/test_wave_b3_convert_editor_history_i18n.py` y cobertura de impresión, anti-sobrescritura, cinta responsiva, miniaturas colapsables y alineación de historial.
+- **Evolución de cobertura:** Baseline `v1.1.0 Onyx` (264) → Oleada A `v1.1.1` (284) → Oleada B0–B3.7 (316) → Cierre Oleada B `v1.1.2 Onyx` B4–B4.5 (**334**), incorporando `tests/ui/test_wave_b2_settings_convert_wheel.py`, `tests/ui/test_wave_b3_convert_editor_history_i18n.py` y `tests/ui/test_wave_b4_final_polish.py` (cobertura de impresión, anti-sobrescritura, cinta responsiva, miniaturas colapsables, alineación/borrado real de historial, `#16` chats colapsables, rendimiento de tema y `OnyxComboPopup`).
 - **Matriz de Internacionalización (i18n):**
-  - Paridad simétrica al 100% en los 6 idiomas: `es.json`, `en.json`, `fr.json`, `pt.json`, `ru.json`, `zh.json` (incluyendo las claves nuevas de B2–B3.7 como `visual_editor.more_tools` y `visual_editor.thumbnails_strip`).
+  - Paridad simétrica al 100% en los 6 idiomas: `es.json`, `en.json`, `fr.json`, `pt.json`, `ru.json`, `zh.json` (incluyendo las claves nuevas de B2–B4.5 y `about.btn_whats_new` en `v1.1.2`).
 
 ---
 
@@ -114,15 +114,17 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
   - 48 páginas (6 idiomas), historial separado (`v1.1.1` actual, `v1.1.0` `REEMPLAZADA`, `v1.0.3` histórica), `/licencia/`, dropdowns accesibles `Legal` y `GitHub`, CTAs de descarga explícitos, `sitemap-index.xml` y **opción de instalación vía WinGet en `/descargas/`**.
 - **WinGet:** PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`) **aprobado**.
 
-### 4.3 Hallazgos Resueltos en Oleada B (B0–B3.7, integrados en `master` hasta `a56247c`)
+### 4.3 Hallazgos Resueltos en Oleada B (`v1.1.2 "Onyx"`, B0–B4.5 — Completada el 26 de Diciembre de 2026)
 - **Lote B0 (`c0e4f98`):** Corrección de CI, Inno Setup (`ChineseSimplified`), `hiddenimports` en `SupraPDF_Studio.spec` y glob de artefactos.
 - **`fix/pytest-qt-hangs` (`b2a1c1d`):** `pytest` offscreen estable, limpieza determinista de widgets Qt y aislamiento de `settings_manager`.
 - **Lote B1 (`51d7c21`):** Impresión directa en `ViewerPanel`, miniaturas progresivas sobre fondo blanco, protección anti-sobrescritura `(1)/(2)` global y limpieza de textos obsoletos de Tesseract.
 - **Lotes B2 / B2.5 / B2.6 (`a6b84bd`):** Carpeta de entrada predeterminada con autoguardado, controles Imagen → PDF inline en `ConvertPanel`, bloqueo de rueda en `QComboBox`, flechas PNG globales en spinbox/combobox y neutralización de tonos azulados hacia Onyx.
 - **Lotes B3 / B3.5 / B3.6 / B3.7 (`a56247c`):** Eliminación `×` por fila y modo PDFs individuales en `ConvertPanel`; `QueueFileRowWidget` + escoba global en `MergePanel`; menú unificado `Continue processing in...` (`...more`); `EditorPanel` con `QScrollArea` en pestañas, cinta responsiva real (`⋯` dinámico), miniaturas tipo PowerPoint (badge numérico, marco proporcional centrado, escalado dinámico y listón vertical colapsable); tarjeta `QFrame` limpia y radios transparentes en `SplitPanel`; `HistoryPanel` sin scroll anidado, columna `Acciones` fija y botones `30×30` centrados; y aislamiento de `history_repo` en `tests/conftest.py`.
+- **Higiene documental y archivo (`4b6b746`):** Archivo de planificación `v1.1.0` y notas `v1.0.x` en `docs/archive/`, retiro de artefactos residuales y corrección del conteo modular (`15 consolidados + 1 experimental [BETA]`).
+- **Lotes B4 / B4.1–B4.5 (`fix/wave-b4-final-polish`, cierre `v1.1.2`):** Borrado real en SQLite + refresco de `Limpiar Historial` en `HistoryPanel`; `#16` panel lateral de Chats colapsable en `AIChatPanel` con botones solo-icono, tooltips localizados, elisión `…` y burbuja de bienvenida en caliente; `AIHelpDialog` con checkbox transparente y contraste Onyx; optimización de cambio de tema (`~7.1–9.7 s` → `~1.2 s` con 7 paneles / `~0.4 s` en arranque fresco: `Fusion` único, fix fuga `QMenu` en `HistoryPanel`, `_theme_dirty` en `BasePanel`, caché QSS/iconos y suspensión de event filters); arranque en modo claro de `HomePanel` (`update_theme` inicial, saludo limpio y frase ámbar quemado `#B45309`); placeholder del buscador global traducido desde el arranque; y nuevo `OnyxComboPopup` vectorial (`ui/widgets/onyx_combo_popup.py`) con `QComboBox::drop-down` transparente continuo.
 
 ### 4.4 Backlog Pendiente y Siguiente Paso Inmediato
-- **Lote B4 (cierre de `v1.1.2`):** corregir `Limpiar Historial` que no borra, `#16` panel lateral de chats colapsable en `AIChatPanel` y residuos menores de i18n.
+- **Siguiente paso inmediato (`v1.1.2`):** Commit de cierre en `fix/wave-b4-final-polish`, merge a `master`, compilación con PyInstaller / Inno Setup (`SupraPDF_Studio_Setup_v1.1.2_Onyx.exe`), etiquetado `v1.1.2` y publicación del release.
 - **Mediano plazo (`v1.2.0`):** `#8`–`#12`, `#20`, PNG con fondo negro tras guardar en Editor Visual, cuadrícula visual compartida para Dividir/Organizar PDF y optimización del tirón de ~1 s al abrir `HistoryPanel`.
 - **Largo plazo:** `#19` (evaluar reescribir la app en otro lenguaje para optimizar rendimiento).
 
@@ -137,14 +139,16 @@ SupraPDF_Studio/
 │   ├── i18n.py                 # Gestor reactivo I18nManager (6 idiomas)
 │   ├── image_extractor.py      # Extractor nativo lossless de imágenes XObjects
 │   ├── pdf_repair.py           # Motor de saneamiento estructural de tablas xref
-│   ├── settings_manager.py     # Gestor singleton persistente JSON
-│   ├── chat_repository.py      # Repositorio SQLite con soporte FTS5 para el chat
+│   ├── settings_manager.py     # Gestor singleton persistente JSON (`config/user_settings.json`)
+│   ├── history_repository.py   # Repositorio SQLite de auditoría (`%APPDATA%\SupraPDF_Studio\history.db`)
+│   ├── history/chat_repository.py # Repositorio SQLite/FTS5 de conversaciones en `history.db` (ADR-015)
 │   └── ...
 ├── ui/                         # Capa de presentación gráfica PySide6 (Windows 11 Fluent)
 │   ├── main_window.py          # Ventana principal frameless Win32 con lazy loading
 │   ├── sidebar.py              # Barra de navegación lateral con QScrollArea y Brand Footer
 │   ├── about_dialog.py         # Diálogo Acerca de con soporte i18n completo y avisos legales
 │   ├── first_run_dialog.py     # Diálogo frameless de primer inicio con selector de idioma
+│   ├── widgets/                # Controles reutilizables Onyx (`onyx_combo_popup.py`)
 │   └── panels/                 # Paneles de primer nivel (incl. compare_panel.py) + 1 panel experimental
 ├── utils/                      # Utilidades transversales de UI y catálogo compartido
 │   ├── theme.py                # Motor de temas claro/oscuro y QSS (incl. QMessageBox)
@@ -158,7 +162,7 @@ SupraPDF_Studio/
 │   ├── ru.json                 # Ruso
 │   └── zh.json                 # Chino Simplificado
 ├── docs/                       # Documentación formal de arquitectura y requerimientos
-│   ├── adr/                    # Architecture Decision Records (ADR-001 a ADR-023; ver [ADR-023](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md))
+│   ├── adr/                    # Architecture Decision Records (ADR-001 a ADR-024; ver [ADR-023](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md) y [ADR-024](adr/ADR-024-popup-vectorial-onyx-combo-popup.md))
 │   ├── archive/                # Archivo histórico (planning_v1.1.0/ y release_notes/ v1.0.x)
 │   ├── requirements/           # Matrices formales SRS y especificaciones (fuente canónica: SRS_INDEX.md)
 │   ├── PROJECT_STATE_SCAN.md   # Radiografía técnica canónica del sistema

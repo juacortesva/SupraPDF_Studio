@@ -7,8 +7,9 @@ import os
 import sqlite3
 import shutil
 import threading
+from contextlib import contextmanager
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Generator
 
 
 def get_db_path() -> str:
@@ -52,15 +53,26 @@ class HistoryRepository:
         self._initialized = True
 
     def _get_connection(self) -> sqlite3.Connection:
-        """Crea una conexión con timeout y soporte WAL para concurrencia."""
+        """Crea una conexión con timeout y soporte de concurrencia."""
         conn = sqlite3.connect(self.db_path, timeout=10.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 10000;")
         return conn
+
+    @contextmanager
+    def _connection(self) -> Generator[sqlite3.Connection, None, None]:
+        """Administra transacción (commit/rollback) y garantiza el cierre del handle SQLite."""
+        conn = self._get_connection()
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     def _init_db(self):
         """Inicializa el esquema de la base de datos si no existe."""
         with self._db_lock:
-            with self._get_connection() as conn:
+            with self._connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
                     CREATE TABLE IF NOT EXISTS operations (
@@ -78,7 +90,6 @@ class HistoryRepository:
                     CREATE INDEX IF NOT EXISTS idx_operations_timestamp 
                     ON operations (timestamp DESC)
                 """)
-                conn.commit()
 
     def add_record(
         self,
@@ -109,7 +120,7 @@ class HistoryRepository:
         ts = timestamp or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         with self._db_lock:
-            with self._get_connection() as conn:
+            with self._connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
                     INSERT INTO operations (
@@ -125,13 +136,12 @@ class HistoryRepository:
                     int(file_size_after),
                     str(status).upper()
                 ))
-                conn.commit()
                 return cursor.lastrowid
 
     def get_history(self, limit: int = 50) -> List[Dict[str, Any]]:
         """Consulta el historial ordenado de forma descendente por fecha."""
         with self._db_lock:
-            with self._get_connection() as conn:
+            with self._connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
                     SELECT id, timestamp, tool_id, input_path, output_path,
@@ -144,22 +154,32 @@ class HistoryRepository:
                 return [dict(row) for row in rows]
 
     def clear_history(self) -> bool:
-        """Elimina todos los registros de auditoría."""
+        """Elimina todos los registros de auditoría sin afectar otras tablas (p. ej. chat_*)."""
         with self._db_lock:
-            with self._get_connection() as conn:
+            with self._connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("DELETE FROM operations")
-                cursor.execute("VACUUM")
-                conn.commit()
-                return True
+
+            # Reclamación opcional de espacio fuera de transacción (SQLite prohíbe VACUUM dentro de BEGIN).
+            conn_vac = None
+            try:
+                conn_vac = self._get_connection()
+                conn_vac.isolation_level = None
+                conn_vac.execute("VACUUM")
+            except sqlite3.OperationalError:
+                # Si otro lector WAL mantiene la BD abierta, el DELETE ya quedó confirmado.
+                pass
+            finally:
+                if conn_vac is not None:
+                    conn_vac.close()
+            return True
 
     def delete_record(self, record_id: int) -> bool:
         """Elimina un registro específico por su id."""
         with self._db_lock:
-            with self._get_connection() as conn:
+            with self._connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("DELETE FROM operations WHERE id = ?", (int(record_id),))
-                conn.commit()
                 return cursor.rowcount > 0
 
 

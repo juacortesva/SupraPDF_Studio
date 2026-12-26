@@ -96,3 +96,23 @@ class TestHistoryRepository:
         assert len(rows) == 1
         assert rows[0]["input_path"] == ""
         assert rows[0]["output_path"] == ""
+
+    def test_clear_history_commits_without_vacuum_transaction_error_and_preserves_chats(
+        self, temp_history_repo
+    ):
+        from core.database.chat_repository import ChatRepository
+
+        chat_repo = ChatRepository(db_path=temp_history_repo.db_path)
+        conv_id = chat_repo.create_conversation("Hilo de prueba")
+        chat_repo.add_message(conv_id, "user", "Mensaje persistente")
+
+        temp_history_repo.add_record(tool_id="merge", status="SUCCESS")
+        temp_history_repo.add_record(tool_id="compress", status="SUCCESS")
+        assert len(temp_history_repo.get_history(limit=10)) == 2
+
+        assert temp_history_repo.clear_history() is True
+        assert temp_history_repo.get_history(limit=10) == []
+
+        # ADR-015: limpiar auditoría nunca debe borrar conversaciones del chat
+        assert chat_repo.get_conversation(conv_id) is not None
+        assert len(chat_repo.get_messages(conv_id)) == 1

@@ -7,11 +7,15 @@ Soporte completo para temas:
 """
 import os
 import sys
+import weakref
 from pathlib import Path
 from dataclasses import dataclass
-from PySide6.QtWidgets import QApplication, QToolTip
+from PySide6.QtWidgets import (
+    QApplication, QToolTip, QComboBox, QFrame,
+    QStyledItemDelegate, QStyleOptionViewItem, QStyle,
+)
 from PySide6.QtGui import QPalette, QColor
-from PySide6.QtCore import Qt, QObject, Signal
+from PySide6.QtCore import Qt, QObject, Signal, QEvent
 
 COLOR_ACCENT = "#22C55E"
 ACCENT_COLOR = "#22C55E"
@@ -223,6 +227,9 @@ class ThemeManager(QObject):
 theme_manager = ThemeManager()
 _CURRENT_THEME_SETTING = "dark"
 _CURRENT_RESOLVED_THEME = "dark"
+_STYLESHEET_CACHE: dict[str, str] = {}
+_ICON_CACHE: dict[tuple, object] = {}
+_COMBO_POPUP_FILTER: object = None
 
 
 def detect_system_theme() -> str:
@@ -265,11 +272,143 @@ def get_tool_color(tool_key: str) -> str:
 
 
 def get_icon(name: str, color: str = None, **kwargs):
-    """Retorna un QIcon profesional usando qtawesome con colores del tema actual."""
+    """Retorna un QIcon profesional usando qtawesome con caché en memoria por tema/color."""
     import qtawesome as qta
     if color is None:
         color = COLORS["text_secondary"]
-    return qta.icon(name, color=color, **kwargs)
+    cache_key = None
+    if QApplication.instance() is not None:
+        try:
+            cache_key = (name, color, tuple(sorted(kwargs.items())))
+            cached = _ICON_CACHE.get(cache_key)
+            if cached is not None:
+                return cached
+        except TypeError:
+            cache_key = None
+    icon = qta.icon(name, color=color, **kwargs)
+    if cache_key is not None:
+        if len(_ICON_CACHE) > 512:
+            _ICON_CACHE.clear()
+        _ICON_CACHE[cache_key] = icon
+    return icon
+
+
+class _NoFocusComboItemDelegate(QStyledItemDelegate):
+    """Elimina el rectángulo de foco residual (PE_FrameFocusRect) en desplegables QComboBox."""
+
+    def paint(self, painter, option, index):
+        opt = QStyleOptionViewItem(option)
+        opt.state &= ~QStyle.StateFlag.State_HasFocus
+        super().paint(painter, opt, index)
+
+
+def configure_combobox_popup(target) -> None:
+    """
+    Configura un QComboBox para integrarse con el popup flotante vectorial OnyxComboPopup:
+      - Preserva _NoFocusComboItemDelegate (sin rectángulo de foco punteado).
+      - Enlaza `hidePopup()` y `setPopupVisible(bool)` con OnyxComboPopup sin ciclos de referencia.
+      - Garantiza que el filtro global de popups esté activo (idempotente).
+    Seguro tanto en Windows nativo como en modo offscreen (pytest).
+    """
+    if target is None or not isinstance(target, QComboBox):
+        return
+
+    combo = target
+    view = combo.view()
+    if view is not None:
+        if isinstance(view, QFrame):
+            view.setFrameShape(QFrame.Shape.NoFrame)
+        current_delegate = view.itemDelegate()
+        if not isinstance(current_delegate, _NoFocusComboItemDelegate):
+            cls_name = current_delegate.metaObject().className() if current_delegate is not None else ""
+            if current_delegate is None or cls_name in (
+                "QStyledItemDelegate",
+                "QItemDelegate",
+                "QComboBoxDelegate",
+                "QComboMenuDelegate",
+            ):
+                view.setItemDelegate(_NoFocusComboItemDelegate(view))
+
+    if not getattr(combo, "_onyx_popup_patched", False):
+        combo_ref = weakref.ref(combo)
+
+        def _hide_popup_wrapper() -> None:
+            c = combo_ref()
+            if c is None:
+                return
+            from ui.widgets.onyx_combo_popup import close_combobox_popup
+            close_combobox_popup(c)
+            QComboBox.hidePopup(c)
+
+        def _set_popup_visible_wrapper(visible: bool) -> None:
+            c = combo_ref()
+            if c is None:
+                return
+            from ui.widgets.onyx_combo_popup import close_combobox_popup, open_combobox_popup
+            if visible:
+                if c.isEnabled() and not c.isEditable():
+                    QComboBox.hidePopup(c)
+                    open_combobox_popup(c)
+                else:
+                    QComboBox.showPopup(c)
+            else:
+                close_combobox_popup(c)
+                QComboBox.hidePopup(c)
+
+        combo.hidePopup = _hide_popup_wrapper
+        combo.setPopupVisible = _set_popup_visible_wrapper
+        combo._onyx_popup_patched = True
+
+    combo.setProperty("_supra_popup_configured", True)
+
+    app = QApplication.instance()
+    if app is not None and _COMBO_POPUP_FILTER is None:
+        install_combobox_popup_filter(app)
+
+
+class ComboBoxPopupFilter(QObject):
+    """Event filter global que conecta todos los QComboBox no editables al popup flotante OnyxComboPopup."""
+
+    _WATCHED_EVENTS = (
+        QEvent.Type.Polish,
+        QEvent.Type.MouseButtonPress,
+        QEvent.Type.MouseButtonDblClick,
+        QEvent.Type.KeyPress,
+        QEvent.Type.Hide,
+        QEvent.Type.EnabledChange,
+    )
+
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
+        if event is None or obj is None:
+            return False
+        et = event.type()
+        if et not in self._WATCHED_EVENTS:
+            return False
+        if isinstance(obj, QComboBox):
+            if et == QEvent.Type.Polish or not obj.property("_supra_popup_configured"):
+                configure_combobox_popup(obj)
+            if et != QEvent.Type.Polish:
+                from ui.widgets.onyx_combo_popup import handle_combobox_popup_event
+                if handle_combobox_popup_event(obj, event):
+                    return True
+        return False
+
+
+def install_combobox_popup_filter(app: QApplication = None):
+    """Instala idempotentemente el filtro global de popups QComboBox sobre QApplication."""
+    global _COMBO_POPUP_FILTER
+    app = app or QApplication.instance()
+    if app is None:
+        return None
+    try:
+        import shiboken6
+        if _COMBO_POPUP_FILTER is not None and shiboken6.isValid(_COMBO_POPUP_FILTER) and _COMBO_POPUP_FILTER.parent() is app:
+            return _COMBO_POPUP_FILTER
+    except Exception:
+        pass
+    _COMBO_POPUP_FILTER = ComboBoxPopupFilter(app)
+    app.installEventFilter(_COMBO_POPUP_FILTER)
+    return _COMBO_POPUP_FILTER
 
 
 def configure_floating_menu(menu) -> None:
@@ -448,10 +587,15 @@ def get_ghost_button_style() -> str:
 
 
 def get_theme_stylesheet(mode: str = "dark") -> str:
-    """Genera y retorna la hoja de estilos QSS global parametrizada para el tema solicitado."""
+    """Genera y retorna la hoja de estilos QSS global parametrizada (con caché por tema resuelto)."""
     resolved = resolve_theme(mode)
+    cached = _STYLESHEET_CACHE.get(resolved)
+    if cached is not None:
+        return cached
     p = DARK_PALETTE if resolved == "dark" else LIGHT_PALETTE
-    return generate_stylesheet(p, mode=resolved)
+    qss = generate_stylesheet(p, mode=resolved)
+    _STYLESHEET_CACHE[resolved] = qss
+    return qss
 
 
 def generate_stylesheet(p: dict, mode: str = None) -> str:
@@ -494,6 +638,21 @@ QWidget {{
 
 QMainWindow {{
     background-color: {p['bg_primary']};
+}}
+
+QFrame#central_widget {{
+    background-color: {p['bg_root']};
+    border-radius: 14px;
+    border: 1px solid {'#27272A' if is_dark else '#E2E8F0'};
+}}
+QFrame#central_widget[maximized="true"] {{
+    background-color: {p['bg_root']};
+    border-radius: 0px;
+    border: none;
+}}
+QStackedWidget#main_stack {{
+    background-color: {p['bg_primary']};
+    border: none;
 }}
 
 /* ===== SEPARADORES HORIZONTALES Y VERTICALES ===== */
@@ -655,27 +814,37 @@ QComboBox {{
     color: {p['text_primary']};
     border: 1px solid {p['border']};
     border-radius: 6px;
-    padding: 6px 28px 6px 12px;
+    padding: 6px 32px 6px 12px;
     font-size: 10pt;
     min-height: 24px;
 }}
 QComboBox:hover {{
     border-color: {p['accent_primary']};
 }}
-QComboBox:focus {{
+QComboBox:focus, QComboBox:on {{
     border: 1.5px solid {p['accent_primary']};
 }}
-QComboBox::drop-down {{
-    subcontrol-origin: border;
-    subcontrol-position: top right;
-    width: 26px;
-    border-left: 1px solid {p['border']};
-    border-top-right-radius: 6px;
-    border-bottom-right-radius: 6px;
-    background-color: {p['bg_secondary']};
+QComboBox:disabled {{
+    background-color: {tokens.bg_app};
+    color: {p['text_disabled']};
+    border: 1px solid {p['border']};
 }}
-QComboBox::drop-down:hover {{
-    background-color: {p['bg_hover']};
+QComboBox::drop-down {{
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 28px;
+    border: none;
+    border-left: none;
+    background-color: transparent;
+    margin-right: 2px;
+}}
+QComboBox::drop-down:hover,
+QComboBox::drop-down:focus,
+QComboBox::drop-down:on,
+QComboBox::drop-down:disabled {{
+    background-color: transparent;
+    border: none;
+    border-left: none;
 }}
 QComboBox::down-arrow {{
     image: url("{chevron_down_url}");
@@ -685,19 +854,40 @@ QComboBox::down-arrow {{
 QComboBox QAbstractItemView {{
     background-color: {p.get('menu_bg', p['bg_secondary'])};
     color: {p['text_primary']};
-    border: 1px solid {p['border']};
-    border-radius: 6px;
+    border: 1px solid {p.get('menu_border', p['border'])};
+    border-radius: 8px;
     selection-background-color: {p.get('menu_item_selected_bg', '#143D2A')};
     selection-color: {p.get('menu_item_selected_text', p['accent_primary'])};
-    outline: none;
+    outline: 0px;
     padding: 4px;
+}}
+QComboBox QAbstractItemView::item {{
+    background-color: transparent;
+    border: none;
+    outline: 0px;
+    border-radius: 5px;
+    padding: 5px 10px;
+    min-height: 22px;
+}}
+QComboBox QAbstractItemView::item:selected {{
+    background-color: {p.get('menu_item_selected_bg', '#143D2A')};
+    color: {p.get('menu_item_selected_text', p['accent_primary'])};
+    border: none;
+    outline: 0px;
+}}
+QComboBox QAbstractItemView::item:focus {{
+    border: none;
+    outline: 0px;
 }}
 
 /* ===== CHECKBOX ===== */
 QCheckBox {{
+    background-color: transparent;
+    border: none;
     spacing: 8px;
     color: {p['text_primary']};
     font-size: 10pt;
+    padding: 2px 4px 2px 0px;
 }}
 QCheckBox::indicator {{
     width: 18px;
@@ -716,6 +906,8 @@ QCheckBox::indicator:checked {{
 
 /* ===== RADIO BUTTON ===== */
 QRadioButton {{
+    background-color: transparent;
+    border: none;
     spacing: 8px;
     color: {p['text_primary']};
 }}
@@ -888,7 +1080,12 @@ def apply_theme(app: QApplication = None, mode: str = "dark"):
     p = DARK_PALETTE if resolved == "dark" else LIGHT_PALETTE
     COLORS.update(p)
 
-    app.setStyle("Fusion")
+    # Evitar destruir y recrear el QStyle Fusion en cada cambio de tema (~3.5s):
+    # con QSS activo app.style() es un QStyleSheetStyle con objectName() == "",
+    # por eso rastreamos la aplicación inicial en una propiedad de QApplication.
+    if not app.property("_supra_fusion_applied"):
+        app.setStyle("Fusion")
+        app.setProperty("_supra_fusion_applied", True)
 
     tooltip_bg, tooltip_text, _tooltip_border = get_tooltip_colors(resolved)
 
@@ -935,12 +1132,53 @@ def apply_theme(app: QApplication = None, mode: str = "dark"):
     palette.setColor(QPalette.ColorRole.ToolTipText, QColor(tooltip_text))
     app.setPalette(palette)
     QToolTip.setPalette(palette)
-    app.setStyleSheet(get_theme_stylesheet(resolved))
 
-    # Tooltip propio: inmune a estilos locales heredados (ver utils/tooltip.py)
+    target_qss = get_theme_stylesheet(resolved)
+    if app.styleSheet() != target_qss:
+        # Suspender temporalmente event filters Python en QApplication durante el polish masivo
+        suspended_filters = []
+        try:
+            from utils.tooltip import get_tooltip_manager
+            tip_mgr = get_tooltip_manager()
+            if tip_mgr is not None:
+                app.removeEventFilter(tip_mgr)
+                suspended_filters.append(tip_mgr)
+        except Exception:
+            pass
+        if _COMBO_POPUP_FILTER is not None:
+            try:
+                app.removeEventFilter(_COMBO_POPUP_FILTER)
+                suspended_filters.append(_COMBO_POPUP_FILTER)
+            except Exception:
+                pass
+        try:
+            from utils.wheel_guard import get_active_wheel_guards
+            for wg in get_active_wheel_guards():
+                try:
+                    if wg.parent() is app:
+                        app.removeEventFilter(wg)
+                        suspended_filters.append(wg)
+                except RuntimeError:
+                    pass
+        except Exception:
+            pass
+        try:
+            app.setStyleSheet(target_qss)
+        finally:
+            for flt in suspended_filters:
+                try:
+                    app.installEventFilter(flt)
+                except Exception:
+                    pass
+
+    # Tooltip propio y filtro global de popups QComboBox (idempotentes)
     try:
         from utils.tooltip import install_tooltip_manager
         install_tooltip_manager(app)
+    except Exception:
+        pass
+    try:
+        install_combobox_popup_filter(app)
     except Exception:
         pass
 
@@ -953,13 +1191,32 @@ def apply_dark_theme(app: QApplication):
 def set_current_theme(mode: str, app: QApplication = None):
     """
     Establece y aplica el tema activo ('dark', 'light' o 'system') en tiempo real,
-    notificando a todos los escuchadores de la aplicación.
+    congelando repintados intermedios de ventanas visibles durante el swap.
     """
     global _CURRENT_THEME_SETTING
     _CURRENT_THEME_SETTING = mode
     resolved = resolve_theme(mode)
-    apply_theme(app, resolved)
-    theme_manager.theme_changed.emit(resolved)
+    target_app = app or QApplication.instance()
+
+    frozen_windows = []
+    if target_app is not None:
+        for win in target_app.topLevelWidgets():
+            try:
+                if win.isVisible() and win.updatesEnabled():
+                    win.setUpdatesEnabled(False)
+                    frozen_windows.append(win)
+            except RuntimeError:
+                pass
+    try:
+        apply_theme(target_app, resolved)
+        theme_manager.theme_changed.emit(resolved)
+    finally:
+        for win in frozen_windows:
+            try:
+                win.setUpdatesEnabled(True)
+                win.update()
+            except RuntimeError:
+                pass
 
 
 # Generar STYLESHEET oscuro por defecto para compatibilidad

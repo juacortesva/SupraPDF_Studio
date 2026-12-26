@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QScrollArea, QFrame,
     QFileDialog, QMessageBox, QMenu, QToolButton,
-    QProgressBar, QSizePolicy, QGridLayout, QLayout
+    QProgressBar, QSizePolicy, QGridLayout, QLayout, QSplitter
 )
 from PySide6.QtCore import Qt, QTimer, QSize, QUrl, Signal, QRect, QPoint
 from core.database.chat_repository import ChatRepository
@@ -49,6 +49,7 @@ from utils.theme import (
     get_icon, TOOL_COLORS, get_accent_button_style,
     get_resolved_theme, theme_manager, configure_floating_menu
 )
+from utils.tool_catalog import build_continue_menu
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS.get("ai_assistant", "#22C55E")  # Verde Verdant
@@ -63,7 +64,10 @@ class UserMessageBubble(QFrame):
 
     def __init__(self, text: str, attached_file: Optional[str] = None, file_count: int = 1, parent=None):
         super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.file_pill = None
+        self._attached_file = attached_file
+        self._file_count = file_count
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 10, 14, 10)
@@ -71,13 +75,13 @@ class UserMessageBubble(QFrame):
 
         header = QHBoxLayout()
         header.addStretch()
-        lbl_user = QLabel(tr("ai_assistant.bubble_you", "Tú"))
-        lbl_user.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
-        icon_user = QLabel()
-        icon_user.setPixmap(get_icon("fa5s.user", color=ACCENT).pixmap(14, 14))
-        icon_user.setStyleSheet("background: transparent; border: none;")
-        header.addWidget(lbl_user)
-        header.addWidget(icon_user)
+        self.lbl_user = QLabel(tr("ai_assistant.bubble_you", "Tú"))
+        self.lbl_user.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
+        self.icon_user = QLabel()
+        self.icon_user.setPixmap(get_icon("fa5s.user", color=ACCENT).pixmap(14, 14))
+        self.icon_user.setStyleSheet("background: transparent; border: none;")
+        header.addWidget(self.lbl_user)
+        header.addWidget(self.icon_user)
         layout.addLayout(header)
 
         self.msg_lbl = QLabel(text)
@@ -93,14 +97,27 @@ class UserMessageBubble(QFrame):
             pill_icon = QLabel()
             pill_icon.setPixmap(get_icon("fa5s.layer-group" if file_count > 1 else "fa5s.file-alt", color=ACCENT).pixmap(14, 14))
             pill_icon.setStyleSheet("background: transparent; border: none;")
-            label_str = f"{Path(attached_file).name} (+{file_count - 1} más)" if file_count > 1 else Path(attached_file).name
-            self.pill_text = QLabel(label_str)
+            self.pill_text = QLabel(self._format_pill_text())
             pill_layout.addWidget(pill_icon)
             pill_layout.addWidget(self.pill_text)
             pill_layout.addStretch()
             layout.addWidget(self.file_pill)
 
         self.update_theme(get_resolved_theme())
+
+    def _format_pill_text(self) -> str:
+        if not self._attached_file:
+            return ""
+        base = Path(self._attached_file).name
+        if self._file_count > 1:
+            more = tr("ai_assistant.more_files", "(+{count} más)").format(count=self._file_count - 1)
+            return f"{base} {more}"
+        return base
+
+    def retranslate_ui(self, lang_code: str = None):
+        self.lbl_user.setText(tr("ai_assistant.bubble_you", "Tú"))
+        if self.file_pill and hasattr(self, "pill_text"):
+            self.pill_text.setText(self._format_pill_text())
 
     def update_theme(self, mode: str):
         if mode == "light":
@@ -111,6 +128,8 @@ class UserMessageBubble(QFrame):
                     border-radius: 14px;
                 }
             """)
+            self.lbl_user.setStyleSheet("color: #15803D; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
+            self.icon_user.setPixmap(get_icon("fa5s.user", color="#15803D").pixmap(14, 14))
             self.msg_lbl.setStyleSheet("color: #064E3B; font-size: 9.5pt; background: transparent; border: none;")
             if self.file_pill:
                 self.file_pill.setStyleSheet("""
@@ -127,6 +146,8 @@ class UserMessageBubble(QFrame):
                     border-radius: 14px;
                 }
             """)
+            self.lbl_user.setStyleSheet(f"color: {ACCENT}; font-size: 8pt; font-weight: 700; background: transparent; border: none;")
+            self.icon_user.setPixmap(get_icon("fa5s.user", color=ACCENT).pixmap(14, 14))
             self.msg_lbl.setStyleSheet("color: #FFFFFF; font-size: 9.5pt; background: transparent; border: none;")
             if self.file_pill:
                 self.file_pill.setStyleSheet("""
@@ -135,13 +156,18 @@ class UserMessageBubble(QFrame):
                     border-radius: 6px;
                 """)
                 self.pill_text.setStyleSheet("color: #D1D5DB; font-size: 8pt; font-weight: 600; background: transparent; border: none;")
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.update()
 
 
 class AIMessageBubble(QFrame):
     """Burbuja de respuesta de la IA con soporte de tarjetas de reporte, progreso y botones."""
 
-    def __init__(self, text: str, intent_badge: Optional[str] = None, parent=None):
+    def __init__(self, text: str, intent_badge: Optional[str] = None, parent=None, *, is_welcome: bool = False):
         super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._is_welcome = is_welcome
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setContentsMargins(14, 12, 14, 12)
         self.main_layout.setSpacing(8)
@@ -149,13 +175,13 @@ class AIMessageBubble(QFrame):
         # Header con icono de robot
         header = QHBoxLayout()
         header.setSpacing(8)
-        icon_ai = QLabel()
-        icon_ai.setPixmap(get_icon("fa5s.robot", color=ACCENT).pixmap(16, 16))
-        icon_ai.setStyleSheet("background: transparent; border: none;")
-        lbl_ai = QLabel(tr("ai_assistant.badge_offline", "Asistente IA • 100% Offline"))
-        lbl_ai.setStyleSheet(f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;")
-        header.addWidget(icon_ai)
-        header.addWidget(lbl_ai)
+        self.icon_ai = QLabel()
+        self.icon_ai.setPixmap(get_icon("fa5s.robot", color=ACCENT).pixmap(16, 16))
+        self.icon_ai.setStyleSheet("background: transparent; border: none;")
+        self.lbl_ai = QLabel(tr("ai_assistant.badge_offline", "Asistente IA • 100% Offline"))
+        self.lbl_ai.setStyleSheet(f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;")
+        header.addWidget(self.icon_ai)
+        header.addWidget(self.lbl_ai)
 
         self.badge = None
         if intent_badge:
@@ -181,6 +207,7 @@ class AIMessageBubble(QFrame):
 
         # Contenedor para tarjeta de reporte de auditoría (oculto por defecto)
         self.report_container = QWidget()
+        self.report_container.setStyleSheet("background: transparent; border: none;")
         self.report_layout = QVBoxLayout(self.report_container)
         self.report_layout.setContentsMargins(0, 4, 0, 4)
         self.report_layout.setSpacing(8)
@@ -198,6 +225,7 @@ class AIMessageBubble(QFrame):
 
         # Contenedor para múltiples archivos generados (2 a 10 archivos)
         self.multi_files_container = QWidget()
+        self.multi_files_container.setStyleSheet("background: transparent; border: none;")
         self.multi_files_layout = QVBoxLayout(self.multi_files_container)
         self.multi_files_layout.setContentsMargins(0, 4, 0, 4)
         self.multi_files_layout.setSpacing(6)
@@ -208,6 +236,7 @@ class AIMessageBubble(QFrame):
         self.actions_row = QHBoxLayout()
         self.actions_row.setSpacing(8)
         self.actions_widget = QWidget()
+        self.actions_widget.setStyleSheet("background: transparent; border: none;")
         self.actions_widget.setLayout(self.actions_row)
         self.actions_widget.hide()
         self.main_layout.addWidget(self.actions_widget)
@@ -216,6 +245,23 @@ class AIMessageBubble(QFrame):
         self._current_report = None
 
         self.update_theme(get_resolved_theme())
+
+    def retranslate_ui(self, lang_code: str = None):
+        """Actualiza textos traducibles de la burbuja (incluyendo la bienvenida inicial y acciones)."""
+        self.lbl_ai.setText(tr("ai_assistant.badge_offline", "Asistente IA • 100% Offline"))
+        if self._is_welcome:
+            self.msg_lbl.setText(
+                tr(
+                    "ai_assistant.welcome_msg",
+                    "¿En qué puedo ayudarte hoy?\n\n100% Privado y Offline • Analiza, redacta y consulta tus documentos.",
+                )
+            )
+            if self.badge is not None:
+                self.badge.setText(f"  {tr('ai_assistant.badge_ready', 'Listo')}  ")
+        if self._current_output:
+            self.attach_result_actions(self._current_output)
+        if self._current_report:
+            self.attach_inspector_report(self._current_report)
 
     def update_theme(self, mode: str):
         if mode == "light":
@@ -226,7 +272,9 @@ class AIMessageBubble(QFrame):
                     border-radius: 14px;
                 }
             """)
-            self.msg_lbl.setStyleSheet("color: #111827; font-size: 9.5pt; line-height: 1.4; background: transparent; border: none;")
+            self.lbl_ai.setStyleSheet("color: #15803D; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;")
+            self.icon_ai.setPixmap(get_icon("fa5s.robot", color="#16A34A").pixmap(16, 16))
+            self.msg_lbl.setStyleSheet("color: #0F172A; font-size: 9.5pt; line-height: 1.4; background: transparent; border: none;")
             self.prog_bar.setStyleSheet(f"""
                 QProgressBar {{
                     background-color: #E2E8F0;
@@ -239,9 +287,9 @@ class AIMessageBubble(QFrame):
                 }}
             """)
             if hasattr(self, "badge") and self.badge:
-                self.badge.setStyleSheet(f"""
+                self.badge.setStyleSheet("""
                     background-color: #DCFCE7;
-                    border: 1px solid {ACCENT};
+                    border: 1px solid #16A34A;
                     border-radius: 8px;
                     color: #15803D;
                     font-size: 7.5pt;
@@ -255,6 +303,8 @@ class AIMessageBubble(QFrame):
                     border-radius: 14px;
                 }
             """)
+            self.lbl_ai.setStyleSheet(f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;")
+            self.icon_ai.setPixmap(get_icon("fa5s.robot", color=ACCENT).pixmap(16, 16))
             self.msg_lbl.setStyleSheet("color: #F3F4F6; font-size: 9.5pt; line-height: 1.4; background: transparent; border: none;")
             self.prog_bar.setStyleSheet(f"""
                 QProgressBar {{
@@ -281,6 +331,10 @@ class AIMessageBubble(QFrame):
             self.attach_result_actions(self._current_output, theme_mode=mode)
         if hasattr(self, "_current_report") and self._current_report:
             self.attach_inspector_report(self._current_report, theme_mode=mode)
+
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.update()
 
     def show_progress(self, value: int):
         self.prog_bar.show()
@@ -335,15 +389,15 @@ class AIMessageBubble(QFrame):
         if risk_lvl == "Bajo":
             risk_color = "#22C55E"
             risk_icon = "fa5s.check-circle"
-            risk_text = "Riesgo Bajo • Documento Íntegro"
+            risk_text = tr("ai_chat_panel.risk_low", "Riesgo Bajo • Documento Íntegro")
         elif risk_lvl == "Medio":
             risk_color = "#0EA5E9"
             risk_icon = "fa5s.exclamation-triangle"
-            risk_text = "Riesgo Medio • Edición Mixta"
+            risk_text = tr("ai_chat_panel.risk_medium", "Riesgo Medio • Edición Mixta")
         else:
             risk_color = "#EF4444"
             risk_icon = "fa5s.exclamation-circle"
-            risk_text = "Riesgo Alto • Posible Copy-Paste"
+            risk_text = tr("ai_chat_panel.risk_high", "Riesgo Alto • Posible Copy-Paste")
 
         badge_risk = QFrame()
         badge_risk.setStyleSheet(f"""
@@ -392,20 +446,25 @@ class AIMessageBubble(QFrame):
             box.addStretch()
             meta_grid.addLayout(box, row_idx, col_idx)
 
-        _meta_row(0, 0, "fa5s.user", "Autor", meta.get("author", "N/A"))
-        _meta_row(0, 1, "fa5s.laptop-code", "Creador", meta.get("creator", "N/A"))
-        _meta_row(1, 0, "fa5s.print", "Productor", meta.get("producer", "N/A"))
-        _meta_row(1, 1, "fa5s.calendar-alt", "Modificación", meta.get("mod_date", "N/A"))
+        _meta_row(0, 0, "fa5s.user", tr("ai_chat_panel.meta_author", "Autor"), meta.get("author", "N/A"))
+        _meta_row(0, 1, "fa5s.laptop-code", tr("ai_chat_panel.meta_creator", "Creador"), meta.get("creator", "N/A"))
+        _meta_row(1, 0, "fa5s.print", tr("ai_chat_panel.meta_producer", "Productor"), meta.get("producer", "N/A"))
+        _meta_row(1, 1, "fa5s.calendar-alt", tr("ai_chat_panel.meta_modified", "Modificación"), meta.get("mod_date", "N/A"))
         card_layout.addLayout(meta_grid)
 
         fonts_info = report.get("fonts", {})
         total_f = fonts_info.get("total_fonts", 0)
-        font_samples = ", ".join(fonts_info.get("font_list", [])[:4]) or "Ninguna detectada"
+        font_samples = ", ".join(fonts_info.get("font_list", [])[:4]) or tr("ai_chat_panel.fonts_none", "Ninguna detectada")
         row_fonts = QHBoxLayout()
         ic_font = QLabel()
         ic_font.setPixmap(get_icon("fa5s.font", color=ACCENT).pixmap(14, 14))
         ic_font.setStyleSheet("background: transparent; border: none;")
-        lbl_fonts = QLabel(f"<b>Tipografías detectadas:</b> {total_f} fuentes ({font_samples})")
+        lbl_fonts = QLabel(
+            tr(
+                "ai_chat_panel.fonts_detected",
+                "<b>Tipografías detectadas:</b> {count} fuentes ({samples})",
+            ).format(count=total_f, samples=font_samples)
+        )
         lbl_fonts.setWordWrap(True)
         lbl_fonts.setStyleSheet(f"color: {txt_meta_col}; font-size: 8.5pt; background: transparent; border: none;")
         row_fonts.addWidget(ic_font)
@@ -419,15 +478,25 @@ class AIMessageBubble(QFrame):
         ic_eye = QLabel()
         ic_eye.setPixmap(get_icon("fa5s.eye-slash" if has_hidden else "fa5s.eye", color="#EF4444" if has_hidden else "#22C55E").pixmap(14, 14))
         ic_eye.setStyleSheet("background: transparent; border: none;")
-        txt_hidden = f"Alerta: micro-texto oculto detectado ({len(report.get('hidden_text_samples', []))})" if has_hidden else "Sin micro-texto oculto"
-        lbl_hidden = QLabel(f"<b>Texto Oculto:</b> {txt_hidden}")
+        txt_hidden = (
+            tr("ai_chat_panel.hidden_text_alert", "Alerta: micro-texto oculto detectado ({count})").format(
+                count=len(report.get("hidden_text_samples", []))
+            )
+            if has_hidden
+            else tr("ai_chat_panel.hidden_text_none", "Sin micro-texto oculto")
+        )
+        lbl_hidden = QLabel(f"<b>{tr('ai_chat_panel.hidden_text_label', 'Texto Oculto')}:</b> {txt_hidden}")
         lbl_hidden.setStyleSheet(f"color: {'#EF4444' if has_hidden else '#22C55E'}; font-size: 8.5pt; background: transparent; border: none;")
 
         ic_clone = QLabel()
         ic_clone.setPixmap(get_icon("fa5s.clone", color="#0EA5E9" if dup_count > 0 else "#22C55E").pixmap(14, 14))
         ic_clone.setStyleSheet("background: transparent; border: none;")
-        txt_dup = f"{dup_count} párrafos idénticos repetidos" if dup_count > 0 else "Sin duplicados anómalos"
-        lbl_dup = QLabel(f"<b>Duplicados:</b> {txt_dup}")
+        txt_dup = (
+            tr("ai_chat_panel.duplicates_found", "{count} párrafos idénticos repetidos").format(count=dup_count)
+            if dup_count > 0
+            else tr("ai_chat_panel.duplicates_none", "Sin duplicados anómalos")
+        )
+        lbl_dup = QLabel(f"<b>{tr('ai_chat_panel.duplicates_label', 'Duplicados')}:</b> {txt_dup}")
         lbl_dup.setStyleSheet(f"color: {'#0EA5E9' if dup_count > 0 else '#22C55E'}; font-size: 8.5pt; background: transparent; border: none;")
 
         row_anom.addWidget(ic_eye)
@@ -555,18 +624,11 @@ class AIMessageBubble(QFrame):
                 border-color: #22C55E;
             }}
         """)
-        menu = QMenu(self)
-        configure_floating_menu(menu)
-        tools = [
-            ("editor",   "fa5s.edit",                "Editor Visual", TOOL_COLORS.get("editor", "#06B6D4")),
-            ("compress", "fa5s.compress-arrows-alt", "Comprimir PDF", TOOL_COLORS.get("compress", "#22C55E")),
-            ("security", "fa5s.lock",                "Seguridad",     TOOL_COLORS.get("security", "#22C55E")),
-            ("convert",  "fa5s.exchange-alt",        "Conversiones",  TOOL_COLORS.get("convert", "#22C55E")),
-            ("organize", "fa5s.th-large",            "Organizar",     TOOL_COLORS.get("organize", "#22C55E")),
-        ]
-        for tid, ticon, tlabel, tcolor in tools:
-            act = menu.addAction(get_icon(ticon, color=tcolor), tlabel)
-            act.triggered.connect(lambda _, t=tid: pipeline_manager.transfer_to_tool(t, output_path))
+        menu = build_continue_menu(
+            self,
+            lambda tid, p=output_path: pipeline_manager.transfer_to_tool(tid, p),
+            current_tool_id="ai_assistant",
+        )
         btn_cont.setMenu(menu)
         self.actions_row.addWidget(btn_cont)
 
@@ -648,7 +710,7 @@ class AIMessageBubble(QFrame):
             btn_open.setFixedSize(32, 32)
             btn_open.setIcon(get_icon("fa5s.external-link-alt", color=ACCENT))
             btn_open.setIconSize(QSize(16, 16))
-            btn_open.setToolTip(f"Abrir {Path(fp).name}")
+            btn_open.setToolTip(f"{tr('buttons.open_file', 'Abrir Archivo')}: {Path(fp).name}")
             btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_open.setStyleSheet(f"""
                 QPushButton {{
@@ -738,18 +800,11 @@ class AIMessageBubble(QFrame):
                 border-color: #22C55E;
             }}
         """)
-        menu = QMenu(self)
-        configure_floating_menu(menu)
-        tools = [
-            ("editor",   "fa5s.edit",                "Editor Visual", TOOL_COLORS.get("editor", "#06B6D4")),
-            ("compress", "fa5s.compress-arrows-alt", "Comprimir PDF", TOOL_COLORS.get("compress", "#22C55E")),
-            ("security", "fa5s.lock",                "Seguridad",     TOOL_COLORS.get("security", "#22C55E")),
-            ("convert",  "fa5s.exchange-alt",        "Conversiones",  TOOL_COLORS.get("convert", "#22C55E")),
-            ("organize", "fa5s.th-large",            "Organizar",     TOOL_COLORS.get("organize", "#22C55E")),
-        ]
-        for tid, ticon, tlabel, tcolor in tools:
-            act = menu.addAction(get_icon(ticon, color=tcolor), tlabel)
-            act.triggered.connect(lambda _, t=tid: pipeline_manager.transfer_to_tool(t, file_list[0]))
+        menu = build_continue_menu(
+            self,
+            lambda tid, p=file_list[0]: pipeline_manager.transfer_to_tool(tid, p),
+            current_tool_id="ai_assistant",
+        )
         btn_cont.setMenu(menu)
         summary_row.addWidget(btn_cont)
         summary_row.addStretch()
@@ -1298,26 +1353,52 @@ class AIChatPanel(BasePanel):
         }
         self._waiting_parameter: Optional[str] = None
         self._pending_clarification: Optional[NLUResult] = None
+        self._threads_visible: bool = True
+        self._last_threads_width: int = 240
 
         self.setAcceptDrops(True)
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
-        theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
+
+    def _iter_chat_bubbles(self):
+        """Itera sobre todas las burbujas activas del área conversacional (bienvenida y mensajes)."""
+        if not hasattr(self, "chat_layout"):
+            return
+        for i in range(self.chat_layout.count()):
+            item = self.chat_layout.itemAt(i)
+            if not item:
+                continue
+            w = item.widget()
+            if w is not None and isinstance(w, (AIMessageBubble, UserMessageBubble)):
+                yield w
+                continue
+            row_layout = item.layout()
+            if row_layout is not None:
+                for j in range(row_layout.count()):
+                    child = row_layout.itemAt(j)
+                    if child:
+                        cw = child.widget()
+                        if cw is not None and isinstance(cw, (AIMessageBubble, UserMessageBubble)):
+                            yield cw
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del asistente IA al cambiar de idioma."""
         self.lbl_title.setText(tr("panels.ai_assistant.title", "Asistente IA Offline"))
         self.lbl_subtitle.setText(tr("panels.ai_assistant.subtitle", "Inteligencia documental 100% offline y privada — Cero dependencias en la nube (Onyx)"))
         if hasattr(self, "btn_help"):
-            self.btn_help.setText(tr("ai_assistant.btn_what_can_i_do", "¿Qué puedo hacer?"))
-            self.btn_help.setToolTip(tr("ai_assistant.tooltip_help", "Ver guía completa de capacidades del Asistente IA (AI04)"))
+            self.btn_help.setText("")
+            help_tip = tr("ai_assistant.tooltip_help", "¿Qué puedo hacer? — Ver capacidades del Asistente IA")
+            self.btn_help.setToolTip(help_tip)
+            self.btn_help.setAccessibleName(help_tip)
         if hasattr(self, "btn_clear_chat"):
-            self.btn_clear_chat.setText(tr("ai_assistant.btn_clear", "Limpiar"))
-            self.btn_clear_chat.setToolTip(tr("ai_assistant.tooltip_clear", "Limpiar mensajes en pantalla"))
+            self.btn_clear_chat.setText("")
+            clear_tip = tr("ai_assistant.tooltip_clear", "Limpiar conversación en pantalla")
+            self.btn_clear_chat.setToolTip(clear_tip)
+            self.btn_clear_chat.setAccessibleName(clear_tip)
         if hasattr(self, "btn_toggle_threads"):
-            self.btn_toggle_threads.setText(tr("ai_assistant.btn_history", "Historial"))
-            self.btn_toggle_threads.setToolTip(tr("ai_assistant.tooltip_history", "Mostrar/Ocultar panel lateral de historial"))
+            self.btn_toggle_threads.setText("")
+            self._sync_toggle_threads_visual(get_resolved_theme())
         if hasattr(self, "btn_attach"):
             self.btn_attach.setToolTip(tr("ai_assistant.tooltip_attach", "Adjuntar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)"))
         if hasattr(self, "txt_input"):
@@ -1329,6 +1410,9 @@ class AIChatPanel(BasePanel):
         for btn in getattr(self, "_chip_buttons", []):
             if hasattr(btn, "_i18n_key"):
                 btn.setText(tr(btn._i18n_key, getattr(btn, "_default_prompt", "")))
+        for bubble in self._iter_chat_bubbles():
+            if hasattr(bubble, "retranslate_ui"):
+                bubble.retranslate_ui(lang_code)
         if hasattr(self, "threads_widget") and hasattr(self.threads_widget, "retranslate_ui"):
             self.threads_widget.retranslate_ui(lang_code)
         if hasattr(self, "attachment_dock") and hasattr(self.attachment_dock, "retranslate_ui"):
@@ -1358,20 +1442,108 @@ class AIChatPanel(BasePanel):
         dlg = AIHelpDialog(self.window() if self.window() else self)
         dlg.exec()
 
+    def _sync_toggle_threads_visual(self, mode: str):
+        """Actualiza icono, estilo Onyx compacto solo-icono y tooltip accesible del toggle de Chats."""
+        if not hasattr(self, "btn_toggle_threads"):
+            return
+        is_light = mode == "light"
+        expanded = self._threads_visible
+        tip = (
+            tr("ai_assistant.tooltip_collapse_threads", "Ocultar chats")
+            if expanded
+            else tr("ai_assistant.tooltip_expand_threads", "Mostrar chats")
+        )
+        self.btn_toggle_threads.setText("")
+        self.btn_toggle_threads.setToolTip(tip)
+        self.btn_toggle_threads.setAccessibleName(tip)
+
+        icon_name = "fa5s.columns" if expanded else "fa5s.chevron-right"
+        if is_light:
+            icon_col = "#16A34A" if expanded else "#475569"
+            self.btn_toggle_threads.setIcon(get_icon(icon_name, color=icon_col))
+            self.btn_toggle_threads.setStyleSheet("""
+                QPushButton {
+                    background-color: #F1F5F9;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 6px;
+                    padding: 0px;
+                }
+                QPushButton:checked {
+                    background-color: #DCFCE7;
+                    border-color: #16A34A;
+                }
+                QPushButton:hover {
+                    border-color: #22C55E;
+                    background-color: #E2E8F0;
+                }
+                QPushButton:checked:hover {
+                    background-color: #BBF7D0;
+                }
+            """)
+        else:
+            icon_col = ACCENT if expanded else "#94A3B8"
+            self.btn_toggle_threads.setIcon(get_icon(icon_name, color=icon_col))
+            self.btn_toggle_threads.setStyleSheet("""
+                QPushButton {
+                    background-color: #202023;
+                    border: 1px solid #27272A;
+                    border-radius: 6px;
+                    padding: 0px;
+                }
+                QPushButton:checked {
+                    background-color: #143D2A;
+                    border-color: #22C55E;
+                }
+                QPushButton:hover {
+                    border-color: #22C55E;
+                    background-color: #27272A;
+                }
+                QPushButton:checked:hover {
+                    background-color: #194D35;
+                }
+            """)
+
+    def set_threads_panel_visible(self, visible: bool):
+        """Muestra u oculta el panel lateral de Chats restaurando/liberando el ancho conversacional."""
+        visible = bool(visible)
+        if not visible and self._threads_visible:
+            cur_w = self.threads_widget.width()
+            if cur_w >= self.threads_widget.minimumWidth():
+                self._last_threads_width = cur_w
+
+        self._threads_visible = visible
+        self.threads_widget.setVisible(visible)
+
+        if hasattr(self, "main_splitter"):
+            total_w = max(self.main_splitter.width(), self.width(), 640)
+            if visible:
+                restored = max(
+                    self.threads_widget.minimumWidth(),
+                    min(self._last_threads_width or 240, self.threads_widget.maximumWidth()),
+                )
+                self.main_splitter.setSizes([restored, max(320, total_w - restored)])
+            else:
+                self.main_splitter.setSizes([0, total_w])
+
+        if hasattr(self, "btn_toggle_threads"):
+            self.btn_toggle_threads.blockSignals(True)
+            self.btn_toggle_threads.setChecked(visible)
+            self.btn_toggle_threads.blockSignals(False)
+            self._sync_toggle_threads_visual(get_resolved_theme())
+
     def _toggle_threads_panel(self):
         """Alterna la visibilidad del panel lateral de historial de conversaciones."""
-        vis = not self.threads_widget.isVisible()
-        self.threads_widget.setVisible(vis)
-        self.btn_toggle_threads.setChecked(vis)
+        self.set_threads_panel_visible(not self._threads_visible)
 
     def _show_clean_welcome(self):
         """Muestra el saludo limpio inicial erradicando el muro de texto (AI04)."""
         row = QHBoxLayout()
         bubble = AIMessageBubble(
             tr("ai_assistant.welcome_msg", "¿En qué puedo ayudarte hoy?\n\n100% Privado y Offline • Analiza, redacta y consulta tus documentos."),
-            intent_badge=tr("ai_assistant.badge_ready", "Listo")
+            intent_badge=tr("ai_assistant.badge_ready", "Listo"),
+            is_welcome=True,
         )
-        bubble.setMaximumWidth(700)
+        bubble.setMaximumWidth(860)
         row.addWidget(bubble)
         row.addStretch()
         self.chat_layout.addLayout(row)
@@ -1430,17 +1602,12 @@ class AIChatPanel(BasePanel):
             self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #64748B; background: transparent; border: none;")
             if hasattr(self, "sep"):
                 self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
-            sec_btn_qss = """
+            icon_btn_qss = """
                 QPushButton {
                     background-color: #F1F5F9;
                     border: 1px solid #CBD5E1;
                     border-radius: 6px;
-                    color: #0F172A;
-                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                    font-size: 13px;
-                    font-weight: 500;
-                    padding: 6px 14px;
-                    min-height: 34px;
+                    padding: 0px;
                 }
                 QPushButton:hover {
                     border-color: #22C55E;
@@ -1448,10 +1615,10 @@ class AIChatPanel(BasePanel):
                 }
             """
             if hasattr(self, "btn_clear_chat"):
-                self.btn_clear_chat.setStyleSheet(sec_btn_qss)
+                self.btn_clear_chat.setStyleSheet(icon_btn_qss)
                 self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#334155"))
             if hasattr(self, "btn_new_chat"):
-                self.btn_new_chat.setStyleSheet(sec_btn_qss)
+                self.btn_new_chat.setStyleSheet(icon_btn_qss)
                 self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
             if hasattr(self, "btn_attach"):
                 self.btn_attach.setStyleSheet("""
@@ -1540,17 +1707,12 @@ class AIChatPanel(BasePanel):
             self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;")
             if hasattr(self, "sep"):
                 self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-            dark_sec_qss = """
+            dark_icon_qss = """
                 QPushButton {
                     background-color: #202023;
                     border: 1px solid #27272A;
                     border-radius: 6px;
-                    color: #FFFFFF;
-                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                    font-size: 13px;
-                    font-weight: 500;
-                    padding: 6px 14px;
-                    min-height: 34px;
+                    padding: 0px;
                 }
                 QPushButton:hover {
                     border-color: #22C55E;
@@ -1558,10 +1720,10 @@ class AIChatPanel(BasePanel):
                 }
             """
             if hasattr(self, "btn_clear_chat"):
-                self.btn_clear_chat.setStyleSheet(dark_sec_qss)
+                self.btn_clear_chat.setStyleSheet(dark_icon_qss)
                 self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
             if hasattr(self, "btn_new_chat"):
-                self.btn_new_chat.setStyleSheet(dark_sec_qss)
+                self.btn_new_chat.setStyleSheet(dark_icon_qss)
                 self.btn_new_chat.setIcon(get_icon("fa5s.plus-circle", color=ACCENT))
             if hasattr(self, "btn_attach"):
                 self.btn_attach.setStyleSheet("""
@@ -1657,97 +1819,55 @@ class AIChatPanel(BasePanel):
                         background-color: #F1F5F9;
                         border: 1px solid #CBD5E1;
                         border-radius: 6px;
-                        color: #0F172A;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 6px 14px;
-                        min-height: 32px;
+                        padding: 0px;
                     }
                     QPushButton:hover {
                         border-color: #22C55E;
                         background-color: #E2E8F0;
                     }
                 """)
-                self.btn_help.setIcon(get_icon("fa5s.info-circle", color=ACCENT))
+                self.btn_help.setIcon(get_icon("fa5s.question-circle", color="#16A34A"))
             else:
                 self.btn_help.setStyleSheet("""
                     QPushButton {
                         background-color: #202023;
                         border: 1px solid #27272A;
                         border-radius: 6px;
-                        color: #FFFFFF;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 6px 14px;
-                        min-height: 32px;
+                        padding: 0px;
                     }
                     QPushButton:hover {
                         border-color: #22C55E;
                         background-color: #27272A;
                     }
                 """)
-                self.btn_help.setIcon(get_icon("fa5s.info-circle", color=ACCENT))
+                self.btn_help.setIcon(get_icon("fa5s.question-circle", color=ACCENT))
+        if hasattr(self, "main_splitter"):
+            handle_col = "#E2E8F0" if mode == "light" else "#27272A"
+            self.main_splitter.setStyleSheet(
+                f"QSplitter::handle {{ background-color: {handle_col}; width: 1px; }}"
+            )
+        if hasattr(self, "lbl_title"):
+            title_col = "#16A34A" if mode == "light" else ACCENT
+            self.lbl_title.setStyleSheet(
+                f"font-size: 16pt; font-weight: 700; color: {title_col}; background: transparent; border: none;"
+            )
+        if hasattr(self, "chat_container"):
+            self.chat_container.setStyleSheet("background: transparent; border: none;")
         if hasattr(self, "btn_toggle_threads"):
-            if mode == "light":
-                self.btn_toggle_threads.setStyleSheet("""
-                    QPushButton {
-                        background-color: #F1F5F9;
-                        border: 1px solid #CBD5E1;
-                        border-radius: 6px;
-                        color: #0F172A;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 6px 14px;
-                        min-height: 32px;
-                    }
-                    QPushButton:hover {
-                        border-color: #22C55E;
-                        background-color: #E2E8F0;
-                    }
-                """)
-            else:
-                self.btn_toggle_threads.setStyleSheet("""
-                    QPushButton {
-                        background-color: #202023;
-                        border: 1px solid #27272A;
-                        border-radius: 6px;
-                        color: #FFFFFF;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 6px 14px;
-                        min-height: 32px;
-                    }
-                    QPushButton:hover {
-                        border-color: #22C55E;
-                        background-color: #27272A;
-                    }
-                """)
-        if hasattr(self, "chat_layout"):
-            for i in range(self.chat_layout.count()):
-                item = self.chat_layout.itemAt(i)
-                if not item:
-                    continue
-                w = item.widget()
-                if w is not None and hasattr(w, "update_theme"):
-                    w.update_theme(mode)
-                    continue
-                row_layout = item.layout()
-                if row_layout is not None:
-                    for j in range(row_layout.count()):
-                        child = row_layout.itemAt(j)
-                        if child:
-                            cw = child.widget()
-                            if cw is not None and hasattr(cw, "update_theme"):
-                                cw.update_theme(mode)
+            self._sync_toggle_threads_visual(mode)
+        for bubble in self._iter_chat_bubbles():
+            if hasattr(bubble, "update_theme"):
+                bubble.update_theme(mode)
 
     def _setup_ui(self):
         outer_layout = QHBoxLayout(self)
         outer_layout.setContentsMargins(0, 0, 0, 0)
         outer_layout.setSpacing(0)
+
+        # ── Splitter horizontal: Panel lateral de Chats + Área conversacional ──
+        self.main_splitter = QSplitter(Qt.Orientation.Horizontal, self)
+        self.main_splitter.setChildrenCollapsible(False)
+        self.main_splitter.setHandleWidth(1)
 
         # ── Panel lateral de historial de conversaciones con FTS5 (Sprint 9B - AI02) ──
         self.threads_widget = ChatThreadsWidget(repository=self.chat_repo, parent=self)
@@ -1757,16 +1877,35 @@ class AIChatPanel(BasePanel):
             pass
         self.threads_widget.btn_new_conversation.clicked.connect(lambda: self.create_new_chat())
         self.threads_widget.conversation_selected.connect(self._on_conversation_selected)
-        outer_layout.addWidget(self.threads_widget)
+        self.threads_widget.collapse_requested.connect(self._toggle_threads_panel)
+        self.main_splitter.addWidget(self.threads_widget)
 
         # ── Contenedor principal de Chat ──
-        chat_pane = QWidget()
+        self.chat_pane = QWidget()
+        chat_pane = self.chat_pane
         main_layout = QVBoxLayout(chat_pane)
         main_layout.setContentsMargins(20, 16, 20, 16)
         main_layout.setSpacing(8)
 
         # ── Encabezado ──
         header_row = QHBoxLayout()
+        header_row.setSpacing(10)
+
+        # Toggle de panel lateral de Chats anclado en el BORDE IZQUIERDO del área de chat
+        self.btn_toggle_threads = QPushButton("")
+        self.btn_toggle_threads.setObjectName("btn_toggle_threads")
+        self.btn_toggle_threads.setIcon(get_icon("fa5s.columns", color=ACCENT))
+        self.btn_toggle_threads.setIconSize(QSize(15, 15))
+        self.btn_toggle_threads.setFixedSize(34, 34)
+        self.btn_toggle_threads.setCheckable(True)
+        self.btn_toggle_threads.setChecked(True)
+        toggle_tip = tr("ai_assistant.tooltip_collapse_threads", "Ocultar chats")
+        self.btn_toggle_threads.setToolTip(toggle_tip)
+        self.btn_toggle_threads.setAccessibleName(toggle_tip)
+        self.btn_toggle_threads.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_toggle_threads.clicked.connect(lambda _checked=False: self._toggle_threads_panel())
+        header_row.addWidget(self.btn_toggle_threads, 0, Qt.AlignmentFlag.AlignVCenter)
+
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
 
@@ -1791,33 +1930,31 @@ class AIChatPanel(BasePanel):
         title_box.addWidget(self.lbl_subtitle)
         header_row.addLayout(title_box, 1)
 
-        # Botones de cabecera: Ayuda contextual permanente + Nuevo Chat + Limpiar + Historial
-        self.btn_help = QPushButton(tr("ai_assistant.btn_what_can_i_do", "¿Qué puedo hacer?"))
-        self.btn_help.setIcon(get_icon("fa5s.info-circle", color=ACCENT))
-        self.btn_help.setMinimumHeight(32)
-        self.btn_help.setToolTip(tr("ai_assistant.tooltip_help", "Ver guía completa de capacidades del Asistente IA (AI04)"))
+        # Botones compactos solo-icono a la derecha: Ayuda contextual + Limpiar conversación
+        self.btn_help = QPushButton("")
+        self.btn_help.setObjectName("btn_ai_help")
+        self.btn_help.setIcon(get_icon("fa5s.question-circle", color=ACCENT))
+        self.btn_help.setIconSize(QSize(15, 15))
+        self.btn_help.setFixedSize(34, 34)
+        help_tip = tr("ai_assistant.tooltip_help", "¿Qué puedo hacer? — Ver capacidades del Asistente IA")
+        self.btn_help.setToolTip(help_tip)
+        self.btn_help.setAccessibleName(help_tip)
         self.btn_help.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_help.clicked.connect(self._open_help_dialog)
 
-        self.btn_clear_chat = QPushButton(tr("ai_assistant.btn_clear", "Limpiar"))
+        self.btn_clear_chat = QPushButton("")
+        self.btn_clear_chat.setObjectName("btn_clear_chat")
         self.btn_clear_chat.setIcon(get_icon("fa5s.broom", color="#ABABAB"))
-        self.btn_clear_chat.setMinimumHeight(32)
-        self.btn_clear_chat.setToolTip(tr("ai_assistant.tooltip_clear", "Limpiar mensajes en pantalla"))
+        self.btn_clear_chat.setIconSize(QSize(15, 15))
+        self.btn_clear_chat.setFixedSize(34, 34)
+        clear_tip = tr("ai_assistant.tooltip_clear", "Limpiar conversación en pantalla")
+        self.btn_clear_chat.setToolTip(clear_tip)
+        self.btn_clear_chat.setAccessibleName(clear_tip)
         self.btn_clear_chat.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear_chat.clicked.connect(self._clear_chat)
 
-        self.btn_toggle_threads = QPushButton(tr("ai_assistant.btn_history", "Historial"))
-        self.btn_toggle_threads.setIcon(get_icon("fa5s.history", color="#ABABAB"))
-        self.btn_toggle_threads.setMinimumHeight(32)
-        self.btn_toggle_threads.setCheckable(True)
-        self.btn_toggle_threads.setChecked(True)
-        self.btn_toggle_threads.setToolTip(tr("ai_assistant.tooltip_history", "Mostrar/Ocultar panel lateral de historial"))
-        self.btn_toggle_threads.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_toggle_threads.clicked.connect(self._toggle_threads_panel)
-
-        header_row.addWidget(self.btn_help)
-        header_row.addWidget(self.btn_clear_chat)
-        header_row.addWidget(self.btn_toggle_threads)
+        header_row.addWidget(self.btn_help, 0, Qt.AlignmentFlag.AlignVCenter)
+        header_row.addWidget(self.btn_clear_chat, 0, Qt.AlignmentFlag.AlignVCenter)
         main_layout.addLayout(header_row)
 
         self.sep = QFrame()
@@ -1957,7 +2094,11 @@ class AIChatPanel(BasePanel):
         input_row.addWidget(self.btn_send)
         main_layout.addLayout(input_row)
 
-        outer_layout.addWidget(chat_pane, 1)
+        self.main_splitter.addWidget(chat_pane)
+        self.main_splitter.setStretchFactor(0, 0)
+        self.main_splitter.setStretchFactor(1, 1)
+        self.main_splitter.setSizes([self._last_threads_width, 760])
+        outer_layout.addWidget(self.main_splitter, 1)
 
         # Mensaje de bienvenida inicial limpio y cálido (AI04 - Sin muro de texto)
         self._show_clean_welcome()
@@ -2085,15 +2226,22 @@ class AIChatPanel(BasePanel):
 
     def _choose_file(self):
         initial_dir = get_default_open_dir()
+        all_supported = tr(
+            "ai_chat_panel.filter_all_supported",
+            "Todos los formatos compatibles (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)",
+        )
         filepaths, _ = QFileDialog.getOpenFileNames(
             self,
-            "Seleccionar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+            tr(
+                "ai_chat_panel.dialog_select_files",
+                "Seleccionar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+            ),
             initial_dir,
-            "Todos los formatos compatibles (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls);;"
-            "Archivos PDF (*.pdf);;"
-            "Documentos Markdown (*.md *.markdown);;"
-            "Imágenes (*.png *.jpg *.jpeg *.webp *.bmp);;"
-            "Documentos Office (*.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
+            f"{all_supported};;"
+            "PDF (*.pdf);;"
+            f"{tr('convert.filter_markdown', 'Documentos Markdown (*.md *.markdown)')};;"
+            "Images (*.png *.jpg *.jpeg *.webp *.bmp);;"
+            "Office (*.pptx *.ppt *.docx *.doc *.xlsx *.xls)"
         )
         if filepaths:
             remember_last_open_dir(filepaths[0])
@@ -2120,7 +2268,11 @@ class AIChatPanel(BasePanel):
             if ext == ".pdf":
                 valid, error = validate_pdf_file(fp)
                 if not valid:
-                    QMessageBox.warning(self, "Archivo PDF no válido", f"{Path(fp).name}: {error}")
+                    QMessageBox.warning(
+                        self,
+                        tr("ai_chat_panel.invalid_pdf_title", "Archivo PDF no válido"),
+                        f"{Path(fp).name}: {error}",
+                    )
                     continue
             elif ext not in SUPPORTED_MULTIFORMAT_EXTS:
                 continue
@@ -2218,9 +2370,13 @@ class AIChatPanel(BasePanel):
             self.attachment_dock.clear_file()
         self.txt_input.clear()
         self.output_name_bar.name_edit.clear()
-        self.output_name_bar.set_suggested_name("Documento_Procesado", ".pdf")
+        self.output_name_bar.set_suggested_name(
+            tr("ai_assistant.default_output_name", "Documento_Procesado"), ".pdf"
+        )
 
-        new_conv_id = self.threads_widget.create_conversation("Nueva conversación")
+        new_conv_id = self.threads_widget.create_conversation(
+            tr("ai_assistant.default_conversation_title", "Nueva conversación")
+        )
         self._current_conversation_id = new_conv_id
 
         while self.chat_layout.count() > 0:

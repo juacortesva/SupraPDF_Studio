@@ -6,15 +6,108 @@ from typing import Optional, List, Dict, Any
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
     QLineEdit, QListWidget, QListWidgetItem, QLabel,
-    QMenu, QInputDialog, QMessageBox, QFrame
+    QMenu, QInputDialog, QMessageBox, QFrame, QToolButton,
+    QStyledItemDelegate, QStyleOptionViewItem, QStyle
 )
-from PySide6.QtCore import Qt, Signal, QSize
+from PySide6.QtCore import Qt, Signal, QSize, QRect, QRectF
+from PySide6.QtGui import QColor, QPainter, QBrush, QFont
 import qtawesome as qta
 from core.database.chat_repository import ChatRepository
 from core.i18n import i18n, tr
-from utils.theme import get_resolved_theme, TOOL_COLORS
+from utils.theme import get_resolved_theme, get_icon, TOOL_COLORS, configure_floating_menu
 
 ACCENT = TOOL_COLORS.get("ai_assistant", "#22C55E")
+ROLE_FULL_TITLE = Qt.ItemDataRole.UserRole + 1
+
+
+class ChatThreadItemDelegate(QStyledItemDelegate):
+    """Dibuja hilos de conversación con elisión responsiva (Qt.ElideRight) respecto al viewport real."""
+
+    _PAD_X = 8
+    _PAD_Y = 4
+    _ICON_SIZE = 14
+    _ICON_GAP = 8
+    _RIGHT_GUTTER = 6
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._is_dark = get_resolved_theme() == "dark"
+
+    def set_dark(self, is_dark: bool):
+        self._is_dark = bool(is_dark)
+
+    def compute_available_text_width(self, option: QStyleOptionViewItem, has_icon: bool = True) -> int:
+        row_w = option.rect.width()
+        widget = option.widget
+        if widget is not None and hasattr(widget, "viewport") and widget.viewport() is not None:
+            vp_w = widget.viewport().width()
+            if vp_w > 0:
+                row_w = min(row_w, vp_w) if row_w > 0 else vp_w
+        icon_reserve = (self._ICON_SIZE + self._ICON_GAP) if has_icon else 0
+        avail = row_w - (self._PAD_X * 2) - icon_reserve - self._RIGHT_GUTTER
+        return max(24, avail)
+
+    @staticmethod
+    def elide_title(text: str, font_metrics, avail_width: int) -> str:
+        return font_metrics.elidedText(text or "", Qt.TextElideMode.ElideRight, max(24, avail_width))
+
+    def sizeHint(self, option, index) -> QSize:
+        widget = option.widget
+        vw = widget.viewport().width() if widget is not None and hasattr(widget, "viewport") and widget.viewport() is not None else 180
+        return QSize(max(60, vw), 34)
+
+    def paint(self, painter: QPainter, option, index):
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+
+        is_selected = bool(opt.state & QStyle.StateFlag.State_Selected)
+        is_hovered = bool(opt.state & QStyle.StateFlag.State_MouseOver)
+
+        bg_rect = QRectF(opt.rect).adjusted(1.0, 1.0, -1.0, -1.0)
+        if is_selected:
+            bg_col = QColor("#143D2A") if self._is_dark else QColor("#DCFCE7")
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(bg_col))
+            painter.drawRoundedRect(bg_rect, 6.0, 6.0)
+        elif is_hovered:
+            bg_col = QColor("#27272A") if self._is_dark else QColor("#F1F5F9")
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(bg_col))
+            painter.drawRoundedRect(bg_rect, 6.0, 6.0)
+
+        has_icon = not opt.icon.isNull()
+        x = opt.rect.left() + self._PAD_X
+        if has_icon:
+            iy = opt.rect.top() + (opt.rect.height() - self._ICON_SIZE) // 2
+            icon_rect = QRect(x, iy, self._ICON_SIZE, self._ICON_SIZE)
+            opt.icon.paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter)
+            x += self._ICON_SIZE + self._ICON_GAP
+
+        font = QFont(opt.font)
+        font.setPointSizeF(9.0)
+        font.setWeight(QFont.Weight.DemiBold if is_selected else QFont.Weight.Normal)
+        painter.setFont(font)
+
+        if is_selected:
+            txt_col = QColor("#22C55E") if self._is_dark else QColor("#15803D")
+        else:
+            txt_col = QColor("#E4E4E7") if self._is_dark else QColor("#334155")
+        painter.setPen(txt_col)
+
+        avail_w = self.compute_available_text_width(opt, has_icon=has_icon)
+        raw_text = opt.text or index.data(ROLE_FULL_TITLE) or ""
+        elided = self.elide_title(raw_text, painter.fontMetrics(), avail_w)
+
+        text_rect = QRect(x, opt.rect.top(), avail_w, opt.rect.height())
+        painter.drawText(
+            text_rect,
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextSingleLine,
+            elided,
+        )
+        painter.restore()
 
 
 class ChatThreadsWidget(QWidget):
@@ -23,12 +116,15 @@ class ChatThreadsWidget(QWidget):
     conversation_selected = Signal(str)  # conversation_id
     conversation_created = Signal(str)   # new conversation_id
     conversation_deleted = Signal(str)   # deleted conversation_id
+    collapse_requested = Signal()
 
     def __init__(self, repository: Optional[ChatRepository] = None, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.repo = repository or ChatRepository()
         self._current_conv_id: Optional[str] = None
-        self.setFixedWidth(240)
+        self.setMinimumWidth(200)
+        self.setMaximumWidth(360)
+        self.resize(240, self.height())
 
         self._setup_ui()
         self.refresh_list()
@@ -37,6 +133,12 @@ class ChatThreadsWidget(QWidget):
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel lateral de hilos al cambiar de idioma."""
+        if hasattr(self, "lbl_header"):
+            self.lbl_header.setText(tr("ai_assistant.threads_title", "Chats"))
+        if hasattr(self, "btn_collapse"):
+            tip = tr("ai_assistant.tooltip_collapse_threads", "Ocultar chats")
+            self.btn_collapse.setToolTip(tip)
+            self.btn_collapse.setAccessibleName(tip)
         self.btn_new_chat.setText(tr("ai_assistant.new_conversation", "+ Nueva Conversación"))
         self.search_input.setPlaceholderText(tr("ai_assistant.search_placeholder", "Buscar en historial..."))
         self.refresh_list(self.search_input.text() if hasattr(self, "search_input") else "")
@@ -46,10 +148,38 @@ class ChatThreadsWidget(QWidget):
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(8)
 
+        # 0. Cabecera compacta del panel lateral de Chats con botón de contraer
+        header_row = QHBoxLayout()
+        header_row.setContentsMargins(2, 0, 0, 0)
+        header_row.setSpacing(6)
+
+        self.icon_header = QLabel()
+        self.icon_header.setPixmap(get_icon("fa5s.comments", color=ACCENT).pixmap(14, 14))
+        self.icon_header.setStyleSheet("background: transparent; border: none;")
+        header_row.addWidget(self.icon_header)
+
+        self.lbl_header = QLabel(tr("ai_assistant.threads_title", "Chats"))
+        self.lbl_header.setStyleSheet("font-size: 9.5pt; font-weight: 700; color: #E4E4E7; background: transparent; border: none;")
+        header_row.addWidget(self.lbl_header)
+        header_row.addStretch()
+
+        self.btn_collapse = QToolButton()
+        self.btn_collapse.setObjectName("btn_collapse_threads")
+        self.btn_collapse.setFixedSize(26, 26)
+        self.btn_collapse.setIconSize(QSize(13, 13))
+        self.btn_collapse.setCursor(Qt.CursorShape.PointingHandCursor)
+        collapse_tip = tr("ai_assistant.tooltip_collapse_threads", "Ocultar chats")
+        self.btn_collapse.setToolTip(collapse_tip)
+        self.btn_collapse.setAccessibleName(collapse_tip)
+        self.btn_collapse.clicked.connect(self.collapse_requested.emit)
+        header_row.addWidget(self.btn_collapse)
+
+        layout.addLayout(header_row)
+
         # 1. Botón + Nueva Conversación
         self.btn_new_chat = QPushButton(tr("ai_assistant.new_conversation", "+ Nueva Conversación"))
         self.btn_new_conversation = self.btn_new_chat
-        self.btn_new_chat.setIcon(qta.icon("fa5s.plus", color="#FFFFFF"))
+        self.btn_new_chat.setIcon(get_icon("fa5s.plus", color="#FFFFFF"))
         self.btn_new_chat.setMinimumHeight(34)
         self.btn_new_chat.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_new_chat.setStyleSheet(f"""
@@ -93,14 +223,23 @@ class ChatThreadsWidget(QWidget):
         layout.addWidget(self.search_input)
 
         # Separador sutil
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        layout.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        layout.addWidget(self.sep)
 
-        # 3. Lista de Conversaciones
+        # 3. Lista de Conversaciones (con elisión responsiva Qt.ElideRight y sin scroll horizontal)
         self.list_widget = QListWidget()
         self.list_widget.setFrameShape(QFrame.Shape.NoFrame)
+        self.list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list_widget.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.list_widget.setUniformItemSizes(True)
+        self.list_widget.setMouseTracking(True)
+        self.item_delegate = ChatThreadItemDelegate(self.list_widget)
+        self.list_widget.setItemDelegate(self.item_delegate)
+        self.list_widget.verticalScrollBar().rangeChanged.connect(
+            lambda _min, _max: self.list_widget.viewport().update()
+        )
         self.list_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list_widget.customContextMenuRequested.connect(self._show_context_menu)
         self.list_widget.itemClicked.connect(self._on_item_clicked)
@@ -110,22 +249,38 @@ class ChatThreadsWidget(QWidget):
                 border: none;
                 outline: none;
             }
-            QListWidget::item {
-                padding: 6px 8px;
-                border-radius: 6px;
-                color: #E4E4E7;
-                font-size: 9pt;
-            }
-            QListWidget::item:hover {
-                background-color: #27272A;
-            }
-            QListWidget::item:selected {
-                background-color: #143D2A;
-                color: #22C55E;
-                font-weight: 600;
-            }
         """)
         layout.addWidget(self.list_widget, 1)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "list_widget") and self.list_widget.viewport() is not None:
+            self.list_widget.scheduleDelayedItemsLayout()
+            self.list_widget.viewport().update()
+
+    def get_elided_display_text(self, index_or_row) -> str:
+        """Retorna el texto visible elidido actual para un ítem de la lista (útil para UI y tests)."""
+        if isinstance(index_or_row, int):
+            idx = self.list_widget.model().index(index_or_row, 0)
+        else:
+            idx = index_or_row
+        if not idx.isValid():
+            return ""
+        opt = QStyleOptionViewItem()
+        opt.widget = self.list_widget
+        opt.rect = self.list_widget.visualRect(idx)
+        if opt.rect.width() <= 0 and self.list_widget.viewport() is not None:
+            opt.rect = QRect(0, 0, self.list_widget.viewport().width(), 34)
+        font = QFont(self.list_widget.font())
+        font.setPointSizeF(9.0)
+        opt.font = font
+        from PySide6.QtGui import QFontMetrics
+        fm = QFontMetrics(font)
+        item = self.list_widget.item(idx.row())
+        has_icon = item is not None and not item.icon().isNull()
+        avail_w = self.item_delegate.compute_available_text_width(opt, has_icon=has_icon)
+        raw_text = item.text() if item is not None else (idx.data(ROLE_FULL_TITLE) or "")
+        return self.item_delegate.elide_title(raw_text, fm, avail_w)
 
     def refresh_list(self, query: str = ""):
         """Actualiza los hilos visibles consumiendo list_conversations o search_messages FTS5."""
@@ -148,11 +303,15 @@ class ChatThreadsWidget(QWidget):
                 title = f"{pin_icon}{display_title}"
                 item = QListWidgetItem(title)
                 item.setData(Qt.ItemDataRole.UserRole, conv["id"])
-                item.setToolTip(f"{display_title}\nActualizado: {conv['updated_at'][:19]}")
+                item.setData(ROLE_FULL_TITLE, display_title)
+                updated_lbl = tr("ai_assistant.tooltip_updated", "Actualizado: {date}").format(
+                    date=conv["updated_at"][:19]
+                )
+                item.setToolTip(f"{display_title}\n{updated_lbl}")
                 if conv["is_pinned"]:
-                    item.setIcon(qta.icon("fa5s.thumbtack", color=ACCENT))
+                    item.setIcon(get_icon("fa5s.thumbtack", color=ACCENT))
                 else:
-                    item.setIcon(qta.icon("fa5s.comment-alt", color="#71717A"))
+                    item.setIcon(get_icon("fa5s.comment-alt", color="#71717A"))
                 self.list_widget.addItem(item)
                 if conv["id"] == self._current_conv_id:
                     self.list_widget.setCurrentItem(item)
@@ -173,8 +332,10 @@ class ChatThreadsWidget(QWidget):
                 title = f"🔍 {display_title}"
                 item = QListWidgetItem(title)
                 item.setData(Qt.ItemDataRole.UserRole, cid)
-                item.setToolTip(f"Coincidencia: {m['snippet']}")
-                item.setIcon(qta.icon("fa5s.search", color=ACCENT))
+                item.setData(ROLE_FULL_TITLE, display_title)
+                match_lbl = tr("ai_assistant.tooltip_match", "Coincidencia: {snippet}").format(snippet=m["snippet"])
+                item.setToolTip(f"{display_title}\n{match_lbl}")
+                item.setIcon(get_icon("fa5s.search", color=ACCENT))
                 self.list_widget.addItem(item)
 
     def _on_search_text_changed(self, text: str):
@@ -220,6 +381,7 @@ class ChatThreadsWidget(QWidget):
             return
 
         menu = QMenu(self)
+        configure_floating_menu(menu)
         is_pinned = conv["is_pinned"]
         pin_text = tr("ai_assistant.unpin_conversation", "Desfijar de la parte superior") if is_pinned else tr("ai_assistant.pin_conversation", "Fijar al inicio")
         act_pin = menu.addAction(qta.icon("fa5s.thumbtack", color=ACCENT), pin_text)
@@ -259,13 +421,36 @@ class ChatThreadsWidget(QWidget):
                 self.refresh_list(self.search_input.text())
 
     def update_theme(self, mode: str):
-        if mode == "light":
+        is_light = mode == "light"
+        if hasattr(self, "item_delegate"):
+            self.item_delegate.set_dark(not is_light)
+        if is_light:
             self.setStyleSheet("""
                 ChatThreadsWidget {
                     background-color: #F8FAFC;
                     border-right: 1px solid #E2E8F0;
                 }
             """)
+            if hasattr(self, "lbl_header"):
+                self.lbl_header.setStyleSheet("font-size: 9.5pt; font-weight: 700; color: #0F172A; background: transparent; border: none;")
+            if hasattr(self, "icon_header"):
+                self.icon_header.setPixmap(get_icon("fa5s.comments", color="#16A34A").pixmap(14, 14))
+            if hasattr(self, "btn_collapse"):
+                self.btn_collapse.setIcon(get_icon("fa5s.chevron-left", color="#475569"))
+                self.btn_collapse.setStyleSheet("""
+                    QToolButton {
+                        background-color: transparent;
+                        border: 1px solid transparent;
+                        border-radius: 6px;
+                        padding: 0px;
+                    }
+                    QToolButton:hover {
+                        background-color: #E2E8F0;
+                        border-color: #22C55E;
+                    }
+                """)
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #E2E8F0; max-height: 1px; border: none;")
             self.search_input.setStyleSheet("""
                 QLineEdit {
                     background-color: #FFFFFF;
@@ -285,20 +470,6 @@ class ChatThreadsWidget(QWidget):
                     border: none;
                     outline: none;
                 }
-                QListWidget::item {
-                    padding: 6px 8px;
-                    border-radius: 6px;
-                    color: #334155;
-                    font-size: 9pt;
-                }
-                QListWidget::item:hover {
-                    background-color: #F1F5F9;
-                }
-                QListWidget::item:selected {
-                    background-color: #DCFCE7;
-                    color: #15803D;
-                    font-weight: 600;
-                }
             """)
         else:
             self.setStyleSheet("""
@@ -307,6 +478,26 @@ class ChatThreadsWidget(QWidget):
                     border-right: 1px solid #27272A;
                 }
             """)
+            if hasattr(self, "lbl_header"):
+                self.lbl_header.setStyleSheet("font-size: 9.5pt; font-weight: 700; color: #F4F4F5; background: transparent; border: none;")
+            if hasattr(self, "icon_header"):
+                self.icon_header.setPixmap(get_icon("fa5s.comments", color=ACCENT).pixmap(14, 14))
+            if hasattr(self, "btn_collapse"):
+                self.btn_collapse.setIcon(get_icon("fa5s.chevron-left", color="#94A3B8"))
+                self.btn_collapse.setStyleSheet("""
+                    QToolButton {
+                        background-color: transparent;
+                        border: 1px solid transparent;
+                        border-radius: 6px;
+                        padding: 0px;
+                    }
+                    QToolButton:hover {
+                        background-color: #27272A;
+                        border-color: #22C55E;
+                    }
+                """)
+            if hasattr(self, "sep"):
+                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
             self.search_input.setStyleSheet("""
                 QLineEdit {
                     background-color: #18181B;
@@ -326,18 +517,6 @@ class ChatThreadsWidget(QWidget):
                     border: none;
                     outline: none;
                 }
-                QListWidget::item {
-                    padding: 6px 8px;
-                    border-radius: 6px;
-                    color: #E4E4E7;
-                    font-size: 9pt;
-                }
-                QListWidget::item:hover {
-                    background-color: #27272A;
-                }
-                QListWidget::item:selected {
-                    background-color: #143D2A;
-                    color: #22C55E;
-                    font-weight: 600;
-                }
             """)
+        if self.list_widget.viewport() is not None:
+            self.list_widget.viewport().update()

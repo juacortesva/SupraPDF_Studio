@@ -106,7 +106,10 @@
     "default_filename": "Generated_Document.pdf",
     "prefix_placeholder": "Prefix for multiple files (e.g. {stem})",
     "prefix_tooltip": "The text will serve as the base name or prefix for generated files: {prefix}_{index}.pdf",
-    "default_placeholder": "Default: {filename}"
+    "default_placeholder": "Default: {filename}",
+    "prefix_label": "Base name / Prefix:",
+    "dir_selected_btn": "In: {folder}",
+    "dir_selected_tooltip": "Output folder: {path}"
   },
   "progress": {
     "processing": "Processing...",
@@ -446,7 +449,9 @@
       "status_completed": "Completed",
       "status_failed": "Failed",
       "clear_confirm_title": "Clear History",
-      "clear_confirm_msg": "Are you sure you want to delete all audit records?\nThis action will not delete your files on disk."
+      "clear_confirm_msg": "Are you sure you want to delete all audit records?\nThis action will not delete your files on disk.",
+      "empty_state": "No operations recorded in history.",
+      "clear_error_msg": "Could not clear the operation history.\n{error}"
     },
     "ai_assistant": {
       "title": "Offline AI Assistant",
@@ -631,7 +636,7 @@
   "about": {
     "btn_license": "View AGPL-3.0 License",
     "btn_privacy": "Terms & Privacy",
-    "btn_whats_new": "What's New v1.1.1",
+    "btn_whats_new": "What's New v1.1.2",
     "license_title": "SupraPDF Studio GNU AGPL-3.0 License",
     "privacy_title": "100% Offline Terms & Privacy Policy",
     "btn_about": "About",
@@ -813,9 +818,9 @@
   },
   "ai_assistant": {
     "btn_what_can_i_do": "What can I do?",
-    "tooltip_help": "View full guide of AI Assistant capabilities (AI04)",
+    "tooltip_help": "What can I do? — View AI Assistant capabilities",
     "btn_clear": "Clear",
-    "tooltip_clear": "Clear messages on screen",
+    "tooltip_clear": "Clear conversation on screen",
     "btn_history": "History",
     "tooltip_history": "Show/Hide history sidebar",
     "badge_offline": "AI Assistant • 100% Offline",
@@ -845,7 +850,12 @@
     "delete_dialog_msg": "Do you want to permanently delete '{title}'?\nThis action cannot be undone.",
     "btn_open_output_folder": "Show Output Folder",
     "output_file_label": "Output file:",
-    "default_output_name": "Processed_Document"
+    "default_output_name": "Processed_Document",
+    "threads_title": "Chats",
+    "tooltip_collapse_threads": "Hide chats",
+    "tooltip_expand_threads": "Show chats",
+    "tooltip_updated": "Updated: {date}",
+    "tooltip_match": "Match: {snippet}"
   },
   "first_run": {
     "dialog_title": "Welcome to SupraPDF Studio Onyx",
@@ -903,6 +913,24 @@
     "tooltip_show_in_folder": "Show in file explorer",
     "no_file": "No file",
     "quick_suggestions": "Quick suggestions:",
-    "no_file_loaded": "No file currently loaded."
+    "no_file_loaded": "No file currently loaded.",
+    "dialog_select_files": "Select files (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "filter_all_supported": "All supported formats (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)",
+    "invalid_pdf_title": "Invalid PDF file",
+    "risk_low": "Low Risk • Intact Document",
+    "risk_medium": "Medium Risk • Mixed Editing",
+    "risk_high": "High Risk • Possible Copy-Paste",
+    "meta_author": "Author",
+    "meta_creator": "Creator",
+    "meta_producer": "Producer",
+    "meta_modified": "Modified",
+    "fonts_detected": "<b>Detected fonts:</b> {count} fonts ({samples})",
+    "fonts_none": "None detected",
+    "hidden_text_label": "Hidden Text",
+    "hidden_text_alert": "Alert: hidden micro-text detected ({count})",
+    "hidden_text_none": "No hidden micro-text",
+    "duplicates_label": "Duplicates",
+    "duplicates_found": "{count} identical repeated paragraphs",
+    "duplicates_none": "No anomalous duplicates"
   }
 }

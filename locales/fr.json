@@ -106,7 +106,10 @@
     "default_filename": "Document_Genere.pdf",
     "prefix_placeholder": "Préfixe pour fichiers multiples (ex : {stem})",
     "prefix_tooltip": "Le texte servira de nom de base ou de préfixe pour les fichiers générés : {prefixe}_{index}.pdf",
-    "default_placeholder": "Par défaut : {filename}"
+    "default_placeholder": "Par défaut : {filename}",
+    "prefix_label": "Nom de base / Préfixe :",
+    "dir_selected_btn": "Dans : {folder}",
+    "dir_selected_tooltip": "Dossier de sortie : {path}"
   },
   "progress": {
     "processing": "Traitement...",
@@ -446,7 +449,9 @@
       "status_completed": "Terminé",
       "status_failed": "Échec",
       "clear_confirm_title": "Effacer l'historique",
-      "clear_confirm_msg": "Êtes-vous sûr de vouloir supprimer tous les journaux d'audit ?\nCette action ne supprimera pas vos fichiers sur le disque."
+      "clear_confirm_msg": "Êtes-vous sûr de vouloir supprimer tous les journaux d'audit ?\nCette action ne supprimera pas vos fichiers sur le disque.",
+      "empty_state": "Aucune opération enregistrée dans l'historique.",
+      "clear_error_msg": "Impossible d'effacer l'historique des opérations.\n{error}"
     },
     "ai_assistant": {
       "title": "Assistant IA Hors Ligne",
@@ -631,7 +636,7 @@
   "about": {
     "btn_license": "Voir la Licence AGPL-3.0",
     "btn_privacy": "Conditions et Confidentialité",
-    "btn_whats_new": "Nouveautés v1.1.1",
+    "btn_whats_new": "Nouveautés v1.1.2",
     "license_title": "Licence GNU AGPL-3.0 SupraPDF Studio",
     "privacy_title": "Conditions et Politique de Confidentialité 100% Hors-Ligne",
     "btn_about": "À propos",
@@ -813,9 +818,9 @@
   },
   "ai_assistant": {
     "btn_what_can_i_do": "Que puis-je faire ?",
-    "tooltip_help": "Voir le guide complet des fonctionnalités de l'assistant IA (AI04)",
+    "tooltip_help": "Que puis-je faire ? — Voir les capacités de l'assistant IA",
     "btn_clear": "Effacer",
-    "tooltip_clear": "Effacer les messages à l'écran",
+    "tooltip_clear": "Effacer la conversation à l'écran",
     "btn_history": "Historique",
     "tooltip_history": "Afficher/Masquer le volet latéral d'historique",
     "badge_offline": "Assistant IA • 100% Hors ligne",
@@ -845,7 +850,12 @@
     "delete_dialog_msg": "Voulez-vous supprimer définitivement « {title} » ?\nCette action est irréversible.",
     "btn_open_output_folder": "Afficher le dossier de sortie",
     "output_file_label": "Fichier de sortie :",
-    "default_output_name": "Document_Traite"
+    "default_output_name": "Document_Traite",
+    "threads_title": "Discussions",
+    "tooltip_collapse_threads": "Masquer les discussions",
+    "tooltip_expand_threads": "Afficher les discussions",
+    "tooltip_updated": "Mis à jour : {date}",
+    "tooltip_match": "Correspondance : {snippet}"
   },
   "first_run": {
     "dialog_title": "Bienvenue dans SupraPDF Studio Onyx",
@@ -903,6 +913,24 @@
     "tooltip_show_in_folder": "Afficher dans l'explorateur",
     "no_file": "Sans fichier",
     "quick_suggestions": "Suggestions rapides :",
-    "no_file_loaded": "Aucun fichier actuellement chargé."
+    "no_file_loaded": "Aucun fichier actuellement chargé.",
+    "dialog_select_files": "Sélectionner des fichiers (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "filter_all_supported": "Tous les formats pris en charge (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)",
+    "invalid_pdf_title": "Fichier PDF invalide",
+    "risk_low": "Risque faible • Document intègre",
+    "risk_medium": "Risque moyen • Édition mixte",
+    "risk_high": "Risque élevé • Copier-coller possible",
+    "meta_author": "Auteur",
+    "meta_creator": "Créateur",
+    "meta_producer": "Producteur",
+    "meta_modified": "Modification",
+    "fonts_detected": "<b>Polices détectées :</b> {count} polices ({samples})",
+    "fonts_none": "Aucune détectée",
+    "hidden_text_label": "Texte masqué",
+    "hidden_text_alert": "Alerte : micro-texte masqué détecté ({count})",
+    "hidden_text_none": "Aucun micro-texte masqué",
+    "duplicates_label": "Doublons",
+    "duplicates_found": "{count} paragraphes identiques répétés",
+    "duplicates_none": "Aucun doublon anormal"
   }
 }

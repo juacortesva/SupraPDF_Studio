@@ -76,45 +76,51 @@ class TestComprehensiveI18n:
         original_lang = i18n.current_language
         panel = AIChatPanel()
         try:
-            # 1. Probar en Español
+            # 1. Probar en Español (botones superiores solo-icono con tooltips y accessibleName localizados)
             i18n.set_language("es")
-            assert panel.btn_help.text() == "¿Qué puedo hacer?"
-            assert panel.btn_clear_chat.text() == "Limpiar"
-            assert panel.btn_toggle_threads.text() == "Historial"
+            assert panel.btn_help.text() == ""
+            assert panel.btn_clear_chat.text() == ""
+            assert panel.btn_toggle_threads.text() == ""
+            assert "¿Qué puedo hacer?" in panel.btn_help.toolTip()
+            assert "Limpiar" in panel.btn_clear_chat.toolTip()
+            assert panel.btn_toggle_threads.toolTip() == "Ocultar chats"
             assert panel.btn_send.text() == "Enviar"
             assert "resume este archivo" in panel.txt_input.placeholderText()
             assert panel.threads_widget.btn_new_chat.text() == "+ Nueva Conversación"
 
             # 2. Conmutar a Inglés
             i18n.set_language("en")
-            assert panel.btn_help.text() == "What can I do?"
-            assert panel.btn_clear_chat.text() == "Clear"
-            assert panel.btn_toggle_threads.text() == "History"
+            assert panel.btn_help.text() == ""
+            assert panel.btn_clear_chat.text() == ""
+            assert panel.btn_toggle_threads.text() == ""
+            assert "What can I do?" in panel.btn_help.toolTip()
+            assert "Clear" in panel.btn_clear_chat.toolTip()
+            assert panel.btn_toggle_threads.toolTip() == "Hide chats"
             assert panel.btn_send.text() == "Send"
             assert "summarize this file" in panel.txt_input.placeholderText()
             assert panel.threads_widget.btn_new_chat.text() == "+ New Conversation"
 
             # 3. Conmutar a Francés
             i18n.set_language("fr")
-            assert panel.btn_help.text() == "Que puis-je faire ?"
-            assert panel.btn_clear_chat.text() == "Effacer"
-            assert panel.btn_toggle_threads.text() == "Historique"
+            assert "Que puis-je faire" in panel.btn_help.toolTip()
+            assert "Effacer" in panel.btn_clear_chat.toolTip()
+            assert panel.btn_toggle_threads.toolTip() == "Masquer les discussions"
             assert panel.btn_send.text() == "Envoyer"
             assert panel.threads_widget.btn_new_chat.text() == "+ Nouvelle conversation"
 
             # 4. Conmutar a Ruso
             i18n.set_language("ru")
-            assert panel.btn_help.text() == "Что я могу сделать?"
-            assert panel.btn_clear_chat.text() == "Очистить"
-            assert panel.btn_toggle_threads.text() == "История"
+            assert "Что я могу сделать?" in panel.btn_help.toolTip()
+            assert "Очистить" in panel.btn_clear_chat.toolTip()
+            assert panel.btn_toggle_threads.toolTip() == "Скрыть чаты"
             assert panel.btn_send.text() == "Отправить"
             assert panel.threads_widget.btn_new_chat.text() == "+ Новый диалог"
 
             # 5. Conmutar a Chino
             i18n.set_language("zh")
-            assert panel.btn_help.text() == "我能做什么？"
-            assert panel.btn_clear_chat.text() == "清除"
-            assert panel.btn_toggle_threads.text() == "历史记录"
+            assert "我能做什么？" in panel.btn_help.toolTip()
+            assert "清空" in panel.btn_clear_chat.toolTip()
+            assert panel.btn_toggle_threads.toolTip() == "隐藏对话"
             assert panel.btn_send.text() == "发送"
             assert panel.threads_widget.btn_new_chat.text() == "+ 新对话"
         finally:

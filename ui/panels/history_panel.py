@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QHeaderView, QMessageBox, QFrame,
     QSizePolicy, QAbstractItemView
 )
-from PySide6.QtCore import Qt, QUrl, QSize
+from PySide6.QtCore import Qt, QUrl, QSize, Signal
 from PySide6.QtGui import QDesktopServices, QColor
 
 from utils.theme import (
@@ -28,12 +28,13 @@ from core.i18n import tr, i18n
 class HistoryPanel(BasePanel):
     """Panel para visualizar y gestionar el historial local de operaciones."""
 
+    history_cleared = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._setup_ui()
         self.load_history()
         i18n.language_changed.connect(self.retranslate_ui)
-        theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
 
     def _table_headers(self) -> list[str]:
@@ -54,6 +55,10 @@ class HistoryPanel(BasePanel):
         )
         self.btn_refresh.setText(tr("buttons.refresh", "Actualizar"))
         self.btn_clear.setText(tr("panels.history.btn_clear", "Limpiar Historial"))
+        if hasattr(self, "lbl_empty_state"):
+            self.lbl_empty_state.setText(
+                tr("panels.history.empty_state", "No hay operaciones registradas en el historial.")
+            )
         if hasattr(self, "table"):
             self.table.setHorizontalHeaderLabels(self._table_headers())
             self.load_history()
@@ -81,6 +86,14 @@ class HistoryPanel(BasePanel):
         if hasattr(self, "lbl_stats"):
             self.lbl_stats.setStyleSheet(
                 f"color: {sub_col}; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
+            )
+        if hasattr(self, "lbl_empty_state"):
+            empty_bg = "#F8FAFC" if is_light else "#18181B"
+            empty_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            self.lbl_empty_state.setStyleSheet(
+                f"color: {sub_col}; font-size: 9pt; font-weight: 500; "
+                f"background-color: {empty_bg}; border: 1px dashed {empty_bdr}; "
+                f"border-radius: 8px; padding: 12px 16px;"
             )
         if hasattr(self, "btn_refresh"):
             ref_bg = "#F1F5F9" if is_light else "#202023"
@@ -210,6 +223,14 @@ class HistoryPanel(BasePanel):
         self.lbl_stats = QLabel(tr("panels.history.loading", "Cargando historial..."))
         layout.addWidget(self.lbl_stats)
 
+        # Estado vacío (visible únicamente cuando no hay registros)
+        self.lbl_empty_state = QLabel(
+            tr("panels.history.empty_state", "No hay operaciones registradas en el historial.")
+        )
+        self.lbl_empty_state.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_empty_state.setVisible(False)
+        layout.addWidget(self.lbl_empty_state)
+
         # === Tabla de Historial (sin QScrollArea anidado: la tabla hace scroll nativo y se expande) ===
         self.table = QTableWidget()
         self.table.setColumnCount(6)
@@ -247,6 +268,8 @@ class HistoryPanel(BasePanel):
         self.lbl_stats.setText(
             tr("panels.history.ops_registered", "Operaciones registradas: {n}").format(n=len(records))
         )
+        if hasattr(self, "lbl_empty_state"):
+            self.lbl_empty_state.setVisible(len(records) == 0)
 
         mode = get_resolved_theme()
         tokens = get_theme_tokens(mode)
@@ -370,9 +393,9 @@ class HistoryPanel(BasePanel):
             self.table.setCellWidget(row_idx, 5, actions_cell)
 
     def _attach_continuity_menu(self, btn: QPushButton, file_path: str):
-        """Asigna un menú contextual de continuidad unificado (recientes + ...more)."""
+        """Asigna un menú contextual de continuidad unificado (recientes + ...more), parentado al botón para evitar fugas."""
         menu = build_continue_menu(
-            self,
+            btn,
             lambda tid, p=file_path: pipeline_manager.transfer_to_tool(tid, p),
             current_tool_id="history",
         )
@@ -404,6 +427,22 @@ class HistoryPanel(BasePanel):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
-        if reply == QMessageBox.StandardButton.Yes:
-            history_repo.clear_history()
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        try:
+            cleared = history_repo.clear_history()
+        except Exception as exc:
+            QMessageBox.warning(
+                self,
+                tr("dialogs.error", "Error"),
+                tr(
+                    "panels.history.clear_error_msg",
+                    "No se pudo limpiar el historial de operaciones.\n{error}",
+                ).format(error=str(exc)),
+            )
+            return
+
+        if cleared:
             self.load_history()
+            self.history_cleared.emit()

@@ -59,9 +59,28 @@ class SmartOutputNameWidget(QWidget):
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos de la barra de nombramiento de salida."""
-        self.lbl_label.setText(tr("output_widget.label", "Archivo de salida:"))
-        self.btn_folder.setText(tr("output_widget.btn_change_dir", "Carpeta destino"))
-        self.btn_folder.setToolTip(tr("dialogs.select_output_folder", "Seleccionar carpeta de salida personalizada (opcional)"))
+        if getattr(self, "_is_prefix_mode", False):
+            self.lbl_label.setText(tr("output_widget.prefix_label", "Nombre base / Prefijo:"))
+            self.name_input.setPlaceholderText(
+                tr("output_widget.prefix_placeholder", f"Prefijo para archivos múltiples (ej. {Path(self._default_filename).stem})", stem=Path(self._default_filename).stem)
+            )
+            self.setToolTip(tr("output_widget.prefix_tooltip", "El texto funcionará como nombre base o prefijo para los archivos generados: {prefijo}_{indice}.pdf"))
+        else:
+            self.lbl_label.setText(tr("output_widget.label", "Archivo de salida:"))
+            self.name_input.setPlaceholderText(
+                tr("output_widget.default_placeholder", f"Por defecto: {self._default_filename}", filename=self._default_filename)
+            )
+        if self._custom_dir:
+            folder_name = Path(self._custom_dir).name or self._custom_dir
+            self.btn_folder.setText(
+                tr("output_widget.dir_selected_btn", "En: {folder}").format(folder=folder_name[:18])
+            )
+            self.btn_folder.setToolTip(
+                tr("output_widget.dir_selected_tooltip", "Carpeta de salida: {path}").format(path=self._custom_dir)
+            )
+        else:
+            self.btn_folder.setText(tr("output_widget.btn_change_dir", "Carpeta destino"))
+            self.btn_folder.setToolTip(tr("dialogs.select_output_folder", "Seleccionar carpeta de salida personalizada (opcional)"))
 
     def update_theme(self, mode: str = None):
         """Actualiza la apariencia y colores de la barra de nombramiento."""
@@ -216,14 +235,14 @@ class SmartOutputNameWidget(QWidget):
     def get_category(self) -> Optional[str]:
         return self._category
 
-    def set_as_prefix_mode(self, is_prefix: bool = True, hint: str = "Nombre base / Prefijo:"):
+    def set_as_prefix_mode(self, is_prefix: bool = True, hint: Optional[str] = None):
         """
         Configura la barra para indicar explícitamente que el nombre ingresado funcionará
         como prefijo o nombre base para operaciones que generen múltiples archivos.
         """
         self._is_prefix_mode = is_prefix
         if is_prefix:
-            self.lbl_label.setText(hint)
+            self.lbl_label.setText(hint or tr("output_widget.prefix_label", "Nombre base / Prefijo:"))
             self.name_input.setPlaceholderText(tr("output_widget.prefix_placeholder", f"Prefijo para archivos múltiples (ej. {Path(self._default_filename).stem})", stem=Path(self._default_filename).stem))
             self.setToolTip(tr("output_widget.prefix_tooltip", "El texto funcionará como nombre base o prefijo para los archivos generados: {prefijo}_{indice}.pdf"))
         else:
@@ -238,13 +257,17 @@ class SmartOutputNameWidget(QWidget):
             or get_default_output_dir()
         )
         chosen = QFileDialog.getExistingDirectory(
-            self, "Seleccionar carpeta de destino", start_dir
+            self, tr("dialogs.select_output_folder", "Seleccionar carpeta de destino"), start_dir
         )
         if chosen:
             self._custom_dir = chosen
             folder_name = Path(chosen).name or chosen
-            self.btn_folder.setText(f"En: {folder_name[:18]}")
-            self.btn_folder.setToolTip(f"Carpeta de salida: {chosen}")
+            self.btn_folder.setText(
+                tr("output_widget.dir_selected_btn", "En: {folder}").format(folder=folder_name[:18])
+            )
+            self.btn_folder.setToolTip(
+                tr("output_widget.dir_selected_tooltip", "Carpeta de salida: {path}").format(path=chosen)
+            )
 
     def set_suggested_name(self, filename: str, ext: Optional[str] = None, force: bool = False):
         """

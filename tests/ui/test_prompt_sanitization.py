@@ -3,17 +3,11 @@ Pruebas de validación quirúrgica para la suite legal, URL canónica,
 títulos por defecto de hilos de chat y barra de archivo de salida en Asistente IA.
 """
 import pytest
-from PySide6.QtWidgets import QApplication
 from core.config import GITHUB_REPO_URL, GITHUB_ISSUES_URL
 from core.i18n import i18n, tr
 from ui.about_dialog import AboutDialog
 from ui.chat_threads_widget import ChatThreadsWidget
 from ui.panels.ai_chat_panel import AIChatPanel
-
-
-@pytest.fixture(scope="session")
-def qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def test_canonical_github_releases_url(qapp):

@@ -8,7 +8,6 @@ import os
 import tempfile
 import pytest
 import pymupdf as fitz
-from PySide6.QtWidgets import QApplication
 
 from core.i18n import I18nManager, i18n
 from ui.drop_zone import DropZone
@@ -18,11 +17,6 @@ from ui.dialogs.ai_help_dialog import AICapabilitiesDialog, AIHelpDialog
 from ui.about_dialog import AboutDialog
 from ui.panels.image_extractor_panel import ImageExtractorPanel, _run_extraction
 from core.image_extractor import extract_images_from_pdf
-
-
-@pytest.fixture(scope="session")
-def qapp():
-    return QApplication.instance() or QApplication([])
 
 
 LANGUAGES = ["es", "en", "fr", "pt", "ru", "zh"]

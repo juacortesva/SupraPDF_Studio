@@ -3,16 +3,9 @@ Tests de internacionalización para AboutDialog y los chips de sugerencias del A
 """
 
 import pytest
-from PySide6.QtWidgets import QApplication
-
 from ui.about_dialog import AboutDialog
 from ui.panels.ai_chat_panel import AIChatPanel
 from core.i18n import i18n
-
-
-@pytest.fixture(scope="session")
-def qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def test_about_dialog_localization_and_retranslate(qapp):

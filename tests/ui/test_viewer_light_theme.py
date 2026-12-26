@@ -4,17 +4,8 @@ Verifica contraste, hojas de estilo reactivas, lienzo de QPdfView y paletas Qt.
 """
 
 import pytest
-from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QPalette, QColor
 from ui.panels.viewer_panel import ViewerPanel
-
-
-@pytest.fixture(scope="session")
-def qapp():
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    return app
 
 
 def test_viewer_panel_light_theme(qapp):

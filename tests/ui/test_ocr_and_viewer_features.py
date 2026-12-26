@@ -1,6 +1,5 @@
 import os
 import pytest
-from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import Qt, QPoint
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
@@ -26,14 +25,6 @@ def sample_pdf(tmp_path):
     doc.save(str(fp))
     doc.close()
     return str(fp)
-
-
-@pytest.fixture
-def qapp():
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    return app
 
 
 def test_viewer_panel_text_selection_and_no_cyan(qapp, sample_pdf):
@@ -69,6 +60,8 @@ def test_viewer_panel_text_selection_and_no_cyan(qapp, sample_pdf):
     finally:
         settings_manager.set("enable_beta_features", False, save_now=False)
         panel.close_document()
+        panel.close()
+        panel.deleteLater()
 
 
 def test_viewer_search_crash_resilience(qapp, sample_pdf):
@@ -100,6 +93,8 @@ def test_viewer_search_crash_resilience(qapp, sample_pdf):
     finally:
         settings_manager.set("enable_beta_features", False, save_now=False)
         panel.close_document()
+        panel.close()
+        panel.deleteLater()
 
 
 def test_editor_copy_page_text(qapp, sample_pdf):
@@ -115,25 +110,34 @@ def test_editor_copy_page_text(qapp, sample_pdf):
         clipboard_text = QGuiApplication.clipboard().text()
         assert "SupraPDF Studio Onyx" in clipboard_text
     finally:
+        if hasattr(panel, "_preview_timer") and panel._preview_timer.isActive():
+            panel._preview_timer.stop()
         if panel._thumb_thread and panel._thumb_thread.isRunning():
+            panel._thumb_thread.cancel()
             panel._thumb_thread.wait(2000)
+        panel.close()
+        panel.deleteLater()
 
 
 def test_convert_panel_clean_bidirectional_flows(qapp):
     panel = ConvertPanel()
-    assert hasattr(panel, "btn_flow_to_pdf")
-    assert hasattr(panel, "btn_flow_from_pdf")
-    assert not hasattr(panel, "btn_flow_ocr")
-    assert not hasattr(panel, "view_ocr")
-    assert panel.stack.count() == 2
+    try:
+        assert hasattr(panel, "btn_flow_to_pdf")
+        assert hasattr(panel, "btn_flow_from_pdf")
+        assert not hasattr(panel, "btn_flow_ocr")
+        assert not hasattr(panel, "view_ocr")
+        assert panel.stack.count() == 2
 
-    # Conmutar entre los dos flujos
-    panel._switch_flow(1)
-    assert panel.stack.currentIndex() == 1
-    assert panel.btn_flow_from_pdf.isChecked()
-    panel._switch_flow(0)
-    assert panel.stack.currentIndex() == 0
-    assert panel.btn_flow_to_pdf.isChecked()
+        # Conmutar entre los dos flujos
+        panel._switch_flow(1)
+        assert panel.stack.currentIndex() == 1
+        assert panel.btn_flow_from_pdf.isChecked()
+        panel._switch_flow(0)
+        assert panel.stack.currentIndex() == 0
+        assert panel.btn_flow_to_pdf.isChecked()
+    finally:
+        panel.close()
+        panel.deleteLater()
 
 
 def test_ocr_tasks_language_options():
@@ -156,9 +160,15 @@ def test_custom_tooltip_system(qapp):
     assert txt_light == "#0F172A"
 
     tip = SupraToolTip()
-    tip.show_text("Prueba de tooltip Onyx", QPoint(100, 100))
-    assert tip.text() == "Prueba de tooltip Onyx"
-    tip.hide()
+    try:
+        tip.show_text("Prueba de tooltip Onyx", QPoint(100, 100))
+        assert tip.text() == "Prueba de tooltip Onyx"
+    finally:
+        if tip._hide_timer.isActive():
+            tip._hide_timer.stop()
+        tip.hide()
+        tip.close()
+        tip.deleteLater()
 
 
 def test_viewer_search_cleanup_on_new_file(qapp, sample_pdf, tmp_path):
@@ -198,3 +208,5 @@ def test_viewer_search_cleanup_on_new_file(qapp, sample_pdf, tmp_path):
     finally:
         settings_manager.set("enable_beta_features", False, save_now=False)
         panel.close_document()
+        panel.close()
+        panel.deleteLater()

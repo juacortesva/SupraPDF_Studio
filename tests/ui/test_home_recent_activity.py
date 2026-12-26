@@ -259,6 +259,7 @@ class TestHomeRecentActivity:
                 f"QMessageBox en tema claro no debe tener fondo oscuro: {bg_light.name()}"
             )
             mb_light.close()
+            mb_light.deleteLater()
 
             set_current_theme("dark", qapp)
             mb_dark = QMessageBox(item)
@@ -270,6 +271,11 @@ class TestHomeRecentActivity:
                 f"QMessageBox en tema oscuro debe tener fondo oscuro: {bg_dark.name()}"
             )
             mb_dark.close()
+            mb_dark.deleteLater()
         finally:
-            set_current_theme("dark", qapp)
+            from tests.conftest import cleanup_qt_widgets
+
             panel.close()
+            panel.deleteLater()
+            cleanup_qt_widgets(qapp)
+            set_current_theme("dark", qapp)

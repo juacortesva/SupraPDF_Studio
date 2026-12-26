@@ -1,187 +1,197 @@
 # C4 Architecture Model Specification
 ## SupraPDF Studio — Comprehensive Structural & Systems Architecture
-### Visualized with Mermaid Diagram Standards
 
-**Document Identifier:** ARCH-C4-1.0.0  
-**Version:** 1.0.0 "Verdant"  
-**Publication Date:** October 2026  
-**Author / Chief Architect:** Juan Cortés  
-**Status:** Architecture Baseline  
+**Document Identifier:** `ARCH-C4-1.1.2`  
+**Version:** `v1.1.2 "Onyx"`  
+**Publication Date:** December 26, 2026  
+**Author / Chief Architect:** Juan David Cortés Vaca (`juacortesva`)  
+**License:** `GNU AGPL-3.0-only` ([`LICENSE`](../../LICENSE), [`ADR-023`](../adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md))  
+**Status:** Living Architecture Baseline (`master` `9f73775`, tag `v1.1.2`)  
 
 ---
 
 ## 1. Introduction to the C4 Architectural Model
-The C4 model (Context, Containers, Components, and Code) is an industry-standard framework for communicating software architecture across progressive levels of abstraction. This document articulates **SupraPDF Studio** across:
-- **Level 1: System Context Diagram:** System boundaries, human actors, host operating system subsystems, and external zero-trust air-gapped network barriers.
-- **Level 2: Container Diagram:** Logical executable containers, UI presentation layer, core concurrency workers, offline NLU pipeline, and isolated storage/i18n subsystems.
-- **Level 3: Component Diagram:** Internal Python components, decoupled orchestration abstractions, and compiled C/C++ native backend engines (`fitz` / `QPDF`).
+
+This document describes the live software architecture of **SupraPDF Studio `v1.1.2 Onyx`** across three progressive C4 levels:
+
+- **Level 1 — System Context:** Host Windows 10/11 x64 environment, local storage, Win32/WinRT subsystems, strict air-gapped boundary of `SupraPDF_Studio.exe`, and the separate distribution/installer boundary documented in [`ADR-023`](../adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md).
+- **Level 2 — Container Diagram:** Presentation layer (`PySide6` + `LazyPanelFactory` + `OnyxComboPopup`), Core processing layer (15 consolidated modules + 1 `[BETA]` module), Offline NLU/RAG/POS intelligence layer, and unified local storage/i18n layer (`history.db` + `user_settings.json` + 6-language `I18nManager`).
+- **Level 3 — Component Diagram:** Actual Python orchestration modules and native compiled C/C++/WinRT backends shipped in [`requirements.txt`](../../requirements.txt) and [`SupraPDF_Studio.spec`](../../SupraPDF_Studio.spec).
 
 ---
 
 ## 2. Level 1: System Context Diagram
 
-The System Context diagram models the deployment environment of SupraPDF Studio on the user's local operating system. It demonstrates how all document processing, natural language understanding, and cryptographic controls execute strictly within the host machine, while the external network boundary remains severed.
+All document manipulation, NLU/RAG analysis, cryptography, OCR (`Windows.Media.Ocr`), and storage execute strictly inside the user's host machine. `SupraPDF_Studio.exe` maintains **zero outbound network traffic** during runtime. Only the separate Windows installer (`SupraPDF_Studio_Setup_v1.1.2_Onyx.exe` built via Inno Setup) emits a single non-blocking, anonymous `installer_completed` install counter ping via GA4 Measurement Protocol with zero PII ([`PRIVACY.md`](../../PRIVACY.md), [`ADR-023`](../adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md)).
 
 ```mermaid
 flowchart TD
-    User(["👤 Enterprise User / Legal & Corporate Analyst\n[Person]\nInteracts via Frameless Fluent UI, Drag-and-Drop,\nKeyboard Shortcuts (Ctrl+K), and Natural Language prompts."])
-    
+    User(["Enterprise / Legal / Independent User\n[Person]\nInteracts via Frameless Fluent UI (Light/Dark Onyx),\nDrag-and-Drop, Ctrl+K Search, JumpList and Offline NLU"])
+
     subgraph HostOS ["Host Machine (Windows 10 / Windows 11 x64)"]
-        SupraPDFApp["🔒 SupraPDF Studio v1.0.0 'Verdant'\n[Desktop Application — PySide6 & Python 3.11+]\nAutonomous document processing, C++ accelerated manipulation,\nAES-256 encryption, local NLU parsing, and offline i18n."]
-        
-        LocalFS[("📁 Local Host File System\n[NTFS / ReFS Storage]\nInput documents, output artifacts, local config\n(config/user_settings.json), and audit DB (history.db).")]
-        
-        WinSubsystem["🖥️ Windows Shell Subsystem\n[OS Desktop Window Manager & Shell]\nAero Snap, WM_NCHITTEST drag/resize, JumpList COM API,\nAppUserModelID taskbar grouping, and Explorer shell hooks."]
+        SupraPDFApp["SupraPDF Studio v1.1.2 Onyx\n[SupraPDF_Studio.exe — PySide6 + Python 3.11+ | GNU AGPL-3.0-only]\n15 consolidated modules + 1 BETA (OCR)\n100% offline runtime, zero telemetry, C++ native engines"]
+
+        LocalFS[("Local File System (NTFS / ReFS)\nUser PDFs/Office/Images, config/user_settings.json,\nUnified SQLite %APPDATA%/SupraPDF_Studio/history.db (WAL + FTS5)")]
+
+        WinSubsystem["Windows OS Subsystems\nDWM & Win32 WM_NCHITTEST (Aero Snap), JumpList COM API,\nSecur32 (User Name), Windows.Media.Ocr (WinRT BETA),\nQtPrintSupport & optional MS Office COM"]
+
+        Installer["Windows Installer (Separate Distribution Artifact)\nSupraPDF_Studio_Setup_v1.1.2_Onyx.exe\nPyInstaller onedir + Inno Setup 6 (LZMA2 Ultra)"]
     end
 
-    User -->|"Launches operations, drags files,\nsubmits NLU prompts & edits PDFs"| SupraPDFApp
-    SupraPDFApp -->|"Reads source files & writes\ntransformed output documents"| LocalFS
-    SupraPDFApp -->|"Integrates with JumpList COM API,\nAero Snap & DWM frame styling"| WinSubsystem
+    CloudBoundary[/"External Network / Cloud APIs\n[STRICTLY SEVERED FOR SupraPDF_Studio.exe]"/]
+    InstallCounter["GA4 Measurement Protocol\nSingle anonymous installer_completed event\n(ephemeral UUID, version, OS — zero PII, non-blocking)"]
 
-    %% Zero Network Footprint Security Boundary
-    CloudBoundary[/"🚫 External Internet / Public Cloud APIs\n(OpenAI, Anthropic, AWS, Telemetry Sockets)\n[STRICTLY SEVERED — ZERO NETWORK FOOTPRINT]"/]
-    SupraPDFApp -.->|NO NETWORK CALLS / AIR-GAPPED| CloudBoundary
+    User -->|"Drops documents, edits PDFs,\nqueries local NLU/RAG assistant"| SupraPDFApp
+    User -->|"Installs or updates via\nGitHub Releases / WinGet"| Installer
+    Installer -->|"Deploys standalone app +\nregistry associations + JumpList icons"| SupraPDFApp
+    SupraPDFApp -->|"Atomic read/write & unified SQLite"| LocalFS
+    SupraPDFApp -->|"Win32, COM, WinRT OCR & Print"| WinSubsystem
+    SupraPDFApp -.->|"ZERO NETWORK CALLS (AIR-GAPPED)"| CloudBoundary
+    Installer -.->|"Optional post-install ping (ADR-023)\nFails silently offline (< 1.5s timeout)"| InstallCounter
 ```
 
 ---
 
-## 3. Level 2: Container Diagram (Logical Process Containers)
+## 3. Level 2: Container Diagram (Logical Runtime Containers)
 
-The Container diagram illustrates the high-level architecture within the single desktop application process. The system is partitioned into four distinct logical containers:
-1. **Presentation Container (PySide6 / Qt6):** Window framing, responsive dual header, sidebar navigation, stacked tool panels (0 to 10), and dialogs.
-2. **Core Processing Container:** Non-blocking `QThread` workers, inter-tool pipeline manager, and multi-format document manipulation engines.
-3. **Offline NLU Intelligence Container:** Deterministic tokenization, multi-intent classification, regex slot extraction, and action routing.
-4. **Storage & Localization Container:** Reactive multi-language manager (`core.i18n`), singleton configuration persistence (`core.settings_manager`), and thread-safe SQLite WAL audit repository (`core.history_repository`).
+SupraPDF Studio runs as a single desktop process partitioned into four decoupled containers:
+
+1. **Presentation Container (`ui/` + `utils/theme.py` + `utils/wheel_guard.py`):** Frameless `MainWindow`, scrollable `Sidebar` (16 tool entries: 15 consolidated + 1 `[BETA]` OCR, plus Settings button in the footer), `LazyPanelFactory` (`ADR-020`) mounting slots `0–16` on demand, `OnyxComboPopup` + `ComboBoxWheelGuard` (`ADR-024`), `ToolCatalog`, and modal dialogs (`AboutDialog`, `FirstRunDialog`, `AIHelpDialog`, `SignatureDialog`, `HeaderFooterDialog`, `RepairDialog`).
+2. **Core Processing Container (`core/`):** Non-blocking `QThread` / `PDFWorker` execution, `PipelineManager` handover chaining, anti-overwrite `(1)/(2)` helpers, and modular document engines.
+3. **Offline Intelligence Container (`core/nlu_*`, `core/tools/`, `core/rag/`, `core/nlp/`):** Deterministic multilingual NLU (`NLUEngine` + `NLUAgent`), unified `ToolRegistry` (`ADR-014`), local cited `RAGEngine` (`ADR-013`), 6-language `POSTagger` (`ADR-009`), and forensic `ContentManipulator` (`ADR-016`).
+4. **Storage, Theme & Localization Container:** Unified SQLite database `%APPDATA%\SupraPDF_Studio\history.db` shared by `HistoryRepository` (`operations`) and `ChatRepository` (`chat_conversations`, `chat_messages`, `chat_messages_fts` FTS5 — `ADR-015`, no separate `conversations.db`), `SettingsManager` (`config/user_settings.json`), `ThemeManager` (`Onyx` Dark/Light/System with `BasePanel._theme_dirty`), and `I18nManager` (6 languages).
 
 ```mermaid
 flowchart TD
-    subgraph SupraPDFAppProcess ["SupraPDF Studio Process [Desktop Application]"]
-        
-        %% 1. PRESENTATION CONTAINER
-        subgraph PresentationContainer ["1. Presentation Container (PySide6 / Qt6 Fluent)"]
-            MainWindow["MainWindow\n(Frameless Fluent Antigravity Window)\nWM_NCHITTEST & Aero Snap Coordinator"]
-            DualHeader["AntigravityDualHeader\n(Dual Row System Bar + Quick Search Ctrl+K +\nWeb & Feedback Buttons)"]
-            Sidebar["Sidebar Navigation\n(11 Specialized Modules: Home 0 to Settings 10)"]
-            PanelStack["QStackedWidget (Tool Panels 0-10)\n0: HomePanel | 1: Merge | 2: Split | 3: Compress\n4: Security | 5: Organize | 6: Convert | 7: Editor\n8: History | 9: AIChat | 10: Settings"]
-            Dialogs["Modal Dialogs\n(AboutDialog with License/Terms Viewer,\nFeedbackDialog with Local Star Rating)"]
+    subgraph SupraPDFProcess ["SupraPDF Studio v1.1.2 Onyx Process"]
+
+        subgraph PresentationContainer ["1. Presentation Container (PySide6 / Qt 6 Fluent Onyx)"]
+            MainWindow["MainWindow (ui/main_window.py)\nFrameless Win32 Aero Snap, Global Search Ctrl+K, CLI/JumpList Router"]
+            Sidebar["Sidebar (ui/sidebar.py)\n15 Consolidated Tools + 1 BETA (OCR) + Footer Settings & Brand Card"]
+            LazyFactory["LazyPanelFactory (ui/lazy_panel_factory.py — ADR-020)\nQStackedWidget slots 0..16 instantiated on demand"]
+            UIServices["UI Services & Custom Controls\nThemeManager + BasePanel._theme_dirty (utils/theme.py)\nOnyxComboPopup + ComboBoxWheelGuard (ADR-024)\nToolCatalog (utils/tool_catalog.py)"]
+            Dialogs["Modal Dialogs\nAboutDialog (docs/legal/ + THIRD_PARTY_NOTICES.md)\nFirstRunDialog | AIHelpDialog | SignatureDialog | HeaderFooterDialog"]
         end
 
-        %% 2. CORE PROCESSING CONTAINER
-        subgraph CoreContainer ["2. Core Processing Container (Python 3.11+)"]
-            PipelineMgr["PipelineManager (Singleton)\nInter-tool Workflow Chaining & Transient State"]
-            ThreadWorkers["QThread Workers\n(Non-blocking Task Delegation & Progress Signals)"]
-            DocumentEngines["Document Processing Engines\n(Merger, Splitter, Compressor, SecurityAES,\nOrganizeEngine, ConverterEngine, VisualEditorEngine)"]
+        subgraph CoreContainer ["2. Core Processing Container (core/)"]
+            PipelineMgr["PipelineManager (core/pipeline_manager.py)\nInter-tool handover & Continue Processing In menu"]
+            Workers["PDFWorker / QThread Workers (core/worker.py)\nNon-blocking tasks, progress/finished signals, handle cleanup"]
+            DocEngines["Document Engines\nMerger, Splitter, Compressor, Security AES-256, PDFRepair,\nOrganizer, PageNumberer, WatermarkEngine, Converter, ImageConverter,\nGeometry, Editor, ImageExtractor, MetadataInspector, PDFComparator, WindowsOCR BETA"]
         end
 
-        %% 3. NLU INTELLIGENCE CONTAINER
-        subgraph NLUContainer ["3. Offline NLU Intelligence Container"]
-            Lexer["Tokenizer & Lexical Normalizer\n(Case-folding, diacritics, punctuation stripping)"]
-            IntentScanner["Multi-Intent Scanner\n(Deterministic keyword & rule grammar matcher)"]
-            SlotExtractor["Slot & Entity Extractor\n(Formats, colors, page ranges, compression levels)"]
-            ActionDispatcher["Action Dispatcher & Router\n(Translates intents to tool navigation & execution)"]
+        subgraph IntelligenceContainer ["3. Offline NLU, RAG & NLP Container"]
+            NLUCore["NLUAgent & NLUEngine\n(core/nlu_agent.py, core/nlu_engine.py)\nLexical normalization, intent matching & slot extraction"]
+            ToolReg["ToolRegistry (core/tools/registry.py — ADR-014)\ndocument_tools, analysis_tools, pdf_image_tools, rag_tools"]
+            RAGAndNLP["RAGEngine & POSTagger & ContentManipulator\n(core/rag/, core/nlp/pos_tagger.py, core/pdf/content_manipulator.py)"]
         end
 
-        %% 4. STORAGE & LOCALIZATION CONTAINER
-        subgraph StorageContainer ["4. Storage & Localization Container"]
-            I18nMgr["I18nManager (Singleton)\nReactive 6-language engine (ES, EN, FR, PT, ZH, RU)\nDynamic locale loading & translation fallback"]
-            SettingsMgr["SettingsManager (Singleton)\nPersistent JSON preferences (paths, margins, scrub)"]
-            HistoryRepo["HistoryRepository (Singleton)\nThread-safe SQLite DB with WAL journaling (%APPDATA%)"]
+        subgraph StorageContainer ["4. Unified Storage & Localization Container"]
+            I18nMgr["I18nManager (core/i18n.py — ADR-006/ADR-033)\n6 languages (es, en, fr, pt, ru, zh) + live retranslate_ui"]
+            SettingsMgr["SettingsManager (core/settings_manager.py)\nconfig/user_settings.json (theme, lang, input/output dirs, beta flag)"]
+            HistoryDB[("Unified SQLite: %APPDATA%/SupraPDF_Studio/history.db\nHistoryRepository -> operations\nChatRepository -> chat_conversations, chat_messages, chat_messages_fts (FTS5)\nNo separate conversations.db (ADR-015)")]
         end
     end
 
-    %% Presentations interconnections
-    MainWindow --> DualHeader
     MainWindow --> Sidebar
-    MainWindow --> PanelStack
+    MainWindow --> LazyFactory
     MainWindow --> Dialogs
-    Sidebar -->|"tool_changed(int)"| PanelStack
+    MainWindow --> UIServices
+    Sidebar -->|"tool_changed(idx)"| MainWindow
+    UIServices -->|"theme_changed / popup events"| LazyFactory
 
-    %% Header / Search to NLU
-    DualHeader -->|"Query text (Ctrl+K)"| Lexer
-    PanelStack -->|"Conversational prompt (AIChat)"| Lexer
+    MainWindow -->|"Ctrl+K search"| NLUCore
+    LazyFactory -->|"AIChatPanel prompts"| NLUCore
+    NLUCore --> ToolReg
+    ToolReg --> RAGAndNLP
+    ToolReg --> DocEngines
+    NLUCore -->|"navigate_to_tool + prefill"| MainWindow
 
-    %% NLU Flow
-    Lexer --> IntentScanner --> SlotExtractor --> ActionDispatcher
-    ActionDispatcher -->|"navigate_to_tool(idx) & pre-populate"| MainWindow
+    LazyFactory -->|"Dispatches task params"| Workers
+    Workers --> DocEngines
+    DocEngines -->|"Updates active artifact"| PipelineMgr
+    PipelineMgr -->|"Continue processing in..."| MainWindow
 
-    %% Presentation to Core
-    PanelStack -->|"Dispatches processing parameters"| ThreadWorkers
-    ThreadWorkers --> DocumentEngines
-    DocumentEngines -->|"Reports progress & outputs"| PipelineMgr
-    PipelineMgr -->|"file_transferred signal"| MainWindow
-
-    %% Storage & i18n Interconnections
-    I18nMgr -->|"language_changed signal"| MainWindow
-    I18nMgr -->|"retranslate_ui()"| PanelStack
-    SettingsMgr <-->|"Reads/writes config/user_settings.json"| DocumentEngines
-    DocumentEngines -->|"Appends transaction log"| HistoryRepo
-    PanelStack -->|"Queries recent activity (get_history)"| HistoryRepo
+    I18nMgr -->|"language_changed"| MainWindow
+    I18nMgr -->|"retranslate_ui()"| LazyFactory
+    SettingsMgr <-->|"Reads/writes preferences"| DocEngines
+    DocEngines -->|"Audit operations"| HistoryDB
+    LazyFactory <-->|"HistoryPanel & AIChatPanel threads"| HistoryDB
 ```
 
 ---
 
-## 4. Level 3: Component Diagram (Document Processing Engine)
+## 4. Level 3: Component Diagram (Real v1.1.2 Native Backends)
 
-The Component diagram decomposes the Document Processing Container into its underlying modular libraries, highlighting the boundary between high-level Python coordination logic and optimized, native C/C++ compiled binaries.
+Only the real dependencies declared in [`requirements.txt`](../../requirements.txt) and bundled by [`SupraPDF_Studio.spec`](../../SupraPDF_Studio.spec) are included below (legacy references to `pypdf`, `reportlab`, and `cryptography` have been removed):
 
 ```mermaid
 flowchart LR
-    subgraph InputArtifacts ["Input Documents & Streams"]
-        InPDF["PDF Documents\n(*.pdf)"]
-        InOffice["Microsoft Office Files\n(*.docx, *.xlsx, *.pptx)"]
-        InImage["Raster Image Files\n(*.png, *.jpg, *.webp, *.tiff)"]
+    subgraph Inputs ["Input Artifacts"]
+        InPDF["PDF Files (*.pdf)"]
+        InOffice["Office & Markdown\n(*.docx, *.xlsx, *.pptx, *.md)"]
+        InImg["Raster Images\n(*.png, *.jpg, *.webp, *.bmp, *.tiff)"]
     end
 
-    subgraph CoreComponentArchitecture ["Core Processing Components"]
-        PyMuPDFComp["fitz (PyMuPDF - C++ MuPDF Engine)\n• Ultra-fast page rendering & rasterization\n• Vector highlight, redact & shape annotations\n• Geometric text search & layout analysis"]
-        
-        PikePDFComp["pikepdf (QPDF - C++ Engine)\n• Low-level PDF object tree restructuring\n• Stream re-compression & linearizing\n• Object stream deduplication"]
-        
-        PyPDFComp["pypdf Component\n• Outline & bookmark tree preservation\n• Page extraction & rotation merging"]
-        
-        OfficeSynthComp["Office Synthesis Components\n• python-docx: Word document reconstruction\n• openpyxl: Grid table & spreadsheet assembly\n• python-pptx: Slide layout projection"]
-        
-        CryptoComp["Cryptographic Component (AES-256)\n• pikepdf / cryptography security handlers\n• User (read) & Owner (permissions) ciphering\n• FIPS-compliant key derivation"]
-        
-        PillowComp["Pillow (PIL) Component\n• Color-space normalization & downsampling\n• Multi-resolution .ico generation\n• Image margin bounding & format transcoding"]
-        
-        ReportLabComp["reportlab Component\n• Canvas layout generation & watermarking\n• Dynamic 2-up booklet imposition assembly"]
+    subgraph Backends ["Compiled C++ / Qt6 / WinRT Native Backends"]
+        PyMuPDF["PyMuPDF / fitz (C++ MuPDF — AGPL-3.0)\nRendering, vector editor, redaction, XObject extraction,\ncomparison, metadata inspection, watermarks, Bates numbering"]
+        PikePDF["pikepdf / QPDF + OpenSSL (C++ — MPL-2.0)\nAES-256 encryption/decryption, XRef structural repair,\nlossless stream optimization, linearization"]
+        QtPdf["PySide6 QtPdf & QtPrintSupport (Qt 6 — LGPL-3.0)\nQPdfDocument, QPdfView, QPdfSearchModel,\nQPrinter & QPrintDialog native printing"]
+        OfficeConv["Office & Markdown Engines\npdf2docx (MIT), python-docx, openpyxl,\npython-pptx, Markdown, comtypes (MS Office COM)"]
+        ImgEngine["Imaging Backends\nPillow (PIL), img2pdf, opencv-python-headless, numpy"]
+        WinOCR["Windows.Media.Ocr via winsdk [BETA]\nOS-native offline OCR (confined by enable_beta_features)"]
     end
 
-    subgraph OutputArtifacts ["Generated Artifacts"]
-        OutPDF["Optimized / Secured / Merged PDF\n(100% ISO 32000 Conforming)"]
-        OutOffice["Editable Office Files\n(*.docx, *.xlsx, *.pptx)"]
-        OutImage["Extracted / Rendered Images\n(*.png, *.jpg)"]
+    subgraph Outputs ["Generated Artifacts"]
+        OutPDF["Processed / Secured / Repaired / Searchable PDF\n(ISO 32000 + anti-overwrite (1)/(2) + atomic os.replace)"]
+        OutOffice["Editable Documents\n(*.docx, *.xlsx, *.pptx, *.md)"]
+        OutImages["Lossless Extracted Images / ZIP\n(*.png, *.jpg, *.tiff, *.zip)"]
+        OutPrint["Physical / Virtual Windows Printer Output"]
     end
 
-    %% Ingestion Routing
-    InPDF --> PyMuPDFComp & PikePDFComp & PyPDFComp
-    InOffice --> OfficeSynthComp
-    InImage --> PillowComp
+    InPDF --> PyMuPDF & PikePDF & QtPdf & OfficeConv & WinOCR
+    InOffice --> OfficeConv
+    InImg --> ImgEngine
 
-    %% Component Interconnections
-    PikePDFComp --> CryptoComp
-    PyMuPDFComp --> ReportLabComp
-    PyMuPDFComp --> PillowComp
-    PyMuPDFComp --> OfficeSynthComp
-
-    %% Output Generation
-    CryptoComp --> OutPDF
-    PikePDFComp --> OutPDF
-    PyPDFComp --> OutPDF
-    ReportLabComp --> OutPDF
-    OfficeSynthComp --> OutOffice
-    PillowComp --> OutImage
+    PyMuPDF --> OutPDF & OutImages & OutOffice
+    PikePDF --> OutPDF
+    QtPdf --> OutPrint
+    OfficeConv --> OutPDF & OutOffice
+    ImgEngine --> OutPDF & OutImages
+    WinOCR --> OutPDF
 ```
 
 ---
 
-## 5. Architectural Quality Attributes Summary
+## 5. Module Inventory (`ui/main_window.py` Stack Indices `0–16`)
 
-| Attribute | Architectural Strategy | Conformance Verification |
+| Stack Index | Canonical ID | Panel Class | Category |
+| :---: | :--- | :--- | :--- |
+| `0` | `home` | `HomePanel` | Consolidated (1) |
+| `1` | `ai_assistant` | `AIChatPanel` | Consolidated (2) |
+| `2` | `viewer` | `ViewerPanel` | Consolidated (3) |
+| `3` | `merge` | `MergePanel` | Consolidated (4) |
+| `4` | `split` | `SplitPanel` | Consolidated (5) |
+| `5` | `compress` | `CompressPanel` | Consolidated (6) |
+| `6` | `security` | `SecurityPanel` | Consolidated (7) |
+| `7` | `repair` | `RepairPanel` | Consolidated (8) |
+| `8` | `organize` | `OrganizePanel` | Consolidated (9) |
+| `9` | `convert` | `ConvertPanel` | Consolidated (10) |
+| `10` | `editor` | `EditorPanel` | Consolidated (11) |
+| `11` | `image_extractor` | `ImageExtractorPanel` | Consolidated (12) |
+| `12` | `history` | `HistoryPanel` | Consolidated (13) |
+| `13` | `metadata` | `MetadataPanel` | Consolidated (14) |
+| `14` | `compare` | `ComparePanel` | Consolidated (15) |
+| `15` | `ocr` | `OCRPanel` | Experimental `[BETA]` (`enable_beta_features`) |
+| `16` | `settings` | `SettingsPanel` | App Preferences (Sidebar Footer Gear) |
+
+---
+
+## 6. Architectural Quality Attributes Summary
+
+| Attribute | Architectural Strategy in `v1.1.2 Onyx` | Verification |
 | :--- | :--- | :--- |
-| **Confidentiality** | Strict Zero-Network boundary; local RAM buffers; automatic metadata scrubbing (`auto_scrub_metadata`). | Network packet sniffing shows 0 egress bytes. |
-| **Performance** | C++ compiled backends (`MuPDF`, `QPDF`); asynchronous `QThread` workers; sub-50ms NLU parsing. | Benchmark suite: merge 100 pages < 1.2s; NLU parse < 15ms. |
-| **Reliability** | Atomic file writes; fallback to default config upon JSON corruption; SQLite WAL mode preventing lock collisions. | Fault-injection test: corrupted settings file auto-heals. |
-| **Usability** | Fluent dark theme (`#121215`, `#18181B`, `#22C55E`); native Aero Snap; 1-click home navigation; JumpList shortcuts. | DWM window hit-testing passes all resize/snap checks. |
-| **Portability** | Unprivileged installation (`PrivilegesRequired=lowest`); self-contained PyInstaller build; dynamic locale externalization. | Clean install on fresh Windows 10/11 sandbox. |
+| **Confidentiality** | 100% air-gapped runtime (`SupraPDF_Studio.exe`); volatile RAM buffers; forensic metadata scrubber; transparent installer ping (`ADR-023`). | Zero egress from `SupraPDF_Studio.exe`; `RNF-001`. |
+| **Performance** | `LazyPanelFactory` startup (`ADR-020`), `BasePanel._theme_dirty` + QSS/icon cache (`~1.2 s` with 7 panels / `~0.4 s` fresh), C++ `PyMuPDF`/`pikepdf`, `QThread` workers. | Theme latency benchmarks & `334+` pytest suite. |
+| **Reliability** | Atomic `os.replace()` writes, incremental `(1)/(2)` anti-overwrite guard, deterministic handle release on Windows (`_close_and_release_document`), SQLite WAL mode. | `tests/conftest.py` isolated session fixtures. |
+| **Usability** | Fluent Onyx Dark/Light themes, `OnyxComboPopup` antialiased vector dropdown (`ADR-024`), `ComboBoxWheelGuard`, responsive Editor ribbon + collapsible PowerPoint thumbnails, 6-language live i18n. | `test_wave_b2`, `test_wave_b3`, `test_wave_b4_final_polish`. |
+| **Portability & Licensing** | `PrivilegesRequired=lowest` Inno Setup installer, `PyInstaller onedir`, WinGet package (`JuanCortes.SupraPDFStudio`), `GNU AGPL-3.0-only` with `THIRD_PARTY_NOTICES.md`. | CI workflow + `AboutDialog` legal tests in 6 locales. |

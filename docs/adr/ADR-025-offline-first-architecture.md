@@ -1,4 +1,6 @@
-# ADR-001: Arquitectura 100% Offline (Air-Gapped) y Soberanía Local de Datos
+# ADR-025: Arquitectura 100% Offline (Air-Gapped) y Soberanía Local de Datos
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-001` a `ADR-025` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** Octubre 2026  

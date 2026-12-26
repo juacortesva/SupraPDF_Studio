@@ -1,4 +1,6 @@
-# ADR-009: Arquitectura de Internacionalización Hexagonal y Reactividad en Caliente
+# ADR-033: Arquitectura de Internacionalización Hexagonal y Reactividad en Caliente
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-009` a `ADR-033` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** 2026-10-28  

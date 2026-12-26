@@ -1,4 +1,6 @@
-# ADR-006: Confinamiento del Motor Nativo Windows OCR bajo Feature Flag Experimental (`enable_beta_features`)
+# ADR-030: Confinamiento del Motor Nativo Windows OCR bajo Feature Flag Experimental (`enable_beta_features`)
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-006` a `ADR-030` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** 2026-10-27  

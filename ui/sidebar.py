@@ -149,7 +149,7 @@ class Sidebar(QWidget):
     tool_changed = Signal(int)  # Índice de la herramienta seleccionada
     about_requested = Signal()  # Disparado al hacer clic en el Brand Footer Onyx
 
-    # 15 herramientas documentales operativas (Configuración migrada al engranaje inferior UX06)
+    # 15 módulos consolidados + 1 experimental [BETA] (Configuración migrada al engranaje inferior UX06)
     TOOLS = [
         ("fa5s.home",                "sidebar.home",             "Inicio",             TOOL_COLORS["home"]),
         ("fa5s.robot",               "sidebar.ai_assistant",     "Asistente IA",       TOOL_COLORS["ai_assistant"]),
@@ -213,7 +213,7 @@ class Sidebar(QWidget):
         tools_layout.setContentsMargins(0, 0, 0, 0)
         tools_layout.setSpacing(2)
 
-        # Botones de las 14 herramientas operativas
+        # Botones de los módulos registrados en TOOLS (15 consolidados + 1 experimental [BETA])
         for i, (icon_name, key, default_name, accent_color) in enumerate(self.TOOLS):
             btn = SidebarButton(icon_name, tr(key, default_name), accent_color=accent_color)
             btn.clicked.connect(lambda checked, idx=i: self._select_tool(idx))

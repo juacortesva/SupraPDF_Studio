@@ -51,15 +51,15 @@ ChangesAssociations=yes
 ; Estilo visual moderno Fluent y selector de idioma
 WizardStyle=modern dark
 ShowLanguageDialog=yes
-LicenseFile=LICENSE_es.txt
+LicenseFile=..\docs\legal\LICENSE_es.txt
 
 [Languages]
-Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "LICENSE_es.txt"
-Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "LICENSE_en.txt"
-Name: "french"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "LICENSE_fr.txt"
-Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"; LicenseFile: "LICENSE_pt.txt"
-Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"; LicenseFile: "LICENSE_zh.txt"
-Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "LICENSE_ru.txt"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "..\docs\legal\LICENSE_es.txt"
+Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\docs\legal\LICENSE_en.txt"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "..\docs\legal\LICENSE_fr.txt"
+Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"; LicenseFile: "..\docs\legal\LICENSE_pt.txt"
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"; LicenseFile: "..\docs\legal\LICENSE_zh.txt"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "..\docs\legal\LICENSE_ru.txt"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

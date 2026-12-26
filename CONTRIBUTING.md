@@ -13,9 +13,9 @@ Cualquier cambio o contribución al código fuente debe respetar estrictamente e
 1. **Aislamiento 100% Offline (Zero-Exfiltration Guarantee):**
    - **Bajo ninguna circunstancia** se permiten llamadas a APIs externas en la nube, SDKs de analítica, telemetría saliente ni apertura de sockets de red.
    - Todo el procesamiento de documentos, transformaciones, búsquedas y compresión de lenguaje natural (NLU) debe ocurrir en la memoria RAM y CPU del equipo local.
-2. **Estética y Paleta Oficial Verdant:**
-   - Paleta corporativa unificada: Fondo raíz `#121215`, Paneles `#18181B`, Bordes `#27272A`, y acento oficial **Verde Verdant (`#22C55E`)**.
-   - No introducir colores discordantes (morados, amarillos, verdes lima o cafés).
+2. **Estética y Paleta Oficial Onyx (Oscuro / Claro):**
+   - Paleta corporativa unificada en [`utils/theme.py`](utils/theme.py): Grafito neutro Onyx (`#121215` / `#18181B` / `#27272A` en oscuro; `#F8FAFC` / `#FFFFFF` / `#E2E8F0` en claro) con acento oficial **Verde Verdant (`#22C55E` / `#16A34A`)**.
+   - Mantener paridad visual en ambos temas, respetar `BasePanel._theme_dirty` y usar `OnyxComboPopup` + `ComboBoxWheelGuard` ([`ADR-024`](docs/adr/ADR-024-popup-vectorial-onyx-combo-popup.md)).
 3. **Iconografía Vectorial Exclusiva (`qtawesome`):**
    - **Prohibido el uso de emojis de texto plano** (ej: 📄, ✂️, ⚙️, 🚀) en botones, menús o barras de herramientas.
    - Todos los iconos deben ser vectoriales nítidos generados mediante `qtawesome` (`fa5s.*`, `fa5b.*`) adaptados a la paleta del tema.
@@ -34,18 +34,18 @@ Si encuentras un fallo o comportamiento inesperado:
    - **Descripción clara del problema**.
    - **Pasos exactos para reproducirlo**.
    - **Comportamiento esperado vs. obtenido**.
-   - **Versión de Windows** (ej: Windows 11 Pro 23H2 x64) y versión de SupraPDF Studio (ej: `v1.1.0 Onyx`).
+   - **Versión de Windows** (ej: Windows 11 Pro 23H2 x64) y versión de SupraPDF Studio (ej: `v1.1.2 Onyx`).
    - *Nota de privacidad:* Nunca adjuntes documentos PDF confidenciales o con datos personales en un reporte público.
 
 ### Sugerencias de Nuevas Funciones
-- Puedes utilizar el diálogo integrado en la aplicación **"Feedback & Sugerencias"** (icono `fa5s.comment-dots` en la barra superior) o abrir una discusión en GitHub Issues etiquetada como `enhancement`.
+- Abre una discusión o issue en GitHub etiquetado como `enhancement` describiendo el caso de uso y su compatibilidad 100% offline.
 
 ---
 
 ## 3. Entorno de Desarrollo y Estándares de Código
 
-### Configuración del Entorno Local
-Consulta la guía completa paso a paso en [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+### Configuración del Entorno Local y Estándar de Estilo
+Consulta la guía técnica en [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) y el estándar formal obligatorio en [`docs/CODE_STYLE.md`](docs/CODE_STYLE.md).
 
 ```bash
 # 1. Clonar el repositorio
@@ -92,9 +92,11 @@ Formato: `<tipo>(<alcance>): <descripción breve>`
    git checkout -b feat/nombre-de-la-mejora
    ```
 2. Realiza tus cambios asegurando que no se rompan pruebas existentes.
-3. Ejecuta la suite de verificación local en modo headless:
-   ```bash
-   $env:QT_QPA_PLATFORM="offscreen"; python -c "from ui.main_window import MainWindow; from PySide6.QtWidgets import QApplication; app = QApplication([]); w = MainWindow(); print('OK')"
+3. Ejecuta la suite completa de pruebas en modo headless (`QT_QPA_PLATFORM=offscreen`, garantizando aislamiento automático de `config/user_settings.json` e `history.db` vía `tests/conftest.py`):
+   ```powershell
+   $env:QT_QPA_PLATFORM="offscreen"
+   venv\Scripts\python.exe -m pytest -q
    ```
-4. Haz push a tu fork y abre un Pull Request hacia la rama `master`.
-5. Describe detalladamente el propósito del PR, las decisiones tomadas y adjunta capturas si aplica cambios visuales.
+4. Verifica con `git status` que no hayas stageado `config/user_settings.json` ni archivos temporales locales.
+5. Haz push a tu fork y abre un Pull Request hacia la rama `master`.
+6. Describe detalladamente el propósito del PR, las decisiones tomadas y adjunta capturas si aplica cambios visuales.

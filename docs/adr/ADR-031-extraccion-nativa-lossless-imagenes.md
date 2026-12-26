@@ -1,4 +1,6 @@
-# ADR-007: Implementación de Extracción Nativa Lossless de Imágenes
+# ADR-031: Implementación de Extracción Nativa Lossless de Imágenes
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-007` a `ADR-031` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** 2026-10-27  

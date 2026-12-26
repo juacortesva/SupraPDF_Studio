@@ -1,4 +1,6 @@
-# ADR-002: Orquestador NLU Simbólico y Determinista Local vs. Modelos LLM Cloud
+# ADR-026: Orquestador NLU Simbólico y Determinista Local vs. Modelos LLM Cloud
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-002` a `ADR-026` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** Octubre 2026  
@@ -22,7 +24,7 @@ Existen dos aproximaciones arquitectónicas para resolver este problema:
 Hemos decidido implementar un **Motor NLU Simbólico, Determinista y 100% Local**, complementado por un servicio de traducción neuronal local:
 
 1. **Rechazo Categórico de APIs de LLM Remotas:**
-   - La inclusión de llamadas a APIs de LLM comerciales quebrantaría directamente la garantía de Privacidad 100% Offline (ADR-001). Los documentos o intenciones no pueden enviarse a la nube bajo ninguna circunstancia.
+   - La inclusión de llamadas a APIs de LLM comerciales quebrantaría directamente la garantía de Privacidad 100% Offline (ADR-025, antes ADR-001). Los documentos o intenciones no pueden enviarse a la nube bajo ninguna circunstancia.
    - Elimina la dependencia de llaves de API (`API Keys`), costes variables por token y problemas de cuotas o caídas de servicio externo.
 2. **Análisis de Intenciones Semánticas y Tolerancia Léxica:**
    - El motor NLU (`core/nlu_engine.py`) clasifica la intención en intenciones canónicas (`merge`, `split`, `compress`, `encrypt`, `decrypt`, `organize`, `convert`, `page_number`, `watermark`, `repair`, `translate`, `summarize`) mediante normalización léxica, stemming y cálculo de distancia de edición para tolerar erratas tipográficas comunes.
@@ -39,7 +41,7 @@ Hemos decidido implementar un **Motor NLU Simbólico, Determinista y 100% Local*
 - **Latencia Sub-milisegundo:** El análisis de intención toma típicamente menos de 5 milisegundos en CPU, frente a los 800-2500 ms de una llamada HTTP a un LLM cloud.
 - **Determinismo y Repetibilidad Total:** La misma instrucción produce exactamente el mismo resultado y mapeo de parámetros, eliminando las alucinaciones probabilísticas.
 - **Cero Costes Operativos:** El usuario no paga suscripciones adicionales ni tokens para interactuar con el asistente.
-- **Conformidad Absoluta con ADR-001:** No se transmite ningún dato a servidores externos.
+- **Conformidad Absoluta con ADR-025 (antes ADR-001):** No se transmite ningún dato a servidores externos.
 
 ### Desafíos y Mitigaciones
 - **Variabilidad Lingüística:** A diferencia de un LLM masivo, un motor simbólico requiere diccionarios de patrones y sinónimos bien calibrados.

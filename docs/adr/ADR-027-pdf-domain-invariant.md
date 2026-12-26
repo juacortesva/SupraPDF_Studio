@@ -1,4 +1,6 @@
-# ADR-003: Invariante Estricto de Dominio Documental PDF
+# ADR-027: Invariante Estricto de Dominio Documental PDF
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-003` a `ADR-027` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** Octubre 2026  

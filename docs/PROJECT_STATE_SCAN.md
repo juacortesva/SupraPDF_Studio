@@ -4,8 +4,8 @@
 *Autor y Líder de Desarrollo:* Juan David Cortés (`juacortesva`)  
 *Repositorio Oficial de Releases:* `https://github.com/juacortesva/suprapdf-studio-releases`  
 *Entorno de referencia:* Windows 11 / Windows 10 (Arquitectura x86_64)  
-*Versión Canónica:* `v1.1.2 Onyx` (Desktop Suite Integral — cierre formal listo para merge a `master`, build y publicación)  
-*Estado de rama de cierre:* Rama `fix/wave-b4-final-polish` (HEAD base `4b6b746`) con cierre completo de B0–B4.5 y bump a `v1.1.2 Onyx` pendiente de commit, merge a `master`, build PyInstaller/Inno Setup y etiquetado `v1.1.2`.
+*Versión Canónica:* `v1.1.2 Onyx` (Desktop Suite Integral — publicada y etiquetada `v1.1.2` en `master`)  
+*Estado de rama de producción:* Rama `master` (`9f73775`, tag `v1.1.2`), release `v1.1.2 Onyx` publicado en `suprapdf-studio-releases` y actualización WinGet enviada para `JuanCortes.SupraPDFStudio`.
 
 ---
 
@@ -39,7 +39,7 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 | **Nombre Clave de Versión** | Onyx (2026) |
 | **Estructura Modular** | **15 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** *(16 entradas en `Sidebar.TOOLS`, incluyendo `ComparePanel` en `ui/panels/compare_panel.py`)* |
 | **Volumen de Código** | ~32.000 LOC estructuradas en `core/`, `ui/`, `utils/`, `locales/`, `docs/`, `tests/` |
-| **Suite de Pruebas Automatizadas**| **334 passed, 0 failed** en `fix/wave-b4-final-polish` (base `4b6b746`, cierre B4–B4.5) con `QT_QPA_PLATFORM=offscreen`, limpieza determinista de widgets Qt y aislamiento de `settings_manager` e `history_repo` en `tests/conftest.py`. (Oleada B0–B3.7: 316 passed; Oleada A `v1.1.1`: 284 passed; baseline `v1.1.0`: 264 passed.) |
+| **Suite de Pruebas Automatizadas**| **335 passed, 0 failed** en `master` (cierre `9f73775` = `334 passed` + verificación legal 6 idiomas en `AboutDialog`) con `QT_QPA_PLATFORM=offscreen`, limpieza determinista de widgets Qt y aislamiento de `settings_manager` e `history_repo` en `tests/conftest.py`. (Oleada B0–B3.7: 316 passed; Oleada A `v1.1.1`: 284 passed; baseline `v1.1.0`: 264 passed.) |
 | **Filosofía de Aislamiento** | 100% Offline en la app, Cero Nube, Procesamiento en RAM Volátil, Licencia **`GNU AGPL-3.0-only`** (`ADR-023`) |
 | **Framework de Interfaz** | PySide6 6.12.0 (Qt 6 para Python, LGPL-3.0) con estilo Windows 11 Fluent UI / acento Verdant Green (`#22C55E`) |
 | **Motor Vectorial y Gráfico** | PyMuPDF 1.28.2 (`fitz`, AGPL-3.0), QPainter, QPdfView, QGraphicsScene / View, QtAwesome 1.4.2 |
@@ -79,7 +79,7 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 ## 3. Estado de la Suite de Calidad y Pruebas (QA Metrics)
 
-- **Resultado actual en `fix/wave-b4-final-polish` (base `4b6b746`, cierre B4–B4.5):** **334 passed, 0 failed** (`venv\Scripts\python.exe -m pytest -q`).
+- **Resultado actual en `master` (`9f73775`, tag `v1.1.2` + normalización documental):** **335 passed, 0 failed** (`venv\Scripts\python.exe -m pytest -q`; `334 passed` en el tag `v1.1.2` + nueva prueba multilingüe de resolución `docs/legal/` en `AboutDialog`).
 - **Infraestructura de pruebas (`tests/conftest.py`):**
   - `QT_QPA_PLATFORM=offscreen` forzado antes de importar PySide6, teardown automático de widgets top-level/timers/workers y guard rápido contra diálogos modales bloqueantes no mockeados (`b2a1c1d`).
   - Fixtures de sesión `autouse=True` para aislar `settings_manager` (`_isolate_settings_manager`) y `history_repo` (`_isolate_history_repository`), garantizando que `pytest` nunca modifique `config/user_settings.json` ni contamine `%APPDATA%\SupraPDF_Studio\history.db` (`d1978f4`).
@@ -93,7 +93,7 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 ### 4.1 Ítems de Oleada A (`v1.1.1 "Onyx"`) — Cerrados, mergeados y publicados
 1. **Migración legal a `GNU AGPL-3.0-only` y transparencia del instalador** (Checklist `#18`; `44a5eb2`, merge `901d0bc` de `chore/agpl-3.0-migration`):
-   - Licencia vigente unificada: **`GNU AGPL-3.0-only`** (`ADR-023`; ya no MIT) en `LICENSE`, `LICENSE_*.txt` e `installer/LICENSE_*.txt`.
+   - Licencia vigente unificada: **`GNU AGPL-3.0-only`** (`ADR-023`; ya no MIT) en `LICENSE` (raíz) y avisos localizados unificados en `docs/legal/LICENSE_*.txt` (retiradas las copias duplicadas en `installer/`).
    - `THIRD_PARTY_NOTICES.md` y `PRIVACY.md` integrados en `AboutDialog` y `SupraPDF_Studio.spec`.
    - Limpieza de `bin/tesseract/`, `installer/terms_*.txt`, `scripts/provision_tesseract.py` y 2 tests obsoletos de Tesseract.
    - Documentación explícita de la app 100% offline vs. el evento único anónimo `installer_completed` del instalador (GA4 Measurement Protocol sin PII).
@@ -108,11 +108,11 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 4. **Adjuntos acumulativos y tema en caliente en `AIChatPanel`** (Checklist `#15`; `bc94a05`, merge `7593b5b` de `fix/ai-chat-attachments`):
    - Adjuntos acumulativos con deduplicación y eliminación individual en chips con `FlowLayout` estilo Gmail de 2 filas, actualización en caliente de burbujas al cambiar de tema, nuevas claves en los 6 `locales/*.json` y pruebas en `tests/ui/test_chat_panel_redesign.py`. *(Revisar en backlog si aplica en otras herramientas.)*
 
-### 4.2 Ecosistema Publicado (`v1.1.1 "Onyx"`)
-- **Releases (`suprapdf-studio-releases`):** Release e instaladores `v1.1.1` publicados como `Latest`; `README.md` actualizado en `fa73c1b`.
+### 4.2 Ecosistema Publicado (`v1.1.2 "Onyx"`)
+- **Releases (`suprapdf-studio-releases`):** Release e instaladores `v1.1.2 Onyx` (`SupraPDF_Studio_Setup_v1.1.2_Onyx.exe`, `SupraPDF_Studio_v1.1.2_Onyx_Portable.zip`, `SHA256SUMS_v1.1.2.txt`) publicados como `Latest` sobre `master` (`9f73775`, tag `v1.1.2`).
 - **Web de producción (`https://suprapdf.studio` — `suprapdf-studio-web`):** Desplegada en Cloudflare Workers con `wrangler.jsonc` estático:
-  - 48 páginas (6 idiomas), historial separado (`v1.1.1` actual, `v1.1.0` `REEMPLAZADA`, `v1.0.3` histórica), `/licencia/`, dropdowns accesibles `Legal` y `GitHub`, CTAs de descarga explícitos, `sitemap-index.xml` y **opción de instalación vía WinGet en `/descargas/`**.
-- **WinGet:** PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`) **aprobado**.
+  - 48 páginas (6 idiomas), historial de versiones, `/licencia/`, dropdowns accesibles `Legal` y `GitHub`, CTAs de descarga explícitos, `sitemap-index.xml` y **opción de instalación vía WinGet en `/descargas/`**.
+- **WinGet:** Paquete oficial `JuanCortes.SupraPDFStudio` (`License: AGPL-3.0`) aprobado en `microsoft/winget-pkgs` (PR `#517605` para `v1.1.1`) y actualización **`v1.1.2` enviada**.
 
 ### 4.3 Hallazgos Resueltos en Oleada B (`v1.1.2 "Onyx"`, B0–B4.5 — Completada el 26 de Diciembre de 2026)
 - **Lote B0 (`c0e4f98`):** Corrección de CI, Inno Setup (`ChineseSimplified`), `hiddenimports` en `SupraPDF_Studio.spec` y glob de artefactos.
@@ -121,10 +121,10 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 - **Lotes B2 / B2.5 / B2.6 (`a6b84bd`):** Carpeta de entrada predeterminada con autoguardado, controles Imagen → PDF inline en `ConvertPanel`, bloqueo de rueda en `QComboBox`, flechas PNG globales en spinbox/combobox y neutralización de tonos azulados hacia Onyx.
 - **Lotes B3 / B3.5 / B3.6 / B3.7 (`a56247c`):** Eliminación `×` por fila y modo PDFs individuales en `ConvertPanel`; `QueueFileRowWidget` + escoba global en `MergePanel`; menú unificado `Continue processing in...` (`...more`); `EditorPanel` con `QScrollArea` en pestañas, cinta responsiva real (`⋯` dinámico), miniaturas tipo PowerPoint (badge numérico, marco proporcional centrado, escalado dinámico y listón vertical colapsable); tarjeta `QFrame` limpia y radios transparentes en `SplitPanel`; `HistoryPanel` sin scroll anidado, columna `Acciones` fija y botones `30×30` centrados; y aislamiento de `history_repo` en `tests/conftest.py`.
 - **Higiene documental y archivo (`4b6b746`):** Archivo de planificación `v1.1.0` y notas `v1.0.x` en `docs/archive/`, retiro de artefactos residuales y corrección del conteo modular (`15 consolidados + 1 experimental [BETA]`).
-- **Lotes B4 / B4.1–B4.5 (`fix/wave-b4-final-polish`, cierre `v1.1.2`):** Borrado real en SQLite + refresco de `Limpiar Historial` en `HistoryPanel`; `#16` panel lateral de Chats colapsable en `AIChatPanel` con botones solo-icono, tooltips localizados, elisión `…` y burbuja de bienvenida en caliente; `AIHelpDialog` con checkbox transparente y contraste Onyx; optimización de cambio de tema (`~7.1–9.7 s` → `~1.2 s` con 7 paneles / `~0.4 s` en arranque fresco: `Fusion` único, fix fuga `QMenu` en `HistoryPanel`, `_theme_dirty` en `BasePanel`, caché QSS/iconos y suspensión de event filters); arranque en modo claro de `HomePanel` (`update_theme` inicial, saludo limpio y frase ámbar quemado `#B45309`); placeholder del buscador global traducido desde el arranque; y nuevo `OnyxComboPopup` vectorial (`ui/widgets/onyx_combo_popup.py`) con `QComboBox::drop-down` transparente continuo.
+- **Lotes B4 / B4.1–B4.5 (`9f73775`, tag `v1.1.2`):** Borrado real en SQLite + refresco de `Limpiar Historial` en `HistoryPanel`; `#16` panel lateral de Chats colapsable en `AIChatPanel` con botones solo-icono, tooltips localizados, elisión `…` y burbuja de bienvenida en caliente; `AIHelpDialog` con checkbox transparente y contraste Onyx; optimización de cambio de tema (`~7.1–9.7 s` → `~1.2 s` con 7 paneles / `~0.4 s` en arranque fresco: `Fusion` único, fix fuga `QMenu` en `HistoryPanel`, `_theme_dirty` en `BasePanel`, caché QSS/iconos y suspensión de event filters); arranque en modo claro de `HomePanel` (`update_theme` inicial, saludo limpio y frase ámbar quemado `#B45309`); placeholder del buscador global traducido desde el arranque; y nuevo `OnyxComboPopup` vectorial (`ui/widgets/onyx_combo_popup.py`) con `QComboBox::drop-down` transparente continuo.
 
-### 4.4 Backlog Pendiente y Siguiente Paso Inmediato
-- **Siguiente paso inmediato (`v1.1.2`):** Commit de cierre en `fix/wave-b4-final-polish`, merge a `master`, compilación con PyInstaller / Inno Setup (`SupraPDF_Studio_Setup_v1.1.2_Onyx.exe`), etiquetado `v1.1.2` y publicación del release.
+### 4.4 Backlog Pendiente y Siguiente Horizonte
+- **Estado `v1.1.2`:** Mergeado en `master` (`9f73775`), etiquetado `v1.1.2`, release publicado, actualización WinGet enviada y auditoría/normalización de ingeniería y documentación viva completada (`docs/CODE_STYLE.md`, `docs/legal/`, `docs/adr/` `ADR-001`–`ADR-033`, `docs/architecture/` `v1.1.2`).
 - **Mediano plazo (`v1.2.0`):** `#8`–`#12`, `#20`, PNG con fondo negro tras guardar en Editor Visual, cuadrícula visual compartida para Dividir/Organizar PDF y optimización del tirón de ~1 s al abrir `HistoryPanel`.
 - **Largo plazo:** `#19` (evaluar reescribir la app en otro lenguaje para optimizar rendimiento).
 
@@ -144,34 +144,39 @@ SupraPDF_Studio/
 │   ├── history/chat_repository.py # Repositorio SQLite/FTS5 de conversaciones en `history.db` (ADR-015)
 │   └── ...
 ├── ui/                         # Capa de presentación gráfica PySide6 (Windows 11 Fluent)
-│   ├── main_window.py          # Ventana principal frameless Win32 con lazy loading
+│   ├── main_window.py          # Ventana principal frameless Win32 con lazy loading (0..16)
+│   ├── lazy_panel_factory.py   # Factoría perezosa de paneles (ADR-020)
 │   ├── sidebar.py              # Barra de navegación lateral con QScrollArea y Brand Footer
-│   ├── about_dialog.py         # Diálogo Acerca de con soporte i18n completo y avisos legales
-│   ├── first_run_dialog.py     # Diálogo frameless de primer inicio con selector de idioma
+│   ├── about_dialog.py         # Diálogo Acerca de con soporte i18n y visor docs/legal/
+│   ├── dialogs/                # Diálogos modales (first_run_dialog.py, ai_help_dialog.py, signature_dialog.py, ...)
 │   ├── widgets/                # Controles reutilizables Onyx (`onyx_combo_popup.py`)
-│   └── panels/                 # Paneles de primer nivel (incl. compare_panel.py) + 1 panel experimental
+│   └── panels/                 # 15 paneles consolidados (incl. compare_panel.py) + 1 experimental [BETA] + settings
 ├── utils/                      # Utilidades transversales de UI y catálogo compartido
-│   ├── theme.py                # Motor de temas claro/oscuro y QSS (incl. QMessageBox)
+│   ├── theme.py                # Motor de temas claro/oscuro y QSS (incl. QMessageBox y tokens Onyx)
+│   ├── wheel_guard.py          # Filtro global anti-scroll accidental y puente a OnyxComboPopup (ADR-024)
 │   └── tool_catalog.py         # Catálogo compartido de metadatos y rutas de herramientas
-├── installer/                  # Script Inno Setup (setup.iss), LICENSE_*.txt y ChineseSimplified.isl
-├── locales/                    # Diccionarios simétricos de internacionalización
-│   ├── es.json                 # Español (Base Canónica)
-│   ├── en.json                 # Inglés
-│   ├── fr.json                 # Francés
-│   ├── pt.json                 # Portugués
-│   ├── ru.json                 # Ruso
-│   └── zh.json                 # Chino Simplificado
-├── docs/                       # Documentación formal de arquitectura y requerimientos
-│   ├── adr/                    # Architecture Decision Records (ADR-001 a ADR-024; ver [ADR-023](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md) y [ADR-024](adr/ADR-024-popup-vectorial-onyx-combo-popup.md))
-│   ├── archive/                # Archivo histórico (planning_v1.1.0/ y release_notes/ v1.0.x)
-│   ├── requirements/           # Matrices formales SRS y especificaciones (fuente canónica: SRS_INDEX.md)
+├── installer/                  # Script Inno Setup (`setup.iss` -> `../docs/legal/LICENSE_*.txt`) y `ChineseSimplified.isl`
+├── scripts/                    # Scripts de build y utilidad (`build_assets.py`, `build.bat`, `run_dev.bat`, `run_exe.bat`)
+├── locales/                    # Diccionarios simétricos de internacionalización (es, en, fr, pt, ru, zh)
+├── docs/                       # Documentación viva de ingeniería, arquitectura y requerimientos
+│   ├── CODE_STYLE.md           # Estándar formal de estilo, nombres, Qt/SQLite/i18n y Git
+│   ├── DEVELOPMENT.md          # Manual técnico de desarrollo, pruebas y empaquetado (v1.1.2)
+│   ├── ENTERPRISE_SPEC.md      # Especificación de arquitectura empresarial (v1.1.2)
 │   ├── PROJECT_STATE_SCAN.md   # Radiografía técnica canónica del sistema
-│   └── ROADMAP.md              # Mapa de ruta y cumplimiento de hitos
-├── tests/                      # Suite de pruebas automatizadas (pytest)
+│   ├── ROADMAP.md              # Mapa de ruta y cumplimiento de hitos
+│   ├── adr/                    # Índice maestro (`README.md`) y ADRs `ADR-001` a `ADR-033` (sin colisiones)
+│   ├── architecture/           # Diagramas y specs vivos (`c4_model.md`, `data_flow.md`, `nlu_pipeline.md`, `packaging_and_release.md`, `ui_theming_and_i18n.md`)
+│   ├── legal/                  # Fuente única de `LICENSE_*.txt` y `TERMS_AND_PRIVACY*.md` en 6 idiomas
+│   ├── archive/                # Archivo histórico (`planning_v1.1.0/` y `release_notes/` v1.0.x)
+│   └── requirements/           # Matrices formales SRS y especificaciones (fuente canónica: `SRS_INDEX.md`)
+├── tests/                      # Suite de pruebas automatizadas (`pytest`, `QT_QPA_PLATFORM=offscreen`)
 ├── CHANGELOG.md                # Bitácora formal de cambios (Keep a Changelog)
+├── CONTRIBUTING.md             # Guía de contribución y enlace a `docs/CODE_STYLE.md`
+├── LICENSE                     # Texto oficial vinculante GNU AGPL-3.0-only (raíz GitHub/SPDX)
 ├── PRIVACY.md                  # Declaración de privacidad y transparencia del instalador
+├── SECURITY.md                 # Política de seguridad y protocolo criptográfico
 ├── THIRD_PARTY_NOTICES.md      # Inventario de componentes de terceros y licencias
-├── SupraPDF_Studio.spec        # Especificación PyInstaller (incl. datas legales y copy_metadata)
-├── version_info.txt            # Metadatos de versión PE para SupraPDF_Studio.exe
+├── SupraPDF_Studio.spec        # Especificación PyInstaller (incl. `docs/`, legales raíz y `copy_metadata`)
+├── version_info.txt            # Metadatos de versión PE para `SupraPDF_Studio.exe`
 └── main.py                     # Punto de entrada con splash screen transparente
 ```

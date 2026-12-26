@@ -652,7 +652,7 @@
     "principle_tools": "<b>集成工具：</b> 合并、拆分、压缩、AES-256 加密、组织、Office 转换、视觉编辑器与离线 AI 助手。",
     "footer_credits": "由 <b>{author}</b> 开发。联系方式：<b>{email}</b> • SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 {author}。",
     "license_missing": "根目录中未找到 LICENSE 文件。",
-    "privacy_missing": "根目录中未找到 TERMS_AND_PRIVACY.md 文件。",
+    "privacy_missing": "在 docs/legal/ 中未找到 TERMS_AND_PRIVACY.md 文件。",
     "whats_new_title_v110": "1.1.0 Onyx 版本新特性",
     "whats_new_lazy": "<b>即时懒加载架构 (Lazy Loading)：</b> 解耦的 LazyPanelFactory 按需加载面板，大幅缩短冷启动时间。",
     "whats_new_meta": "<b>取证级元数据审查与清理：</b> 专门的元数据审计标签页，用于检查 /Info 字典、XML XMP 流、字体与图像，支持 100% 不可逆彻底清除。",

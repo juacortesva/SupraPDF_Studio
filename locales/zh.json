@@ -193,7 +193,8 @@
       "failed": "修复过程中出错。",
       "error_title": "修复错误",
       "error_msg": "无法修复文档："
-    }
+    },
+    "select_input_folder": "选择默认输入文件夹"
   },
   "settings": {
     "title": "设置与偏好",
@@ -212,8 +213,8 @@
     "lbl_img_dir": "提取与转换图像目录 (PNG, JPG)：",
     "lbl_auto_open_title": "任务完成后自动打开文件或所在文件夹",
     "lbl_auto_open_desc": "任何处理操作执行完毕后，立即打开展示新生成的文档。",
-    "sec_conv_title": "转换、图像与压缩配置",
-    "sec_conv_desc": "设定图片转 PDF 的白边留白、标准页面规格以及默认压缩方案。",
+    "sec_conv_title": "默认压缩设置",
+    "sec_conv_desc": "调整优化 PDF 文件时的默认压缩级别。",
     "lbl_margin": "图片转 PDF 时的边距规格：",
     "margin_none": "无边距 (0 mm — 满版出血排版)",
     "margin_small": "标准边距 (10 mm — 均衡视效)",
@@ -247,7 +248,10 @@
     "lbl_user_nickname": "欢迎问候昵称：",
     "placeholder_nickname": "例如：小明（留空则默认使用系统用户名）",
     "lbl_beta_title": "Beta 与实验性功能",
-    "lbl_beta_desc": "启用开发中的工具，如光学字符识别 (OCR)。"
+    "lbl_beta_desc": "启用开发中的工具，如光学字符识别 (OCR)。",
+    "lbl_input_dir": "默认输入文件夹 (input_directory)：",
+    "placeholder_input_dir": "自动（会话中上次使用或下载文件夹）",
+    "tooltip_clear_input_dir": "清除并恢复自动行为"
   },
   "panels": {
     "merge": {
@@ -402,7 +406,9 @@
       "msg_no_files": "请至少添加一个要转换的文件。",
       "msg_no_file_pdf": "请先选择一个 PDF 文件。",
       "progress_converting": "正在转换文件为 PDF...",
-      "progress_exporting": "正在导出文档..."
+      "progress_exporting": "正在导出文档...",
+      "lbl_inline_margin": "边距 (图片 → PDF)：",
+      "lbl_inline_page_size": "页面大小："
     },
     "editor": {
       "title": "交互式可视化编辑器",

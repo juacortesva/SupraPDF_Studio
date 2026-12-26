@@ -193,7 +193,8 @@
       "failed": "Error during repair.",
       "error_title": "Repair Error",
       "error_msg": "Could not repair document:"
-    }
+    },
+    "select_input_folder": "Select default input folder"
   },
   "settings": {
     "title": "Settings & Preferences",
@@ -212,8 +213,8 @@
     "lbl_img_dir": "Extracted & Converted Images (PNG, JPG):",
     "lbl_auto_open_title": "Automatically open folder or file upon completion",
     "lbl_auto_open_desc": "Shows or opens the generated document immediately after completing any operation.",
-    "sec_conv_title": "Conversion, Images & Compression",
-    "sec_conv_desc": "Adjust margins when consolidating images to PDF, default sheet size, and compression preset.",
+    "sec_conv_title": "Default Compression",
+    "sec_conv_desc": "Adjust the default compression level when optimizing PDF files.",
     "lbl_margin": "Margins when converting Image → PDF:",
     "margin_none": "No Margin (0 mm — Full Bleed)",
     "margin_small": "Standard (10 mm — Balanced frame)",
@@ -247,7 +248,10 @@
     "lbl_user_nickname": "Welcome Name or Nickname:",
     "placeholder_nickname": "e.g., Alex (leave blank to use system username)",
     "lbl_beta_title": "Beta & Experimental Features",
-    "lbl_beta_desc": "Enable in-development tools such as Optical Character Recognition (OCR)."
+    "lbl_beta_desc": "Enable in-development tools such as Optical Character Recognition (OCR).",
+    "lbl_input_dir": "Default input folder (input_directory):",
+    "placeholder_input_dir": "Automatic (last used in session or Downloads)",
+    "tooltip_clear_input_dir": "Clear and restore automatic behavior"
   },
   "panels": {
     "merge": {
@@ -402,7 +406,9 @@
       "msg_no_files": "Add at least one file to convert.",
       "msg_no_file_pdf": "Select a PDF file first.",
       "progress_converting": "Converting files to PDF...",
-      "progress_exporting": "Exporting document..."
+      "progress_exporting": "Exporting document...",
+      "lbl_inline_margin": "Margins (Img → PDF):",
+      "lbl_inline_page_size": "Page size:"
     },
     "editor": {
       "title": "Interactive Visual Editor",

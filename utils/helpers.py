@@ -148,14 +148,24 @@ _last_open_dir: str | None = None
 def get_default_open_dir() -> str:
     """
     Retorna la carpeta inicial predeterminada para diálogos de apertura/selección de archivos.
-    Prioriza en memoria la última carpeta utilizada válidamente por el usuario durante la sesión activa.
-    Si no existe o no es válida, consulta QStandardPaths para DownloadLocation, con fallback a
-    DocumentsLocation y finalmente a HomeLocation.
+    Orden de prioridad:
+      1. `_last_open_dir` en memoria (última carpeta usada válidamente durante la sesión activa).
+      2. `settings_manager.input_directory` (si está configurada y existe en disco).
+      3. Fallback de `QStandardPaths` (DownloadLocation -> DocumentsLocation -> HomeLocation).
     Garantiza que la carpeta inicial nunca sea AppData ni el directorio de trabajo (os.getcwd).
     """
     global _last_open_dir
     if _last_open_dir and os.path.isdir(_last_open_dir):
         return _last_open_dir
+
+    try:
+        from core.settings_manager import settings_manager
+
+        configured_input_dir = settings_manager.input_directory
+        if configured_input_dir and os.path.isdir(configured_input_dir):
+            return str(Path(configured_input_dir).resolve())
+    except Exception:
+        pass
 
     try:
         from PySide6.QtCore import QStandardPaths

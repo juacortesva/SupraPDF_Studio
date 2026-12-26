@@ -193,7 +193,8 @@
       "failed": "Error durante la reparación.",
       "error_title": "Error de Reparación",
       "error_msg": "No se pudo reparar el documento:"
-    }
+    },
+    "select_input_folder": "Seleccionar carpeta predeterminada de entrada"
   },
   "settings": {
     "title": "Configuración y Preferencias",
@@ -212,8 +213,8 @@
     "lbl_img_dir": "Imágenes Extraídas y Convertidas (PNG, JPG):",
     "lbl_auto_open_title": "Abrir carpeta o archivo automáticamente al terminar",
     "lbl_auto_open_desc": "Muestra o abre el documento generado inmediatamente después de completar cualquier operación.",
-    "sec_conv_title": "Conversión, Imágenes y Compresión",
-    "sec_conv_desc": "Ajusta los márgenes al consolidar imágenes a PDF, el formato de hoja estándar y la compresión por defecto.",
+    "sec_conv_title": "Compresión Predeterminada",
+    "sec_conv_desc": "Ajusta el nivel de compresión por defecto al optimizar archivos PDF.",
     "lbl_margin": "Márgenes al convertir Imagen → PDF:",
     "margin_none": "Sin Margen (0 mm — Sangrado completo)",
     "margin_small": "Estándar (10 mm — Marco equilibrado)",
@@ -247,7 +248,10 @@
     "lbl_user_nickname": "Nombre o Apodo de Bienvenida:",
     "placeholder_nickname": "Ej: Juan (dejar en blanco para usar el usuario del sistema)",
     "lbl_beta_title": "Funciones Beta y Experimentales",
-    "lbl_beta_desc": "Habilita herramientas en desarrollo como el Reconocimiento Óptico de Caracteres (OCR)."
+    "lbl_beta_desc": "Habilita herramientas en desarrollo como el Reconocimiento Óptico de Caracteres (OCR).",
+    "lbl_input_dir": "Carpeta predeterminada de entrada (input_directory):",
+    "placeholder_input_dir": "Automática (última usada en sesión o Descargas)",
+    "tooltip_clear_input_dir": "Limpiar y restaurar comportamiento automático"
   },
   "panels": {
     "merge": {
@@ -402,7 +406,9 @@
       "msg_no_files": "Añade al menos un archivo para convertir.",
       "msg_no_file_pdf": "Selecciona un archivo PDF primero.",
       "progress_converting": "Convirtiendo archivos a PDF...",
-      "progress_exporting": "Exportando documento..."
+      "progress_exporting": "Exportando documento...",
+      "lbl_inline_margin": "Márgenes (Img → PDF):",
+      "lbl_inline_page_size": "Tamaño de página:"
     },
     "editor": {
       "title": "Editor Visual Interactivo",

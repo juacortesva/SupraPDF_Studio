@@ -21,7 +21,7 @@ from core.pdf_repair import repair_pdf
 from core.worker import PDFWorker
 from core.settings_manager import settings_manager
 from core.i18n import tr, i18n
-from utils.helpers import validate_pdf_file, format_file_size
+from utils.helpers import validate_pdf_file, format_file_size, get_default_open_dir, remember_last_open_dir
 from utils.theme import get_icon, TOOL_COLORS, get_resolved_theme
 
 ACCENT = TOOL_COLORS.get("security", "#22C55E")
@@ -242,10 +242,11 @@ class RepairDialog(QDialog):
         f, _ = QFileDialog.getOpenFileName(
             self,
             tr("dialogs.repair.select_title", "Seleccionar PDF dañado"),
-            "",
+            get_default_open_dir(),
             "Archivos PDF (*.pdf);;Todos los archivos (*.*)"
         )
         if f:
+            remember_last_open_dir(f)
             self._set_file(f)
 
     def _set_file(self, file_path: str):

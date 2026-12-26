@@ -26,6 +26,7 @@ import qtawesome as qta
 from core.settings_manager import settings_manager
 from core.config import get_default_output_dir, get_default_category_dirs
 from core.i18n import tr, i18n, SUPPORTED_LANGUAGES
+from utils.helpers import get_default_open_dir
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 
 ACCENT = TOOL_COLORS.get("settings", "#22C55E")
@@ -327,6 +328,27 @@ class SettingsPanel(BasePanel):
         )
         sec_paths_layout = sec_paths.layout()
 
+        # Carpeta predeterminada de entrada (input_directory)
+        self.lbl_input_dir = QLabel(tr("settings.lbl_input_dir", "Carpeta predeterminada de entrada (input_directory):"))
+        self.lbl_input_dir.setStyleSheet("color: #94A3B8; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;")
+        sec_paths_layout.addWidget(self.lbl_input_dir)
+
+        row_input_dir, self.input_input_dir, self.btn_browse_input = self._create_dir_picker_row(
+            tr("settings.placeholder_input_dir", "Automática (última usada en sesión o Descargas)"),
+            self._browse_input_directory,
+        )
+        self.btn_clear_input_dir = QPushButton(tr("buttons.clear", "Limpiar"))
+        self.btn_clear_input_dir.setIcon(get_icon("fa5s.times", color="#94A3B8"))
+        self.btn_clear_input_dir.setToolTip(
+            tr("settings.tooltip_clear_input_dir", "Limpiar y restaurar comportamiento automático")
+        )
+        self.btn_clear_input_dir.setMinimumHeight(36)
+        self.btn_clear_input_dir.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.btn_clear_input_dir.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear_input_dir.clicked.connect(self._clear_input_directory)
+        row_input_dir.addWidget(self.btn_clear_input_dir)
+        sec_paths_layout.addLayout(row_input_dir)
+
         # Selector de Modo de Guardado: Única vs Por Categoría
         self.lbl_mode = QLabel(tr("settings.lbl_org_mode", "Modo de organización de carpetas:"))
         self.lbl_mode.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
@@ -453,38 +475,16 @@ class SettingsPanel(BasePanel):
         layout.addWidget(sec_paths)
 
         # ══════════════════════════════════════════════════════════════════════
-        # SECCIÓN 2: CONVERSIÓN, IMÁGENES Y COMPRESIÓN
+        # SECCIÓN 2: COMPRESIÓN PREDETERMINADA
         # ══════════════════════════════════════════════════════════════════════
         sec_conv, self.lbl_sec_conv_title, self.lbl_sec_conv_desc = self._create_section_card(
-            "fa5s.exchange-alt",
-            tr("settings.sec_conv_title", "Conversión, Imágenes y Compresión"),
-            tr("settings.sec_conv_desc", "Ajusta los márgenes al consolidar imágenes a PDF, el formato de hoja estándar y la compresión por defecto.")
+            "fa5s.compress-arrows-alt",
+            tr("settings.sec_conv_title", "Compresión Predeterminada"),
+            tr("settings.sec_conv_desc", "Ajusta el nivel de compresión por defecto al optimizar archivos PDF.")
         )
         sec_conv_layout = sec_conv.layout()
 
-        # 1. Márgenes de Imagen a PDF
-        row_margin = QHBoxLayout()
-        self.lbl_margin = QLabel(tr("settings.lbl_margin", "Márgenes al convertir Imagen → PDF:"))
-        self.lbl_margin.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
-        self.combo_margin = QComboBox()
-        self.combo_margin.setStyleSheet(self.combo_style)
-        self._populate_margin_combo()
-        row_margin.addWidget(self.lbl_margin, 1)
-        row_margin.addWidget(self.combo_margin, 1)
-        sec_conv_layout.addLayout(row_margin)
-
-        # 2. Tamaño de hoja predeterminado
-        row_psize = QHBoxLayout()
-        self.lbl_psize = QLabel(tr("settings.lbl_page_size", "Tamaño de página predeterminado:"))
-        self.lbl_psize.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
-        self.combo_page_size = QComboBox()
-        self.combo_page_size.setStyleSheet(self.combo_style)
-        self._populate_page_size_combo()
-        row_psize.addWidget(self.lbl_psize, 1)
-        row_psize.addWidget(self.combo_page_size, 1)
-        sec_conv_layout.addLayout(row_psize)
-
-        # 3. Nivel de compresión predeterminado
+        # Nivel de compresión predeterminado
         row_comp = QHBoxLayout()
         self.lbl_comp = QLabel(tr("settings.lbl_compression", "Nivel de compresión predeterminado:"))
         self.lbl_comp.setStyleSheet("color: #E2E8F0; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;")
@@ -494,7 +494,7 @@ class SettingsPanel(BasePanel):
         row_comp.addWidget(self.lbl_comp, 1)
         row_comp.addWidget(self.combo_compression, 1)
         sec_conv_layout.addLayout(row_comp)
-        self._combos.extend([self.combo_margin, self.combo_page_size, self.combo_compression])
+        self._combos.append(self.combo_compression)
 
         layout.addWidget(sec_conv)
 
@@ -680,30 +680,6 @@ class SettingsPanel(BasePanel):
 
         return row, line_edit, btn_browse
 
-    def _populate_margin_combo(self):
-        curr = self.combo_margin.currentData() if self.combo_margin.count() > 0 else "none"
-        self.combo_margin.blockSignals(True)
-        self.combo_margin.clear()
-        self.combo_margin.addItem(tr("settings.margin_none", "Sin Margen (0 mm — Sangrado completo)"), "none")
-        self.combo_margin.addItem(tr("settings.margin_small", "Estándar (10 mm — Marco equilibrado)"), "small")
-        self.combo_margin.addItem(tr("settings.margin_large", "Amplio (20 mm — Estilo editorial)"), "large")
-        idx = self.combo_margin.findData(curr)
-        if idx >= 0:
-            self.combo_margin.setCurrentIndex(idx)
-        self.combo_margin.blockSignals(False)
-
-    def _populate_page_size_combo(self):
-        curr = self.combo_page_size.currentData() if self.combo_page_size.count() > 0 else "A4"
-        self.combo_page_size.blockSignals(True)
-        self.combo_page_size.clear()
-        self.combo_page_size.addItem(tr("settings.page_size_a4", "A4 Estándar (210 × 297 mm)"), "A4")
-        self.combo_page_size.addItem(tr("settings.page_size_letter", "Carta / Letter (216 × 279 mm)"), "Letter")
-        self.combo_page_size.addItem(tr("settings.page_size_fit", "Ajustar a la Imagen (Fit_Image)"), "Fit_Image")
-        idx = self.combo_page_size.findData(curr)
-        if idx >= 0:
-            self.combo_page_size.setCurrentIndex(idx)
-        self.combo_page_size.blockSignals(False)
-
     def _populate_compression_combo(self):
         curr = self.combo_compression.currentData() if self.combo_compression.count() > 0 else "medium"
         self.combo_compression.blockSignals(True)
@@ -755,6 +731,10 @@ class SettingsPanel(BasePanel):
         # Sección Rutas
         self.lbl_sec_paths_title.setText(tr("settings.sec_paths_title", "Rutas y Gestión de Archivos"))
         self.lbl_sec_paths_desc.setText(tr("settings.sec_paths_desc", "Define dónde se guardarán tus documentos procesados y el comportamiento posterior a la exportación."))
+        self.lbl_input_dir.setText(tr("settings.lbl_input_dir", "Carpeta predeterminada de entrada (input_directory):"))
+        self.input_input_dir.setPlaceholderText(tr("settings.placeholder_input_dir", "Automática (última usada en sesión o Descargas)"))
+        self.btn_clear_input_dir.setText(tr("buttons.clear", "Limpiar"))
+        self.btn_clear_input_dir.setToolTip(tr("settings.tooltip_clear_input_dir", "Limpiar y restaurar comportamiento automático"))
         self.lbl_mode.setText(tr("settings.lbl_org_mode", "Modo de organización de carpetas:"))
         self.radio_mode_single.setText(tr("settings.radio_mode_single", "Carpeta Única General"))
         self.radio_mode_category.setText(tr("settings.radio_mode_category", "Carpetas Personalizadas por Categoría"))
@@ -764,16 +744,12 @@ class SettingsPanel(BasePanel):
         self.lbl_cat_img.setText(tr("settings.lbl_img_dir", "Imágenes Extraídas y Convertidas (PNG, JPG):"))
         self.lbl_auto_open_title.setText(tr("settings.lbl_auto_open_title", "Abrir carpeta o archivo automáticamente al terminar"))
         self.lbl_auto_open_desc.setText(tr("settings.lbl_auto_open_desc", "Muestra o abre el documento generado inmediatamente después de completar cualquier operación."))
-        for btn in (self.btn_browse_general, self.btn_browse_pdf, self.btn_browse_conv, self.btn_browse_img):
+        for btn in (self.btn_browse_input, self.btn_browse_general, self.btn_browse_pdf, self.btn_browse_conv, self.btn_browse_img):
             btn.setText(tr("buttons.browse", "Examinar..."))
 
-        # Sección Conversión
-        self.lbl_sec_conv_title.setText(tr("settings.sec_conv_title", "Conversión, Imágenes y Compresión"))
-        self.lbl_sec_conv_desc.setText(tr("settings.sec_conv_desc", "Ajusta los márgenes al consolidar imágenes a PDF, el formato de hoja estándar y la compresión por defecto."))
-        self.lbl_margin.setText(tr("settings.lbl_margin", "Márgenes al convertir Imagen → PDF:"))
-        self._populate_margin_combo()
-        self.lbl_psize.setText(tr("settings.lbl_page_size", "Tamaño de página predeterminado:"))
-        self._populate_page_size_combo()
+        # Sección Compresión
+        self.lbl_sec_conv_title.setText(tr("settings.sec_conv_title", "Compresión Predeterminada"))
+        self.lbl_sec_conv_desc.setText(tr("settings.sec_conv_desc", "Ajusta el nivel de compresión por defecto al optimizar archivos PDF."))
         self.lbl_comp.setText(tr("settings.lbl_compression", "Nivel de compresión predeterminado:"))
         self._populate_compression_combo()
 
@@ -818,6 +794,17 @@ class SettingsPanel(BasePanel):
         is_single = self.radio_mode_single.isChecked()
         self.single_dir_container.setVisible(is_single)
         self.category_dirs_container.setVisible(not is_single)
+
+    def _browse_input_directory(self):
+        current_dir = self.input_input_dir.text().strip() or get_default_open_dir()
+        chosen = QFileDialog.getExistingDirectory(
+            self, tr("dialogs.select_input_folder", "Seleccionar carpeta predeterminada de entrada"), current_dir
+        )
+        if chosen:
+            self.input_input_dir.setText(os.path.normpath(chosen))
+
+    def _clear_input_directory(self):
+        self.input_input_dir.clear()
 
     def _browse_output_directory(self):
         current_dir = self.input_output_dir.text().strip() or settings_manager.output_directory
@@ -882,6 +869,7 @@ class SettingsPanel(BasePanel):
             self.single_dir_container.setVisible(True)
             self.category_dirs_container.setVisible(False)
 
+        self.input_input_dir.setText(data.get("input_directory", ""))
         self.input_output_dir.setText(data.get("output_directory", get_default_output_dir()))
         self.input_cat_pdf.setText(data.get("category_pdf_dir", cat_defaults["pdf"]))
         self.input_cat_conv.setText(data.get("category_conversion_dir", cat_defaults["conversion"]))
@@ -890,14 +878,6 @@ class SettingsPanel(BasePanel):
         self.switch_auto_open.setChecked(bool(data.get("auto_open_output", True)))
         if hasattr(self, "input_nickname"):
             self.input_nickname.setText(data.get("user_nickname", settings_manager.user_nickname))
-
-        idx_m = self.combo_margin.findData(data.get("image_to_pdf_margin", "none"))
-        if idx_m >= 0:
-            self.combo_margin.setCurrentIndex(idx_m)
-
-        idx_p = self.combo_page_size.findData(data.get("default_page_size", "A4"))
-        if idx_p >= 0:
-            self.combo_page_size.setCurrentIndex(idx_p)
 
         idx_c = self.combo_compression.findData(data.get("default_compression_ratio", "medium"))
         if idx_c >= 0:
@@ -910,6 +890,9 @@ class SettingsPanel(BasePanel):
         """Guarda las preferencias en config/user_settings.json y muestra notificación verde Verdant (#22C55E)."""
         cat_defaults = get_default_category_dirs()
         out_mode = "by_category" if self.radio_mode_category.isChecked() else "single"
+
+        in_dir_raw = self.input_input_dir.text().strip()
+        in_dir = os.path.normpath(in_dir_raw) if in_dir_raw else ""
 
         out_dir = self.input_output_dir.text().strip() or get_default_output_dir()
         cat_pdf = self.input_cat_pdf.text().strip() or cat_defaults["pdf"]
@@ -931,14 +914,13 @@ class SettingsPanel(BasePanel):
             "language": lang,
             "theme": thm,
             "user_nickname": nick,
+            "input_directory": in_dir,
             "output_mode": out_mode,
             "output_directory": out_dir,
             "category_pdf_dir": cat_pdf,
             "category_conversion_dir": cat_conv,
             "category_image_dir": cat_img,
             "auto_open_output": bool(self.switch_auto_open.isChecked()),
-            "image_to_pdf_margin": self.combo_margin.currentData() or "none",
-            "default_page_size": self.combo_page_size.currentData() or "A4",
             "auto_scrub_metadata": bool(self.chk_scrub_metadata.isChecked()),
             "enable_beta_features": bool(self.chk_beta_features.isChecked()),
             "default_compression_ratio": self.combo_compression.currentData() or "medium",
@@ -1092,7 +1074,7 @@ class SettingsPanel(BasePanel):
             rst_bg = "#202023" if is_dark else "#F1F5F9"
             rst_bdr = "#27272A" if is_dark else "#CBD5E1"
             rst_txt = "#E2E8F0" if is_dark else "#1F2937"
-            self.btn_restore_defaults.setStyleSheet(f"""
+            rst_style = f"""
                 QPushButton {{
                     background-color: {rst_bg};
                     border: 1px solid {rst_bdr};
@@ -1109,15 +1091,18 @@ class SettingsPanel(BasePanel):
                     background-color: {'#27272A' if is_dark else '#E2E8F0'};
                     color: {'#FFFFFF' if is_dark else '#111827'};
                 }}
-            """)
+            """
+            self.btn_restore_defaults.setStyleSheet(rst_style)
+            if hasattr(self, "btn_clear_input_dir"):
+                self.btn_clear_input_dir.setStyleSheet(rst_style)
 
         # Labels de sección
-        for lbl_name in ["lbl_language", "lbl_theme", "lbl_user_nickname", "lbl_mode", "lbl_margin", "lbl_psize", "lbl_comp"]:
+        for lbl_name in ["lbl_language", "lbl_theme", "lbl_user_nickname", "lbl_mode", "lbl_comp"]:
             if hasattr(self, lbl_name):
                 getattr(self, lbl_name).setStyleSheet(
                     f"color: {txt_title}; font-size: 9.5pt; font-weight: 600; background: transparent; border: none;"
                 )
-        for lbl_name in ["lbl_dir", "lbl_cat_pdf", "lbl_cat_conv", "lbl_cat_img", "lbl_auto_open_desc", "lbl_scrub_desc"]:
+        for lbl_name in ["lbl_input_dir", "lbl_dir", "lbl_cat_pdf", "lbl_cat_conv", "lbl_cat_img", "lbl_auto_open_desc", "lbl_scrub_desc"]:
             if hasattr(self, lbl_name):
                 getattr(self, lbl_name).setStyleSheet(
                     f"color: {txt_sub}; font-size: 8.5pt; font-weight: 500; background: transparent; border: none;"

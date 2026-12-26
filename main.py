@@ -14,6 +14,7 @@ from PySide6.QtGui import QIcon, QFont, QPixmap, QPainter, QColor, QPen
 
 from ui.main_window import MainWindow
 from utils.theme import apply_dark_theme
+from utils.wheel_guard import ComboBoxWheelGuard
 from core.config import APP_NAME, APP_VERSION, RELEASE_CODENAME, APP_USER_MODEL_ID, get_asset_path
 
 
@@ -116,6 +117,8 @@ def main():
             pass
 
     app = QApplication(sys.argv)
+    wheel_guard = ComboBoxWheelGuard(app)
+    app.installEventFilter(wheel_guard)
     app.setApplicationName("SupraPDF Studio")
     app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("SupraPDF Studio")

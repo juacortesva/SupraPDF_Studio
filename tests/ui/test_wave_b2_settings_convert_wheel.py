@@ -124,10 +124,12 @@ def test_settings_panel_autosave_and_floating_toast(qapp):
         settings_manager.set("default_compression_ratio", orig_comp, save_now=True)
 
 
-def test_theme_stylesheet_defines_offline_spinbox_and_combobox_arrows():
-    """utils/theme.py define flechas SVG offline para QSpinBox y QComboBox en temas oscuro y claro."""
-    from utils.theme import get_theme_stylesheet
+def test_theme_stylesheet_defines_offline_spinbox_and_combobox_arrows(qapp):
+    """utils/theme.py define flechas PNG offline y renderiza píxeles visibles en QSpinBox y QComboBox (dark/light)."""
+    from PySide6.QtGui import QImage
+    from utils.theme import get_theme_stylesheet, set_current_theme
     from core.config import get_asset_path
+    from ui.panels.viewer_panel import ViewerPanel
 
     for mode in ("dark", "light"):
         qss = get_theme_stylesheet(mode)
@@ -139,12 +141,101 @@ def test_theme_stylesheet_defines_offline_spinbox_and_combobox_arrows():
         assert "QComboBox::down-arrow" in qss
         assert "http://" not in qss and "https://" not in qss
 
-        up_svg = get_asset_path(f"icons/chevron_up_{mode}.svg")
-        down_svg = get_asset_path(f"icons/chevron_down_{mode}.svg")
-        assert os.path.isfile(up_svg)
-        assert os.path.isfile(down_svg)
-        assert up_svg.replace("\\", "/") in qss
-        assert down_svg.replace("\\", "/") in qss
+        up_png = get_asset_path(f"icons/chevron_up_{mode}.png")
+        down_png = get_asset_path(f"icons/chevron_down_{mode}.png")
+        assert os.path.isfile(up_png)
+        assert os.path.isfile(down_png)
+        assert not QImage(up_png).isNull()
+        assert not QImage(down_png).isNull()
+        assert Path(up_png).as_posix() in qss
+        assert Path(down_png).as_posix() in qss
+
+        # Verificación real de renderizado en píxeles sobre QSpinBox, QComboBox, ViewerPanel y ConvertPanel
+        set_current_theme(mode, qapp)
+        is_dark = mode == "dark"
+
+        spin = QSpinBox()
+        spin.resize(80, 28)
+        spin.show()
+        combo = QComboBox()
+        combo.addItems(["A4", "Letter"])
+        combo.resize(160, 32)
+        combo.show()
+
+        viewer = ViewerPanel()
+        viewer.resize(900, 600)
+        viewer.viewer_container.setVisible(True)
+        viewer.show()
+
+        conv = ConvertPanel()
+        conv.resize(900, 600)
+        conv.show()
+        qapp.processEvents()
+
+        def _count_arrow_pixels(widget, right_width: int) -> int:
+            im = widget.grab().toImage()
+            x0 = max(0, im.width() - right_width)
+            count = 0
+            for x in range(x0, im.width() - 1):
+                for y in range(2, im.height() - 2):
+                    c = im.pixelColor(x, y)
+                    lum = (c.red() + c.green() + c.blue()) / 3.0
+                    if (is_dark and lum > 140) or ((not is_dark) and lum < 100):
+                        count += 1
+            return count
+
+        assert _count_arrow_pixels(spin, 18) >= 10
+        assert _count_arrow_pixels(combo, 26) >= 10
+        assert _count_arrow_pixels(viewer.spin_page, 18) >= 10
+        assert _count_arrow_pixels(conv.view_to_pdf.combo_margin, 26) >= 10
+        assert _count_arrow_pixels(conv.view_to_pdf.combo_page_size, 26) >= 10
+
+        viewer.close_document()
+
+    set_current_theme("dark", qapp)
+
+
+def test_viewer_thumbnail_preserves_landscape_and_portrait_aspect_ratio(qapp, tmp_path):
+    """Una página horizontal (842x595) produce miniatura width > height y una vertical height > width sobre fondo blanco."""
+    import pymupdf as fitz
+    from ui.panels.viewer_panel import ViewerPanel
+
+    pdf_path = tmp_path / "mixed_orientation.pdf"
+    doc = fitz.open()
+    # Página 0: horizontal (A4 landscape 842 x 595 pt)
+    p0 = doc.new_page(width=842, height=595)
+    p0.insert_text((100, 100), "Landscape Page")
+    # Página 1: vertical (A4 portrait 595 x 842 pt)
+    p1 = doc.new_page(width=595, height=842)
+    p1.insert_text((100, 100), "Portrait Page")
+    doc.save(str(pdf_path))
+    doc.close()
+
+    viewer = ViewerPanel()
+    try:
+        viewer.load_pdf(str(pdf_path))
+        qapp.processEvents()
+
+        pix_land = viewer._render_thumbnail_pixmap(0)
+        pix_port = viewer._render_thumbnail_pixmap(1)
+        assert pix_land is not None and not pix_land.isNull()
+        assert pix_port is not None and not pix_port.isNull()
+
+        # Horizontal: más ancha que alta y acotada al bounding box 120x140
+        assert pix_land.width() > pix_land.height()
+        assert pix_land.width() <= viewer.THUMBNAIL_MAX_SIZE.width()
+        assert pix_land.height() <= viewer.THUMBNAIL_MAX_SIZE.height()
+
+        # Vertical: más alta que ancha y acotada al bounding box 120x140
+        assert pix_port.height() > pix_port.width()
+        assert pix_port.width() <= viewer.THUMBNAIL_MAX_SIZE.width()
+        assert pix_port.height() <= viewer.THUMBNAIL_MAX_SIZE.height()
+
+        # Fondo blanco sólido (#FFFFFF) en esquina de la miniatura
+        corner = pix_land.toImage().pixelColor(2, 2)
+        assert (corner.red(), corner.green(), corner.blue()) == (255, 255, 255)
+    finally:
+        viewer.close_document()
 
 
 def test_pending_file_dialogs_use_default_open_dir(qapp, tmp_path, monkeypatch):

@@ -432,8 +432,8 @@ class ViewerPanel(BasePanel):
         # Pestaña 2: Miniaturas
         self.list_thumbnails = QListWidget()
         self.list_thumbnails.setViewMode(QListWidget.ViewMode.IconMode)
-        self.list_thumbnails.setIconSize(QSize(100, 140))
-        self.list_thumbnails.setGridSize(QSize(110, 160))
+        self.list_thumbnails.setIconSize(QSize(120, 140))
+        self.list_thumbnails.setGridSize(QSize(140, 168))
         self.list_thumbnails.setMovement(QListWidget.Movement.Static)
         self.list_thumbnails.setResizeMode(QListWidget.ResizeMode.Adjust)
         self.list_thumbnails.itemClicked.connect(self._on_thumbnail_clicked)
@@ -1318,9 +1318,21 @@ class ViewerPanel(BasePanel):
         self._thumb_next_page = 0
         self._thumb_total_pages = 0
 
+    THUMBNAIL_MAX_SIZE = QSize(120, 140)
+
+    def _compute_thumbnail_size(self, page_idx: int) -> QSize:
+        """Calcula el tamaño proporcional de miniatura a partir de pagePointSize() respetando THUMBNAIL_MAX_SIZE."""
+        pt_size = self.pdf_document.pagePointSize(page_idx)
+        if pt_size.isValid() and pt_size.width() > 0 and pt_size.height() > 0:
+            raw = QSize(max(1, round(pt_size.width())), max(1, round(pt_size.height())))
+            scaled = raw.scaled(self.THUMBNAIL_MAX_SIZE, Qt.AspectRatioMode.KeepAspectRatio)
+            return QSize(max(1, scaled.width()), max(1, scaled.height()))
+        return QSize(100, 140)
+
     def _render_thumbnail_pixmap(self, page_idx: int) -> Optional[QPixmap]:
-        """Renderiza una miniatura compuesta sobre lienzo blanco (#FFFFFF) para evitar páginas oscuras."""
-        img = self.pdf_document.render(page_idx, QSize(100, 140))
+        """Renderiza una miniatura proporcional compuesta sobre lienzo blanco (#FFFFFF)."""
+        target_size = self._compute_thumbnail_size(page_idx)
+        img = self.pdf_document.render(page_idx, target_size)
         if img.isNull():
             return None
         canvas = QImage(img.size(), QImage.Format.Format_ARGB32_Premultiplied)
@@ -1461,7 +1473,7 @@ class ViewerPanel(BasePanel):
         if not hasattr(self, "pdf_view") or self.pdf_view is None:
             return
         is_dark = getattr(self, "_current_theme", "dark") == "dark"
-        canvas_bg = "#0B0F17" if is_dark else "#E2E8F0"
+        canvas_bg = "#121215" if is_dark else "#E2E8F0"
         col = QColor(canvas_bg)
 
         # Idempotente y barato: solo reaplica lo que difiera (evita bucles de repintado vía setStyleSheet).
@@ -1686,10 +1698,10 @@ class ViewerPanel(BasePanel):
         # 4. Panel Lateral (side_panel, tabs_side, tree_bookmarks, list_thumbnails)
         side_panel_bg = "#18181B" if is_dark else "#F8FAFC"
         side_panel_bdr = "#27272A" if is_dark else "#E2E8F0"
-        side_content_bg = "#111827" if is_dark else "#FFFFFF"
+        side_content_bg = "#18181B" if is_dark else "#FFFFFF"
         tab_bg = "#121215" if is_dark else "#F1F5F9"
         tab_txt = "#94A3B8" if is_dark else "#334155"
-        tab_sel_bg = "#111827" if is_dark else "#FFFFFF"
+        tab_sel_bg = "#18181B" if is_dark else "#FFFFFF"
         tab_sel_txt = "#F8FAFC" if is_dark else "#0F172A"
         tab_sel_bdr = "#22C55E" if is_dark else "#16A34A"
         item_txt = "#F8FAFC" if is_dark else "#0F172A"

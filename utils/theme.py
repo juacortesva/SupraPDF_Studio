@@ -7,6 +7,7 @@ Soporte completo para temas:
 """
 import os
 import sys
+from pathlib import Path
 from dataclasses import dataclass
 from PySide6.QtWidgets import QApplication, QToolTip
 from PySide6.QtGui import QPalette, QColor
@@ -19,30 +20,30 @@ RELEASE_CODENAME = "Onyx"
 
 @dataclass(frozen=True)
 class ThemeTokens:
-    bg_app: str          # #090D14 (Dark) / #F8FAFC (Light)
-    bg_card: str         # #111827 (Dark) / #FFFFFF (Light)
-    bg_input: str        # #18202A (Dark) / #FFFFFF (Light)
-    bg_table: str        # #111827 (Dark) / #FFFFFF (Light)
-    bg_table_alt: str    # #18202A (Dark) / #F1F5F9 (Light)
-    bg_table_header: str # #222C38 (Dark) / #E2E8F0 (Light)
+    bg_app: str          # #121215 (Dark) / #F8FAFC (Light)
+    bg_card: str         # #18181B (Dark) / #FFFFFF (Light)
+    bg_input: str        # #18181B (Dark) / #FFFFFF (Light)
+    bg_table: str        # #18181B (Dark) / #FFFFFF (Light)
+    bg_table_alt: str    # #1E1E22 (Dark) / #F1F5F9 (Light)
+    bg_table_header: str # #27272A (Dark) / #E2E8F0 (Light)
     text_primary: str    # #F8FAFC (Dark) / #0F172A (Light)
     text_secondary: str  # #94A3B8 (Dark) / #475569 (Light)
     text_muted: str      # #64748B (Dark) / #94A3B8 (Light)
-    border_subtle: str   # #222C38 (Dark) / #E2E8F0 (Light)
+    border_subtle: str   # #27272A (Dark) / #E2E8F0 (Light)
     accent: str          # #22C55E (Dark) / #16A34A (Light)
 
 
 DARK_TOKENS = ThemeTokens(
-    bg_app="#090D14",
-    bg_card="#111827",
-    bg_input="#18202A",
-    bg_table="#111827",
-    bg_table_alt="#18202A",
-    bg_table_header="#18202A",
+    bg_app="#121215",
+    bg_card="#18181B",
+    bg_input="#18181B",
+    bg_table="#18181B",
+    bg_table_alt="#1E1E22",
+    bg_table_header="#27272A",
     text_primary="#F8FAFC",
     text_secondary="#94A3B8",
     text_muted="#64748B",
-    border_subtle="#222C38",
+    border_subtle="#27272A",
     accent="#22C55E",
 )
 
@@ -69,7 +70,7 @@ def get_tooltip_colors(mode: str = None) -> tuple[str, str, str]:
     resolved = get_resolved_theme() if mode is None else resolve_theme(mode)
     if resolved == "light":
         return "#FFFFFF", "#0F172A", "#CBD5E1"
-    return "#181E24", "#F8FAFC", "#2E3846"
+    return "#18181B", "#F8FAFC", "#27272A"
 
 
 def get_theme_tokens(mode: str = None) -> ThemeTokens:
@@ -464,8 +465,8 @@ def generate_stylesheet(p: dict, mode: str = None) -> str:
 
     from core.config import get_asset_path
     arrow_suffix = "dark" if is_dark else "light"
-    chevron_up_url = get_asset_path(f"icons/chevron_up_{arrow_suffix}.svg").replace("\\", "/")
-    chevron_down_url = get_asset_path(f"icons/chevron_down_{arrow_suffix}.svg").replace("\\", "/")
+    chevron_up_url = Path(get_asset_path(f"icons/chevron_up_{arrow_suffix}.png")).as_posix()
+    chevron_down_url = Path(get_asset_path(f"icons/chevron_down_{arrow_suffix}.png")).as_posix()
     spin_btn_bg = p["bg_secondary"]
     spin_btn_hover = p["bg_hover"]
     spin_btn_bdr = tokens.border_subtle
@@ -678,8 +679,8 @@ QComboBox::drop-down:hover {{
 }}
 QComboBox::down-arrow {{
     image: url("{chevron_down_url}");
-    width: 11px;
-    height: 11px;
+    width: 12px;
+    height: 12px;
 }}
 QComboBox QAbstractItemView {{
     background-color: {p.get('menu_bg', p['bg_secondary'])};

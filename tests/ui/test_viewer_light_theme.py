@@ -77,33 +77,41 @@ def test_viewer_panel_dark_theme(qapp):
     panel = ViewerPanel()
     panel.update_theme("dark")
 
-    # 1. Canvas QPdfView
+    # 1. Canvas QPdfView (grafito Onyx neutro, sin azulado residual)
     sheet_view = panel.pdf_view.styleSheet()
-    assert "#0B0F17" in sheet_view
+    assert "#121215" in sheet_view
     pal = panel.pdf_view.palette()
-    assert pal.color(QPalette.ColorRole.Window).name().upper() == "#0B0F17"
+    assert pal.color(QPalette.ColorRole.Window).name().upper() == "#121215"
 
-    # 2. Barra de herramientas
+    # 2. Barra de herramientas y selector de página
     tb_sheet = panel.toolbar_widget.styleSheet()
     assert "#18181B" in tb_sheet
     assert "#27272A" in tb_sheet
+    spin_sheet = panel.spin_page.styleSheet()
+    assert "#18181B" in spin_sheet
+    assert "#27272A" in spin_sheet
 
-    # 3. Panel lateral y pestañas
+    # 3. Panel lateral y pestañas (grafito Onyx neutro)
     side_sheet = panel.side_panel.styleSheet()
     assert "#18181B" in side_sheet
 
     tabs_sheet = panel.tabs_side.styleSheet()
-    assert "#111827" in tabs_sheet
+    assert "#18181B" in tabs_sheet
     assert "#121215" in tabs_sheet
 
     tree_sheet = panel.tree_bookmarks.styleSheet()
-    assert "#111827" in tree_sheet
+    assert "#18181B" in tree_sheet
     assert "#F8FAFC" in tree_sheet
     assert "#064E3B" in tree_sheet
 
     thumb_sheet = panel.list_thumbnails.styleSheet()
-    assert "#111827" in thumb_sheet
+    assert "#18181B" in thumb_sheet
     assert "#064E3B" in thumb_sheet
+
+    # 4. Sin hexes azulados residuales en dark mode
+    for qss in (sheet_view, tb_sheet, spin_sheet, side_sheet, tabs_sheet, tree_sheet, thumb_sheet):
+        for bad in ("#0F172A", "#1E293B", "#111827", "#0B0F17", "#18202A", "#222C38"):
+            assert bad not in qss.upper(), f"Hex azulado residual {bad} encontrado en ViewerPanel dark theme"
 
 
 def test_viewer_panel_load_pdf_method(qapp, tmp_path):

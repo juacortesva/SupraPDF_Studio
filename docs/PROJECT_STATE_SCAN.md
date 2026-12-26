@@ -1,30 +1,33 @@
 # Dossier de Estado del Proyecto y Radiografía Técnica (PROJECT_STATE_SCAN)
-**SupraPDF Studio — v1.1.1 "Onyx" (corte en preparación en `chore/release-v1.1.1-onyx`, sin compilar/publicar)**  
+**SupraPDF Studio — v1.1.1 "Onyx" (publicada en `master`)**  
 *Fecha de auditoría:* 25 de Diciembre de 2026  
 *Autor y Líder de Desarrollo:* Juan David Cortés (`juacortesva`)  
 *Repositorio Oficial de Releases:* `https://github.com/juacortesva/suprapdf-studio-releases`  
 *Entorno de referencia:* Windows 11 / Windows 10 (Arquitectura x86_64)  
-*Versión Canónica Publicada:* `v1.1.0 Onyx` (Desktop Suite Integral)  
-*Estado de la rama `chore/release-v1.1.1-onyx`:* Oleada A cerrada y bump `v1.1.1 Onyx` aplicado (aún sin compilar ni publicar)
+*Versión Canónica Publicada:* `v1.1.1 Onyx` (Desktop Suite Integral — `Latest`)  
+*Estado de la rama `master`:* Oleada A cerrada, compilada, publicada y sincronizada con el ecosistema (web y WinGet)
 
 ---
 
 ## 1. Estado del Proyecto y Ficha Técnica
 
 ### 1.1 Linaje Evolutivo y Estado Operativo
-SupraPDF Studio ha consolidado su versión canónica de producción mayor **v1.1.0 "Onyx"**, tras completar integralmente los 13 sprints y fases de ingeniería definidos en el plan maestro de evolución. Esta versión unificada supera el ciclo fundacional v1.0.x ("Verdant Mainline"), elevando el estándar de la suite en fidelidad visual, ergonomía de escritorio, reactividad internacional y sanación estructural de documentos.
+SupraPDF Studio ha consolidado y publicado su versión canónica de producción **`v1.1.1 "Onyx"`** (25 de diciembre de 2026), cerrando formalmente la **Oleada A** sobre la base de `v1.1.0 "Onyx"` (que completó los 13 sprints y fases del plan maestro de evolución).
 
-La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrollada y distribuida bajo el paradigma inmutable **100% Offline (Air-Gapped)** y licencia libre **GNU AGPL-3.0-only**: procesamiento estrictamente en CPU/RAM local, cero telemetría en tiempo de ejecución, cero peticiones de red hacia APIs de terceros y máxima soberanía de datos personales y corporativos. *(Únicamente el instalador de Windows envía un evento anónimo único de conteo de instalación vía GA4 Measurement Protocol; ver `PRIVACY.md`.)*
+La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrollada y distribuida bajo el paradigma inmutable **100% Offline (Air-Gapped)** y licencia libre **`GNU AGPL-3.0-only`** (`ADR-023`; migrada desde MIT): procesamiento estrictamente en CPU/RAM local, cero telemetría en tiempo de ejecución, cero peticiones de red hacia APIs de terceros y máxima soberanía de datos personales y corporativos. *(Únicamente el instalador de Windows envía un evento anónimo único de conteo de instalación vía GA4 Measurement Protocol; ver `PRIVACY.md`.)*
+
+**Visibilidad de repositorios y respaldo histórico:**
+- `SupraPDF_Studio` y `suprapdf-studio-releases`: **públicos**.
+- `suprapdf-studio-web`: **privado** (sitio estático en Astro / Cloudflare Workers sin código fuente de la aplicación).
+- Tag legado `v1.2.0`: respaldado como `legacy-privatepdf-v1.2.0`.
 
 ```
-[Sprint v1.0.0 Verdant] ───► [v1.0.1 - v1.0.3 Mainline] ───► [Release Mayor v1.1.0 Onyx (2026)]
- • 10 Paneles Base            • Estabilización Win32          • 14 Módulos Oficiales + 1 Beta
- • Motor NLU Heurístico       • Saneamiento High-DPI          • Visor PDF Nativo & Metadatos
- • Win32 JumpList COM         • Selectores Seguros            • Extracción Nativa Lossless ZIP
- • Temas Claro / Oscuro       • Responsividad 768p            • Reparación Física XRef Dedicada
-                                                              • i18n Hexagonal 100% en 6 Idiomas
-                                                              • Herramientas Recientes Dinámicas (Home)
-                                                              • Paleta Obsidiana/Grafito & Frameless UI
+[Sprint v1.0.0 Verdant] ───► [v1.0.1 - v1.0.3 Mainline] ───► [v1.1.0 Onyx (2026)] ───► [v1.1.1 Onyx (Oleada A, 25/12/2026)]
+ • 10 Paneles Base            • Estabilización Win32          • 14 Módulos + 1 Beta     • Licencia GNU AGPL-3.0-only (ADR-023)
+ • Motor NLU Heurístico       • Saneamiento High-DPI          • Visor PDF Nativo        • Estabilidad Visor / QPdfSearchModel
+ • Win32 JumpList COM         • Selectores Seguros            • Reparación XRef         • Home Recent Activity + tool_catalog.py
+ • Temas Claro / Oscuro       • Responsividad 768p            • i18n 6 Idiomas          • Adjuntos acumulativos AIChatPanel
+                                                              • Paleta Obsidiana        • Release, Web Prod y WinGet PR #517605
 ```
 
 ### 1.2 Ficha Técnica del Sistema
@@ -36,8 +39,8 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 | **Nombre Clave de Versión** | Onyx (2026) |
 | **Estructura Modular** | **14 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** *(incluye `ComparePanel` en `ui/panels/compare_panel.py`)* |
 | **Volumen de Código** | ~32.000 LOC estructuradas en `core/`, `ui/`, `utils/`, `locales/`, `docs/`, `tests/` |
-| **Suite de Pruebas Automatizadas**| Baseline v1.1.0: 264 pruebas + pruebas añadidas en Oleada A (`test_viewer_panel.py`, `test_history_repository.py`, `test_home_recent_activity.py`, `test_chat_panel_redesign.py`). Los 2 tests obsoletos de Tesseract en `tests/ui/test_ocr_and_viewer_features.py` fueron retirados (ver §3). |
-| **Filosofía de Aislamiento** | 100% Offline en la app, Cero Nube, Procesamiento en RAM Volátil, Licencia **GNU AGPL-3.0-only** |
+| **Suite de Pruebas Automatizadas**| **284 passed, 0 failed** en cierre de Oleada A (`v1.1.1`). Baseline v1.1.0: 264 pruebas + pruebas añadidas en `test_viewer_panel.py`, `test_history_repository.py`, `test_home_recent_activity.py` y `test_chat_panel_redesign.py`. Los 2 tests obsoletos de Tesseract en `tests/ui/test_ocr_and_viewer_features.py` fueron retirados (ver §3). |
+| **Filosofía de Aislamiento** | 100% Offline en la app, Cero Nube, Procesamiento en RAM Volátil, Licencia **`GNU AGPL-3.0-only`** (`ADR-023`) |
 | **Framework de Interfaz** | PySide6 6.12.0 (Qt 6 para Python, LGPL-3.0) con estilo Windows 11 Fluent UI / acento Verdant Green (`#22C55E`) |
 | **Motor Vectorial y Gráfico** | PyMuPDF 1.28.2 (`fitz`, AGPL-3.0), QPainter, QPdfView, QGraphicsScene / View, QtAwesome 1.4.2 |
 | **Motor Criptográfico y PDF** | pikepdf 10.17.0 (MPL-2.0, QPDF 12.4.2 C++ + OpenSSL 3.6.0), PyMuPDF Crypt, hashlib, AES-256 |
@@ -76,42 +79,50 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 ## 3. Estado de la Suite de Calidad y Pruebas (QA Metrics)
 
+- **Resultado en cierre de Oleada A (`v1.1.1`):** **284 passed, 0 failed**.
 - **Baseline v1.1.0 Onyx:** 264 pruebas automatizadas (`tests/core/`: 119; `tests/ui/`: 145).
 - **Cobertura añadida en Oleada A (`master`):** Nuevas pruebas en `tests/ui/test_viewer_panel.py`, `tests/core/test_history_repository.py`, `tests/ui/test_home_recent_activity.py` y ampliación en `tests/ui/test_chat_panel_redesign.py`.
-- **Tests obsoletos de Tesseract retirados:** Se eliminaron `test_portable_tesseract_path_resolution` y `test_portable_tesseract_independence_from_program_files` en `tests/ui/test_ocr_and_viewer_features.py` (dependían de `bin/tesseract/tesseract.exe`, eliminado en `ADR-023`) junto con `scripts/provision_tesseract.py`.
+- **Limpieza completada:** Eliminados `bin/tesseract/`, `terms_*.txt`, `scripts/provision_tesseract.py` y los 2 tests obsoletos de Tesseract (`test_portable_tesseract_path_resolution` y `test_portable_tesseract_independence_from_program_files` en `tests/ui/test_ocr_and_viewer_features.py`), que dependían de `bin/tesseract/tesseract.exe` retirado en `ADR-023`.
 - **Matriz de Internacionalización (i18n):**
   - Paridad simétrica al 100% en los 6 idiomas: `es.json`, `en.json`, `fr.json`, `pt.json`, `ru.json`, `zh.json`.
   - Cero cadenas vacías, cero textos residuales en español en idiomas extranjeros y validación automatizada en tiempo de ejecución.
 
 ---
 
-## 4. Estado Actual de Oleada A (`v1.1.1` — en `master`, sin compilar/publicar) y Backlog
+## 4. Cierre Formal de Oleada A (`v1.1.1 "Onyx"`, 25 de Diciembre de 2026) y Backlog
 
-### 4.1 Ítems de Oleada A (`v1.1.1`) — Todos mergeados en `master`
-1. **#1 Migración legal a `GNU AGPL-3.0-only` y transparencia del instalador** (`44a5eb2`, merge `901d0bc` de `chore/agpl-3.0-migration`):
-   - Licencia unificada `GNU AGPL-3.0-only` (`LICENSE`, `LICENSE_*.txt`, `installer/LICENSE_*.txt`), `ADR-023`, `THIRD_PARTY_NOTICES.md` integrado en `AboutDialog` y `SupraPDF_Studio.spec`.
-   - Eliminación de `bin/tesseract/` e `installer/terms_*.txt`.
+### 4.1 Ítems de Oleada A (`v1.1.1 "Onyx"`) — Cerrados, mergeados y publicados
+1. **Migración legal a `GNU AGPL-3.0-only` y transparencia del instalador** (Checklist `#18`; `44a5eb2`, merge `901d0bc` de `chore/agpl-3.0-migration`):
+   - Licencia vigente unificada: **`GNU AGPL-3.0-only`** (`ADR-023`; ya no MIT) en `LICENSE`, `LICENSE_*.txt` e `installer/LICENSE_*.txt`.
+   - `THIRD_PARTY_NOTICES.md` y `PRIVACY.md` integrados en `AboutDialog` y `SupraPDF_Studio.spec`.
+   - Limpieza de `bin/tesseract/`, `installer/terms_*.txt`, `scripts/provision_tesseract.py` y 2 tests obsoletos de Tesseract.
    - Documentación explícita de la app 100% offline vs. el evento único anónimo `installer_completed` del instalador (GA4 Measurement Protocol sin PII).
-   - Sincronizado en `SupraPDF_Studio`, `suprapdf-studio-releases` y `suprapdf-studio-web` (actualización de WinGet pendiente para la publicación de `v1.1.1`).
-2. **#2 Ciclo de vida de rotación en `ViewerPanel` y eliminación del warning de `QPdfSearchModel`** (`3f55184`, merge `ee3ed6c` de `fix/viewer-rotation-lifecycle`; y `439349e`, merge `5264d4a` de `fix/viewer-searchmodel-warning`):
+   - Visibilidad: `SupraPDF_Studio` y `suprapdf-studio-releases` públicos; `suprapdf-studio-web` privado (sitio estático en Astro/Cloudflare Workers sin código de la app). Tag legado `v1.2.0` respaldado como `legacy-privatepdf-v1.2.0`.
+2. **Ciclo de vida de rotación en `ViewerPanel` y eliminación del warning de `QPdfSearchModel`** (Checklist `#13`; `3f55184`, merge `ee3ed6c` de `fix/viewer-rotation-lifecycle`; y `439349e`, merge `5264d4a` de `fix/viewer-searchmodel-warning`):
    - `_close_and_release_document()` para liberar el handle de archivo en Windows y evitar `Permission denied`, rotación acumulativa en ciclo `90°/180°/270°/0°`, limpieza de temporales rotados, corrección de doble conexión en `btn_open_another` y cleanup al cierre en `MainWindow.closeEvent()`.
-   - Warning `QObject::connect(QPdfDocument, QPdfSearchModel): invalid nullptr parameter`: **resuelto y mergeado en `master`** (`439349e` / `5264d4a`) mediante `_replace_search_model()` en `ui/panels/viewer_panel.py` (reemplaza `QPdfSearchModel` en lugar de invocar `setDocument(None)`). Rama `fix/viewer-searchmodel-warning` ya cerrada/eliminada.
-3. **#3 `Recent Activity` en `HomePanel`, catálogo compartido y tema claro en `QMessageBox`** (`18bacdd`, merge `9f8962b` de `fix/home-recent-activity`):
+   - Warning `QObject::connect(QPdfDocument, QPdfSearchModel): invalid nullptr parameter` resuelto mediante `_replace_search_model()` en `ui/panels/viewer_panel.py`.
+3. **`Recent Activity` en `HomePanel`, catálogo compartido y tema claro en `QMessageBox`** (Checklist `#17`; `18bacdd`, merge `9f8962b` de `fix/home-recent-activity`):
    - Alineación de `Recent Activity` con `HistoryRepository`.
    - Nuevo catálogo compartido `utils/tool_catalog.py`.
    - Fix de contraste y botones en `QMessageBox` para tema claro en `utils/theme.py` y acotación de hojas de estilo por `objectName` en `ui/main_window.py` (`#main_body_widget`, `#main_stack`).
-4. **#4 Adjuntos acumulativos y tema en caliente en `AIChatPanel`** (`bc94a05`, merge `7593b5b` de `fix/ai-chat-attachments`):
-   - **Ya mergeado en `master`** (rama `fix/ai-chat-attachments` ya cerrada/eliminada).
-   - Adjuntos acumulativos con chips en `FlowLayout` estilo Gmail de 2 filas, actualización en caliente de burbujas al cambiar de tema, nuevas claves en los 6 `locales/*.json` y pruebas en `tests/ui/test_chat_panel_redesign.py`.
+4. **Adjuntos acumulativos y tema en caliente en `AIChatPanel`** (Checklist `#15`; `bc94a05`, merge `7593b5b` de `fix/ai-chat-attachments`):
+   - Adjuntos acumulativos con deduplicación y eliminación individual en chips con `FlowLayout` estilo Gmail de 2 filas, actualización en caliente de burbujas al cambiar de tema, nuevas claves en los 6 `locales/*.json` y pruebas en `tests/ui/test_chat_panel_redesign.py`. *(Revisar en backlog si aplica en otras herramientas.)*
 
-### 4.2 Backlog — Oleadas B–E (resumen; detalle en `docs/ROADMAP.md`)
-- **Oleada B (`v1.1.2`):** i18n pendiente (#5), UI de `history_panel.py` (#6) y `split_panel.py` (#7), protección contra sobrescritura (#8), bloqueo de rueda del mouse en `QComboBox`, y limpieza de strings obsoletos de Tesseract (`viewer_panel.py:1131`, `pdf_image_tools.py:148`).
-- **Oleada C (`v1.1.3` / `v1.2.0`):** miniaturas en segundo plano / tema en `ViewerPanel` (#9) y zoom touchpad pinch-to-zoom (#10).
-- **Oleada D (`v1.2.0`):** impresión desde Visor PDF (#11), carpeta de entrada predeterminada (#12), ajustes `JPG -> PDF` en Conversiones (#13), `Continue processing in...` (#14), panel lateral de Chats (#15).
-- **Oleada E (`v1.2.0+`):** `Organizar PDF` drag-and-drop (#16), unificación `Visor PDF` + `Editor Visual` (#17), tokens globales + selector de 3 colores (#18).
+### 4.2 Ecosistema Publicado (`v1.1.1 "Onyx"`)
+- **Releases (`suprapdf-studio-releases`):** Release e instaladores `v1.1.1` publicados como `Latest`; `README.md` actualizado en `fa73c1b`.
+- **Web de producción (`https://suprapdf.studio`):** Desplegada en Cloudflare Workers con `wrangler.jsonc` estático (`c522da9` y `513f780`):
+  - 48 páginas (6 idiomas).
+  - Historial separado (`v1.1.1` actual, `v1.1.0` `REEMPLAZADA`, `v1.0.3` histórica).
+  - Página `/licencia/`, dropdowns accesibles `Legal` y `GitHub`, CTAs de descarga explícitos y `sitemap-index.xml` en `https://suprapdf.studio`.
+- **WinGet:** PR `#517605` enviado a `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`).
 
-### 4.3 Siguiente Paso Inmediato
-- Verificar la suite completa en verde en `chore/release-v1.1.1-onyx`, luego **commit, compilar (`Compilar.bat` + Inno Setup) y publicar `v1.1.1 Onyx`** (incluyendo PR en `microsoft/winget-pkgs` con `License: AGPL-3.0`).
+### 4.3 Backlog Conciliado (resumen; checklist completo de 20 ítems en `docs/ROADMAP.md`)
+- **Corto plazo — Oleada B (`v1.1.2`):** bugs, UX rápida y estética (`#1`, `#2`, `#3`, `#4`, `#5`, `#6`, `#7`, `#14`, `#16`), bloqueo de rueda del ratón en `QComboBox`, validación de burbuja de bienvenida en `AIChatPanel`, limpieza de strings obsoletos de Tesseract e i18n pendiente, y seguimiento al merge del PR `#517605` en `microsoft/winget-pkgs`.
+- **Mediano plazo — Refactor de Visor/Editor y Organizar PDF:** `#8`, `#9`, `#10`, `#11`, `#12` y `#20` (selector de 3 colores para temas).
+- **Largo plazo / Evaluación estratégica:** `#19` (evaluar reescribir la app en otro lenguaje para optimizar rendimiento).
+
+### 4.4 Siguiente Paso Inmediato
+- Dar seguimiento al merge del PR `#517605` en `microsoft/winget-pkgs` e iniciar la **Oleada B (`v1.1.2`)**.
 
 ---
 

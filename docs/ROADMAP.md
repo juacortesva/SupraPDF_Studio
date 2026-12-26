@@ -18,11 +18,10 @@ Este documento establece el mapa de evolución técnica y estratégica de **Supr
 | **v1.0.2** | Verdant | **Completado (100%)** | Geometría responsiva, permisos HKA en instalador Inno Setup y Win32 JumpList. |
 | **v1.0.3** | Verdant Mainline | **Completado (100%)** | Hotfix de producción: Hit-testing High-DPI en portátiles, selectores seguros y editor 768p. |
 | **v1.1.0** | **Onyx (2026)** | **Completado (100%)** | **Evolución mayor integral:** Visor nativo, Extracción lossless, Reparación PDF de 1er nivel, i18n total en 6 idiomas, Herramientas Recientes dinámicas y paleta Onyx. |
-| **v1.1.1** | **Onyx (Oleada A)** | **Cerrada en rama `chore/release-v1.1.1-onyx`** *(sin compilar/publicar)* | Migración legal `GNU AGPL-3.0-only` (`ADR-023`), estabilidad de rotación y `QPdfSearchModel` en `ViewerPanel`, `Recent Activity` + `utils/tool_catalog.py` + `QMessageBox` en tema claro, adjuntos acumulativos en `AIChatPanel`, retiro de los 2 tests obsoletos y `scripts/provision_tesseract.py`, y bump a `v1.1.1`. |
-| **v1.1.2** | Onyx (Oleada B) | *Planificado* | i18n pendiente (#5), pulido UI en `history_panel.py` (#6) y `split_panel.py` (#7), protección contra sobrescritura (#8), bloqueo de rueda en `QComboBox` y limpieza de strings obsoletos de Tesseract. |
-| **v1.1.3 / v1.2.0** | Onyx / *(por definir)* (Oleada C) | *Planificado* | Miniaturas en segundo plano / tema en `ViewerPanel` (#9) y zoom touchpad pinch-to-zoom (#10). |
-| **v1.2.0** | *(por definir)* (Oleada D) | *Planificado* | Impresión desde Visor PDF (#11), carpeta de entrada predeterminada (#12), ajustes `JPG -> PDF` en Conversiones (#13), `Continue processing in...` (#14), panel lateral de Chats (#15) y evolución de capacidades core. |
-| **v1.2.0+** | *(por definir)* (Oleada E) | *Planificado* | `Organizar PDF` con drag-and-drop (#16), unificación `Visor PDF` + `Editor Visual` (#17), tokens globales + selector de 3 colores (#18). |
+| **v1.1.1** | **Onyx (Oleada A)** | **Completado (100% — publicado, 25/12/2026)** | Migración legal `GNU AGPL-3.0-only` (`ADR-023`), estabilidad de rotación y `QPdfSearchModel` en `ViewerPanel` (`#13`), adjuntos acumulativos en `AIChatPanel` (`#15`), `Recent Activity` + `utils/tool_catalog.py` + `QMessageBox` en tema claro (`#17`), limpieza de Tesseract (`284 passed, 0 failed`), release `Latest`, web `https://suprapdf.studio` y WinGet PR `#517605`. |
+| **v1.1.2** | Onyx (Oleada B) | *Planificado (Corto plazo)* | Bugs, UX rápida y estética (`#1`, `#2`, `#3`, `#4`, `#5`, `#6`, `#7`, `#14`, `#16`), bloqueo de rueda en `QComboBox`, burbuja de bienvenida en `AIChatPanel`, limpieza de strings obsoletos de Tesseract e i18n pendiente, y seguimiento a WinGet PR `#517605`. |
+| **v1.2.0** | *(por definir)* | *Planificado (Mediano plazo)* | Refactor de Visor/Editor y Organizar PDF (`#8`, `#9`, `#10`, `#11`, `#12`, `#20`) y evolución de capacidades core (OCR offline, PAdES, Desktop Search, PDF/A). |
+| **Largo plazo** | — | *Evaluación estratégica* | Evaluar reescribir la app en otro lenguaje para optimizar rendimiento (`#19`). |
 | **v2.0.0** | — | *Futuro* | Motor híbrido de maquetación avanzada, sincronización P2P local cifrada y plugins offline sandboxed. |
 
 ---
@@ -46,26 +45,37 @@ El ciclo de desarrollo de **SupraPDF Studio 1.1.0 Onyx** ha sido ejecutado satis
 
 ---
 
-## 3. Plan de Oleadas Posteriores
+## 3. Checklist Completo Conciliado (20 Ítems Originales + Hallazgos `v1.1.1`)
 
-### Oleada B (`v1.1.2` — Onyx)
-- [ ] **#5 i18n pendiente:** completar internacionalización en `ui/panels/history_panel.py`, `ui/panels/progress_panel.py:300-313` y `ui/panels/ai_chat_panel.py:1712-1719`.
-- [ ] **#6 UI de `history_panel.py`:** mejorar contraste (`#64748B`), corregir columna numérica sin título y eliminar scroll anidado.
-- [ ] **#7 UI de `split_panel.py:119-134`:** pulir `QSpinBox` y radio buttons.
-- [ ] **#8 Protección contra sobrescritura `(1)`, `(2)`:** en `utils/helpers.py:46-52`, `metadata_panel.py`, `header_footer_dialog.py` e `image_converter.py`.
-- [ ] **Bloqueo de rueda del mouse en `QComboBox`:** evitar cambios accidentales al hacer scroll en Configuración y paneles con scroll.
-- [ ] **Limpieza de strings obsoletos de Tesseract:** actualizar `ui/panels/viewer_panel.py:1131` y `core/tools/pdf_image_tools.py:148`.
+### 3.1 Completados en Oleada A (`v1.1.1 "Onyx"`, 25 de Diciembre de 2026)
+- [x] **#13** Múltiples rotaciones en el Visor PDF (`Permission denied` / handle de archivo temporal / warning `QPdfSearchModel`).
+- [x] **#15** Adjuntos acumulativos en `AIChatPanel` con deduplicación y eliminación individual tipo Gmail *(revisar en backlog si aplica en otras herramientas)*.
+- [x] **#17** `Recent Activity` en `HomePanel` alineado con `HistoryRepository` + `utils/tool_catalog.py` + contraste `QMessageBox` en tema claro.
+- [x] **#18** Auditoría y migración legal de librerías, binarios y recursos (migrado de MIT a **`GNU AGPL-3.0-only`**, `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`).
 
-### Oleada C (`v1.1.3` o `v1.2.0`)
-- [ ] **#9 Miniaturas oscuras y bloqueo en hilo de UI:** `ui/panels/viewer_panel.py:1069-1080`.
-- [ ] **#10 Zoom con touchpad (`pinch-to-zoom`):** `ui/panels/viewer_panel.py:1194-1212` y `ui/panels/editor_panel.py:2079-2083, 2118-2130`.
+### 3.2 Pendientes — Corto Plazo (Oleada B / `v1.1.2` — Bugs, UX rápida y estética)
+- [ ] **#1** Impresión directa desde el Visor PDF (integración con `QtPrintSupport`).
+- [ ] **#2** Color de página en miniaturas del visor (evitar que se vean oscuras/negras y bloqueo en hilo de UI en `ui/panels/viewer_panel.py:1069-1080`).
+- [ ] **#3** Carpeta predeterminada de entrada en Settings (aparte de la de salida).
+- [ ] **#4** Controles de deslizamiento/flechas del Visual Editor (*Canvas / Watermark / Signature*).
+- [ ] **#5** Mover ajustes de conversión JPG → PDF desde *Settings* a su propia herramienta.
+- [ ] **#6** Menú `...more` en `Continue processing in...` (dejar fuera solo las 5 más recientes).
+- [ ] **#7** Evitar sobrescritura de archivos (sufijo automático `(1)`, `(2)`, ... en todas las herramientas: `utils/helpers.py:46-52`, `metadata_panel.py`, `header_footer_dialog.py`, `image_converter.py`).
+- [ ] **#14** Estética en `Split PDF` e `History` (franjas de color, botones/flechas sin estilo en `ui/panels/split_panel.py:119-134`, título casi invisible `#64748B`, columna numérica sin encabezado, corte inferior/scroll anidado y mezcla de idiomas PT/EN/ES; completar i18n en `ui/panels/history_panel.py`, `ui/panels/progress_panel.py:300-313` y `ui/panels/ai_chat_panel.py:1712-1719`).
+- [ ] **#16** Contraer/mostrar panel lateral de Chats en *AI Assistant* (`_toggle_threads_panel`).
+- [ ] **Extra registrado:** Deshabilitar cambio accidental de valor con la rueda del ratón en `QComboBox` (y validar que no quede rezago de tema en la burbuja de bienvenida de `AIChatPanel`).
+- [ ] **Extra ecosistema:** Seguimiento al merge del PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`).
+- [ ] **Limpieza residual de Tesseract:** Actualizar strings obsoletos en `ui/panels/viewer_panel.py:1131` y `core/tools/pdf_image_tools.py:148`.
 
-### Oleada D (`v1.2.0`)
-- [ ] **#11 Impresión desde Visor PDF:** integración con `QtPrintSupport`.
-- [ ] **#12 Carpeta predeterminada de entrada en Settings.**
-- [ ] **#13 Mover ajustes `JPG -> PDF` a Conversiones.**
-- [ ] **#14 Flujo `Continue processing in...`.**
-- [ ] **#15 Panel lateral de Chats en AI Assistant:** `_toggle_threads_panel`.
+### 3.3 Pendientes — Mediano Plazo (Refactor de Visor/Editor y Organizar PDF)
+- [ ] **#8** Rediseñar Organizar PDF (drag-and-drop visual para mover y eliminar páginas).
+- [ ] **#9** Zoom real con touchpad en Visor PDF y Visual Editor desde el inicio (sin tocar primero un botón de zoom; `ui/panels/viewer_panel.py:1194-1212` y `ui/panels/editor_panel.py:2079-2083, 2118-2130`).
+- [ ] **#10** Unificar "Visor PDF" y "Editor Visual" en un solo módulo **"Visor & Editor"**.
+- [ ] **#11** Cinta simplificada con botón *Editar* en la vista unificada.
+- [ ] **#12** Reducir/compactar interfaz del Visual Editor (evitar scroll vertical y recortes de cabecera/laterales).
+- [ ] **#20** Selector de 3 colores para temas (tipo Antigravity: fondo, letra y acento/énfasis).
+
+#### Capacidades core planificadas (`v1.2.0`)
 - [ ] **Maduración del Motor de OCR 100% Offline:**
   - Optimización de segmentación por columnas y bloques de lectura en documentos con maquetación compleja sin requerir Language Packs externos.
   - Generación de capas de texto invisible incrustadas directamente en el PDF escaneado (PDF/A searchable).
@@ -76,10 +86,8 @@ El ciclo de desarrollo de **SupraPDF Studio 1.1.0 Onyx** ha sido ejecutado satis
 - [ ] **Conversión Avanzada a Formato PDF/A:**
   - Preservación a largo plazo con validación de conformidad PDF/A-1b y PDF/A-2b para archivo legal.
 
-### Oleada E (`v1.2.0+`)
-- [ ] **#16 `Organizar PDF`:** grid con `drag-and-drop`.
-- [ ] **#17 Unificar `Visor PDF` y `Editor Visual`.**
-- [ ] **#18 Tokens globales + selector de 3 colores:** fondo, texto y acento.
+### 3.4 Pendientes — Largo Plazo / Evaluación Estratégica
+- [ ] **#19** Evaluar reescribir la app en otro lenguaje para optimizar rendimiento.
 
 ### Fuera de alcance por ahora
 - OCR en beta y sufijos `_OCR_OCR...`.

@@ -774,7 +774,8 @@
     "fmt_number_only": "{page}",
     "msg_load_pdf_first": "Você deve primeiro carregar um arquivo PDF no editor.",
     "msg_cant_delete_single": "Você não pode excluir a única página do documento.",
-    "msg_select_png_first": "Selecione uma imagem PNG para a marca d'água."
+    "msg_select_png_first": "Selecione uma imagem PNG para a marca d'água.",
+    "more_tools": "Mais ferramentas"
   },
   "ai_capabilities": {
     "dialog_title": "O que posso fazer com o Assistente IA?",

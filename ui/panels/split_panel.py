@@ -48,8 +48,8 @@ class SplitPanel(BasePanel):
         self.lbl_title.setText(tr("panels.split.title", "Dividir PDF"))
         self.lbl_subtitle.setText(tr("panels.split.subtitle", "Extrae páginas individuales o rangos específicos de un PDF."))
         self.btn_split.setText(tr("buttons.split_document", "Dividir Documento"))
-        if hasattr(self, "mode_group"):
-            self.mode_group.setTitle(tr("panels.split.mode_group", "Modo de división"))
+        if hasattr(self, "lbl_mode_title"):
+            self.lbl_mode_title.setText(tr("panels.split.mode_group", "Modo de división"))
         if hasattr(self, "radio_pages"):
             self.radio_pages.setText(tr("panels.split.mode_specific", "Extraer páginas específicas  (ej: 1, 3, 5-8, 10)"))
         if hasattr(self, "pages_input"):
@@ -97,21 +97,10 @@ class SplitPanel(BasePanel):
             txt_grp = tokens.text_primary
             radio_bdr = "#CBD5E1" if is_light else "#3F3F46"
             self.mode_group.setStyleSheet(f"""
-                QGroupBox {{
+                QFrame#split_mode_card {{
                     background-color: {bg_grp};
                     border: 1px solid {bdr_grp};
                     border-radius: 12px;
-                    margin-top: 12px;
-                    padding-top: 10px;
-                    color: {txt_grp};
-                }}
-                QGroupBox::title {{
-                    color: {ACCENT};
-                    subcontrol-origin: margin;
-                    left: 14px;
-                    top: -2px;
-                    font-weight: 600;
-                    background-color: transparent;
                 }}
                 QRadioButton {{
                     background-color: transparent;
@@ -134,6 +123,12 @@ class SplitPanel(BasePanel):
                     border-color: {ACCENT};
                 }}
             """)
+        if hasattr(self, "lbl_mode_title"):
+            self.lbl_mode_title.setStyleSheet(
+                f"color: {ACCENT}; font-size: 9.5pt; font-weight: 700; "
+                "text-transform: uppercase; letter-spacing: 0.4px; "
+                "background: transparent; border: none;"
+            )
         if hasattr(self, "pages_input"):
             inp_bg = tokens.bg_input
             inp_bdr = "#CBD5E1" if is_light else tokens.border_subtle
@@ -207,9 +202,14 @@ class SplitPanel(BasePanel):
         layout.addWidget(self.file_info_label)
 
         # === Modo de división ===
-        self.mode_group = QGroupBox(tr("panels.split.mode_group", "Modo de división"))
+        self.mode_group = QFrame()
+        self.mode_group.setObjectName("split_mode_card")
         mode_layout = QVBoxLayout(self.mode_group)
-        mode_layout.setSpacing(12)
+        mode_layout.setContentsMargins(16, 14, 16, 14)
+        mode_layout.setSpacing(10)
+
+        self.lbl_mode_title = QLabel(tr("panels.split.mode_group", "Modo de división"))
+        mode_layout.addWidget(self.lbl_mode_title)
 
         self.btn_group = QButtonGroup(self)
 

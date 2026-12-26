@@ -17,7 +17,7 @@ import os
 from unittest.mock import MagicMock
 
 import pymupdf as fitz
-from PySide6.QtWidgets import QHeaderView, QMessageBox, QPushButton, QScrollArea
+from PySide6.QtWidgets import QFrame, QGroupBox, QHeaderView, QMessageBox, QPushButton, QScrollArea
 
 from core.converter import convert_files_to_separate_pdfs
 from core.i18n import i18n
@@ -345,15 +345,18 @@ def test_history_panel_no_vertical_header_no_nested_scroll_and_i18n(qapp, tmp_pa
         assert getattr(cont_menu, "more_menu", None) is not None
         assert cont_menu.more_menu.title() == "...more"
 
-        # 5. Lote B3.5: Columna Acciones tiene ancho fijo suficiente y altura de fila para evitar recorte
+        # 5. Lote B3.5 / B3.6: Columna Acciones con ancho fijo, altura 48px y centrado vertical exacto
         assert panel.table.horizontalHeader().sectionResizeMode(5) == QHeaderView.ResizeMode.Fixed
         assert panel.table.columnWidth(5) >= 100
         assert panel.table.verticalHeader().defaultSectionSize() >= 46
-        assert panel.table.rowHeight(0) >= 46
+        assert panel.table.rowHeight(0) == 48
+        assert actions_cell.height() == 48
+        cm = actions_cell.layout().contentsMargins()
+        assert cm.top() == 0 and cm.bottom() == 0
         action_btns = actions_cell.findChildren(QPushButton)
         assert len(action_btns) == 2
         for btn in action_btns:
-            assert 32 <= btn.width() <= 36 and 32 <= btn.height() <= 36
+            assert btn.width() == 32 and btn.height() == 32
     finally:
         panel.close()
         i18n.set_language(orig_lang)
@@ -428,6 +431,11 @@ def test_split_panel_i18n_and_spinbox_global_arrows(qapp, tmp_path):
 
         i18n.set_language("zh")
         assert "4 页" in panel.file_info_label.text()
+
+        # Lote B3.6: mode_group es un QFrame limpio con título QLabel interno (sin QGroupBox::title flotante)
+        assert isinstance(panel.mode_group, QFrame) and not isinstance(panel.mode_group, QGroupBox)
+        assert hasattr(panel, "lbl_mode_title")
+        assert panel.lbl_mode_title.text() != ""
 
         # Sin override local que rompa flechas globales de utils/theme.py
         assert panel.pages_per_part.styleSheet() == ""
@@ -512,13 +520,15 @@ def test_merge_panel_per_row_remove_broom_clear_and_reorder(qapp, tmp_path):
         i18n.set_language(orig_lang)
 
 
-def test_editor_panel_b35_splitter_tabs_and_onyx_scrollbars(qapp):
-    """EditorPanel arranca con paneles sin recorte, tabs Onyx compactas y padding en panel derecho."""
+def test_editor_panel_b35_splitter_tabs_and_onyx_scrollbars(qapp, tmp_path):
+    """EditorPanel usa miniaturas compactas con badge numérico, cinta adaptable con overflow y tabs Onyx."""
     orig_lang = i18n.current_language
+    sample_pdf = _make_sample_pdf(tmp_path / "editor_sample.pdf", pages=2)
     panel = EditorPanel()
     try:
         i18n.set_language("es")
-        assert panel.left_pane.minimumWidth() >= 190
+        assert 135 <= panel.left_pane.minimumWidth() <= 160
+        assert panel.center_pane.minimumWidth() >= 350
         assert panel.tools_pane.minimumWidth() >= 360
         assert panel.tools_pane.maximumWidth() >= 440
 
@@ -530,6 +540,21 @@ def test_editor_panel_b35_splitter_tabs_and_onyx_scrollbars(qapp):
             assert "QTabBar QToolButton" in tabs_qss
             assert "QScrollBar:vertical" in panel.thumb_list.styleSheet()
             assert "QScrollBar:vertical" in panel.canvas_view.styleSheet()
+
+        # Cargar PDF: miniaturas sin texto "Página N" al costado (solo icono con badge numérico)
+        panel._load_file([sample_pdf])
+        assert panel.thumb_list.count() == 2
+        for i in range(2):
+            it = panel.thumb_list.item(i)
+            assert it.text() == ""
+            assert not it.icon().isNull()
+
+        # Cinta adaptable: menú de desbordamiento (⋯) con acciones secundarias y paginación compacta
+        assert hasattr(panel, "btn_tools_overflow")
+        assert panel.btn_tools_overflow.menu() is panel.tools_overflow_menu
+        overflow_actions = [a for a in panel.tools_overflow_menu.actions() if not a.isSeparator()]
+        assert len(overflow_actions) == 4
+        assert panel.lbl_current_page.text() == "1 / 2"
 
         # En una ventana estándar, las 4 pestañas no desbordan el ancho del panel derecho
         panel.view_stack.setCurrentIndex(1)
@@ -544,3 +569,12 @@ def test_editor_panel_b35_splitter_tabs_and_onyx_scrollbars(qapp):
     finally:
         panel.close()
         i18n.set_language(orig_lang)
+
+
+def test_history_repository_isolated_during_pytest():
+    """Verifica que pytest aísle history_repo fuera de %APPDATA%/SupraPDF_Studio/history.db."""
+    from core.history_repository import history_repo
+    appdata = os.getenv("APPDATA") or ""
+    if appdata:
+        real_db = os.path.normcase(os.path.abspath(os.path.join(appdata, "SupraPDF_Studio", "history.db")))
+        assert os.path.normcase(os.path.abspath(history_repo.db_path)) != real_db

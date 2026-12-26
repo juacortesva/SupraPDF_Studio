@@ -774,7 +774,8 @@
     "fmt_number_only": "{page}",
     "msg_load_pdf_first": "必须先在编辑器中加载 PDF 文件。",
     "msg_cant_delete_single": "无法删除文档中的唯一样张页。",
-    "msg_select_png_first": "请为水印选择 PNG 格式图片。"
+    "msg_select_png_first": "请为水印选择 PNG 格式图片。",
+    "more_tools": "更多工具"
   },
   "ai_capabilities": {
     "dialog_title": "我可以用 AI 助手做什么？",

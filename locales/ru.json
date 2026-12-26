@@ -774,7 +774,8 @@
     "fmt_number_only": "{page}",
     "msg_load_pdf_first": "Сначала загрузите PDF в редактор.",
     "msg_cant_delete_single": "Нельзя удалить единственную страницу документа.",
-    "msg_select_png_first": "Выберите изображение PNG для водяного знака."
+    "msg_select_png_first": "Выберите изображение PNG для водяного знака.",
+    "more_tools": "Больше инструментов"
   },
   "ai_capabilities": {
     "dialog_title": "Что я могу делать с ИИ-помощником?",

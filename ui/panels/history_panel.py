@@ -261,10 +261,10 @@ class HistoryPanel(BasePanel):
                 border-radius: 6px;
                 padding: 0px;
                 margin: 0px;
-                min-width: 32px;
-                max-width: 32px;
-                min-height: 32px;
-                max-height: 32px;
+                min-width: 30px;
+                max-width: 30px;
+                min-height: 30px;
+                max-height: 30px;
             }}
             QPushButton:hover {{
                 border-color: {tokens.accent};
@@ -338,11 +338,12 @@ class HistoryPanel(BasePanel):
             # 5. Acciones
             actions_cell = QWidget()
             actions_cell.setStyleSheet("background: transparent; border: none;")
-            actions_cell.setMinimumSize(92, 40)
+            actions_cell.setFixedHeight(48)
+            actions_cell.setMinimumWidth(92)
             actions_layout = QHBoxLayout(actions_cell)
-            actions_layout.setContentsMargins(8, 4, 8, 4)
+            actions_layout.setContentsMargins(6, 0, 6, 0)
             actions_layout.setSpacing(8)
-            actions_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            actions_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignHCenter)
 
             if out_p and os.path.exists(out_p):
                 btn_open = QPushButton()
@@ -353,7 +354,7 @@ class HistoryPanel(BasePanel):
                 btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn_open.setStyleSheet(action_btn_qss)
                 btn_open.clicked.connect(lambda _checked=False, p=out_p: self._open_path(p))
-                actions_layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignCenter)
+                actions_layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignVCenter)
 
                 # Si es un PDF, botón de continuidad unificado (recientes + ...more)
                 if out_p.lower().endswith(".pdf"):
@@ -368,7 +369,7 @@ class HistoryPanel(BasePanel):
                     btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
                     btn_cont.setStyleSheet(action_btn_qss)
                     self._attach_continuity_menu(btn_cont, out_p)
-                    actions_layout.addWidget(btn_cont, 0, Qt.AlignmentFlag.AlignCenter)
+                    actions_layout.addWidget(btn_cont, 0, Qt.AlignmentFlag.AlignVCenter)
 
             self.table.setRowHeight(row_idx, 48)
             self.table.setCellWidget(row_idx, 5, actions_cell)

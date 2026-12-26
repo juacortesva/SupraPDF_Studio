@@ -25,13 +25,13 @@ from PySide6.QtWidgets import (
     QComboBox, QFileDialog, QMessageBox, QFrame,
     QStackedWidget, QTabWidget, QScrollArea,
     QLineEdit, QSlider, QSpinBox, QRadioButton,
-    QButtonGroup, QSplitter, QToolButton,
+    QButtonGroup, QSplitter, QToolButton, QMenu,
     QColorDialog, QCheckBox, QGraphicsView,
     QGraphicsScene, QGraphicsPixmapItem, QGraphicsPathItem,
     QGraphicsTextItem, QGraphicsRectItem, QGraphicsEllipseItem,
     QGraphicsLineItem, QGraphicsItem, QSizePolicy
 )
-from PySide6.QtCore import Qt, Signal, QThread, QTimer, QSize, QPointF, QRectF
+from PySide6.QtCore import Qt, Signal, QThread, QTimer, QSize, QPointF, QRectF, QRect
 from PySide6.QtGui import (
     QPixmap, QImage, QIcon, QColor, QPainter, QPen, QBrush,
     QFont, QPainterPath, QGuiApplication
@@ -58,12 +58,68 @@ from ui.dialogs.header_footer_dialog import HeaderFooterDialog
 from utils.tooltip import show_message
 from utils.theme import (
     get_icon, TOOL_COLORS, get_accent_button_style,
-    get_resolved_theme, get_theme_tokens, theme_manager
+    get_resolved_theme, get_theme_tokens, theme_manager,
+    configure_floating_menu
 )
 from core.i18n import tr, i18n
 import pymupdf as fitz
 
 ACCENT = TOOL_COLORS["editor"]  # #22C55E Verde Verdant
+
+
+def _compose_thumbnail_badge_pixmap(
+    base_pix: Optional[QPixmap],
+    page_num: int,
+    target_w: int = 104,
+    target_h: int = 136,
+    is_dark: bool = True,
+) -> QPixmap:
+    """Compone una miniatura centrada con un badge numérico compacto en la esquina inferior derecha."""
+    canvas = QPixmap(target_w, target_h)
+    canvas.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(canvas)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+
+    if base_pix is not None and not base_pix.isNull():
+        scaled = base_pix.scaled(
+            target_w,
+            target_h,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        px = (target_w - scaled.width()) // 2
+        py = (target_h - scaled.height()) // 2
+        painter.drawPixmap(px, py, scaled)
+        thumb_rect = QRect(px, py, scaled.width(), scaled.height())
+    else:
+        ph_bg = QColor("#27272A") if is_dark else QColor("#E2E8F0")
+        ph_bdr = QColor("#3F3F46") if is_dark else QColor("#CBD5E1")
+        thumb_rect = QRect(6, 4, target_w - 12, target_h - 8)
+        painter.setPen(QPen(ph_bdr, 1))
+        painter.setBrush(QBrush(ph_bg))
+        painter.drawRoundedRect(thumb_rect, 4, 4)
+
+    # Badge numérico en esquina inferior derecha con alto contraste
+    label = str(page_num)
+    font = QFont("Segoe UI", 8, QFont.Weight.Bold)
+    painter.setFont(font)
+    fm = painter.fontMetrics()
+    text_w = fm.horizontalAdvance(label)
+    badge_w = max(20, text_w + 10)
+    badge_h = 18
+    bx = max(2, thumb_rect.right() - badge_w - 4)
+    by = max(2, thumb_rect.bottom() - badge_h - 4)
+    badge_rect = QRectF(bx, by, badge_w, badge_h)
+
+    painter.setPen(QPen(QColor(ACCENT), 1))
+    painter.setBrush(QBrush(QColor(18, 18, 21, 225)))
+    painter.drawRoundedRect(badge_rect, 5, 5)
+    painter.setPen(QColor("#FFFFFF"))
+    painter.drawText(badge_rect, Qt.AlignmentFlag.AlignCenter, label)
+    painter.end()
+    return canvas
 
 
 def _onyx_scrollbar_qss(mode: str) -> str:
@@ -807,6 +863,7 @@ class EditorPanel(BasePanel):
         self._page_order: list[int] = []
         self._rotations: dict[int, int] = {}
         self._annotations: dict[int, list[dict]] = {}
+        self._raw_thumbs: dict[int, QPixmap] = {}
         self._thumb_thread: Optional[ThumbnailLoaderThread] = None
         self._worker: Optional[PDFWorker] = None
         self._zoom_factor: float = 1.0
@@ -876,6 +933,9 @@ class EditorPanel(BasePanel):
             self.btn_nav_hf.setToolTip(tr("visual_editor.header_footer", "Encabezados y Numeración..."))
         if hasattr(self, "btn_copy_text"):
             self.btn_copy_text.setToolTip(tr("visual_editor.copy_text", "Copiar texto de la página actual al portapapeles"))
+        if hasattr(self, "btn_tools_overflow"):
+            self.btn_tools_overflow.setToolTip(tr("visual_editor.more_tools", "Más herramientas"))
+            self._rebuild_overflow_menu()
         if hasattr(self, "btn_zoom_out"):
             self.btn_zoom_out.setToolTip(tr("visual_editor.zoom_out", "Alejar (Zoom Out)"))
         if hasattr(self, "btn_zoom_in"):
@@ -1193,6 +1253,11 @@ class EditorPanel(BasePanel):
         if hasattr(self, "btn_undo_ann"):
             undo_col = "#334155" if is_light else "#94A3B8"
             self.btn_undo_ann.setIcon(qta.icon("fa5s.undo", color=undo_col))
+        if hasattr(self, "btn_tools_overflow"):
+            self.btn_tools_overflow.setIcon(qta.icon("fa5s.ellipsis-h", color=mode_icon_col))
+            self._rebuild_overflow_menu()
+        if hasattr(self, "thumb_list") and self.thumb_list.count() > 0:
+            self._refresh_thumbnail_badges()
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -1332,55 +1397,41 @@ class EditorPanel(BasePanel):
         self._tab_scrolls: list[QScrollArea] = []
 
         # ══════════════════════════════════════════════════════════════════════
-        # COLUMNA 1: MINIATURAS DE PÁGINAS (Izquierda)
+        # COLUMNA 1: MINIATURAS DE PÁGINAS (Izquierda — compacta con badge numérico)
         # ══════════════════════════════════════════════════════════════════════
         left_widget = QWidget()
-        left_widget.setMinimumWidth(190)
+        left_widget.setMinimumWidth(140)
+        left_widget.setMaximumWidth(185)
         self.left_pane = left_widget
         left_layout = QVBoxLayout(left_widget)
-        left_layout.setContentsMargins(0, 0, 6, 0)
-        left_layout.setSpacing(8)
+        left_layout.setContentsMargins(0, 0, 4, 0)
+        left_layout.setSpacing(6)
 
-        top_bar = QHBoxLayout()
         self.lbl_pages_count = QLabel(tr("visual_editor.pages", "PÁGINAS"))
         self.lbl_pages_count.setStyleSheet(
             f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;"
         )
-        top_bar.addWidget(self.lbl_pages_count)
-        top_bar.addStretch()
+        left_layout.addWidget(self.lbl_pages_count)
 
-        self.btn_move_up = _mini_btn("fa5s.arrow-up", "Mover arriba", self._move_page_up, ACCENT)
-        self.btn_move_down = _mini_btn("fa5s.arrow-down", "Mover abajo", self._move_page_down, ACCENT)
-        self.btn_rotate_page = _mini_btn("fa5s.redo", "Rotar página 90°", self._rotate_current_page, ACCENT)
-        self.btn_delete_page = _mini_btn("fa5s.trash-alt", "Eliminar página", self._delete_current_page, "#EF4444")
+        page_btns_row = QHBoxLayout()
+        page_btns_row.setContentsMargins(0, 0, 0, 0)
+        page_btns_row.setSpacing(4)
+
+        self.btn_move_up = _mini_btn("fa5s.arrow-up", "Mover arriba", self._move_page_up, ACCENT, size=28)
+        self.btn_move_down = _mini_btn("fa5s.arrow-down", "Mover abajo", self._move_page_down, ACCENT, size=28)
+        self.btn_rotate_page = _mini_btn("fa5s.redo", "Rotar página 90°", self._rotate_current_page, ACCENT, size=28)
+        self.btn_delete_page = _mini_btn("fa5s.trash-alt", "Eliminar página", self._delete_current_page, "#EF4444", size=28)
 
         for b in (self.btn_move_up, self.btn_move_down, self.btn_rotate_page, self.btn_delete_page):
-            top_bar.addWidget(b)
-        left_layout.addLayout(top_bar)
+            page_btns_row.addWidget(b)
+        page_btns_row.addStretch()
+        left_layout.addLayout(page_btns_row)
 
         self.thumb_list = QListWidget()
         self.thumb_list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
-        self.thumb_list.setIconSize(QSize(115, 150))
-        self.thumb_list.setSpacing(6)
-        self.thumb_list.setStyleSheet(f"""
-            QListWidget {{
-                background-color: #161618;
-                border: 1px solid #3D3D3F;
-                border-radius: 10px;
-                padding: 6px;
-            }}
-            QListWidget::item {{
-                background-color: #242426;
-                color: #FFFFFF;
-                border-radius: 8px;
-                padding: 6px;
-                margin-bottom: 4px;
-            }}
-            QListWidget::item:selected {{
-                background-color: #12353C;
-                border: 2px solid {ACCENT};
-            }}
-        """)
+        self.thumb_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.thumb_list.setIconSize(QSize(104, 136))
+        self.thumb_list.setSpacing(4)
         self.thumb_list.currentRowChanged.connect(self._on_page_selected)
         self.thumb_list.model().rowsMoved.connect(self._on_rows_moved)
         left_layout.addWidget(self.thumb_list)
@@ -1393,66 +1444,79 @@ class EditorPanel(BasePanel):
         center_widget = QWidget()
         center_layout = QVBoxLayout(center_widget)
         center_layout.setContentsMargins(4, 0, 4, 0)
-        center_layout.setSpacing(8)
+        center_layout.setSpacing(6)
 
-        # Barra superior del visor: Navegación + Modos de lienzo + Acciones de trazo
+        # Barra superior del visor: Cinta compacta de herramientas + menú de desbordamiento (⋯)
         nav_bar = QHBoxLayout()
         nav_bar.setContentsMargins(0, 0, 0, 0)
         nav_bar.setSpacing(4)
 
-        self.btn_prev_page = _mini_btn("fa5s.chevron-left", tr("visual_editor.prev_page", "Página anterior"), self._prev_page, ACCENT)
-        self.lbl_current_page = QLabel(tr("visual_editor.fmt_pag_of_total", "Pág. {page}/{total}").format(page=1, total=1))
-        self.lbl_current_page.setStyleSheet(
-            "font-weight: 600; font-size: 8.5pt; color: #FFFFFF; background: transparent; border: none;"
-        )
-        self.btn_next_page = _mini_btn("fa5s.chevron-right", tr("visual_editor.next_page", "Página siguiente"), self._next_page, ACCENT)
-
-        nav_bar.addWidget(self.btn_prev_page)
-        nav_bar.addWidget(self.lbl_current_page)
-        nav_bar.addWidget(self.btn_next_page)
-        nav_bar.addSpacing(6)
-
-        # Modos del lienzo interactivo
+        # Modos del lienzo interactivo (principales visibles en cinta; secundarios en overflow ⋯)
         self.canvas_tool_group = QButtonGroup(self)
         self.canvas_tool_group.setExclusive(True)
         canvas_tools = [
-            ("SELECT", "fa5s.mouse-pointer", tr("visual_editor.tool_select", "Modo Selección / Mover (SELECT)")),
-            ("PENCIL", "fa5s.pen",           tr("visual_editor.tool_pencil", "Dibujo Libre con Lápiz (PENCIL)")),
-            ("TEXT",   "fa5s.font",          tr("visual_editor.tool_text", "Insertar Cuadro de Texto Editable (TEXT)")),
-            ("RECT",   "fa5s.vector-square", tr("visual_editor.tool_rect", "Insertar Rectángulo (SHAPE - Rect)")),
-            ("CIRCLE", "fa5s.circle",        tr("visual_editor.tool_circle", "Insertar Círculo (SHAPE - Circle)")),
-            ("LINE",   "fa5s.slash",         tr("visual_editor.tool_line", "Insertar Línea (SHAPE - Line)")),
-            ("ARROW",  "fa5s.arrow-right",   tr("visual_editor.tool_arrow", "Insertar Flecha Vectorial (ARROW)")),
-            ("STAR",   "fa5s.star",          tr("visual_editor.tool_star", "Insertar Estrella Poligonal (STAR)")),
+            ("SELECT", "fa5s.mouse-pointer", tr("visual_editor.tool_select", "Modo Selección / Mover (SELECT)"), True),
+            ("PENCIL", "fa5s.pen",           tr("visual_editor.tool_pencil", "Dibujo Libre con Lápiz (PENCIL)"), True),
+            ("TEXT",   "fa5s.font",          tr("visual_editor.tool_text", "Insertar Cuadro de Texto Editable (TEXT)"), True),
+            ("RECT",   "fa5s.vector-square", tr("visual_editor.tool_rect", "Insertar Rectángulo (SHAPE - Rect)"), True),
+            ("CIRCLE", "fa5s.circle",        tr("visual_editor.tool_circle", "Insertar Círculo (SHAPE - Circle)"), True),
+            ("LINE",   "fa5s.slash",         tr("visual_editor.tool_line", "Insertar Línea (SHAPE - Line)"), True),
+            ("ARROW",  "fa5s.arrow-right",   tr("visual_editor.tool_arrow", "Insertar Flecha Vectorial (ARROW)"), False),
+            ("STAR",   "fa5s.star",          tr("visual_editor.tool_star", "Insertar Estrella Poligonal (STAR)"), False),
         ]
         self._tool_buttons: dict[str, QToolButton] = {}
-        for idx, (mode_key, icon_name, tip) in enumerate(canvas_tools):
-            tbtn = _mini_btn(icon_name, tip, lambda _, m=mode_key: self._set_canvas_tool(m), ACCENT, checkable=True)
+        for idx, (mode_key, icon_name, tip, show_in_ribbon) in enumerate(canvas_tools):
+            tbtn = _mini_btn(icon_name, tip, lambda _, m=mode_key: self._set_canvas_tool(m), ACCENT, checkable=True, size=28)
             if idx == 0:
                 tbtn.setChecked(True)
             self.canvas_tool_group.addButton(tbtn, idx)
             self._tool_buttons[mode_key] = tbtn
-            nav_bar.addWidget(tbtn)
+            if show_in_ribbon:
+                nav_bar.addWidget(tbtn)
+            else:
+                tbtn.setParent(center_widget)
+                tbtn.hide()
 
-        nav_bar.addSpacing(6)
+        nav_bar.addSpacing(4)
 
-        # Botón selector rápido de color en barra superior + grosor rápido
-        self.btn_toolbar_color = _mini_btn("fa5s.palette", tr("visual_editor.change_color", "Cambiar color de trazo/texto"), self._pick_annotation_color, ACCENT)
+        # Acciones rápidas en cinta
+        self.btn_toolbar_color = _mini_btn("fa5s.palette", tr("visual_editor.change_color", "Cambiar color de trazo/texto"), self._pick_annotation_color, ACCENT, size=28)
+        self.btn_undo_ann = _mini_btn("fa5s.undo", tr("visual_editor.undo", "Deshacer último elemento"), self._undo_annotation, "#94A3B8", size=28)
+        self.btn_clear_ann = _mini_btn("fa5s.eraser", tr("visual_editor.clear", "Limpiar elementos de la página"), self._clear_page_annotations, "#EF4444", size=28)
+        self.btn_copy_text = _mini_btn("fa5s.copy", tr("visual_editor.copy_text", "Copiar texto de la página actual al portapapeles"), self._copy_page_text, ACCENT, size=28)
+
+        # Botones secundarios disponibles desde menú de desbordamiento (se mantienen atributos por compatibilidad)
+        self.btn_nav_signature = _mini_btn("fa5s.signature", tr("visual_editor.signature", "Firmar Documento..."), self._open_signature_dialog, ACCENT, size=28)
+        self.btn_nav_signature.setParent(center_widget)
+        self.btn_nav_signature.hide()
+        self.btn_nav_hf = _mini_btn("fa5s.heading", tr("visual_editor.header_footer", "Encabezados y Numeración..."), self._open_header_footer_dialog, ACCENT, size=28)
+        self.btn_nav_hf.setParent(center_widget)
+        self.btn_nav_hf.hide()
+
+        self.btn_tools_overflow = QToolButton()
+        self.btn_tools_overflow.setIcon(qta.icon("fa5s.ellipsis-h", color="#94A3B8"))
+        self.btn_tools_overflow.setToolTip(tr("visual_editor.more_tools", "Más herramientas"))
+        self.btn_tools_overflow.setFixedSize(28, 28)
+        self.btn_tools_overflow.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_tools_overflow.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        _apply_mini_btn_style(self.btn_tools_overflow)
+        self.tools_overflow_menu = QMenu(self.btn_tools_overflow)
+        self.btn_tools_overflow.setMenu(self.tools_overflow_menu)
+        self._rebuild_overflow_menu()
+
         nav_bar.addWidget(self.btn_toolbar_color)
-
-        self.btn_undo_ann = _mini_btn("fa5s.undo", tr("visual_editor.undo", "Deshacer último elemento"), self._undo_annotation, "#94A3B8")
-        self.btn_clear_ann = _mini_btn("fa5s.eraser", tr("visual_editor.clear", "Limpiar elementos de la página"), self._clear_page_annotations, "#EF4444")
-        self.btn_nav_signature = _mini_btn("fa5s.signature", tr("visual_editor.signature", "Firmar Documento..."), self._open_signature_dialog, ACCENT)
-        self.btn_nav_hf = _mini_btn("fa5s.heading", tr("visual_editor.header_footer", "Encabezados y Numeración..."), self._open_header_footer_dialog, ACCENT)
-        self.btn_copy_text = _mini_btn("fa5s.copy", tr("visual_editor.copy_text", "Copiar texto de la página actual al portapapeles"), self._copy_page_text, ACCENT)
         nav_bar.addWidget(self.btn_undo_ann)
         nav_bar.addWidget(self.btn_clear_ann)
-        nav_bar.addWidget(self.btn_nav_signature)
-        nav_bar.addWidget(self.btn_nav_hf)
         nav_bar.addWidget(self.btn_copy_text)
-
+        nav_bar.addWidget(self.btn_tools_overflow)
         nav_bar.addStretch()
         center_layout.addLayout(nav_bar)
+
+        self.lbl_mode_hint = QLabel(tr("visual_editor.mode_select", "Modo activo: Seleccionar / Mover elementos"))
+        self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8pt; background: transparent; border: none;")
+        self.lbl_mode_hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.lbl_mode_hint.setMinimumWidth(0)
+        center_layout.addWidget(self.lbl_mode_hint)
 
         # Escena y Vista Gráfica (QGraphicsScene + QGraphicsView)
         self.canvas_scene = PDFGraphicsScene(self)
@@ -1460,31 +1524,39 @@ class EditorPanel(BasePanel):
         self.viewer_label = self.canvas_scene  # Alias de compatibilidad
         center_layout.addWidget(self.canvas_view, 1)
 
-        # Barra inferior del visor: Estado / Zoom / Actualizar
+        # Barra inferior del visor: Paginación compacta (izquierda) + Zoom y Actualizar (derecha)
         preview_bar = QHBoxLayout()
         preview_bar.setContentsMargins(0, 0, 0, 0)
-        preview_bar.setSpacing(6)
-        self.lbl_mode_hint = QLabel(tr("visual_editor.mode_select", "Modo activo: Seleccionar / Mover elementos"))
-        self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
-        self.lbl_mode_hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.lbl_mode_hint.setMinimumWidth(0)
-        preview_bar.addWidget(self.lbl_mode_hint)
+        preview_bar.setSpacing(4)
+
+        self.btn_prev_page = _mini_btn("fa5s.chevron-left", tr("visual_editor.prev_page", "Página anterior"), self._prev_page, ACCENT, size=28)
+        self.lbl_current_page = QLabel("1 / 1")
+        self.lbl_current_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_current_page.setMinimumWidth(38)
+        self.lbl_current_page.setStyleSheet(
+            "font-weight: 600; font-size: 8.5pt; color: #FFFFFF; background: transparent; border: none;"
+        )
+        self.btn_next_page = _mini_btn("fa5s.chevron-right", tr("visual_editor.next_page", "Página siguiente"), self._next_page, ACCENT, size=28)
+
+        preview_bar.addWidget(self.btn_prev_page)
+        preview_bar.addWidget(self.lbl_current_page)
+        preview_bar.addWidget(self.btn_next_page)
         preview_bar.addStretch()
 
         # Controles de Zoom
-        self.btn_zoom_out = _mini_btn("fa5s.search-minus", tr("visual_editor.zoom_out", "Alejar (Zoom Out)"), self._zoom_out, "#ABABAB")
+        self.btn_zoom_out = _mini_btn("fa5s.search-minus", tr("visual_editor.zoom_out", "Alejar (Zoom Out)"), self._zoom_out, "#ABABAB", size=28)
         self.lbl_zoom = QLabel("100%")
         self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 8.5pt; background: transparent; border: none;")
         self.lbl_zoom.setFixedWidth(36)
         self.lbl_zoom.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.btn_zoom_in = _mini_btn("fa5s.search-plus", tr("visual_editor.zoom_in", "Acercar (Zoom In)"), self._zoom_in, "#ABABAB")
-        self.btn_zoom_fit = _mini_btn("fa5s.compress", tr("visual_editor.zoom_fit", "Restablecer zoom 100%"), self._zoom_reset, "#ABABAB")
+        self.btn_zoom_in = _mini_btn("fa5s.search-plus", tr("visual_editor.zoom_in", "Acercar (Zoom In)"), self._zoom_in, "#ABABAB", size=28)
+        self.btn_zoom_fit = _mini_btn("fa5s.compress", tr("visual_editor.zoom_fit", "Restablecer zoom 100%"), self._zoom_reset, "#ABABAB", size=28)
 
         preview_bar.addWidget(self.btn_zoom_out)
         preview_bar.addWidget(self.lbl_zoom)
         preview_bar.addWidget(self.btn_zoom_in)
         preview_bar.addWidget(self.btn_zoom_fit)
-        preview_bar.addSpacing(8)
+        preview_bar.addSpacing(4)
 
         self.btn_refresh_preview = QPushButton(tr("visual_editor.btn_refresh_preview", "Actualizar Vista"))
         self.btn_refresh_preview.setIcon(get_icon("fa5s.sync-alt", color=ACCENT))
@@ -1508,7 +1580,7 @@ class EditorPanel(BasePanel):
         self.btn_refresh_preview.clicked.connect(self._render_current_page_preview)
         preview_bar.addWidget(self.btn_refresh_preview)
         center_layout.addLayout(preview_bar)
-        center_widget.setMinimumWidth(330)
+        center_widget.setMinimumWidth(360)
         self.center_pane = center_widget
 
         splitter.addWidget(center_widget)
@@ -1857,7 +1929,7 @@ class EditorPanel(BasePanel):
         tools_layout.addWidget(self.tool_tabs)
         splitter.addWidget(tools_widget)
 
-        splitter.setSizes([200, 480, 380])
+        splitter.setSizes([145, 515, 365])
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
         splitter.setStretchFactor(2, 0)
@@ -1869,8 +1941,38 @@ class EditorPanel(BasePanel):
         self._mini_buttons = [
             self.btn_move_up, self.btn_move_down, self.btn_rotate_page, self.btn_delete_page,
             self.btn_prev_page, self.btn_next_page, self.btn_toolbar_color, self.btn_undo_ann,
-            self.btn_clear_ann, self.btn_zoom_out, self.btn_zoom_in, self.btn_zoom_fit
+            self.btn_clear_ann, self.btn_copy_text, self.btn_tools_overflow,
+            self.btn_zoom_out, self.btn_zoom_in, self.btn_zoom_fit
         ] + list(self._tool_buttons.values())
+
+    def _rebuild_overflow_menu(self):
+        """Reconstruye el menú de desbordamiento (⋯) de herramientas secundarias del lienzo."""
+        if not hasattr(self, "tools_overflow_menu"):
+            return
+        menu = self.tools_overflow_menu
+        menu.clear()
+        configure_floating_menu(menu)
+        act_arrow = menu.addAction(
+            get_icon("fa5s.arrow-right", color=ACCENT),
+            tr("visual_editor.shape_arrow", "Flecha Vectorial"),
+        )
+        act_arrow.triggered.connect(lambda: self._set_canvas_tool("ARROW"))
+        act_star = menu.addAction(
+            get_icon("fa5s.star", color=ACCENT),
+            tr("visual_editor.shape_star", "Estrella Poligonal"),
+        )
+        act_star.triggered.connect(lambda: self._set_canvas_tool("STAR"))
+        menu.addSeparator()
+        act_sig = menu.addAction(
+            get_icon("fa5s.signature", color=ACCENT),
+            tr("visual_editor.signature", "Firmar Documento..."),
+        )
+        act_sig.triggered.connect(self._open_signature_dialog)
+        act_hf = menu.addAction(
+            get_icon("fa5s.heading", color=ACCENT),
+            tr("visual_editor.header_footer", "Encabezados y Numeración..."),
+        )
+        act_hf.triggered.connect(self._open_header_footer_dialog)
 
     # ──────────────────────────────────────────────────────────────────────────
     # GESTIÓN DE HERRAMIENTAS DE DIBUJO EN QGRAPHICSSCENE
@@ -2099,12 +2201,15 @@ class EditorPanel(BasePanel):
             self._thumb_thread.cancel()
             self._thumb_thread.wait(1000)
 
+        self._raw_thumbs.clear()
         self.thumb_list.clear()
+        is_dark = get_resolved_theme() == "dark"
 
         for i, orig_idx in enumerate(self._page_order):
-            item = QListWidgetItem(f"Página {i + 1}")
+            item = QListWidgetItem("")
             item.setData(Qt.ItemDataRole.UserRole, orig_idx)
-            item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            item.setToolTip(f"{tr('visual_editor.pages', 'Página')} {i + 1}")
+            item.setIcon(QIcon(_compose_thumbnail_badge_pixmap(None, i + 1, is_dark=is_dark)))
             self.thumb_list.addItem(item)
 
         if self.thumb_list.count() > 0:
@@ -2112,16 +2217,31 @@ class EditorPanel(BasePanel):
             self.thumb_list.setCurrentRow(0)
             self.thumb_list.blockSignals(False)
 
-        self._thumb_thread = ThumbnailLoaderThread(self._current_file, self._page_order)
+        self._thumb_thread = ThumbnailLoaderThread(self._current_file, self._page_order, target_width=110)
         self._thumb_thread.thumbnail_ready.connect(self._on_thumbnail_ready)
         self._thumb_thread.start()
 
+    def _refresh_thumbnail_badges(self):
+        """Actualiza el badge numérico (1, 2, ...) de todas las miniaturas tras reordenar o cambiar tema."""
+        is_dark = get_resolved_theme() == "dark"
+        for row in range(self.thumb_list.count()):
+            item = self.thumb_list.item(row)
+            if item is None:
+                continue
+            orig_idx = item.data(Qt.ItemDataRole.UserRole)
+            raw_pix = self._raw_thumbs.get(orig_idx)
+            item.setText("")
+            item.setToolTip(f"{tr('visual_editor.pages', 'Página')} {row + 1}")
+            item.setIcon(QIcon(_compose_thumbnail_badge_pixmap(raw_pix, row + 1, is_dark=is_dark)))
+
     def _on_thumbnail_ready(self, page_index: int, image: QImage):
+        raw_pix = QPixmap.fromImage(image)
+        self._raw_thumbs[page_index] = raw_pix
+        is_dark = get_resolved_theme() == "dark"
         for row in range(self.thumb_list.count()):
             item = self.thumb_list.item(row)
             if item.data(Qt.ItemDataRole.UserRole) == page_index:
-                pix = QPixmap.fromImage(image)
-                item.setIcon(QIcon(pix))
+                item.setIcon(QIcon(_compose_thumbnail_badge_pixmap(raw_pix, row + 1, is_dark=is_dark)))
                 break
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -2139,7 +2259,7 @@ class EditorPanel(BasePanel):
         orig_idx = self._page_order[self._current_page_idx]
         rot_offset = self._rotations.get(self._current_page_idx, 0)
 
-        self.lbl_current_page.setText(f"Pág. {self._current_page_idx + 1} / {total}")
+        self.lbl_current_page.setText(f"{self._current_page_idx + 1} / {total}")
         self.btn_prev_page.setEnabled(self._current_page_idx > 0)
         self.btn_next_page.setEnabled(self._current_page_idx < total - 1)
 
@@ -2216,6 +2336,7 @@ class EditorPanel(BasePanel):
             new_order.append(self.thumb_list.item(i).data(Qt.ItemDataRole.UserRole))
         self._page_order = new_order
         self._current_page_idx = self.thumb_list.currentRow()
+        self._refresh_thumbnail_badges()
         self._render_current_page_preview(reload_scene_items=True)
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -2260,6 +2381,7 @@ class EditorPanel(BasePanel):
                 self._annotations.get(row, []),
             )
             self.thumb_list.setCurrentRow(row - 1)
+            self._refresh_thumbnail_badges()
             self._render_current_page_preview(reload_scene_items=True)
 
     def _move_page_down(self):
@@ -2274,6 +2396,7 @@ class EditorPanel(BasePanel):
                 self._annotations.get(row, []),
             )
             self.thumb_list.setCurrentRow(row + 1)
+            self._refresh_thumbnail_badges()
             self._render_current_page_preview(reload_scene_items=True)
 
     def _rotate_current_page(self):
@@ -2294,6 +2417,7 @@ class EditorPanel(BasePanel):
             self._current_page_idx = min(row, len(self._page_order) - 1)
             self.thumb_list.setCurrentRow(self._current_page_idx)
             self.lbl_pages_count.setText(f"PÁGINAS ({len(self._page_order)})")
+            self._refresh_thumbnail_badges()
             self._render_current_page_preview(reload_scene_items=True)
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -2490,6 +2614,10 @@ def _apply_mini_btn_style(btn: QToolButton):
                 background-color: #DCFCE7;
                 border: 1.5px solid {ACCENT};
             }}
+            QToolButton::menu-indicator {{
+                image: none;
+                width: 0px;
+            }}
         """)
     else:
         btn.setStyleSheet(f"""
@@ -2506,14 +2634,18 @@ def _apply_mini_btn_style(btn: QToolButton):
                 background-color: #143D2A;
                 border: 1.5px solid {ACCENT};
             }}
+            QToolButton::menu-indicator {{
+                image: none;
+                width: 0px;
+            }}
         """)
 
 
-def _mini_btn(icon_name: str, tooltip: str, slot, color: str = "#FFFFFF", checkable: bool = False) -> QToolButton:
+def _mini_btn(icon_name: str, tooltip: str, slot, color: str = "#FFFFFF", checkable: bool = False, size: int = 30) -> QToolButton:
     btn = QToolButton()
     btn.setIcon(qta.icon(icon_name, color=color))
     btn.setToolTip(tooltip)
-    btn.setFixedSize(30, 30)
+    btn.setFixedSize(size, size)
     btn.setCheckable(checkable)
     btn.setCursor(Qt.CursorShape.PointingHandCursor)
     _apply_mini_btn_style(btn)

@@ -181,6 +181,30 @@ def _isolate_settings_manager(tmp_path_factory):
     settings_manager._settings = orig_settings
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _isolate_history_repository(tmp_path_factory):
+    """
+    Aísla `history_repo` y `get_db_path()` hacia una base SQLite temporal durante toda la
+    sesión de pruebas para no contaminar el historial real del usuario (%APPDATA%/SupraPDF_Studio/history.db).
+    """
+    import core.history_repository as hr_module
+
+    tmp_dir = tmp_path_factory.mktemp("suprapdf_test_history")
+    temp_db = str(tmp_dir / "history.db")
+
+    orig_get_db_path = hr_module.get_db_path
+    orig_db_path = hr_module.history_repo.db_path
+
+    hr_module.get_db_path = lambda: temp_db
+    hr_module.history_repo.db_path = temp_db
+    hr_module.history_repo._init_db()
+
+    yield temp_db
+
+    hr_module.get_db_path = orig_get_db_path
+    hr_module.history_repo.db_path = orig_db_path
+
+
 @pytest.fixture(autouse=True)
 def _guard_blocking_qt_dialogs(monkeypatch):
     """

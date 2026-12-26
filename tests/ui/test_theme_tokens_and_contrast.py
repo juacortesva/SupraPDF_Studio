@@ -12,7 +12,6 @@ Verifica:
 import os
 import re
 import pytest
-from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QResizeEvent
 
@@ -29,14 +28,6 @@ from ui.panels.base_panel import BasePanel
 from ui.panels.viewer_panel import ViewerPanel
 from ui.sidebar import Sidebar
 from ui.lazy_panel_factory import LazyPanelFactory
-
-
-@pytest.fixture(scope="session")
-def qapp():
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    return app
 
 
 def test_tooltips_have_rounded_corners_and_theme_styles(qapp):
@@ -122,52 +113,59 @@ def test_no_midnight_blues_in_dark_tokens_or_palette():
 def test_viewer_viewport_explicit_background_and_resize(qapp):
     """Verifica que ViewerPanel.pdf_view.viewport() tiene fondo explícito acorde al tema y persiste tras resizeEvent."""
     panel = ViewerPanel()
+    try:
+        # 1. En Modo Claro
+        panel.update_theme("light")
+        vp_style_light = panel.pdf_view.viewport().styleSheet()
+        assert "background-color: #E2E8F0" in vp_style_light, (
+            f"Fondo claro explícito no encontrado en el viewport de QPdfView: {vp_style_light}"
+        )
 
-    # 1. En Modo Claro
-    panel.update_theme("light")
-    vp_style_light = panel.pdf_view.viewport().styleSheet()
-    assert "background-color: #E2E8F0" in vp_style_light, (
-        f"Fondo claro explícito no encontrado en el viewport de QPdfView: {vp_style_light}"
-    )
+        # Simular evento de redimensionado/maximización
+        panel.resizeEvent(QResizeEvent(QSize(1600, 900), QSize(800, 600)))
+        assert "background-color: #E2E8F0" in panel.pdf_view.viewport().styleSheet(), (
+            "El viewport de QPdfView perdió el fondo claro tras resizeEvent!"
+        )
 
-    # Simular evento de redimensionado/maximización
-    panel.resizeEvent(QResizeEvent(QSize(1600, 900), QSize(800, 600)))
-    assert "background-color: #E2E8F0" in panel.pdf_view.viewport().styleSheet(), (
-        "El viewport de QPdfView perdió el fondo claro tras resizeEvent!"
-    )
+        # 2. En Modo Oscuro
+        panel.update_theme("dark")
+        vp_style_dark = panel.pdf_view.viewport().styleSheet()
+        assert "background-color: #0B0F17" in vp_style_dark, (
+            f"Fondo oscuro explícito no encontrado en el viewport de QPdfView: {vp_style_dark}"
+        )
 
-    # 2. En Modo Oscuro
-    panel.update_theme("dark")
-    vp_style_dark = panel.pdf_view.viewport().styleSheet()
-    assert "background-color: #0B0F17" in vp_style_dark, (
-        f"Fondo oscuro explícito no encontrado en el viewport de QPdfView: {vp_style_dark}"
-    )
-
-    panel.resizeEvent(QResizeEvent(QSize(1920, 1080), QSize(1600, 900)))
-    assert "background-color: #0B0F17" in panel.pdf_view.viewport().styleSheet(), (
-        "El viewport de QPdfView perdió el fondo oscuro tras resizeEvent!"
-    )
+        panel.resizeEvent(QResizeEvent(QSize(1920, 1080), QSize(1600, 900)))
+        assert "background-color: #0B0F17" in panel.pdf_view.viewport().styleSheet(), (
+            "El viewport de QPdfView perdió el fondo oscuro tras resizeEvent!"
+        )
+    finally:
+        panel.close_document()
+        panel.close()
+        panel.deleteLater()
 
 
 def test_sidebar_brand_footer_geometry_and_protection(qapp):
     """Verifica que Sidebar.brand_footer mantiene minimumHeight >= 46 y su etiqueta no tiene altura 0."""
     sidebar = Sidebar()
+    try:
+        # 1. Contenedor brand_footer
+        assert sidebar.brand_footer.minimumHeight() >= 46, (
+            f"brand_footer.minimumHeight() es {sidebar.brand_footer.minimumHeight()}, se esperaba >= 46"
+        )
 
-    # 1. Contenedor brand_footer
-    assert sidebar.brand_footer.minimumHeight() >= 46, (
-        f"brand_footer.minimumHeight() es {sidebar.brand_footer.minimumHeight()}, se esperaba >= 46"
-    )
+        # 2. Etiqueta de marca
+        assert sidebar.lbl_brand_name.minimumHeight() >= 18, (
+            f"lbl_brand_name.minimumHeight() es {sidebar.lbl_brand_name.minimumHeight()}, se esperaba >= 18"
+        )
+        assert sidebar.lbl_brand_name.minimumHeight() > 0
 
-    # 2. Etiqueta de marca
-    assert sidebar.lbl_brand_name.minimumHeight() >= 18, (
-        f"lbl_brand_name.minimumHeight() es {sidebar.lbl_brand_name.minimumHeight()}, se esperaba >= 18"
-    )
-    assert sidebar.lbl_brand_name.minimumHeight() > 0
-
-    # 3. Botones de herramientas intermedias
-    for btn in sidebar._buttons:
-        assert btn.height() == 34 or btn.minimumHeight() == 34 or btn.maximumHeight() == 34
-        assert "padding: 7px 12px" in btn.styleSheet()
+        # 3. Botones de herramientas intermedias
+        for btn in sidebar._buttons:
+            assert btn.height() == 34 or btn.minimumHeight() == 34 or btn.maximumHeight() == 34
+            assert "padding: 7px 12px" in btn.styleSheet()
+    finally:
+        sidebar.close()
+        sidebar.deleteLater()
 
 
 def test_no_hardcoded_dark_hex_in_panels():
@@ -277,5 +275,8 @@ def test_all_panels_support_light_mode(qapp):
         assert "#0F172A" in comp_panel.table_diff.styleSheet()
 
     finally:
-        # Restaurar tema oscuro predeterminado
+        # Destruir primero los 14 paneles antes de restaurar tema oscuro para evitar re-estilado O(N)
+        from tests.conftest import cleanup_qt_widgets
+
+        cleanup_qt_widgets(qapp)
         theme_manager.set_theme("dark")

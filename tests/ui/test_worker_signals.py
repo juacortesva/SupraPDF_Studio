@@ -6,17 +6,7 @@ from __future__ import annotations
 
 import pymupdf as fitz
 import pytest
-from PySide6.QtWidgets import QApplication
-
 from core.worker import PDFWorker
-
-
-@pytest.fixture(scope="module")
-def qapp():
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    return app
 
 
 def test_pdfworker_has_all_required_signals_and_emits_cleanly(qapp):

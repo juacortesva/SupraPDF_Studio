@@ -114,11 +114,15 @@ class TestAIOnboardingDialog:
         i18n.set_language("es")
         set_show_ai_onboarding(True)
         dlg = AIHelpDialog()
-        assert "Asistente IA" in dlg.windowTitle()
-        assert hasattr(dlg, "chk_dont_show")
-        assert hasattr(dlg, "btn_close")
-        assert not dlg.chk_dont_show.isChecked()
-        dlg.close()
+        try:
+            assert "Asistente IA" in dlg.windowTitle()
+            assert hasattr(dlg, "chk_dont_show")
+            assert hasattr(dlg, "btn_close")
+            assert not dlg.chk_dont_show.isChecked()
+        finally:
+            dlg.close()
+            dlg.deleteLater()
+            qapp.processEvents()
 
 
 class TestAttachmentDockWidget:
@@ -127,9 +131,14 @@ class TestAttachmentDockWidget:
     def test_dock_initial_state_collapsed(self, qapp):
         """El dock debe iniciar colapsado/oculto cuando no hay archivo cargado."""
         dock = AttachmentDockWidget()
-        assert not dock.isVisible()
-        assert not dock.is_attached()
-        assert dock.name_lbl.text() == "Sin archivo"
+        try:
+            assert not dock.isVisible()
+            assert not dock.is_attached()
+            assert dock.name_lbl.text() == "Sin archivo"
+        finally:
+            dock.close()
+            dock.deleteLater()
+            qapp.processEvents()
 
     def test_dock_set_file_shows_page_count_and_name(self, qapp, temp_pdf):
         """Al asociar un archivo PDF, el encabezado muestra el conteo sin duplicar el nombre y el chip muestra nombre y páginas."""
@@ -208,25 +217,33 @@ class TestSuggestionChipsCleanText:
     def test_no_trailing_ellipses_in_chips(self, qapp, temp_chat_repo):
         """Verifica que ningún chip del Asistente IA contenga puntos suspensivos (...) al final."""
         panel = AIChatPanel(repository=temp_chat_repo)
-        for btn in panel._chip_buttons:
-            text = btn.text()
-            assert not text.endswith("..."), f"El chip '{text}' contiene puntos suspensivos residuales"
-            assert not text.endswith("…"), f"El chip '{text}' contiene el caracter elipsis residual"
-        panel.close()
+        try:
+            for btn in panel._chip_buttons:
+                text = btn.text()
+                assert not text.endswith("..."), f"El chip '{text}' contiene puntos suspensivos residuales"
+                assert not text.endswith("…"), f"El chip '{text}' contiene el caracter elipsis residual"
+        finally:
+            panel.close()
+            panel.deleteLater()
+            qapp.processEvents()
 
     def test_chip_click_inserts_clean_prompt(self, qapp, temp_chat_repo):
         """Hacer clic en un chip inserta el texto limpio en el campo de entrada sin puntos suspensivos."""
         panel = AIChatPanel(repository=temp_chat_repo)
-        assert len(panel._chip_buttons) >= 4
+        try:
+            assert len(panel._chip_buttons) >= 4
 
-        first_chip = panel._chip_buttons[0]
-        first_chip.click()
+            first_chip = panel._chip_buttons[0]
+            first_chip.click()
 
-        inserted_text = panel.txt_input.text()
-        assert len(inserted_text) > 0
-        assert not inserted_text.endswith("...")
-        assert not inserted_text.endswith("…")
-        panel.close()
+            inserted_text = panel.txt_input.text()
+            assert len(inserted_text) > 0
+            assert not inserted_text.endswith("...")
+            assert not inserted_text.endswith("…")
+        finally:
+            panel.close()
+            panel.deleteLater()
+            qapp.processEvents()
 
 
 class TestChatThreadsAndFTS5:
@@ -235,45 +252,51 @@ class TestChatThreadsAndFTS5:
     def test_threads_widget_crud_and_selection(self, qapp, temp_chat_repo):
         """Verifica creación, listado y selección de hilos en ChatThreadsWidget."""
         widget = ChatThreadsWidget(repository=temp_chat_repo)
+        try:
+            # Crear dos hilos
+            id1 = widget.create_conversation("Análisis Financiero Q3")
+            id2 = widget.create_conversation("Auditoría Forense Contrato")
 
-        # Crear dos hilos
-        id1 = widget.create_conversation("Análisis Financiero Q3")
-        id2 = widget.create_conversation("Auditoría Forense Contrato")
+            assert widget.list_widget.count() == 2
 
-        assert widget.list_widget.count() == 2
+            selected_ids = []
+            widget.conversation_selected.connect(lambda cid: selected_ids.append(cid))
 
-        selected_ids = []
-        widget.conversation_selected.connect(lambda cid: selected_ids.append(cid))
+            # Seleccionar el primer hilo
+            widget.list_widget.setCurrentRow(1)
+            widget._on_item_clicked(widget.list_widget.item(1))
 
-        # Seleccionar el primer hilo
-        widget.list_widget.setCurrentRow(1)
-        widget._on_item_clicked(widget.list_widget.item(1))
-
-        assert len(selected_ids) == 1
-        assert selected_ids[0] in (id1, id2)
-        widget.close()
+            assert len(selected_ids) == 1
+            assert selected_ids[0] in (id1, id2)
+        finally:
+            widget.close()
+            widget.deleteLater()
+            qapp.processEvents()
 
     def test_threads_widget_fts5_search_filtering(self, qapp, temp_chat_repo):
         """Verifica filtrado en tiempo real con motor de búsqueda FTS5."""
         widget = ChatThreadsWidget(repository=temp_chat_repo)
+        try:
+            id1 = widget.create_conversation("Contrato confidencial de arrendamiento")
+            id2 = widget.create_conversation("Reporte técnico de arquitectura")
 
-        id1 = widget.create_conversation("Contrato confidencial de arrendamiento")
-        id2 = widget.create_conversation("Reporte técnico de arquitectura")
+            # Agregar mensaje específico con término indexable FTS5
+            temp_chat_repo.add_message(id1, "user", "Por favor buscar la cláusula de confidencialidad penal")
+            temp_chat_repo.add_message(id2, "user", "Optimizar la memoria RAM del visor PDF")
 
-        # Agregar mensaje específico con término indexable FTS5
-        temp_chat_repo.add_message(id1, "user", "Por favor buscar la cláusula de confidencialidad penal")
-        temp_chat_repo.add_message(id2, "user", "Optimizar la memoria RAM del visor PDF")
+            # Filtrar por "confidencialidad"
+            widget.search_input.setText("confidencialidad")
+            assert widget.list_widget.count() == 1
+            item_text = widget.list_widget.item(0).text()
+            assert "Contrato confidencial" in item_text
 
-        # Filtrar por "confidencialidad"
-        widget.search_input.setText("confidencialidad")
-        assert widget.list_widget.count() == 1
-        item_text = widget.list_widget.item(0).text()
-        assert "Contrato confidencial" in item_text
-
-        # Limpiar búsqueda restablece todos los hilos
-        widget.search_input.clear()
-        assert widget.list_widget.count() == 2
-        widget.close()
+            # Limpiar búsqueda restablece todos los hilos
+            widget.search_input.clear()
+            assert widget.list_widget.count() == 2
+        finally:
+            widget.close()
+            widget.deleteLater()
+            qapp.processEvents()
 
 
 class TestAIChatPanelIntegration:
@@ -282,43 +305,62 @@ class TestAIChatPanelIntegration:
     def test_panel_initial_state_clean_welcome(self, qapp, temp_chat_repo):
         """El panel arranca con bienvenida limpia erradicando el muro de texto (AI04)."""
         panel = AIChatPanel(repository=temp_chat_repo)
-        assert hasattr(panel, "threads_widget")
-        assert hasattr(panel, "attachment_dock")
-        assert hasattr(panel, "btn_help")
-        assert hasattr(panel, "btn_toggle_threads")
+        try:
+            assert hasattr(panel, "threads_widget")
+            assert hasattr(panel, "attachment_dock")
+            assert hasattr(panel, "btn_help")
+            assert hasattr(panel, "btn_toggle_threads")
 
-        # Verificar que el dock está oculto
-        assert not panel.attachment_dock.isVisible()
+            # Verificar que el dock está oculto
+            assert not panel.attachment_dock.isVisible()
 
-        # Verificar bienvenida limpia en el layout de chat
-        assert panel.chat_layout.count() >= 1
-        panel.close()
+            # Verificar bienvenida limpia en el layout de chat
+            assert panel.chat_layout.count() >= 1
+        finally:
+            panel.close()
+            panel.deleteLater()
+            qapp.processEvents()
 
-    def test_panel_message_persistence_in_repo(self, qapp, temp_pdf, temp_chat_repo):
-        """Los mensajes enviados por el usuario se guardan en ChatRepository."""
+    def test_panel_message_persistence_in_repo(self, qapp, temp_pdf, temp_chat_repo, monkeypatch):
+        """Los mensajes enviados por el usuario se guardan en ChatRepository sin dejar workers vivos."""
+        from core.worker import PDFWorker
+
+        # Evitar que el test lance un QThread real contra el PDF temporal
+        monkeypatch.setattr(PDFWorker, "start", lambda self, *args, **kwargs: None)
+
         panel = AIChatPanel(repository=temp_chat_repo)
-        panel._load_file([temp_pdf])
+        try:
+            panel._load_file([temp_pdf])
 
-        panel.txt_input.setText("Resume los aspectos clave")
-        panel._on_send_clicked()
+            panel.txt_input.setText("Resume los aspectos clave")
+            panel._on_send_clicked()
 
-        assert panel._current_conversation_id is not None
-        messages = panel.chat_repo.get_messages(panel._current_conversation_id)
-        assert len(messages) >= 1
-        assert messages[0]["role"] == "user"
-        assert "Resume los aspectos clave" in messages[0]["content"]
-        panel.close()
-
+            assert panel._current_conversation_id is not None
+            messages = panel.chat_repo.get_messages(panel._current_conversation_id)
+            assert len(messages) >= 1
+            assert messages[0]["role"] == "user"
+            assert "Resume los aspectos clave" in messages[0]["content"]
+        finally:
+            if getattr(panel, "_worker", None) is not None and panel._worker.isRunning():
+                panel._worker.cancel()
+                panel._worker.wait(2000)
+            panel.close()
+            panel.deleteLater()
+            qapp.processEvents()
 
     def test_chips_responsive_grid_and_expanding(self, qapp, temp_chat_repo):
         """Verifica que los chips de sugerencia tengan política Expanding y ancho mínimo 0."""
         from PySide6.QtWidgets import QSizePolicy
         panel = AIChatPanel(repository=temp_chat_repo)
-        assert len(panel._chip_buttons) >= 4
-        for btn in panel._chip_buttons:
-            assert btn.minimumWidth() == 0
-            assert btn.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Expanding
-        panel.close()
+        try:
+            assert len(panel._chip_buttons) >= 4
+            for btn in panel._chip_buttons:
+                assert btn.minimumWidth() == 0
+                assert btn.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Expanding
+        finally:
+            panel.close()
+            panel.deleteLater()
+            qapp.processEvents()
     def test_new_chat_button_unified_in_threads_widget(self, qapp, temp_pdf, temp_chat_repo):
         """Verifica que el botón de Nuevo Chat está unificado en threads_widget y no en la cabecera."""
         panel = AIChatPanel(repository=temp_chat_repo)

@@ -33,11 +33,16 @@ def test_settings_beta_features_toggle(qapp):
             viewer.update_beta_visibility()
             assert viewer.btn_ocr.isHidden() is True
         finally:
+            viewer.close_document()
             viewer.close()
+            viewer.deleteLater()
 
     finally:
+        if hasattr(panel, "_toast_timer") and panel._toast_timer.isActive():
+            panel._toast_timer.stop()
         settings_manager.set("enable_beta_features", False, save_now=True)
         panel.close()
+        panel.deleteLater()
 
 
 def test_header_menu_ocr_visibility_toggle(qapp):
@@ -60,3 +65,4 @@ def test_header_menu_ocr_visibility_toggle(qapp):
         assert win.header.action_ocr.isVisible() is False
     finally:
         win.close()
+        win.deleteLater()

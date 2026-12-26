@@ -22,12 +22,21 @@ from core.settings_manager import settings_manager
 @pytest.fixture(autouse=True)
 def preserve_qsettings():
     """Restaura los valores originales de QSettings tras cada prueba para evitar efectos secundarios."""
+    from tests.conftest import cleanup_qt_widgets
+
     settings = QSettings("SupraPDF", "SupraPDF_Studio")
     orig_first_run = settings.value("general/first_run_completed", None)
     orig_theme = settings.value("general/theme", None)
     orig_root_theme = settings.value("theme", None)
+    orig_lang = settings.value("general/language", None)
+    orig_root_lang = settings.value("language", None)
+    orig_sm_lang = settings_manager.get("language")
+    orig_sm_theme = settings_manager.get("theme")
 
     yield settings
+
+    # Destruir primero widgets abiertos para evitar re-estilizar ventanas huérfanas al restaurar tema
+    cleanup_qt_widgets()
 
     if orig_first_run is not None:
         settings.setValue("general/first_run_completed", orig_first_run)
@@ -44,8 +53,22 @@ def preserve_qsettings():
     else:
         settings.remove("theme")
 
-    # Restaurar tema por defecto Dark Onyx
-    theme_manager.set_theme("dark")
+    if orig_lang is not None:
+        settings.setValue("general/language", orig_lang)
+    else:
+        settings.remove("general/language")
+
+    if orig_root_lang is not None:
+        settings.setValue("language", orig_root_lang)
+    else:
+        settings.remove("language")
+
+    settings_manager.set("language", orig_sm_lang or "es", save_now=False)
+    settings_manager.set("theme", orig_sm_theme or "dark", save_now=False)
+
+    # Restaurar tema por defecto Dark Onyx solo si cambió
+    if get_resolved_theme() != "dark":
+        theme_manager.set_theme("dark")
 
 
 class TestFirstRunThemeWizard:
@@ -55,46 +78,54 @@ class TestFirstRunThemeWizard:
         """El diálogo debe iniciar por defecto con la opción Dark (Onyx) preseleccionada."""
         preserve_qsettings.setValue("general/first_run_completed", False)
         dlg = FirstRunDialog()
-
-        assert dlg.get_selected_theme() == "dark"
-        assert dlg.card_dark.is_selected() is True
-        assert dlg.card_light.is_selected() is False
-        assert dlg.card_dark._recommended is True
-        dlg.close()
+        try:
+            assert dlg.get_selected_theme() == "dark"
+            assert dlg.card_dark.is_selected() is True
+            assert dlg.card_light.is_selected() is False
+            assert dlg.card_dark._recommended is True
+        finally:
+            dlg.close()
+            dlg.deleteLater()
 
     def test_select_dark_and_confirm_persists(self, qapp, preserve_qsettings):
         """Al confirmar con Dark seleccionado, se persiste en QSettings y se aplica en ThemeManager."""
         preserve_qsettings.setValue("general/first_run_completed", False)
         dlg = FirstRunDialog()
+        try:
+            dlg.card_dark.clicked.emit("dark")
+            dlg.btn_confirm.click()
 
-        dlg.card_dark.clicked.emit("dark")
-        dlg.btn_confirm.click()
-
-        settings = QSettings("SupraPDF", "SupraPDF_Studio")
-        assert settings.value("general/first_run_completed", type=bool) is True
-        assert settings.value("general/theme") == "dark"
-        assert theme_manager.is_dark is True
-        assert not is_first_run()
+            settings = QSettings("SupraPDF", "SupraPDF_Studio")
+            assert settings.value("general/first_run_completed", type=bool) is True
+            assert settings.value("general/theme") == "dark"
+            assert theme_manager.is_dark is True
+            assert not is_first_run()
+        finally:
+            dlg.close()
+            dlg.deleteLater()
 
     def test_select_light_and_confirm_applies_and_persists(self, qapp, preserve_qsettings):
         """Al seleccionar Light y confirmar, ThemeManager cambia a light y se persiste first_run_completed."""
         preserve_qsettings.setValue("general/first_run_completed", False)
         dlg = FirstRunDialog()
+        try:
+            # Seleccionar tarjeta Light
+            dlg.card_light.clicked.emit("light")
+            assert dlg.get_selected_theme() == "light"
+            assert dlg.card_light.is_selected() is True
+            assert dlg.card_dark.is_selected() is False
 
-        # Seleccionar tarjeta Light
-        dlg.card_light.clicked.emit("light")
-        assert dlg.get_selected_theme() == "light"
-        assert dlg.card_light.is_selected() is True
-        assert dlg.card_dark.is_selected() is False
+            dlg.btn_confirm.click()
 
-        dlg.btn_confirm.click()
-
-        settings = QSettings("SupraPDF", "SupraPDF_Studio")
-        assert settings.value("general/first_run_completed", type=bool) is True
-        assert settings.value("general/theme") == "light"
-        assert theme_manager.is_dark is False
-        assert get_resolved_theme() == "light"
-        assert not is_first_run()
+            settings = QSettings("SupraPDF", "SupraPDF_Studio")
+            assert settings.value("general/first_run_completed", type=bool) is True
+            assert settings.value("general/theme") == "light"
+            assert theme_manager.is_dark is False
+            assert get_resolved_theme() == "light"
+            assert not is_first_run()
+        finally:
+            dlg.close()
+            dlg.deleteLater()
 
     def test_theme_selection_card_interaction(self, qapp):
         """Verifica la conmutación interactiva entre tarjetas de tema."""
@@ -106,16 +137,19 @@ class TestFirstRunThemeWizard:
             icon_color="#22C55E",
             recommended=True
         )
-        assert card.is_selected() is False
+        try:
+            assert card.is_selected() is False
 
-        card.set_selected(True)
-        assert card.is_selected() is True
+            card.set_selected(True)
+            assert card.is_selected() is True
 
-        emitted_keys = []
-        card.clicked.connect(lambda k: emitted_keys.append(k))
-        card.clicked.emit("dark")
-        assert emitted_keys == ["dark"]
-        card.close()
+            emitted_keys = []
+            card.clicked.connect(lambda k: emitted_keys.append(k))
+            card.clicked.emit("dark")
+            assert emitted_keys == ["dark"]
+        finally:
+            card.close()
+            card.deleteLater()
 
     def test_is_first_run_and_set_completed_helpers(self, preserve_qsettings):
         """Valida las funciones auxiliares de comprobación y marcado de primer inicio."""
@@ -158,6 +192,7 @@ class TestFirstRunThemeWizard:
             assert len(dialog_opened) == 0, "FirstRunDialog no debe abrirse si first_run_completed es True"
         finally:
             win.close()
+            win.deleteLater()
 
     def test_language_selector_reactive_and_persists(self, qapp, preserve_qsettings):
         """Valida que el selector de idioma cambie la sesión en tiempo real y persista."""

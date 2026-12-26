@@ -6,17 +6,8 @@ Verifica MainWindow(initial_file=...), open_pdf_in_viewer(...) y _handle_cli_arg
 import sys
 import os
 import pytest
-from PySide6.QtWidgets import QApplication
 from ui.main_window import MainWindow
 from ui.panels.viewer_panel import ViewerPanel
-
-
-@pytest.fixture(scope="session")
-def qapp():
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    return app
 
 
 @pytest.fixture

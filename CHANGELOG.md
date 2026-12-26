@@ -8,6 +8,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Changed
+- **Normalización de ingeniería y documentación viva (`v1.1.2 Onyx`):**
+  - Consolidación de archivos legales localizados (`LICENSE_*.txt` y `TERMS_AND_PRIVACY*.md`) en `docs/legal/` (manteniendo `LICENSE`, `PRIVACY.md`, `SECURITY.md` y `THIRD_PARTY_NOTICES.md` en raíz), eliminación de las 6 copias duplicadas en `installer/LICENSE_*.txt` y del script legado `freeze_version.py`.
+  - Traslado y normalización de scripts `.bat` a `scripts/build.bat`, `scripts/run_dev.bat` y `scripts/run_exe.bat`, actualizando `installer/setup.iss`, `SupraPDF_Studio.spec`, `ui/about_dialog.py`, `locales/*.json` y pruebas en `tests/ui/test_about_dialog.py`.
+  - Renumeración segura de los 9 pares de ADRs colisionados (`ADR-001`..`ADR-009` → `ADR-025`..`ADR-033`) y creación del índice maestro `docs/adr/README.md` con tabla de equivalencia histórica.
+  - Creación de `docs/CODE_STYLE.md`, actualización a `v1.1.2 Onyx` de `docs/architecture/{c4_model,data_flow,nlu_pipeline}.md`, incorporación de `docs/architecture/{packaging_and_release,ui_theming_and_i18n}.md` y sincronización de `PROJECT_STATE_SCAN.md`, `ROADMAP.md`, `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/DEVELOPMENT.md` y `docs/ENTERPRISE_SPEC.md`.
+
 ---
 
 ## [1.1.2] - Onyx (2026-12-26)
@@ -42,8 +49,9 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
   - Panel de miniaturas tipo PowerPoint (`ThumbnailItemDelegate` + `VerticalCollapseStrip`): badge numérico compacto en esquina inferior derecha (sin texto `"Página N"` al costado), marco verde ceñido y centrado a la proporción real (landscape/portrait), escalado dinámico al redimensionar el splitter y colapsado automático (`< 95 px`) a listón vertical localizado (`visual_editor.thumbnails_strip` en los 6 idiomas) expandible con clic.
 - **Menú unificado `Continue processing in...` (Lote B3, `317ae91`):**
   - Agrupación unificada en `utils/tool_catalog.py` con máximo 5 herramientas recientes visibles y submenú `...more` localizado, excluyendo herramienta actual, `history` y `settings`, y respetando `enable_beta_features`.
-- **Distribución WinGet:**
-  - PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`) aprobado; opción de instalación vía WinGet habilitada en `/descargas/` de `suprapdf-studio-web`.
+- **Distribución Release & WinGet:**
+  - Release `v1.1.2 Onyx` publicado en `suprapdf-studio-releases` (sobre `master` `9f73775`, tag `v1.1.2`) con `SupraPDF_Studio_Setup_v1.1.2_Onyx.exe`, `SupraPDF_Studio_v1.1.2_Onyx_Portable.zip` y `SHA256SUMS_v1.1.2.txt`.
+  - Paquete oficial `JuanCortes.SupraPDFStudio` (`License: AGPL-3.0`) aprobado en `microsoft/winget-pkgs` (PR `#517605` para `v1.1.1`), opción WinGet habilitada en `/descargas/` de `suprapdf-studio-web`, y actualización WinGet `v1.1.2` enviada.
 
 ### Fixed
 - **CI, Inno Setup y PyInstaller spec (Lote B0, `e853733` / `c0e4f98`):**

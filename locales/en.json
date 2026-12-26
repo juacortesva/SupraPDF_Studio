@@ -652,7 +652,7 @@
     "principle_tools": "<b>Integrated Tools:</b> Merge, Split, Compress, AES-256 Security, Organize, Bi-directional Office Conversions, Visual Editor, Forensic Metadata, and Offline AI Assistant.",
     "footer_credits": "Developed by <b>{author}</b>. Contact: <b>{email}</b> • SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 {author}.",
     "license_missing": "LICENSE file not found in the root directory.",
-    "privacy_missing": "TERMS_AND_PRIVACY.md file not found in the root directory.",
+    "privacy_missing": "TERMS_AND_PRIVACY.md file not found in docs/legal/.",
     "whats_new_title_v110": "What's New in Version 1.1.0 Onyx",
     "whats_new_lazy": "<b>Instant Lazy Loading:</b> Decoupled LazyPanelFactory drastically reduces cold startup time by loading panels on demand.",
     "whats_new_meta": "<b>Forensic Metadata Inspection & Sanitization:</b> Specialized tab to audit /Info dictionaries, XML XMP streams, permissions, fonts, and images with 100% irreversible purge.",

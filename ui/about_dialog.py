@@ -314,8 +314,12 @@ class AboutDialog(QDialog):
         self._current_tab = "license"
         root = get_root_dir()
         lang = getattr(i18n, "current_language", "es")
-        lic_file = f"LICENSE_{lang}.txt" if os.path.exists(os.path.join(root, f"LICENSE_{lang}.txt")) else "LICENSE"
-        lic_path = os.path.join(root, lic_file)
+        candidates = [
+            os.path.join(root, "docs", "legal", f"LICENSE_{lang}.txt"),
+            os.path.join(root, f"LICENSE_{lang}.txt"),
+            os.path.join(root, "LICENSE"),
+        ]
+        lic_path = next((p for p in candidates if os.path.exists(p)), candidates[-1])
         content = tr("about.license_missing", "No se encontró el archivo LICENSE en el directorio raíz.")
         if os.path.exists(lic_path):
             try:
@@ -330,9 +334,15 @@ class AboutDialog(QDialog):
         self._current_tab = "privacy"
         root = get_root_dir()
         lang = getattr(i18n, "current_language", "es")
-        priv_file = f"TERMS_AND_PRIVACY_{lang}.md" if os.path.exists(os.path.join(root, f"TERMS_AND_PRIVACY_{lang}.md")) else "TERMS_AND_PRIVACY.md"
-        priv_path = os.path.join(root, priv_file)
-        content = tr("about.privacy_missing", "No se encontró el archivo TERMS_AND_PRIVACY.md en el directorio raíz.")
+        candidates = [
+            os.path.join(root, "docs", "legal", f"TERMS_AND_PRIVACY_{lang}.md"),
+            os.path.join(root, "docs", "legal", "TERMS_AND_PRIVACY.md"),
+            os.path.join(root, f"TERMS_AND_PRIVACY_{lang}.md"),
+            os.path.join(root, "TERMS_AND_PRIVACY.md"),
+            os.path.join(root, "PRIVACY.md"),
+        ]
+        priv_path = next((p for p in candidates if os.path.exists(p)), candidates[-1])
+        content = tr("about.privacy_missing", "No se encontró el archivo de términos y privacidad (docs/legal/TERMS_AND_PRIVACY.md).")
         if os.path.exists(priv_path):
             try:
                 with open(priv_path, "r", encoding="utf-8") as f:

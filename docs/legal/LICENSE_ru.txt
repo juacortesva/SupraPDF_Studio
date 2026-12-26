@@ -1,4 +1,4 @@
-SupraPDF Studio v1.1.0 Onyx (2026)
+SupraPDF Studio v1.1.2 Onyx (2026)
 Copyright (c) 2026 Juan David Cortés Vaca
 
 Стандартная общественная лицензия Афферо GNU v3.0 (GNU AGPL-3.0-only)

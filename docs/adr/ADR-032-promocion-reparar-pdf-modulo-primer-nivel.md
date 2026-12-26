@@ -1,4 +1,6 @@
-# ADR-008: Promoción de «Reparar PDF» a Módulo Oficial de Primer Nivel
+# ADR-032: Promoción de «Reparar PDF» a Módulo Oficial de Primer Nivel
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-008` a `ADR-032` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** 2026-10-28  

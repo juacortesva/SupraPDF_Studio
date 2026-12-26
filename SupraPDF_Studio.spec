@@ -20,10 +20,8 @@ datas = [
     ('assets', 'assets'),
     ('locales', 'locales'),
     ('LICENSE', '.'),
-    ('LICENSE_*.txt', '.'),
     ('THIRD_PARTY_NOTICES.md', '.'),
     ('PRIVACY.md', '.'),
-    ('TERMS_AND_PRIVACY*.md', '.'),
 ]
 
 # Agregar datos y fuentes de qtawesome, pikepdf y pdf2docx.

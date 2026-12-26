@@ -1,6 +1,6 @@
 # Terms of Use & Privacy Policy — SupraPDF Studio
 
-**SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 Juan David Cortés Vaca**  
+**SupraPDF Studio v1.1.2 Onyx (2026) - Copyright (c) 2026 Juan David Cortés Vaca**  
 **License:** GNU Affero General Public License v3.0 (`GNU AGPL-3.0-only`)
 
 ---
@@ -12,7 +12,7 @@
 
 ## 2. Windows Installer Transparency
 - Unlike the desktop application (which is 100% offline), **the Windows installer sends a single anonymous installation event (`installer_completed`) via the Google Analytics 4 Measurement Protocol solely to count installations**.
-- The payload contains only an ephemeral random UUID, app version (`1.1.0`), codename (`Onyx`), and platform (`Windows`), with zero personal data or persistent identifiers. It is non-blocking and fails silently in offline environments.
+- The payload contains only an ephemeral random UUID, app version (`1.1.2`), codename (`Onyx`), and platform (`Windows`), with zero personal data or persistent identifiers. It is non-blocking and fails silently in offline environments.
 
 ## 3. Document Sovereignty & Free Software License
 - You retain 100% full legal ownership, privacy, and copyright over all processed files.

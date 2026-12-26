@@ -1,6 +1,6 @@
 @echo off
 title Compilando SupraPDF Studio...
-cd /d "%~dp0"
+cd /d "%~dp0.."
 echo ========================================================
 echo     Compilando SupraPDF Studio con PyInstaller
 echo ========================================================

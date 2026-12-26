@@ -1,6 +1,6 @@
 # Política de Seguridad y Protocolo Criptográfico — SupraPDF Studio
 
-**Versión:** 1.1.0 Onyx  
+**Versión:** 1.1.2 Onyx  
 **Licencia:** GNU AGPL-3.0-only  
 **Estado:** Activa  
 **Equipo de Respuesta:** SupraPDF Studio Security Team  
@@ -12,7 +12,7 @@
 
 La aplicación de escritorio **SupraPDF Studio** (`SupraPDF_Studio.exe`) es una suite de manipulación de documentos diseñada con una superficie de ataque mínima gracias a su arquitectura **100% desconectada (Zero-Attack Surface from Cloud)**. Al no exponer puertos de red, endpoints HTTP/REST ni servicios remotos en tiempo de ejecución, los vectores de explotación tradicionales por inyección de paquetes, secuestro de sesión (MITM) o denegación de servicio distribuido (DDoS) quedan inherentemente neutralizados.
 
-> **Transparencia del instalador:** Mientras que `SupraPDF_Studio.exe` no realiza ninguna llamada de red en tiempo de ejecución, el instalador de Windows (`SupraPDF_Studio_Setup_v1.1.0_Onyx.exe`) envía una única petición HTTPS asíncrona y anónima (`installer_completed`) al finalizar la instalación únicamente para contabilizar instalaciones, sin datos personales ni bloqueo en entornos sin red (ver [`PRIVACY.md`](PRIVACY.md)).
+> **Transparencia del instalador:** Mientras que `SupraPDF_Studio.exe` no realiza ninguna llamada de red en tiempo de ejecución, el instalador de Windows (`SupraPDF_Studio_Setup_v1.1.2_Onyx.exe`) envía una única petición HTTPS asíncrona y anónima (`installer_completed`) al finalizar la instalación únicamente para contabilizar instalaciones, sin datos personales ni bloqueo en entornos sin red (ver [`PRIVACY.md`](PRIVACY.md)).
 
 La postura de seguridad del software se centra en:
 1. Resistencia al procesamiento de archivos PDF maliciosos o malformados (parsing nativo con `pikepdf`/`qpdf` y `PyMuPDF`).
@@ -25,7 +25,7 @@ La postura de seguridad del software se centra en:
 
 ### 2.1. Cifrado y Descifrado con AES-256
 - **Estándar:** Se implementa cifrado simétrico conforme a la especificación estándar PDF ISO 32000-1 (ExtensionLevel 3) e ISO 32000-2, utilizando **AES-256 (Advanced Encryption Standard con longitud de clave de 256 bits)**.
-- **Bibliotecas Verificadas:** El cifrado, descifrado y control de permisos documentales se realiza a través de primitivas C++ auditadas en `pikepdf 10.17.0` (respaldado por `qpdf 12.4.2` con el backend criptográfico `QPDFCrypto_openssl` enlazado estáticamente a `OpenSSL 3.6.0` en Windows) y `PyMuPDF 1.28.2`. *(SupraPDF Studio v1.1.0 Onyx no depende ni empaqueta `pycryptodome` ni `cryptography`.)*
+- **Bibliotecas Verificadas:** El cifrado, descifrado y control de permisos documentales se realiza a través de primitivas C++ auditadas en `pikepdf 10.17.0` (respaldado por `qpdf 12.4.2` con el backend criptográfico `QPDFCrypto_openssl` enlazado estáticamente a `OpenSSL 3.6.0` en Windows) y `PyMuPDF 1.28.2`. *(SupraPDF Studio v1.1.2 Onyx no depende ni empaqueta `pycryptodome` ni `cryptography`.)*
 - **Niveles de Permisos Granulares:** Se soportan contraseñas de usuario (apertura del documento) y contraseñas de propietario (restricción de impresión, copiado de contenido, extracción de formularios y anotación).
 
 ### 2.2. Gestión de Secretos en Memoria Volátil
@@ -62,9 +62,11 @@ SupraPDF Studio se compromete con la comunidad de investigadores de seguridad y 
 
 | Versión | Nombre Clave | Estado de Soporte | Nivel de Mantenimiento |
 | :--- | :--- | :--- | :--- |
-| **1.1.0** | **Onyx** | **Soportada (Actual)** | Parches críticos y mitigaciones activas |
-| 1.0.3 | Verdant | Retirada | Actualizar a 1.1.0 |
-| 1.0.2 | Verdant | Retirada | Actualizar a 1.1.0 |
-| 1.0.1 | Verdant | Retirada | Actualizar a 1.1.0 |
-| 1.0.0 | Verdant | Retirada | Actualizar a 1.1.0 |
+| **1.1.2** | **Onyx** | **Soportada (Actual)** | Parches críticos y mitigaciones activas |
+| 1.1.1 | Onyx | Retirada | Actualizar a 1.1.2 |
+| 1.1.0 | Onyx | Retirada | Actualizar a 1.1.2 |
+| 1.0.3 | Verdant | Retirada | Actualizar a 1.1.2 |
+| 1.0.2 | Verdant | Retirada | Actualizar a 1.1.2 |
+| 1.0.1 | Verdant | Retirada | Actualizar a 1.1.2 |
+| 1.0.0 | Verdant | Retirada | Actualizar a 1.1.2 |
 | < 1.0.0 | Legacy | Obsoleta | Sin soporte |

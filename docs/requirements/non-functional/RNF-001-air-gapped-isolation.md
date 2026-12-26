@@ -37,5 +37,5 @@ El sistema DEBE operar con una política estricta de aislamiento de red del 100%
   * **THEN:** La aplicación opera con rendimiento nominal al 100% sin pausas por timeouts de conexión.
 
 ## 5. Trazabilidad de Código
-* Clases / Funciones core: Arquitectura Offline-First documentada en `docs/adr/ADR-001-offline-first-architecture.md`
-* Políticas legales: `PRIVACY.md`, `SECURITY.md`, `TERMS_AND_PRIVACY.md`
+* Clases / Funciones core: Arquitectura Offline-First documentada en [`docs/adr/ADR-025-offline-first-architecture.md`](../../adr/ADR-025-offline-first-architecture.md) *(antes `ADR-001`)*
+* Políticas legales: [`PRIVACY.md`](../../../PRIVACY.md), [`SECURITY.md`](../../../SECURITY.md), [`docs/legal/TERMS_AND_PRIVACY.md`](../../legal/TERMS_AND_PRIVACY.md)

@@ -1,4 +1,6 @@
-# ADR-005: Deprecación y Purga Estructural del Módulo de Traducción y Lector Bilingüe
+# ADR-029: Deprecación y Purga Estructural del Módulo de Traducción y Lector Bilingüe
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-005` a `ADR-029` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** 2026-10-26  

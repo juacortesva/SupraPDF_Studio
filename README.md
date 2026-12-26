@@ -74,9 +74,16 @@ Permite editar, organizar, convertir, comparar, inspeccionar metadatos forenses,
 - **Conexión de Red:** Ninguna (la aplicación `SupraPDF_Studio.exe` opera 100% offline).
 
 ### Instalación Rápida
-1. Descargue el instalador oficial: **`SupraPDF_Studio_Setup_v1.1.2_Onyx.exe`**.
+
+#### Opción 1 — Instalador oficial (GitHub Releases)
+1. Descargue el instalador oficial: **`SupraPDF_Studio_Setup_v1.1.2_Onyx.exe`** desde [Releases](https://github.com/juacortesva/suprapdf-studio-releases/releases/latest).
 2. Ejecute el instalador con un solo clic (no requiere privilegios elevados de administrador).
 3. Inicie **SupraPDF Studio** desde el acceso directo del Escritorio o el Menú Inicio.
+
+#### Opción 2 — Windows Package Manager (WinGet)
+```powershell
+winget install JuanCortes.SupraPDFStudio
+```
 
 ---
 
@@ -86,10 +93,11 @@ Permite editar, organizar, convertir, comparar, inspeccionar metadatos forenses,
 - **Soporte Oficial y Contacto:** [juacortesva@unal.edu.co](mailto:juacortesva@unal.edu.co)
 - **Repositorio Oficial:** [https://github.com/juacortesva/suprapdf-studio-releases](https://github.com/juacortesva/suprapdf-studio-releases)
 - **Licencia:** Software libre distribuido bajo **GNU Affero General Public License v3.0 (`GNU AGPL-3.0-only`)**. Consulte [`LICENSE`](LICENSE) para el texto oficial completo y [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) para el inventario de componentes de terceros.
-- **Privacidad y Seguridad:** Consulte [`PRIVACY.md`](PRIVACY.md) y [`SECURITY.md`](SECURITY.md).
+- **Privacidad y Seguridad:** Consulte [`PRIVACY.md`](PRIVACY.md), [`SECURITY.md`](SECURITY.md) y los avisos localizados en [`docs/legal/`](docs/legal/).
+- **Documentación Técnica y Contribución:** Consulte [`docs/CODE_STYLE.md`](docs/CODE_STYLE.md), [`docs/architecture/`](docs/architecture/c4_model.md), [`docs/adr/README.md`](docs/adr/README.md) y [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
 
 <p align="center">
-  <sub>Para especificaciones técnicas y documentación de arquitectura, consulte el directorio <code>/docs</code>.</sub>
+  <sub>Para especificaciones técnicas, estándar de código y arquitectura viva, consulte <a href="docs/CODE_STYLE.md"><code>docs/CODE_STYLE.md</code></a> y <a href="docs/architecture/c4_model.md"><code>docs/architecture/</code></a>.</sub>
 </p>

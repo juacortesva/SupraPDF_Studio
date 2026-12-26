@@ -10,7 +10,7 @@
 ---
 
 ### Contexto y Problema
-En el informe de inspección técnica ([01_INFORME_INSPECCION_BASELINE_v1.0.3.md](file:///c:/Projects/SupraPDF_Studio/docs/planning_v1.1.0/01_INFORME_INSPECCION_BASELINE_v1.0.3.md#L115-L135)), se comprobó que en [ui/main_window.py](file:///c:/Projects/SupraPDF_Studio/ui/main_window.py#L1319-L1331) el constructor `MainWindow.__init__` instancia de forma sincrónica **los 11 paneles completos de la aplicación** en el hilo principal de la GUI antes de mostrar la ventana:
+En el informe de inspección técnica ([01_INFORME_INSPECCION_BASELINE_v1.0.3.md](../archive/planning_v1.1.0/01_INFORME_INSPECCION_BASELINE_v1.0.3.md#L115-L135)), se comprobó que en [ui/main_window.py](file:///c:/Projects/SupraPDF_Studio/ui/main_window.py#L1319-L1331) el constructor `MainWindow.__init__` instancia de forma sincrónica **los 11 paneles completos de la aplicación** en el hilo principal de la GUI antes de mostrar la ventana:
 ```python
 self.panels = [
     self.home_panel,       # 0 — Inicio

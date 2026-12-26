@@ -1,17 +1,19 @@
 """
 Pruebas unitarias para AboutDialog (ui/about_dialog.py).
 Certifica el cumplimiento de F16 (cero fondos sombreados indeseados), versión 1.1.2 Onyx,
-y dimensiones elásticas sin desborde horizontal de botones.
+resolución de documentos legales en docs/legal/ en los 6 idiomas y dimensiones elásticas
+sin desborde horizontal de botones.
 """
 import os
 import json
 from PySide6.QtWidgets import QLabel, QSizePolicy
 from ui.about_dialog import AboutDialog
 from core.config import APP_VERSION, RELEASE_CODENAME
+from core.i18n import i18n
 
 
 class TestAboutDialog:
-    """Verificación de estilos limpios, datos visibles y responsividad en AboutDialog."""
+    """Verificación de estilos limpios, datos visibles, docs legales y responsividad en AboutDialog."""
 
     def test_about_dialog_version_branding(self, qapp):
         dlg = AboutDialog()
@@ -89,3 +91,28 @@ class TestAboutDialog:
                     assert len(btn_text) <= 25, f"Texto demasiado largo en {fname}: '{btn_text}'"
 
         dlg.close()
+
+    def test_about_dialog_legal_docs_resolution_all_languages(self, qapp):
+        """Valida _show_license(), _show_privacy() y _show_third_party() con docs/legal/ en los 6 idiomas."""
+        original_lang = i18n.current_language
+        dlg = AboutDialog()
+        try:
+            for lang in ("es", "en", "fr", "pt", "ru", "zh"):
+                i18n.set_language(lang)
+                dlg._show_license()
+                lic_txt = dlg.browser.toPlainText()
+                assert "AGPL-3.0" in lic_txt, f"Licencia no cargada para idioma {lang}"
+                assert "1.1.2" in lic_txt, f"Versión 1.1.2 ausente en docs/legal/LICENSE_{lang}.txt"
+
+                dlg._show_privacy()
+                priv_txt = dlg.browser.toPlainText()
+                assert "AGPL-3.0" in priv_txt, f"Términos/privacidad no cargados para idioma {lang}"
+                assert "1.1.2" in priv_txt, f"Versión 1.1.2 ausente en docs/legal/TERMS_AND_PRIVACY_{lang}.md"
+
+            dlg._show_third_party()
+            tp_txt = dlg.browser.toPlainText()
+            assert "PySide6" in tp_txt
+            assert "PyMuPDF" in tp_txt
+        finally:
+            i18n.set_language(original_lang)
+            dlg.close()

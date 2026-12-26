@@ -1,154 +1,142 @@
-# Offline NLU Engine & Pipeline Specification
-## SupraPDF Studio — Local Natural Language Processing & Orchestration
-### Deterministic Local Intent Classification, Slot Extraction & Sequence Architecture
+# Offline NLU, RAG & Tool Orchestration Pipeline Specification
+## SupraPDF Studio — Deterministic Local Assistant Architecture
 
-**Document Identifier:** ARCH-NLU-1.0.0  
-**Version:** 1.0.0 "Verdant"  
-**Publication Date:** October 2026  
-**Author / Chief Architect:** Juan Cortés  
-**Status:** Architecture Baseline  
-
----
-
-## 1. Architectural Philosophy: The Zero-Exfiltration NLU
-
-Traditional AI assistants and conversational interfaces rely heavily on remote Large Language Model (LLM) APIs (e.g., OpenAI GPT-4, Anthropic Claude, Google Gemini). In corporate legal, healthcare, and enterprise financial contexts, transmitting document contents, filenames, or user instructions across public cloud endpoints introduces unacceptable exposure vectors:
-1. **Breach of Confidentiality & Non-Disclosure Agreements:** Transmitting sensitive document names or excerpts violates NDA clauses, attorney-client privilege, and corporate intellectual property covenants.
-2. **Regulatory Non-Compliance:** Uncontrolled cloud exfiltration conflicts directly with GDPR, HIPAA, and SOC 2 Type II strict air-gapped guidelines.
-3. **Latency & External Dependency:** Public cloud APIs incur 500 ms to 3000 ms round-trip network latency and cease functioning during internet outages or within secure corporate firewalls.
-
-**SupraPDF Studio eliminates this vector by employing a 100% offline, deterministic, multi-stage Natural Language Understanding (NLU) pipeline.** The engine requires no remote API keys, no network sockets, and no GPU accelerators. It runs in under **15 milliseconds** on standard corporate desktop CPUs while maintaining deterministic accuracy and zero data leakage.
+**Document Identifier:** `ARCH-NLU-1.1.2`  
+**Version:** `v1.1.2 "Onyx"`  
+**Publication Date:** December 26, 2026  
+**Author / Chief Architect:** Juan David Cortés Vaca (`juacortesva`)  
+**Related ADRs:** [`ADR-002`](../adr/ADR-002-offline-local-nlu.md), [`ADR-013`](../adr/ADR-013-asistente-rag-qa-local-citas.md), [`ADR-014`](../adr/ADR-014-catalogo-herramientas-orquestador.md), [`ADR-015`](../adr/ADR-015-persistencia-memoria-conversacional.md), [`ADR-016`](../adr/ADR-016-manipulacion-contenido-pdf.md), [`ADR-020`](../adr/ADR-020-optimizacion-arranque-lazy-loading.md), [`ADR-026`](../adr/ADR-026-deterministic-nlu-orchestrator.md)  
+**Status:** Living Architecture Baseline  
 
 ---
 
-## 2. Multi-Stage Pipeline Architecture
+## 1. Architectural Philosophy
 
-The local NLU engine transforms raw, unstructured user input into typed, actionable commands through four decoupled stages:
+SupraPDF Studio's conversational assistant (`AIChatPanel`) and global search (`Ctrl+K`) execute **100% locally on CPU** with zero cloud LLM calls, zero API keys, and zero document exfiltration. In `v1.1.2 Onyx`, the pipeline integrates five specialized local subsystems:
+
+1. **Deterministic NLU (`core/nlu_engine.py`, `core/nlu_agent.py`):** Multilingual normalization, rule/regex intent matching, fuzzy tolerance, and interactive slot clarification across 6 languages (`es`, `en`, `fr`, `pt`, `ru`, `zh`).
+2. **Unified Tool Registry (`core/tools/registry.py` — `ADR-014`):** Declarative execution layer dispatching `document_tools`, `analysis_tools`, `pdf_image_tools`, and `rag_tools`.
+3. **Local Cited RAG (`core/rag/rag_engine.py` — `ADR-013`):** Chunked lexical/semantic scoring over attached PDFs producing answers with explicit page citations.
+4. **Multilingual POS Tagger & Content Manipulator (`core/nlp/pos_tagger.py`, `core/pdf/content_manipulator.py` — `ADR-009`, `ADR-016`):** Grammatical analysis and physical PDF highlighting/redaction guided by parts of speech or patterns.
+5. **Persistent Isolated Thread Memory (`core/history/chat_repository.py` — `ADR-015`):** Multi-thread conversation persistence and FTS5 search stored in `%APPDATA%\SupraPDF_Studio\history.db`, rendered in the collapsible left Chats sidebar of `AIChatPanel`.
+
+---
+
+## 2. Multi-Stage Local Pipeline Architecture
 
 ```mermaid
 flowchart TD
-    InputRaw["Raw User Input (Text / Speech-to-Text Transcription)\n(e.g., 'Resalta todos los montos en verde y comprime el archivo')"]
-    
-    subgraph Stage1 ["Stage 1: Lexical Normalization & Tokenization"]
-        LowerStripping["Case folding & whitespace collapsing"]
-        DiacriticMap["Diacritic & accent preservation / normalization"]
-        TokenStream["Token Stream Extraction\n['resalta', 'todos', 'los', 'montos', 'en', 'verde', 'y', 'comprime', 'el', 'archivo']"]
+    InputRaw["User Prompt & Cumulative Attachments\n(AIChatPanel with Gmail-style chips / Ctrl+K SearchBar)"]
+
+    subgraph Stage1 ["Stage 1: Lexical Normalization & Context Hydration"]
+        Normalize["Case Folding, Accent Handling & Fuzzy Tolerance\n(core/nlu_engine.py)"]
+        ThreadCtx["Active Thread Context & Attached PDFs\n(ChatRepository in history.db + AttachmentDockWidget)"]
     end
 
-    subgraph Stage2 ["Stage 2: Intent Classification & Rule Matching"]
-        PatternLexicon["Grammar Rules & Pre-compiled Regex Lexicon"]
-        MultiIntentScanner["Multi-Intent Scanner\n(Detects compound actions: HIGHLIGHT + COMPRESS)"]
-        ScoredIntents["Scored Intent Candidates\n[INTENT: HIGHLIGHT (conf: 0.96), INTENT: COMPRESS (conf: 0.94)]"]
+    subgraph Stage2 ["Stage 2: Intent Classification & Slot Extraction"]
+        IntentMatch["Intent Classifier & Multi-Action Parser\n(core/nlu_agent.py / core/nlu_engine.py)"]
+        SlotExtract["Typed Slot Extraction\n(page ranges, colors, formats, compression, watermark, POS tags)"]
+        Clarify["Interactive Clarification Check\n(prompts user if required slots are missing)"]
     end
 
-    subgraph Stage3 ["Stage 3: Entity & Slot Extraction"]
-        RegexExtractors["Regex Pattern & Semantic Slot Extractors"]
-        SlotFilling["Typed Slot Population:\n• Target Formats: [.docx, .pptx, .xlsx, .png]\n• Color Entities: ['verde' -> RGB(0.13, 0.77, 0.37) #22C55E]\n• Page Ranges: [1-5, 'pares', 'impares', 'todas']\n• Compression Profiles: ['extrema', 'equilibrada', 'lossless']"]
+    subgraph Stage3 ["Stage 3: Local Execution Engines"]
+        ToolRegistry["ToolRegistry (core/tools/registry.py)\ndocument_tools | analysis_tools | pdf_image_tools | rag_tools"]
+        RAGEngine["RAGEngine (core/rag/rag_engine.py)\nLocal Q&A with page citations"]
+        POSManip["POSTagger + ContentManipulator\n(core/nlp/pos_tagger.py + core/pdf/content_manipulator.py)"]
+        PanelNav["LazyPanelFactory Router (ui/lazy_panel_factory.py)\nNavigates to target tool panel 0..16 & pre-populates state"]
     end
 
-    subgraph Stage4 ["Stage 4: Command Dispatcher & Tool Orchestration"]
-        ActionPlan["Synthesized Action Plan (Chained Execution)"]
-        TargetPanel["Target Tool Resolution\n(Panel 7: Editor / Panel 3: Compress)"]
-        ParamInjection["Pre-populate Parameters & Configure UI State"]
-        TriggerExec["Emit Progress Notification or Interactive Confirmation"]
+    subgraph Stage4 ["Stage 4: Persistence & Response Rendering"]
+        ChatPersist[("history.db (WAL + FTS5)\nchat_conversations / chat_messages / chat_messages_fts")]
+        UICard["AIChatPanel Response Bubble + Action Card\n(Open File / Open Folder / Continue processing in...)"]
     end
 
-    InputRaw --> LowerStripping --> DiacriticMap --> TokenStream
-    TokenStream --> PatternLexicon --> MultiIntentScanner --> ScoredIntents
-    ScoredIntents --> RegexExtractors --> SlotFilling
-    SlotFilling --> ActionPlan --> TargetPanel --> ParamInjection --> TriggerExec
+    InputRaw --> Normalize & ThreadCtx
+    Normalize & ThreadCtx --> IntentMatch --> SlotExtract --> Clarify
+    Clarify -->|"Direct execution"| ToolRegistry
+    Clarify -->|"Document Q&A"| RAGEngine
+    Clarify -->|"Linguistic highlight/redact"| POSManip
+    Clarify -->|"UI workflow handover"| PanelNav
+    ToolRegistry & RAGEngine & POSManip & PanelNav --> ChatPersist & UICard
 ```
 
 ---
 
-## 3. End-to-End Sequence Diagram: Prompt to PDF Engine Execution
-
-The sequence diagram below details the entire flow: from the user entering a text prompt or transcribed voice command in the **AI Chat Assistant** (`AIChatPanel`) or **Universal Search Bar** (`Ctrl+K`), through lexical parsing, intent classification, parameter extraction, worker delegation, and UI notification.
+## 3. End-to-End Sequence Diagram (Prompt → Execution / Lazy Navigation)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as 👤 Enterprise User
-    participant SearchChat as 💬 AIChatPanel / SearchBar (Ctrl+K)
-    participant NLUAgent as 🧠 NLUAgent (core.nlu_agent)
-    participant NLUEngine as ⚙️ NLUEngine (core.nlu_engine)
-    participant MainWindow as 🪟 MainWindow Coordinator
-    participant TargetTool as 📑 Target Panel (e.g. ConvertPanel / Editor)
-    participant QWorker as ⚡ QThread Processing Worker
-    participant Notifier as 🔔 Chat / Toast UI Notifier
+    actor User as Enterprise User
+    participant ChatUI as AIChatPanel / Ctrl+K Search
+    participant ChatRepo as ChatRepository (history.db FTS5)
+    participant Agent as NLUAgent / NLUEngine
+    participant Registry as ToolRegistry / RAGEngine / POSTagger
+    participant MainWin as MainWindow + LazyPanelFactory
+    participant Worker as PDFWorker (QThread)
 
-    User->>SearchChat: Inputs command: "Exportar este archivo a PowerPoint (.pptx)"
-    SearchChat->>NLUAgent: parse_query("Exportar este archivo a PowerPoint (.pptx)")
-    
-    activate NLUAgent
-    NLUAgent->>NLUEngine: analyze_text(text)
-    activate NLUEngine
-    Note over NLUEngine: 1. Normalize case & accents<br/>2. Match Rule: CONVERT_FROM_PDF<br/>3. Extract Slot: format="pptx"
-    NLUEngine-->>NLUAgent: IntentResult(intent=CONVERT_FROM, slots={"format": "pptx"})
-    deactivate NLUEngine
-    
-    NLUAgent-->>SearchChat: NLUAction(tool="convert", flow=1, format="pptx", confidence=0.98)
-    deactivate NLUAgent
+    User->>ChatUI: Attaches PDF(s) & submits prompt
+    ChatUI->>ChatRepo: save_message(conversation_id, role="user", content)
+    ChatUI->>Agent: parse_and_plan(prompt, attached_files, active_context)
 
-    SearchChat->>MainWindow: navigate_to_tool(6) [ConvertPanel]
-    activate MainWindow
-    MainWindow->>MainWindow: switch_panel(6) & update_sidebar(6)
-    MainWindow->>TargetTool: configure_action(flow=1, format="pptx")
-    deactivate MainWindow
+    activate Agent
+    Agent->>Agent: Normalize, classify intent, extract slots & validate parameters
+    Agent-->>ChatUI: ExecutionPlan / ToolCall or NavigationTarget
+    deactivate Agent
 
-    activate TargetTool
-    TargetTool->>TargetTool: Highlight PPTX card & prepare converter state
-    
-    alt Active Document Loaded
-        TargetTool->>QWorker: start_task(file_path, target_format="pptx")
-        activate QWorker
-        QWorker-->>TargetTool: progress_changed(percent=35, message="Extrayendo diapositivas...")
-        TargetTool-->>Notifier: update_progress_bubble("Procesando diapositivas... 35%")
-        
-        QWorker-->>TargetTool: task_finished(output_path="C:/.../Doc_Converted.pptx")
-        deactivate QWorker
-        
-        TargetTool->>Notifier: display_action_card(output_path, actions=["Abrir Archivo", "Abrir Carpeta", "Continuar en..."])
-        TargetTool->>MainWindow: pipeline_manager.set_active_file(output_path)
-    else No Document Loaded
-        TargetTool-->>Notifier: prompt_file_drop("Por favor selecciona o arrastra el PDF que deseas exportar.")
+    alt Direct Local Execution (ToolRegistry / RAG / ContentManipulator)
+        ChatUI->>Worker: Run Registry/RAG task in background QThread
+        activate Worker
+        Worker->>Registry: execute_tool(name, params)
+        Registry-->>Worker: Output artifact path or cited answer
+        Worker-->>ChatUI: finished(success=True, result)
+        deactivate Worker
+        ChatUI->>ChatRepo: save_message(conversation_id, role="assistant", result)
+        ChatUI-->>User: Render bubble / Action Card (Open, Folder, Continue in...)
+    else Panel Navigation (Handover to Specialized Tool)
+        ChatUI->>MainWin: navigate_to_tool(panel_id_or_index)
+        activate MainWin
+        MainWin->>MainWin: lazy_factory.get_or_create(panel_id) (ADR-020)
+        MainWin->>MainWin: switch_panel(idx) & sync Sidebar active state
+        deactivate MainWin
+        MainWin-->>User: Display target panel pre-populated with active file
     end
-    deactivate TargetTool
 ```
 
 ---
 
-## 4. Supported Intent Vocabulary & Slot Mapping
+## 4. Real Module & Stack Index Mapping (`ui/main_window.py`)
 
-The table below maps user natural language intents to corresponding trigger lexicons, extracted slots, and target tool panel indices:
+This table reflects the exact indices registered in [`MainWindow._register_lazy_panels()`](../../ui/main_window.py) (`v1.1.2 Onyx`):
 
-| Intent Key | Lexical Trigger Synonyms (ES / EN) | Extracted Slots | Target Module / Stack Index |
-| :--- | :--- | :--- | :--- |
-| **HOME** | `inicio`, `home`, `dashboard`, `volver al inicio`, `pantalla principal` | N/A | **Panel 0: HomePanel** |
-| **MERGE** | `unir`, `combinar`, `merge`, `consolidar`, `juntar`, `concatenar` | File queue order | **Panel 1: MergePanel** |
-| **SPLIT** | `dividir`, `separar`, `extraer páginas`, `split`, `partir` | Page intervals (`1-5`, `pares`, `impares`) | **Panel 2: SplitPanel** |
-| **COMPRESS** | `comprimir`, `reducir tamaño`, `optimizar peso`, `achicar`, `bajar mb` | Profile (`extrema`, `equilibrada`, `lossless`) | **Panel 3: CompressPanel** |
-| **SECURITY** | `proteger`, `cifrar`, `encriptar`, `desbloquear`, `quitar clave`, `aes` | Passwords, permissions | **Panel 4: SecurityPanel** |
-| **ORGANIZE** | `rotar`, `girar`, `eliminar páginas`, `reordenar`, `imposición`, `folleto` | Angles (`90°`, `180°`), page numbers | **Panel 5: OrganizePanel** |
-| **CONVERT_TO** | `a pdf`, `convertir a pdf`, `word a pdf`, `excel a pdf`, `imagen a pdf` | Source format detection | **Panel 6: ConvertPanel (Flow 0)** |
-| **CONVERT_FROM**| `a word`, `a powerpoint`, `a excel`, `a imágenes`, `docx`, `pptx`, `xlsx` | Target format (`docx`, `pptx`, `xlsx`, `png`) | **Panel 6: ConvertPanel (Flow 1)** |
-| **EDITOR** | `resaltar`, `anotar`, `firmar`, `dibujar`, `tachar`, `recuadro`, `censurar` | Color hex, terms, annotation tool mode | **Panel 7: EditorPanel** |
-| **AUDIT** | `auditar`, `analizar copy paste`, `integridad`, `metadatos`, `fuentes` | Document analysis scope | **Panel 8: HistoryPanel / AIChat** |
-| **AI_ASSISTANT**| `asistente`, `ia`, `inteligencia`, `analizar`, `chat`, `nlu` | Conversational query text | **Panel 9: AIChatPanel** |
-| **SETTINGS** | `configurar`, `preferencias`, `idioma`, `cambiar carpeta`, `descargas` | Output directory, language code | **Panel 10: SettingsPanel** |
+| Stack Index | Canonical `panel_id` | Registered Aliases | Target Panel Class | Primary NLU / Search Intents |
+| :---: | :--- | :--- | :--- | :--- |
+| `0` | `home` | `inicio` | `HomePanel` | Dashboard, inicio, resumen |
+| `1` | `ai_assistant` | `ai`, `chat` | `AIChatPanel` | Asistente IA, Q&A RAG, comandos complejos |
+| `2` | `viewer` | `visor`, `reader` | `ViewerPanel` | Abrir, leer, visualizar, imprimir PDF |
+| `3` | `merge` | — | `MergePanel` | Unir, combinar, fusionar PDFs |
+| `4` | `split` | — | `SplitPanel` | Dividir, separar, extraer rangos/páginas |
+| `5` | `compress` | — | `CompressPanel` | Comprimir, reducir peso, optimizar DPI |
+| `6` | `security` | — | `SecurityPanel` | Cifrar AES-256, desbloquear, marca de agua |
+| `7` | `repair` | `reparar`, `reparacion`, `reconstruir` | `RepairPanel` | Reparar XRef, rescatar PDF corrupto |
+| `8` | `organize` | — | `OrganizePanel` | Rotar, reordenar, eliminar páginas, foliar |
+| `9` | `convert` | — | `ConvertPanel` | PDF ↔ Word/Excel/PPTX/Imágenes/Markdown |
+| `10` | `editor` | — | `EditorPanel` | Anotar, resaltar, redactar, firmar, sellar |
+| `11` | `image_extractor` | `extraer_imagenes`, `extractor` | `ImageExtractorPanel` | Extraer imágenes lossless / ZIP |
+| `12` | `history` | — | `HistoryPanel` | Historial de operaciones, auditoría local |
+| `13` | `metadata` | `metadatos` | `MetadataPanel` | Inspeccionar y purgar metadatos `/Info` y XMP |
+| `14` | `compare` | `comparar`, `comparator` | `ComparePanel` | Comparar PDFs visual y textualmente |
+| `15` | `ocr` | `reconocimiento_ocr` | `OCRPanel` `[BETA]` | Reconocimiento óptico (`Windows.Media.Ocr`) |
+| `16` | `settings` | `config` | `SettingsPanel` | Idioma, tema Claro/Oscuro, rutas, flag Beta |
 
 ---
 
-## 5. Architectural Performance Benchmark
+## 5. Local Performance Profile
 
-The NLU engine operates deterministically through compiled regular expressions (`re.compile`) and lexical dictionaries. Below is the empirical benchmark across execution stages:
-
-| Pipeline Stage | Algorithmic Complexity | Execution Time (Average) | Memory Overhead |
+| Pipeline Stage | Complexity | Typical Latency (CPU) | Network Calls |
 | :--- | :---: | :---: | :---: |
-| **1. Tokenization & Normalization** | $\mathcal{O}(n)$ | $0.85\text{ ms}$ | $< 50\text{ KB}$ |
-| **2. Multi-Intent Scanning** | $\mathcal{O}(m \cdot k)$ | $2.10\text{ ms}$ | $< 120\text{ KB}$ |
-| **3. Regex Slot Extraction** | $\mathcal{O}(s)$ | $3.40\text{ ms}$ | $< 200\text{ KB}$ |
-| **4. Action Plan Construction** | $\mathcal{O}(1)$ | $0.20\text{ ms}$ | $< 20\text{ KB}$ |
-| **Total End-to-End Pipeline** | **Linear** | **$< 7.0\text{ ms}$** | **$< 400\text{ KB}$** |
-
-*Note: Benchmarked on Intel Core i5-1135G7 @ 2.40GHz running Windows 11 x64.*
+| Lexical normalization & tokenization | $\mathcal{O}(n)$ | `< 1 ms` | `0` |
+| Intent matching & slot extraction | $\mathcal{O}(m \cdot k)$ | `2–6 ms` | `0` |
+| SQLite FTS5 thread lookup (`history.db`) | Indexed FTS5 | `< 5 ms` | `0` |
+| Local RAG passage retrieval (in-memory) | $\mathcal{O}(p \cdot t)$ | `15–80 ms` | `0` |
+| `LazyPanelFactory` cached panel switch | $\mathcal{O}(1)$ | `< 5 ms` | `0` |

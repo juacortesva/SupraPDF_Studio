@@ -652,7 +652,7 @@
     "principle_tools": "<b>Herramientas Integradas:</b> Unir, Dividir, Comprimir, Seguridad AES-256, Organizar, Conversiones Office bidireccionales, Editor visual, Metadatos forenses y Asistente IA offline.",
     "footer_credits": "Desarrollado por <b>{author}</b>. Contacto: <b>{email}</b> • SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 {author}.",
     "license_missing": "No se encontró el archivo LICENSE en el directorio raíz.",
-    "privacy_missing": "No se encontró el archivo TERMS_AND_PRIVACY.md en el directorio raíz.",
+    "privacy_missing": "No se encontró el archivo TERMS_AND_PRIVACY.md en docs/legal/.",
     "whats_new_title_v110": "Novedades de la versión 1.1.0 Onyx",
     "whats_new_lazy": "<b>Arranque Perezoso Instantáneo (Lazy Loading):</b> Factoría desacoplada LazyPanelFactory que reduce drásticamente el tiempo de inicio en frío de la aplicación cargando paneles bajo demanda.",
     "whats_new_meta": "<b>Inspección y Sanitización Forense de Metadatos:</b> Nueva pestaña especializada para auditar el diccionario /Info, flujos XML XMP, permisos, fuentes e imágenes, con purga destructiva 100% irreversible.",

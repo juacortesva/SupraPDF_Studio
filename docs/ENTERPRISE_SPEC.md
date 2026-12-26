@@ -1,145 +1,95 @@
-# SupraPDF Studio — Especificación de Arquitectura Empresarial (v1.0.0 "Verdant")
-### Arquitectura de Software, Design System y Documentación Técnica de Referencia
+# SupraPDF Studio — Especificación de Arquitectura Empresarial (`v1.1.2 "Onyx"`)
+### Arquitectura de Software, Design System Onyx y Documentación Técnica de Referencia
 
-**Versión del Documento:** 1.0.0  
-**Lanzamiento Oficial:** v1.0.0 "Verdant"  
-**Autor y Arquitecto Principal:** Juan David Cortés Vaca  
-**Licencia:** GNU AGPL-3.0-only (Copyright (c) 2026 Juan David Cortés Vaca)  
-**Estado:** Aprobado / Producción  
+**Versión del Documento:** `1.1.2`  
+**Lanzamiento Oficial:** `v1.1.2 "Onyx"` (`master` `9f73775`, tag `v1.1.2`)  
+**Autor y Arquitecto Principal:** Juan David Cortés Vaca (`juacortesva`)  
+**Licencia:** `GNU AGPL-3.0-only` (Copyright (c) 2026 Juan David Cortés Vaca — ver [`LICENSE`](../LICENSE) y [`ADR-023`](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md))  
+**Estado:** Producción (Release publicado y WinGet enviado)  
 
 ---
 
 ## 1. Visión General del Proyecto
-**SupraPDF Studio** es una suite de escritorio nativa para Microsoft Windows 10 y Windows 11 (64 bits), **100% offline, privada y de alto rendimiento**, diseñada para la manipulación, conversión, seguridad criptográfica, auditoría y edición interactiva de documentos en formato PDF. 
 
-Diseñada como la alternativa corporativa definitiva a plataformas SaaS en la nube (como iLovePDF, Smallpdf o Adobe Acrobat Cloud), **garantiza contractualmente y por diseño que ningún documento sensible, metadato o consulta en lenguaje natural abandone el equipo local (Zero-Exfiltration)**.
+**SupraPDF Studio `v1.1.2 Onyx`** es una suite de escritorio nativa y de código abierto para Microsoft Windows 10 y Windows 11 (64 bits), **100% offline en tiempo de ejecución**, diseñada para la manipulación, visualización, comparación, inspección forense de metadatos, seguridad criptográfica AES-256, reparación XRef, edición vectorial y asistencia NLU/RAG local sobre documentos PDF.
 
----
-
-## 2. Arquitectura del Sistema (Layered Architecture)
-
-El sistema implementa un patrón de arquitectura modular en capas con separación estricta entre la interfaz gráfica (UI), los motores de procesamiento documental (Core) y la capa de almacenamiento/localización:
-
-```
-SupraPDF_Studio/
-├── main.py                     # Punto de entrada, configuración High-DPI y bootstrap Qt6
-├── requirements.txt            # Dependencias oficiales del entorno
-├── SupraPDF_Studio.spec        # Configuración de empaquetado optimizada para PyInstaller
-├── CONTRIBUTING.md             # Guía de contribución y estándares de código
-├── LICENSE                     # Licencia oficial GNU AGPL-3.0-only (ver ADR-023)
-├── THIRD_PARTY_NOTICES.md      # Inventario y atribuciones de licencias de terceros
-├── TERMS_AND_PRIVACY.md        # Política de privacidad y términos 100% offline
-├── docs/                       # Suite de Documentación Técnica Corporativa
-│   ├── ENTERPRISE_SPEC.md      # Especificación técnica y arquitectura (este documento)
-│   ├── DEVELOPMENT.md          # Manual de desarrollo, pruebas y compilación
-│   ├── requirements/
-│   │   └── srs.md              # Requisitos de software bajo estándar ISO/IEC/IEEE 29148
-│   ├── architecture/
-│   │   ├── c4_model.md         # Diagramas de Contexto, Contenedores y Componentes C4
-│   │   ├── nlu_pipeline.md     # Flujo NLU offline y diagrama de secuencia de ejecución
-│   │   └── data_flow.md        # Flujo de datos en memoria y ciclo de vida sin fugas en disco
-│   └── adr/                    # Architecture Decision Records
-│       ├── ADR-001-pyside6-frameless-ui.md
-│       ├── ADR-002-offline-local-nlu.md
-│       ├── ADR-003-inno-setup-distribution.md
-│       ├── ADR-004-json-persistent-settings.md
-│       ├── ADR-005-win32-jumplist-com-integration.md
-│       ├── ADR-006-reactive-i18n-framework.md
-│       └── ADR-007-home-dashboard-architecture.md
-├── core/                       # Capa de Dominio y Motores de Procesamiento
-│   ├── config.py               # Metadatos globales y resolución de rutas multiplataforma
-│   ├── history_repository.py   # Repositorio SQLite WAL thread-safe (%APPDATA%/SupraPDF_Studio/history.db)
-│   ├── i18n.py                 # Gestor reactivo de internacionalización (6 idiomas: ES, EN, FR, PT, ZH, RU)
-│   ├── jumplist.py             # Integración COM nativa con Windows Shell JumpList
-│   ├── pipeline_manager.py     # Gestor de continuidad y transferencia de archivos entre módulos
-│   ├── settings_manager.py     # Singleton de preferencias de usuario persistidas en JSON
-│   ├── converter.py            # Motor híbrido de conversión bidireccional (Office, PDF, Imágenes)
-│   ├── editor.py               # Motor de renderizado vectorial, marcas, firmas y redacciones
-│   ├── nlu_agent.py            # Orquestador del asistente conversacional
-│   └── nlu_engine.py           # Motor determinista NLU (Regex + Lexer local sub-milisecond)
-├── locales/                    # Diccionarios de traducción JSON (es, en, fr, pt, zh, ru)
-├── ui/                         # Capa de Presentación (PySide6 / Qt6 Fluent UI)
-│   ├── main_window.py          # Ventana Frameless Antigravity, WM_NCHITTEST y Aero Snap
-│   ├── sidebar.py              # Barra lateral de navegación con iconos vectoriales (11 módulos)
-│   ├── about_dialog.py         # Diálogo Acerca de con visor de licencia AGPL-3.0, avisos de terceros y política offline
-│   ├── feedback_dialog.py      # Diálogo corporativo de calificación y feedback local
-│   ├── drop_zone.py            # Componente Drag & Drop adaptativo y responsivo
-│   ├── output_name_widget.py   # Selector de plantillas de nombres dinámicas y carpetas
-│   ├── progress_panel.py       # Barra de progreso, menú de continuidad y estados
-│   └── panels/                 # Vistas especializadas por módulo funcional
-│       ├── home_panel.py       # Panel 0: Inicio / Dashboard principal y actividad reciente
-│       ├── merge_panel.py      # Panel 1: Unir PDFs
-│       ├── split_panel.py      # Panel 2: Dividir PDF
-│       ├── compress_panel.py   # Panel 3: Comprimir PDF
-│       ├── security_panel.py   # Panel 4: Seguridad AES-256
-│       ├── organize_panel.py   # Panel 5: Organizar Páginas
-│       ├── convert_panel.py    # Panel 6: Conversiones Bidireccionales
-│       ├── editor_panel.py     # Panel 7: Editor Visual Interactivo
-│       ├── history_panel.py    # Panel 8: Historial y Auditoría Local
-│       ├── ai_chat_panel.py    # Panel 9: Asistente IA Offline
-│       └── settings_panel.py   # Panel 10: Configuración y Preferencias
-└── utils/                      # Design System y Utilidades Transversales
-    ├── theme.py                # Design System Verdant (#22C55E) y estilos QSS
-    └── helpers.py              # Validación de archivos, parseo de rangos y formateadores
-```
+Concebida como alternativa soberana a plataformas SaaS en la nube, **garantiza que ningún documento, metadato o consulta conversacional salga jamás del equipo local (Zero-Exfiltration)**. *(Únicamente el instalador de Windows envía un evento HTTP anónimo y no bloqueante `installer_completed` para conteo de instalaciones; ver [`PRIVACY.md`](../PRIVACY.md) y [`ADR-023`](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md)).*
 
 ---
 
-## 3. Design System "Verdant"
+## 2. Arquitectura del Sistema (Layered & Lazy Modular Architecture)
 
-### 3.1 Paleta Base Corporativa (Dark Slate & Verdant Green)
-| Token | Valor Hex | Propósito |
-| :--- | :--- | :--- |
-| `bg_root` | `#121215` | Fondo exterior de ventana y barra de título superior |
-| `bg_primary` | `#18181B` | Superficie principal de paneles y tarjetas de contenido |
-| `bg_secondary` | `#1E1E22` | Superficies elevadas y tarjetas interactivas |
-| `bg_tertiary` | `#27272A` | Estados hover y divisores neutros |
-| `bg_input` | `#121215` | Campos de entrada de texto, búsqueda y selectores |
-| `border` | `#27272A` | Bordes perimetrales y líneas de separación |
-| `accent_primary` | `#22C55E` | **Verde Verdant Oficial** — Acento corporativo principal |
-| `accent_hover` | `#16A34A` | Estado hover del acento Verde Verdant |
-| `accent_pressed` | `#15803D` | Estado activo/presionado del acento principal |
-| `accent_secondary` | `#06B6D4` | Turquesa Ejecutivo (Editor Visual) |
-| `status_error` | `#EF4444` | Alertas críticas y botón de cierre de ventana |
+El sistema separa estrictamente la capa de presentación (`ui/` + `utils/theme.py`), la capa de dominio/motores C++ (`core/`) y la capa de almacenamiento unificado (`%APPDATA%\SupraPDF_Studio\history.db` + `config/user_settings.json`).
 
-### 3.2 Identidad Cromática Unificada por Módulo
-Para evitar disonancias cromáticas, toda la suite utiliza acentos unificados con base en Verde Verdant (`#22C55E`):
-
-| Módulo / Herramienta | Índice Stack | Identificador | Color Hex | Icono Vectorial QtAwesome |
-| :--- | :---: | :--- | :--- | :--- |
-| **Inicio / Dashboard** | 0 | `home` | `#22C55E` | `fa5s.home` |
-| **Unir PDFs** | 1 | `merge` | `#22C55E` | `fa5s.link` |
-| **Dividir PDF** | 2 | `split` | `#22C55E` | `fa5s.cut` |
-| **Comprimir PDF** | 3 | `compress` | `#22C55E` | `fa5s.compress-arrows-alt` |
-| **Seguridad AES** | 4 | `security` | `#22C55E` | `fa5s.lock` |
-| **Organizar Páginas** | 5 | `organize` | `#22C55E` | `fa5s.th-large` |
-| **Conversiones** | 6 | `convert` | `#22C55E` | `fa5s.exchange-alt` |
-| **Editor Visual** | 7 | `editor` | `#06B6D4` | `fa5s.edit` |
-| **Historial y Auditoría**| 8 | `history` | `#64748B` | `fa5s.history` |
-| **Asistente IA** | 9 | `ai_assistant` | `#22C55E` | `fa5s.robot` |
-| **Configuración** | 10 | `settings` | `#22C55E` | `fa5s.sliders-h` |
+### Mapa Documental de Referencia
+- **Estándar de ingeniería y estilo:** [`docs/CODE_STYLE.md`](CODE_STYLE.md)
+- **Manual de desarrollo y build:** [`docs/DEVELOPMENT.md`](DEVELOPMENT.md)
+- **Radiografía y estado operativo:** [`docs/PROJECT_STATE_SCAN.md`](PROJECT_STATE_SCAN.md)
+- **Hoja de ruta:** [`docs/ROADMAP.md`](ROADMAP.md)
+- **Índice de ADRs (`ADR-001` a `ADR-033`):** [`docs/adr/README.md`](adr/README.md)
+- **Suite de arquitectura viva (`docs/architecture/`):**
+  - [`c4_model.md`](architecture/c4_model.md) — Niveles C4 (Contexto, Contenedores, Componentes reales `v1.1.2`)
+  - [`data_flow.md`](architecture/data_flow.md) — Flujo en memoria, esquema unificado `history.db` y frontera `ADR-023`
+  - [`nlu_pipeline.md`](architecture/nlu_pipeline.md) — Pipeline NLU, `ToolRegistry`, `RAGEngine`, `POSTagger` e índices `0–16`
+  - [`packaging_and_release.md`](architecture/packaging_and_release.md) — `PyInstaller`, `Inno Setup`, `SHA256SUMS` y WinGet
+  - [`ui_theming_and_i18n.md`](architecture/ui_theming_and_i18n.md) — `LazyPanelFactory`, `BasePanel._theme_dirty`, `OnyxComboPopup` e i18n reactivo
+- **Textos legales localizados (6 idiomas):** [`docs/legal/`](legal/)
 
 ---
 
-## 4. Concurrencia, Rendimiento y Seguridad de Hilos
+## 3. Design System "Onyx" (Oscuro y Claro)
 
-1. **Procesamiento Asíncrono en Hilos de Trabajo (`QThread`)**:
-   - Todas las operaciones de E/S pesada (unión, división, compresión, cifrado, conversión y guardado) se ejecutan en subprocesos dedicados `QThread`.
-   - El hilo emite señales tipadas `progress(int)`, `status_message(str)` y `finished(bool, str)` hacia la interfaz principal para garantizar 60 FPS ininterrumpidos.
-2. **Aislamiento COM en Conversiones Office (`comtypes`)**:
-   - La interoperabilidad con aplicaciones de Microsoft Office encapsula `CoInitialize()` y `CoUninitialize()` en bloques `try...finally` por hilo, impidiendo bloqueos de concurrencia o hilos huérfanos.
-3. **Escritura Atómica Segura en Disco (`os.replace`)**:
-   - Los archivos resultantes se escriben primero en un archivo temporal oculto dentro de la carpeta destino y se sustituyen atómicamente al completarse, evitando la corrupción de documentos ante cortes eléctricos.
+### 3.1 Tokens Semánticos Oficiales ([`utils/theme.py`](../utils/theme.py))
+
+| Token (`ThemeTokens`) | Onyx Dark | Onyx Light | Propósito |
+| :--- | :---: | :---: | :--- |
+| `bg_app` | `#121215` | `#F8FAFC` | Fondo exterior de ventana y barra superior |
+| `bg_card` | `#18181B` | `#FFFFFF` | Superficie principal de paneles, tarjetas y sidebar |
+| `bg_input` | `#18181B` | `#FFFFFF` | Campos de entrada, spinboxes y comboboxes |
+| `bg_table_alt` | `#1E1E22` | `#F1F5F9` | Filas alternas en tablas (`HistoryPanel`, `MetadataPanel`) |
+| `bg_table_header` | `#27272A` | `#E2E8F0` | Cabeceras de tabla y separadores neutros |
+| `text_primary` | `#F8FAFC` | `#0F172A` | Títulos y texto principal (WCAG AA) |
+| `text_secondary` | `#94A3B8` | `#475569` | Subtítulos y metadatos |
+| `border_subtle` | `#27272A` | `#E2E8F0` | Bordes perimetrales y divisores |
+| `accent` | `#22C55E` | `#16A34A` | **Verde Verdant Oficial** — acento corporativo |
+
+### 3.2 Mapa de Módulos (15 Consolidados + 1 `[BETA]` + Configuración)
+
+| Índice Stack | ID Canónico | Panel (`ui/panels/`) | Icono QtAwesome | Clasificación |
+| :---: | :--- | :--- | :--- | :--- |
+| `0` | `home` | `HomePanel` | `fa5s.home` | Consolidado |
+| `1` | `ai_assistant` | `AIChatPanel` | `fa5s.robot` | Consolidado |
+| `2` | `viewer` | `ViewerPanel` | `fa5s.book-open` | Consolidado |
+| `3` | `merge` | `MergePanel` | `fa5s.link` | Consolidado |
+| `4` | `split` | `SplitPanel` | `fa5s.cut` | Consolidado |
+| `5` | `compress` | `CompressPanel` | `fa5s.compress-arrows-alt` | Consolidado |
+| `6` | `security` | `SecurityPanel` | `fa5s.lock` | Consolidado |
+| `7` | `repair` | `RepairPanel` | `fa5s.wrench` | Consolidado |
+| `8` | `organize` | `OrganizePanel` | `fa5s.th-large` | Consolidado |
+| `9` | `convert` | `ConvertPanel` | `fa5s.exchange-alt` | Consolidado |
+| `10` | `editor` | `EditorPanel` | `fa5s.edit` | Consolidado |
+| `11` | `image_extractor` | `ImageExtractorPanel` | `fa5s.images` | Consolidado |
+| `12` | `history` | `HistoryPanel` | `fa5s.history` | Consolidado |
+| `13` | `metadata` | `MetadataPanel` | `fa5s.fingerprint` | Consolidado |
+| `14` | `compare` | `ComparePanel` | `fa5s.columns` | Consolidado |
+| `15` | `ocr` | `OCRPanel` | `fa5s.eye` | Experimental `[BETA]` |
+| `16` | `settings` | `SettingsPanel` | `fa5s.sliders-h` | Footer Sidebar |
 
 ---
 
-## 5. Arquitectura de Integración con Windows 10 / 11
+## 4. Concurrencia, Persistencia Unificada y Rendimiento
 
-1. **Ventana Frameless Fluent con Win32 `WM_NCHITTEST`**:
-   - La barra de título y ventana eliminan el marco rígido estándar de Windows, proporcionando esquinas redondeadas de **14px** en estado normal y ajustándose dinámicamente a **0px** al maximizarse.
-   - Manejo nativo de Windows Aero Snap, arrastre fluido entre monitores y redimensionamiento en bordes y esquinas con margen de 8px.
-2. **Integración con Windows JumpList API (`core/jumplist.py`)**:
-   - Registro del `AppUserModelID = "SupraPDFStudio.App.1.0"` en el subsistema Shell de Windows.
-   - Creación de tareas de acceso rápido en el menú contextual de la barra de tareas con iconos `.ico` de alta resolución y salto directo vía argumentos `--panel=<nombre>`.
-3. **Marco Reactivo de Internacionalización (`core/i18n.py`)**:
-   - Soporte para 6 idiomas (Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso) con actualización en caliente instantánea sin reiniciar la aplicación.
+1. **Arranque Perezoso (`LazyPanelFactory` — [`ADR-020`](adr/ADR-020-optimizacion-arranque-lazy-loading.md)):** Solo `HomePanel` se instancia al arrancar; los paneles restantes se crean bajo demanda al navegar.
+2. **Cambio de Tema Optimizado (`BasePanel._theme_dirty`):** Aplicación única de `Fusion`, caché de QSS/iconos y actualización diferida de paneles ocultos (`~1.2 s` con 7 paneles / `~0.4 s` en arranque fresco).
+3. **Controles Vectoriales (`OnyxComboPopup` + `ComboBoxWheelGuard` — [`ADR-024`](adr/ADR-024-popup-vectorial-onyx-combo-popup.md)):** Desplegables antialiaseados de `8 px` sin `setMask` ni cambios accidentales con la rueda del ratón.
+4. **Hilos de Trabajo (`PDFWorker` / `QThread`):** Todas las operaciones pesadas ejecutan fuera del hilo UI con liberación explícita de handles PDF en Windows, protección global anti-sobrescritura `(1)/(2)` y escritura atómica (`os.replace()`).
+5. **Persistencia SQLite Unificada ([`ADR-015`](adr/ADR-015-persistencia-memoria-conversacional.md)):** Una sola base de datos `%APPDATA%\SupraPDF_Studio\history.db` en modo `WAL` aloja la auditoría (`operations`) y las conversaciones del Asistente IA (`chat_conversations`, `chat_messages`, `chat_messages_fts` FTS5); no existe un `conversations.db` separado.
+
+---
+
+## 5. Integración Nativa con Windows 10 / 11
+
+- **Ventana Frameless Fluent (`WM_NCHITTEST`):** Redimensionamiento High-DPI y Aero Snap magnético nativo.
+- **Windows JumpList COM (`core/jumplist.py`):** `AppUserModelID = "juacortesva.suprapdfstudio.desktop.v110"` y saltos directos `--panel=<id>`.
+- **i18n Reactivo en 6 Idiomas (`core/i18n.py`):** Español, Inglés, Francés, Portugués, Chino Simplificado y Ruso con actualización en caliente (`retranslate_ui()`).
+- **Distribución Nativa:** Instalador Inno Setup `PrivilegesRequired=lowest`, ZIP portable verificado con `SHA256SUMS` y paquete oficial WinGet (`winget install JuanCortes.SupraPDFStudio`).

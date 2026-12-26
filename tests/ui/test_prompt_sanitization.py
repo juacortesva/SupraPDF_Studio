@@ -99,7 +99,7 @@ def test_about_dialog_legal_notices_and_no_verdant_residual(qapp):
     # 2. Pestaña de Licencia GNU AGPL-3.0
     dlg._show_license()
     lic_text = dlg.browser.toPlainText()
-    assert "SupraPDF Studio v1.1.0 Onyx (2026)" in lic_text
+    assert "SupraPDF Studio v1.1.2 Onyx (2026)" in lic_text
     assert "Copyright (c) 2026 Juan David Cortés Vaca" in lic_text
     assert "GNU AGPL-3.0" in lic_text
     assert "https://github.com/juacortesva/suprapdf-studio-releases" in lic_text
@@ -107,7 +107,7 @@ def test_about_dialog_legal_notices_and_no_verdant_residual(qapp):
     # 3. Pestaña de Términos y Privacidad
     dlg._show_privacy()
     priv_text = dlg.browser.toPlainText()
-    assert "SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 Juan David Cortés Vaca" in priv_text
+    assert "SupraPDF Studio v1.1.2 Onyx (2026) - Copyright (c) 2026 Juan David Cortés Vaca" in priv_text
     assert "https://github.com/juacortesva/suprapdf-studio-releases" in priv_text
 
     # 4. Pestaña Novedades sin 'Versión 1.0.3 Verdant'

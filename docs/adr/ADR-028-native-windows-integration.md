@@ -1,4 +1,6 @@
-# ADR-004: Integración Nativa con Windows Shell mediante ctypes y Win32
+# ADR-028: Integración Nativa con Windows Shell mediante ctypes y Win32
+
+> **Nota de trazabilidad:** Renumerado desde `ADR-004` a `ADR-028` durante la normalización documental de `v1.1.2 Onyx` para resolver colisión de numeración (ver [`README.md`](README.md)).
 
 **Estado:** Aceptado  
 **Fecha:** Octubre 2026  

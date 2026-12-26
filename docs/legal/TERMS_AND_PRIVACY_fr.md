@@ -1,6 +1,6 @@
 # Conditions d'Utilisation et Confidentialité — SupraPDF Studio
 
-**SupraPDF Studio v1.1.0 Onyx (2026) - Copyright (c) 2026 Juan David Cortés Vaca**  
+**SupraPDF Studio v1.1.2 Onyx (2026) - Copyright (c) 2026 Juan David Cortés Vaca**  
 **Licence :** GNU Affero General Public License v3.0 (`GNU AGPL-3.0-only`)
 
 ---
@@ -12,7 +12,7 @@
 
 ## 2. Transparence de l'Installateur Windows
 - Contrairement à l'application (100 % hors-ligne), **l'installateur Windows envoie un unique événement anonyme d'installation (`installer_completed`) via Google Analytics 4 Measurement Protocol, uniquement pour comptabiliser les installations**.
-- La requête contient uniquement un UUID aléatoire éphémère, la version (`1.1.0`), le nom de code (`Onyx`) et la plateforme (`Windows`), sans aucune donnée personnelle ni identifiant persistant. Elle est non bloquante et échoue silencieusement sans connexion Internet.
+- La requête contient uniquement un UUID aléatoire éphémère, la version (`1.1.2`), le nom de code (`Onyx`) et la plateforme (`Windows`), sans aucune donnée personnelle ni identifiant persistant. Elle est non bloquante et échoue silencieusement sans connexion Internet.
 
 ## 3. Souveraineté Documentaire et Licence Libre
 - Vous conservez l'entière propriété et confidentialité de tous vos fichiers traités.

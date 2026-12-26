@@ -14,21 +14,24 @@ from PySide6.QtWidgets import (
     QRadioButton, QButtonGroup, QScrollArea, QSizePolicy,
     QComboBox
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSize
 import qtawesome as qta
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
 from core.converter import (
-    convert_any_to_pdf, convert_pdf_to_format,
+    convert_any_to_pdf, convert_files_to_separate_pdfs, convert_pdf_to_format,
     IMAGE_EXTENSIONS, OFFICE_FORMATS, MARKDOWN_EXTENSIONS
 )
 from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from core.i18n import tr, i18n
 from utils.helpers import format_file_size, validate_pdf_file
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
+from utils.theme import (
+    get_icon, TOOL_COLORS, get_accent_button_style,
+    get_resolved_theme, get_theme_tokens, theme_manager,
+)
 
 ACCENT = TOOL_COLORS["convert"]  # #22C55E Verde Verdant
 
@@ -252,8 +255,72 @@ class TargetFormatCard(QWidget):
 # FLUJO 1: CUALQUIER ARCHIVO A PDF (DETECCIÓN AUTOMÁTICA)
 # ──────────────────────────────────────────────────────────────────────────────
 
+class QueueFileRowWidget(QWidget):
+    """Fila de archivo en la cola de AnyToPdfView con botón discreto × para eliminación individual."""
+
+    def __init__(self, file_path: str, icon_name: str, icon_color: str, size_str: str, parent=None):
+        super().__init__(parent)
+        self.file_path = file_path
+        self.setStyleSheet("background: transparent; border: none;")
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(6, 2, 4, 2)
+        row.setSpacing(8)
+
+        self.icon_lbl = QLabel()
+        self.icon_lbl.setFixedSize(18, 18)
+        self.icon_lbl.setPixmap(qta.icon(icon_name, color=icon_color).pixmap(16, 16))
+        self.icon_lbl.setStyleSheet("background: transparent; border: none;")
+        row.addWidget(self.icon_lbl)
+
+        self.text_lbl = QLabel(f"{Path(file_path).name}  —  {size_str}")
+        self.text_lbl.setToolTip(file_path)
+        self.text_lbl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        row.addWidget(self.text_lbl, 1)
+
+        self.btn_remove = QPushButton("×")
+        self.btn_remove.setObjectName("btn_remove_queue_item")
+        self.btn_remove.setFixedSize(22, 22)
+        self.btn_remove.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_remove.setToolTip(tr("panels.convert.tooltip_remove_file", "Quitar archivo de la cola"))
+        row.addWidget(self.btn_remove)
+
+        self.update_theme(get_resolved_theme())
+
+    def update_theme(self, mode: str):
+        tokens = get_theme_tokens(mode)
+        is_light = mode == "light"
+        btn_txt = tokens.text_secondary
+        hov_bg = "#FEE2E2" if is_light else "#3F1D1D"
+        self.text_lbl.setStyleSheet(
+            f"background: transparent; border: none; color: {tokens.text_primary}; font-size: 9pt;"
+        )
+        self.btn_remove.setStyleSheet(f"""
+            QPushButton#btn_remove_queue_item {{
+                background-color: transparent;
+                border: none;
+                border-radius: 4px;
+                color: {btn_txt};
+                font-size: 13px;
+                font-weight: 700;
+                padding: 0px;
+                min-width: 22px;
+                max-width: 22px;
+                min-height: 22px;
+                max-height: 22px;
+            }}
+            QPushButton#btn_remove_queue_item:hover {{
+                background-color: {hov_bg};
+                color: #EF4444;
+            }}
+        """)
+
+    def retranslate_ui(self):
+        self.btn_remove.setToolTip(tr("panels.convert.tooltip_remove_file", "Quitar archivo de la cola"))
+
+
 class AnyToPdfView(QWidget):
-    """Convierte Word, Excel, PPTX, PDF e imágenes a un PDF consolidado."""
+    """Convierte Word, Excel, PPTX, PDF e imágenes a un PDF consolidado o PDFs individuales."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -298,24 +365,6 @@ class AnyToPdfView(QWidget):
         self.btn_clear = QPushButton(tr("panels.convert.btn_clear_list", "Limpiar lista"))
         self.btn_clear.setIcon(qta.icon("fa5s.trash-alt", color="#94A3B8"))
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_clear.setStyleSheet("""
-            QPushButton {
-                background-color: #202023;
-                border: 1px solid #27272A;
-                border-radius: 6px;
-                color: #FFFFFF;
-                font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                font-size: 13px;
-                font-weight: 500;
-                padding: 6px 14px;
-                min-height: 28px;
-            }
-            QPushButton:hover {
-                background-color: #27272A;
-                border-color: #EF4444;
-                color: #EF4444;
-            }
-        """)
         self.btn_clear.clicked.connect(self._clear_list)
         list_header.addWidget(self.btn_clear)
         layout.addLayout(list_header)
@@ -323,49 +372,52 @@ class AnyToPdfView(QWidget):
         self.file_list = QListWidget()
         self.file_list.setMinimumHeight(120)
         self.file_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.file_list.setStyleSheet(f"""
-            QListWidget {{
-                background-color: #242628;
-                border: 1px solid #27272A;
-                border-radius: 8px;
-                padding: 6px;
-            }}
-            QListWidget::item {{
-                background-color: #1C1C1E;
-                color: #FFFFFF;
-                border-radius: 6px;
-                padding: 8px 12px;
-                margin-bottom: 3px;
-            }}
-            QListWidget::item:selected {{
-                background-color: #133A2E;
-                border: 1px solid {ACCENT};
-            }}
-        """)
         layout.addWidget(self.file_list)
 
-        # Opciones inline compactas para Imagen → PDF (Márgenes y Tamaño de página)
+        # Opciones inline compactas: Márgenes, Tamaño de página y Modo de salida (≥2 archivos)
         self.img_options_bar = QFrame()
         self.img_options_bar.setObjectName("img_options_bar")
         opts_layout = QHBoxLayout(self.img_options_bar)
         opts_layout.setContentsMargins(12, 8, 12, 8)
-        opts_layout.setSpacing(12)
+        opts_layout.setSpacing(10)
 
         self.lbl_margin = QLabel(tr("panels.convert.lbl_inline_margin", "Márgenes (Img → PDF):"))
         self.combo_margin = QComboBox()
+        self.combo_margin.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_margin.setMinimumContentsLength(10)
         self._populate_margin_combo(initial_val=settings_manager.image_to_pdf_margin)
         self.combo_margin.currentIndexChanged.connect(self._on_margin_changed)
 
         self.lbl_page_size = QLabel(tr("panels.convert.lbl_inline_page_size", "Tamaño de página:"))
         self.combo_page_size = QComboBox()
+        self.combo_page_size.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_page_size.setMinimumContentsLength(10)
         self._populate_page_size_combo(initial_val=settings_manager.default_page_size)
         self.combo_page_size.currentIndexChanged.connect(self._on_page_size_changed)
 
+        # Selector inline de modo múltiple (visible y habilitado solo con ≥2 archivos)
+        self.multi_mode_container = QWidget()
+        self.multi_mode_container.setStyleSheet("background: transparent; border: none;")
+        multi_layout = QHBoxLayout(self.multi_mode_container)
+        multi_layout.setContentsMargins(4, 0, 0, 0)
+        multi_layout.setSpacing(8)
+
+        self.lbl_output_mode = QLabel(tr("panels.convert.lbl_output_mode", "Modo de salida:"))
+        self.combo_output_mode = QComboBox()
+        self.combo_output_mode.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_output_mode.setMinimumContentsLength(12)
+        self._populate_output_mode_combo(initial_val="single")
+        self.combo_output_mode.currentIndexChanged.connect(self._on_output_mode_changed)
+
+        multi_layout.addWidget(self.lbl_output_mode)
+        multi_layout.addWidget(self.combo_output_mode, 1)
+
         opts_layout.addWidget(self.lbl_margin)
         opts_layout.addWidget(self.combo_margin, 1)
-        opts_layout.addSpacing(8)
+        opts_layout.addSpacing(4)
         opts_layout.addWidget(self.lbl_page_size)
         opts_layout.addWidget(self.combo_page_size, 1)
+        opts_layout.addWidget(self.multi_mode_container, 1)
         layout.addWidget(self.img_options_bar)
 
         # Nombramiento inteligente de archivo de salida
@@ -400,6 +452,7 @@ class AnyToPdfView(QWidget):
         footer.addWidget(self.btn_convert)
 
         layout.addLayout(footer)
+        self._sync_multi_output_controls()
 
     def _populate_margin_combo(self, initial_val: str | None = None):
         curr = initial_val if initial_val is not None else (
@@ -427,6 +480,24 @@ class AnyToPdfView(QWidget):
         self.combo_page_size.setCurrentIndex(idx if idx >= 0 else 0)
         self.combo_page_size.blockSignals(False)
 
+    def _populate_output_mode_combo(self, initial_val: str | None = None):
+        curr = initial_val if initial_val is not None else (
+            self.combo_output_mode.currentData() if self.combo_output_mode.count() > 0 else "single"
+        )
+        self.combo_output_mode.blockSignals(True)
+        self.combo_output_mode.clear()
+        self.combo_output_mode.addItem(
+            tr("panels.convert.output_mode_single", "Un solo PDF consolidado"),
+            "single",
+        )
+        self.combo_output_mode.addItem(
+            tr("panels.convert.output_mode_separate", "PDFs individuales"),
+            "separate",
+        )
+        idx = self.combo_output_mode.findData(curr)
+        self.combo_output_mode.setCurrentIndex(idx if idx >= 0 else 0)
+        self.combo_output_mode.blockSignals(False)
+
     def _on_margin_changed(self, _index: int):
         val = self.combo_margin.currentData()
         if val in settings_manager.VALID_MARGINS:
@@ -437,176 +508,151 @@ class AnyToPdfView(QWidget):
         if val in settings_manager.VALID_PAGE_SIZES:
             settings_manager.set("default_page_size", val, save_now=True)
 
-    def update_theme(self, mode: str):
-        if mode == "light":
-            if hasattr(self, "list_title"):
-                self.list_title.setStyleSheet("color: #475569; font-size: 9pt; font-weight: 600;")
-            if hasattr(self, "count_lbl"):
-                self.count_lbl.setStyleSheet("color: #64748B; font-size: 9pt;")
-            if hasattr(self, "btn_clear"):
-                self.btn_clear.setStyleSheet("""
-                    QPushButton {
-                        background-color: #F1F5F9;
-                        border: 1px solid #CBD5E1;
-                        border-radius: 6px;
-                        color: #0F172A;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 6px 14px;
-                        min-height: 28px;
-                    }
-                    QPushButton:hover {
-                        background-color: #FEE2E2;
-                        border-color: #EF4444;
-                        color: #EF4444;
-                    }
-                """)
-            if hasattr(self, "file_list"):
-                self.file_list.setStyleSheet(f"""
-                    QListWidget {{
-                        background-color: #FFFFFF;
-                        border: 1px solid #CBD5E1;
-                        border-radius: 8px;
-                        padding: 6px;
-                    }}
-                    QListWidget::item {{
-                        background-color: #F8FAFC;
-                        color: #0F172A;
-                        border-radius: 6px;
-                        padding: 8px 12px;
-                        margin-bottom: 3px;
-                    }}
-                    QListWidget::item:selected {{
-                        background-color: #E8F5E9;
-                        color: #15803D;
-                        border: 1px solid {ACCENT};
-                    }}
-                """)
-            if hasattr(self, "img_options_bar"):
-                bar_bg = "#F8FAFC" if mode == "light" else "#202023"
-                bar_bdr = "#CBD5E1" if mode == "light" else "#27272A"
-                lbl_col = "#475569" if mode == "light" else "#94A3B8"
-                cmb_bg = "#FFFFFF" if mode == "light" else "#18181B"
-                cmb_bdr = "#CBD5E1" if mode == "light" else "#27272A"
-                cmb_txt = "#0F172A" if mode == "light" else "#FFFFFF"
-                sel_bg = "#DCFCE7" if mode == "light" else "#27272A"
-                sel_txt = "#15803D" if mode == "light" else "#FFFFFF"
-                self.img_options_bar.setStyleSheet(f"""
-                    QFrame#img_options_bar {{
-                        background-color: {bar_bg};
-                        border: 1px solid {bar_bdr};
-                        border-radius: 8px;
-                    }}
-                """)
-                lbl_style = f"color: {lbl_col}; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;"
-                self.lbl_margin.setStyleSheet(lbl_style)
-                self.lbl_page_size.setStyleSheet(lbl_style)
-                cmb_style = f"""
-                    QComboBox {{
-                        background-color: {cmb_bg};
-                        border: 1px solid {cmb_bdr};
-                        border-radius: 6px;
-                        color: {cmb_txt};
-                        font-size: 8.5pt;
-                        padding: 4px 28px 4px 10px;
-                        min-height: 24px;
-                    }}
-                    QComboBox:hover, QComboBox:focus {{ border-color: #22C55E; }}
-                    QComboBox QAbstractItemView {{
-                        background-color: {cmb_bg};
-                        border: 1px solid {cmb_bdr};
-                        color: {cmb_txt};
-                        selection-background-color: {sel_bg};
-                        selection-color: {sel_txt};
-                    }}
-                """
-                self.combo_margin.setStyleSheet(cmb_style)
-                self.combo_page_size.setStyleSheet(cmb_style)
+    def _on_output_mode_changed(self, _index: int):
+        self._sync_multi_output_controls()
+
+    def _is_separate_mode_active(self) -> bool:
+        return (
+            self.file_list.count() >= 2
+            and hasattr(self, "combo_output_mode")
+            and self.combo_output_mode.currentData() == "separate"
+        )
+
+    def _sync_multi_output_controls(self):
+        has_multi = self.file_list.count() >= 2
+        if hasattr(self, "multi_mode_container"):
+            self.multi_mode_container.setVisible(has_multi)
+        if hasattr(self, "combo_output_mode"):
+            self.combo_output_mode.setEnabled(has_multi)
+        if hasattr(self, "output_name_bar"):
+            separate = self._is_separate_mode_active()
+            self.output_name_bar.name_input.setEnabled(not separate)
+            if separate:
+                self.output_name_bar.name_input.setToolTip(
+                    tr(
+                        "panels.convert.output_folder_hint_separate",
+                        "Se generará un PDF por cada archivo en la carpeta destino",
+                    )
+                )
+            else:
+                self.output_name_bar.name_input.setToolTip("")
+
+    def _update_suggested_output_name(self):
+        count = self.file_list.count()
+        if count == 0:
+            self.output_name_bar.set_suggested_name("Documento_Convertido.pdf", ".pdf", force=True)
+        elif count == 1:
+            first_fp = self.file_list.item(0).data(Qt.ItemDataRole.UserRole)
+            self.output_name_bar.set_suggested_name(f"{Path(first_fp).stem}_Convertido.pdf", ".pdf")
         else:
-            if hasattr(self, "list_title"):
-                self.list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
-            if hasattr(self, "count_lbl"):
-                self.count_lbl.setStyleSheet("color: #94A3B8; font-size: 9pt;")
-            if hasattr(self, "btn_clear"):
-                self.btn_clear.setStyleSheet("""
-                    QPushButton {
-                        background-color: #202023;
-                        border: 1px solid #27272A;
-                        border-radius: 6px;
-                        color: #FFFFFF;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 6px 14px;
-                        min-height: 28px;
-                    }
-                    QPushButton:hover {
-                        background-color: #27272A;
-                        border-color: #EF4444;
-                        color: #EF4444;
-                    }
-                """)
-            if hasattr(self, "file_list"):
-                self.file_list.setStyleSheet(f"""
-                    QListWidget {{
-                        background-color: #242628;
-                        border: 1px solid #27272A;
-                        border-radius: 8px;
-                        padding: 6px;
-                    }}
-                    QListWidget::item {{
-                        background-color: #1C1C1E;
-                        color: #FFFFFF;
-                        border-radius: 6px;
-                        padding: 8px 12px;
-                        margin-bottom: 3px;
-                    }}
-                    QListWidget::item:selected {{
-                        background-color: #133A2E;
-                        border: 1px solid {ACCENT};
-                    }}
-                """)
-            if hasattr(self, "img_options_bar"):
-                bar_bg = "#202023" if mode != "light" else "#F8FAFC"
-                bar_bdr = "#27272A" if mode != "light" else "#CBD5E1"
-                lbl_col = "#94A3B8" if mode != "light" else "#475569"
-                cmb_bg = "#18181B" if mode != "light" else "#FFFFFF"
-                cmb_bdr = "#27272A" if mode != "light" else "#CBD5E1"
-                cmb_txt = "#FFFFFF" if mode != "light" else "#0F172A"
-                sel_bg = "#27272A" if mode != "light" else "#DCFCE7"
-                sel_txt = "#FFFFFF" if mode != "light" else "#15803D"
-                self.img_options_bar.setStyleSheet(f"""
-                    QFrame#img_options_bar {{
-                        background-color: {bar_bg};
-                        border: 1px solid {bar_bdr};
-                        border-radius: 8px;
-                    }}
-                """)
-                lbl_style = f"color: {lbl_col}; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;"
-                self.lbl_margin.setStyleSheet(lbl_style)
-                self.lbl_page_size.setStyleSheet(lbl_style)
-                cmb_style = f"""
-                    QComboBox {{
-                        background-color: {cmb_bg};
-                        border: 1px solid {cmb_bdr};
-                        border-radius: 6px;
-                        color: {cmb_txt};
-                        font-size: 8.5pt;
-                        padding: 4px 28px 4px 10px;
-                        min-height: 24px;
-                    }}
-                    QComboBox:hover, QComboBox:focus {{ border-color: #22C55E; }}
-                    QComboBox QAbstractItemView {{
-                        background-color: {cmb_bg};
-                        border: 1px solid {cmb_bdr};
-                        color: {cmb_txt};
-                        selection-background-color: {sel_bg};
-                        selection-color: {sel_txt};
-                    }}
-                """
-                self.combo_margin.setStyleSheet(cmb_style)
-                self.combo_page_size.setStyleSheet(cmb_style)
+            self.output_name_bar.set_suggested_name("Documento_Consolidado.pdf", ".pdf")
+
+    def update_theme(self, mode: str):
+        tokens = get_theme_tokens(mode)
+        is_light = mode == "light"
+        if hasattr(self, "list_title"):
+            self.list_title.setStyleSheet(
+                f"color: {tokens.text_secondary}; font-size: 9pt; font-weight: 600;"
+            )
+        if hasattr(self, "count_lbl"):
+            self.count_lbl.setStyleSheet(f"color: {tokens.text_secondary}; font-size: 9pt;")
+        if hasattr(self, "btn_clear"):
+            clr_bg = "#F1F5F9" if is_light else "#202023"
+            clr_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            clr_txt = tokens.text_primary
+            clr_hov_bg = "#FEE2E2" if is_light else "#27272A"
+            self.btn_clear.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {clr_bg};
+                    border: 1px solid {clr_bdr};
+                    border-radius: 6px;
+                    color: {clr_txt};
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 500;
+                    padding: 6px 14px;
+                    min-height: 28px;
+                }}
+                QPushButton:hover {{
+                    background-color: {clr_hov_bg};
+                    border-color: #EF4444;
+                    color: #EF4444;
+                }}
+            """)
+        if hasattr(self, "file_list"):
+            list_bg = tokens.bg_card if is_light else "#1E1E22"
+            list_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            item_bg = "#F8FAFC" if is_light else tokens.bg_card
+            sel_bg = "#E8F5E9" if is_light else "#133A2E"
+            sel_txt = "#15803D" if is_light else tokens.text_primary
+            self.file_list.setStyleSheet(f"""
+                QListWidget {{
+                    background-color: {list_bg};
+                    border: 1px solid {list_bdr};
+                    border-radius: 8px;
+                    padding: 6px;
+                }}
+                QListWidget::item {{
+                    background-color: {item_bg};
+                    color: {tokens.text_primary};
+                    border-radius: 6px;
+                    padding: 2px 4px;
+                    margin-bottom: 3px;
+                }}
+                QListWidget::item:selected {{
+                    background-color: {sel_bg};
+                    color: {sel_txt};
+                    border: 1px solid {ACCENT};
+                }}
+            """)
+            for i in range(self.file_list.count()):
+                w = self.file_list.itemWidget(self.file_list.item(i))
+                if isinstance(w, QueueFileRowWidget):
+                    w.update_theme(mode)
+        if hasattr(self, "img_options_bar"):
+            bar_bg = "#F8FAFC" if is_light else "#202023"
+            bar_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            lbl_col = tokens.text_secondary
+            cmb_bg = tokens.bg_input
+            cmb_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            cmb_txt = tokens.text_primary
+            sel_bg = "#DCFCE7" if is_light else "#27272A"
+            sel_txt = "#15803D" if is_light else "#FFFFFF"
+            self.img_options_bar.setStyleSheet(f"""
+                QFrame#img_options_bar {{
+                    background-color: {bar_bg};
+                    border: 1px solid {bar_bdr};
+                    border-radius: 8px;
+                }}
+            """)
+            lbl_style = f"color: {lbl_col}; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;"
+            self.lbl_margin.setStyleSheet(lbl_style)
+            self.lbl_page_size.setStyleSheet(lbl_style)
+            if hasattr(self, "lbl_output_mode"):
+                self.lbl_output_mode.setStyleSheet(lbl_style)
+            cmb_style = f"""
+                QComboBox {{
+                    background-color: {cmb_bg};
+                    border: 1px solid {cmb_bdr};
+                    border-radius: 6px;
+                    color: {cmb_txt};
+                    font-size: 8.5pt;
+                    padding: 4px 28px 4px 10px;
+                    min-height: 24px;
+                }}
+                QComboBox:hover, QComboBox:focus {{ border-color: #22C55E; }}
+                QComboBox QAbstractItemView {{
+                    background-color: {cmb_bg};
+                    border: 1px solid {cmb_bdr};
+                    color: {cmb_txt};
+                    selection-background-color: {sel_bg};
+                    selection-color: {sel_txt};
+                }}
+            """
+            self.combo_margin.setStyleSheet(cmb_style)
+            self.combo_page_size.setStyleSheet(cmb_style)
+            if hasattr(self, "combo_output_mode"):
+                self.combo_output_mode.setStyleSheet(cmb_style)
 
     def _add_files(self, paths: list):
         self.progress_panel.reset()
@@ -637,18 +683,26 @@ class AnyToPdfView(QWidget):
                 icon_color = "#22C55E"
 
             sz = format_file_size(os.path.getsize(p))
-            item = QListWidgetItem(f"{Path(p).name}  —  {sz}")
-            item.setIcon(qta.icon(icon_name, color=icon_color))
+            item = QListWidgetItem()
             item.setData(Qt.ItemDataRole.UserRole, p)
+            item.setSizeHint(QSize(0, 36))
+            row_widget = QueueFileRowWidget(p, icon_name, icon_color, sz, parent=self.file_list)
+            row_widget.btn_remove.clicked.connect(lambda _checked=False, it=item: self._remove_item(it))
             self.file_list.addItem(item)
+            self.file_list.setItemWidget(item, row_widget)
 
-        if self.file_list.count() == 1:
-            first_fp = self.file_list.item(0).data(Qt.ItemDataRole.UserRole)
-            self.output_name_bar.set_suggested_name(f"{Path(first_fp).stem}_Convertido.pdf", ".pdf")
-        elif self.file_list.count() > 1:
-            self.output_name_bar.set_suggested_name("Documento_Consolidado.pdf", ".pdf")
-
+        self._update_suggested_output_name()
         self._update_count()
+        self._sync_multi_output_controls()
+
+    def _remove_item(self, item: QListWidgetItem):
+        """Elimina un archivo individual de la cola y sincroniza contador y modo de salida."""
+        row = self.file_list.row(item)
+        if row >= 0:
+            self.file_list.takeItem(row)
+        self._update_suggested_output_name()
+        self._update_count()
+        self._sync_multi_output_controls()
 
     def retranslate_ui(self):
         self.drop_zone.main_label.setText(tr("panels.convert.drop_any_title", "Arrastra aquí cualquier archivo para convertir a PDF"))
@@ -663,11 +717,19 @@ class AnyToPdfView(QWidget):
         if hasattr(self, "lbl_page_size"):
             self.lbl_page_size.setText(tr("panels.convert.lbl_inline_page_size", "Tamaño de página:"))
             self._populate_page_size_combo()
+        if hasattr(self, "lbl_output_mode"):
+            self.lbl_output_mode.setText(tr("panels.convert.lbl_output_mode", "Modo de salida:"))
+            self._populate_output_mode_combo()
+        for i in range(self.file_list.count()):
+            w = self.file_list.itemWidget(self.file_list.item(i))
+            if isinstance(w, QueueFileRowWidget):
+                w.retranslate_ui()
         if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
             self.output_name_bar.lbl_label.setText(tr("panels.convert.output_label_pdf", "Nombre del PDF generado:"))
         if hasattr(self, "btn_convert"):
             self.btn_convert.setText(tr("panels.convert.btn_convert_to_pdf", "Convertir a PDF"))
         self._update_count()
+        self._sync_multi_output_controls()
 
     def _update_count(self):
         n = self.file_list.count()
@@ -678,6 +740,7 @@ class AnyToPdfView(QWidget):
         self.progress_panel.reset()
         self.output_name_bar.set_suggested_name("Documento_Convertido.pdf", ".pdf", force=True)
         self._update_count()
+        self._sync_multi_output_controls()
 
     def _start_convert(self):
         if self.file_list.count() == 0:
@@ -687,20 +750,43 @@ class AnyToPdfView(QWidget):
         files = [self.file_list.item(i).data(Qt.ItemDataRole.UserRole)
                  for i in range(self.file_list.count())]
 
-        output_path = self.output_name_bar.resolve_output_path(files[0])
         margin_pref = self.combo_margin.currentData() or settings_manager.image_to_pdf_margin
         page_size_pref = self.combo_page_size.currentData() or settings_manager.default_page_size
 
-        self.progress_panel.start(tr("panels.convert.progress_converting", "Convirtiendo archivos a PDF..."), output_path=output_path, input_path=files[0], tool_id="convert")
-        self.btn_convert.setEnabled(False)
+        if self._is_separate_mode_active():
+            resolved_ref = self.output_name_bar.resolve_output_path(files[0])
+            dest_dir = os.path.dirname(os.path.abspath(resolved_ref))
+            self.progress_panel.start(
+                tr("panels.convert.progress_converting", "Convirtiendo archivos a PDF..."),
+                output_path=dest_dir,
+                input_path=files[0],
+                tool_id="convert",
+            )
+            self.btn_convert.setEnabled(False)
+            self._worker = PDFWorker(
+                convert_files_to_separate_pdfs,
+                files,
+                dest_dir,
+                margin_mode=margin_pref,
+                page_size_mode=page_size_pref,
+            )
+        else:
+            output_path = self.output_name_bar.resolve_output_path(files[0])
+            self.progress_panel.start(
+                tr("panels.convert.progress_converting", "Convirtiendo archivos a PDF..."),
+                output_path=output_path,
+                input_path=files[0],
+                tool_id="convert",
+            )
+            self.btn_convert.setEnabled(False)
+            self._worker = PDFWorker(
+                convert_any_to_pdf,
+                files,
+                output_path,
+                margin_mode=margin_pref,
+                page_size_mode=page_size_pref,
+            )
 
-        self._worker = PDFWorker(
-            convert_any_to_pdf,
-            files,
-            output_path,
-            margin_mode=margin_pref,
-            page_size_mode=page_size_pref,
-        )
         self._worker.progress.connect(self.progress_panel.update_progress)
         self._worker.status_message.connect(self.progress_panel.update_status)
         self._worker.finished.connect(self._on_finished)

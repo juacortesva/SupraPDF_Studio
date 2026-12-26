@@ -83,7 +83,8 @@
     "continue_in": "继续在...",
     "move_up": "上移",
     "move_down": "下移",
-    "refresh": "刷新"
+    "refresh": "刷新",
+    "continue_more": "...更多"
   },
   "drop_zone": {
     "drag_files": "拖动您的文件到此处",
@@ -116,7 +117,9 @@
     "saved_to": "文件已保存至：{path}",
     "btn_cancel": "取消操作",
     "starting": "正在启动...",
-    "error": "操作出错"
+    "error": "操作出错",
+    "file_unavailable_title": "文件不可用",
+    "file_unavailable_msg": "没有可用于传输的文件。"
   },
   "dialogs": {
     "confirm": "确认",
@@ -275,7 +278,13 @@
       "mode_individual": "将每一页提取为单独的文件",
       "output_label": "输出文件名：",
       "msg_no_file": "请先选择一个 PDF 文件。",
-      "progress_splitting": "正在拆分 PDF..."
+      "progress_splitting": "正在拆分 PDF...",
+      "file_info_format": "{name}  •  {n} 页  •  {size}",
+      "invalid_file_title": "无效文件",
+      "encrypted_title": "受保护的文档",
+      "encrypted_msg": "文件“{name}”受密码保护。\n\n如需拆分，请先在“安全”选项卡中解密。",
+      "invalid_range_title": "无效范围",
+      "invalid_range_msg": "页码范围无效或为空。"
     },
     "compress": {
       "title": "压缩 PDF 文档",
@@ -408,7 +417,12 @@
       "progress_converting": "正在转换文件为 PDF...",
       "progress_exporting": "正在导出文档...",
       "lbl_inline_margin": "边距 (图片 → PDF)：",
-      "lbl_inline_page_size": "页面大小："
+      "lbl_inline_page_size": "页面大小：",
+      "tooltip_remove_file": "从队列中移除文件",
+      "lbl_output_mode": "输出模式：",
+      "output_mode_single": "合并为单个 PDF",
+      "output_mode_separate": "单独的 PDF 文件",
+      "output_folder_hint_separate": "将在目标文件夹中为每个文件生成一个单独的 PDF"
     },
     "editor": {
       "title": "交互式可视化编辑器",
@@ -426,7 +440,13 @@
       "col_actions": "操作",
       "tooltip_open": "打开文件或文件夹",
       "tooltip_continue": "在其他工具中继续处理...",
-      "file_not_found": "记录路径处的文件已不存在。"
+      "file_not_found": "记录路径处的文件已不存在。",
+      "btn_clear": "清除历史记录",
+      "ops_registered": "已记录的操作：{n}",
+      "status_completed": "已完成",
+      "status_failed": "失败",
+      "clear_confirm_title": "清除历史记录",
+      "clear_confirm_msg": "确定要删除所有审计记录吗？\n此操作不会删除您磁盘上的文件。"
     },
     "ai_assistant": {
       "title": "离线智能 AI 助手",

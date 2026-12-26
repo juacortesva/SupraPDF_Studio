@@ -20,7 +20,10 @@ from ui.output_name_widget import SmartOutputNameWidget
 from core.splitter import split_by_ranges, split_every_page, extract_pages
 from core.worker import PDFWorker
 from utils.helpers import validate_pdf_file, parse_page_ranges, format_file_size
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
+from utils.theme import (
+    get_icon, TOOL_COLORS, get_accent_button_style,
+    get_resolved_theme, get_theme_tokens, theme_manager
+)
 from core.i18n import tr, i18n
 import pymupdf as fitz
 
@@ -59,23 +62,39 @@ class SplitPanel(BasePanel):
             self.radio_all.setText(tr("panels.split.mode_individual", "Extraer cada página como archivo individual"))
         if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
             self.output_name_bar.lbl_label.setText(tr("panels.split.output_label", "Nombre de salida:"))
-        if not self._current_file and hasattr(self, "file_info_label"):
+        if self._current_file:
+            self._update_file_info_label()
+        elif hasattr(self, "file_info_label"):
             self.file_info_label.setText(tr("panels.split.no_file", "Ningún archivo seleccionado"))
+
+    def _update_file_info_label(self):
+        if not self._current_file or not os.path.exists(self._current_file):
+            self.file_info_label.setText(tr("panels.split.no_file", "Ningún archivo seleccionado"))
+            return
+        size = os.path.getsize(self._current_file)
+        self.file_info_label.setText(
+            tr("panels.split.file_info_format", "{name}  •  {n} páginas  •  {size}").format(
+                name=os.path.basename(self._current_file),
+                n=self._page_count,
+                size=format_file_size(size),
+            )
+        )
 
     def update_theme(self, mode: str):
         """Actualiza los estilos visuales del panel ante cambios de tema."""
+        tokens = get_theme_tokens(mode)
         is_light = mode == "light"
-        sub_col = "#4B5563" if is_light else "#94A3B8"
-        sep_col = "#CBD5E1" if is_light else "#27272A"
+        sub_col = tokens.text_secondary
+        sep_col = tokens.border_subtle
         self.lbl_subtitle.setStyleSheet(
             f"font-size: 9.5pt; color: {sub_col}; background: transparent; border: none;"
         )
         if hasattr(self, "sep"):
             self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
         if hasattr(self, "mode_group"):
-            bg_grp = "#FFFFFF" if is_light else "#242628"
-            bdr_grp = "#CBD5E1" if is_light else "#27272A"
-            txt_grp = "#111827" if is_light else "#FFFFFF"
+            bg_grp = tokens.bg_card if is_light else "#1E1E22"
+            bdr_grp = "#CBD5E1" if is_light else tokens.border_subtle
+            txt_grp = tokens.text_primary
             self.mode_group.setStyleSheet(f"""
                 QGroupBox {{
                     background-color: {bg_grp};
@@ -101,9 +120,9 @@ class SplitPanel(BasePanel):
                 }}
             """)
         if hasattr(self, "pages_input"):
-            inp_bg = "#FFFFFF" if is_light else "#18181B"
-            inp_bdr = "#CBD5E1" if is_light else "#27272A"
-            inp_txt = "#111827" if is_light else "#FFFFFF"
+            inp_bg = tokens.bg_input
+            inp_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            inp_txt = tokens.text_primary
             self.pages_input.setStyleSheet(f"""
                 QLineEdit {{
                     background-color: {inp_bg};
@@ -116,22 +135,9 @@ class SplitPanel(BasePanel):
                     border: 1.5px solid {ACCENT};
                 }}
             """)
+        # pages_per_part hereda las flechas PNG globales y tokens QSpinBox desde utils/theme.py
         if hasattr(self, "pages_per_part"):
-            sp_bg = "#FFFFFF" if is_light else "#18181B"
-            sp_bdr = "#CBD5E1" if is_light else "#27272A"
-            sp_txt = "#111827" if is_light else "#FFFFFF"
-            self.pages_per_part.setStyleSheet(f"""
-                QSpinBox {{
-                    background-color: {sp_bg};
-                    border: 1px solid {sp_bdr};
-                    border-radius: 6px;
-                    color: {sp_txt};
-                    padding: 4px 22px 4px 8px;
-                }}
-                QSpinBox:focus {{
-                    border: 1.5px solid {ACCENT};
-                }}
-            """)
+            self.pages_per_part.setStyleSheet("")
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -234,7 +240,7 @@ class SplitPanel(BasePanel):
         self.pages_per_part.setMinimum(1)
         self.pages_per_part.setMaximum(9999)
         self.pages_per_part.setValue(10)
-        self.pages_per_part.setFixedWidth(110)
+        self.pages_per_part.setFixedWidth(120)
         self.pages_per_part.setSuffix(tr("panels.split.pages_suffix", " pág."))
 
         row_equal = QHBoxLayout()
@@ -306,14 +312,18 @@ class SplitPanel(BasePanel):
         fp = filepaths[0]
         valid, error = validate_pdf_file(fp)
         if not valid:
-            QMessageBox.warning(self, "Archivo inválido", error)
+            QMessageBox.warning(self, tr("panels.split.invalid_file_title", "Archivo inválido"), error)
             return
 
         if error == "ENCRYPTED":
             QMessageBox.warning(
-                self, "Documento Protegido",
-                f"El archivo '{os.path.basename(fp)}' está protegido con contraseña.\n\n"
-                "Para poder dividirlo, descífralo primero en la pestaña 'Seguridad'."
+                self,
+                tr("panels.split.encrypted_title", "Documento Protegido"),
+                tr(
+                    "panels.split.encrypted_msg",
+                    "El archivo '{name}' está protegido con contraseña.\n\n"
+                    "Para poder dividirlo, descífralo primero en la pestaña 'Seguridad'.",
+                ).format(name=os.path.basename(fp)),
             )
             return
 
@@ -327,10 +337,7 @@ class SplitPanel(BasePanel):
         except Exception:
             self._page_count = 0
 
-        size = os.path.getsize(fp)
-        self.file_info_label.setText(
-            f"{os.path.basename(fp)}  •  {self._page_count} páginas  •  {format_file_size(size)}"
-        )
+        self._update_file_info_label()
         self.drop_zone.set_status_text(os.path.basename(fp))
         self._on_mode_changed(self.btn_group.checkedId(), True)
 
@@ -352,8 +359,11 @@ class SplitPanel(BasePanel):
             page_text = self.pages_input.text().strip() or "1"
             indices = parse_page_ranges(page_text, self._page_count)
             if not indices:
-                QMessageBox.warning(self, "Rango inválido",
-                    "El rango de páginas es inválido o está vacío.")
+                QMessageBox.warning(
+                    self,
+                    tr("panels.split.invalid_range_title", "Rango inválido"),
+                    tr("panels.split.invalid_range_msg", "El rango de páginas es inválido o está vacío."),
+                )
                 self.progress_panel.reset()
                 self.btn_split.setEnabled(True)
                 return

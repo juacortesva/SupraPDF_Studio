@@ -83,7 +83,8 @@
     "continue_in": "Continuar en...",
     "move_up": "Mover arriba",
     "move_down": "Mover abajo",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "continue_more": "...más"
   },
   "drop_zone": {
     "drag_files": "Arrastra aquí tus archivos",
@@ -116,7 +117,9 @@
     "saved_to": "Guardado en: {path}",
     "btn_cancel": "Cancelar",
     "starting": "Iniciando...",
-    "error": "Error en la operación"
+    "error": "Error en la operación",
+    "file_unavailable_title": "Archivo no disponible",
+    "file_unavailable_msg": "No hay un archivo disponible para transferir."
   },
   "dialogs": {
     "confirm": "Confirmar",
@@ -275,7 +278,13 @@
       "mode_individual": "Extraer cada página como archivo individual",
       "output_label": "Nombre de salida:",
       "msg_no_file": "Selecciona un archivo PDF primero.",
-      "progress_splitting": "Dividiendo PDF..."
+      "progress_splitting": "Dividiendo PDF...",
+      "file_info_format": "{name}  •  {n} páginas  •  {size}",
+      "invalid_file_title": "Archivo inválido",
+      "encrypted_title": "Documento Protegido",
+      "encrypted_msg": "El archivo '{name}' está protegido con contraseña.\n\nPara poder dividirlo, descífralo primero en la pestaña 'Seguridad'.",
+      "invalid_range_title": "Rango inválido",
+      "invalid_range_msg": "El rango de páginas es inválido o está vacío."
     },
     "compress": {
       "title": "Comprimir PDF",
@@ -408,7 +417,12 @@
       "progress_converting": "Convirtiendo archivos a PDF...",
       "progress_exporting": "Exportando documento...",
       "lbl_inline_margin": "Márgenes (Img → PDF):",
-      "lbl_inline_page_size": "Tamaño de página:"
+      "lbl_inline_page_size": "Tamaño de página:",
+      "tooltip_remove_file": "Quitar archivo de la cola",
+      "lbl_output_mode": "Modo de salida:",
+      "output_mode_single": "Un solo PDF consolidado",
+      "output_mode_separate": "PDFs individuales",
+      "output_folder_hint_separate": "Se generará un PDF por cada archivo en la carpeta destino"
     },
     "editor": {
       "title": "Editor Visual Interactivo",
@@ -426,7 +440,13 @@
       "col_actions": "Acciones",
       "tooltip_open": "Abrir archivo o carpeta",
       "tooltip_continue": "Continuar procesando en otra herramienta...",
-      "file_not_found": "El archivo ya no existe en la ruta registrada."
+      "file_not_found": "El archivo ya no existe en la ruta registrada.",
+      "btn_clear": "Limpiar Historial",
+      "ops_registered": "Operaciones registradas: {n}",
+      "status_completed": "Completado",
+      "status_failed": "Fallo",
+      "clear_confirm_title": "Limpiar Historial",
+      "clear_confirm_msg": "¿Estás seguro de que deseas eliminar todos los registros de auditoría?\nEsta acción no eliminará tus archivos en disco."
     },
     "ai_assistant": {
       "title": "Asistente IA Offline",

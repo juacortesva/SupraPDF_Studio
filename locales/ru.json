@@ -83,7 +83,8 @@
     "continue_in": "Продолжить в...",
     "move_up": "Вверх",
     "move_down": "Вниз",
-    "refresh": "Обновить"
+    "refresh": "Обновить",
+    "continue_more": "...ещё"
   },
   "drop_zone": {
     "drag_files": "Перетащите ваши файлы сюда",
@@ -116,7 +117,9 @@
     "saved_to": "Сохранено в: {path}",
     "btn_cancel": "Отмена",
     "starting": "Запуск...",
-    "error": "Ошибка операции"
+    "error": "Ошибка операции",
+    "file_unavailable_title": "Файл недоступен",
+    "file_unavailable_msg": "Нет доступного файла для передачи."
   },
   "dialogs": {
     "confirm": "Подтверждение",
@@ -275,7 +278,13 @@
       "mode_individual": "Каждая страница в отдельный файл",
       "output_label": "Имя выходного файла:",
       "msg_no_file": "Сначала выберите файл PDF.",
-      "progress_splitting": "Разделение PDF..."
+      "progress_splitting": "Разделение PDF...",
+      "file_info_format": "{name}  •  {n} стр.  •  {size}",
+      "invalid_file_title": "Недопустимый файл",
+      "encrypted_title": "Защищённый документ",
+      "encrypted_msg": "Файл «{name}» защищён паролем.\n\nЧтобы разделить его, сначала снимите защиту во вкладке «Безопасность».",
+      "invalid_range_title": "Недопустимый диапазон",
+      "invalid_range_msg": "Диапазон страниц недопустим или пуст."
     },
     "compress": {
       "title": "Сжать PDF",
@@ -408,7 +417,12 @@
       "progress_converting": "Конвертация файлов в PDF...",
       "progress_exporting": "Экспорт документа...",
       "lbl_inline_margin": "Поля (Изобр. → PDF):",
-      "lbl_inline_page_size": "Размер страницы:"
+      "lbl_inline_page_size": "Размер страницы:",
+      "tooltip_remove_file": "Удалить файл из очереди",
+      "lbl_output_mode": "Режим вывода:",
+      "output_mode_single": "Один объединённый PDF",
+      "output_mode_separate": "Отдельные PDF-файлы",
+      "output_folder_hint_separate": "Для каждого файла будет создан отдельный PDF в папке назначения"
     },
     "editor": {
       "title": "Интерактивный редактор",
@@ -426,7 +440,13 @@
       "col_actions": "Действия",
       "tooltip_open": "Открыть файл или папку",
       "tooltip_continue": "Продолжить обработку в другом модуле...",
-      "file_not_found": "Файл больше не существует по указанному пути."
+      "file_not_found": "Файл больше не существует по указанному пути.",
+      "btn_clear": "Очистить историю",
+      "ops_registered": "Записано операций: {n}",
+      "status_completed": "Выполнено",
+      "status_failed": "Ошибка",
+      "clear_confirm_title": "Очистить историю",
+      "clear_confirm_msg": "Вы уверены, что хотите удалить все записи аудита?\nЭто действие не удалит ваши файлы с диска."
     },
     "ai_assistant": {
       "title": "Автономный ИИ-ассистент",

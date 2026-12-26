@@ -83,7 +83,8 @@
     "continue_in": "Continuar em...",
     "move_up": "Mover para cima",
     "move_down": "Mover para baixo",
-    "refresh": "Atualizar"
+    "refresh": "Atualizar",
+    "continue_more": "...mais"
   },
   "drop_zone": {
     "drag_files": "Arraste seus arquivos aqui",
@@ -116,7 +117,9 @@
     "saved_to": "Salvo em: {path}",
     "btn_cancel": "Cancelar",
     "starting": "Iniciando...",
-    "error": "Erro na operação"
+    "error": "Erro na operação",
+    "file_unavailable_title": "Arquivo indisponível",
+    "file_unavailable_msg": "Não há arquivo disponível para transferir."
   },
   "dialogs": {
     "confirm": "Confirmar",
@@ -275,7 +278,13 @@
       "mode_individual": "Extrair cada página como arquivo individual",
       "output_label": "Nome do arquivo de saída:",
       "msg_no_file": "Selecione um arquivo PDF primeiro.",
-      "progress_splitting": "Dividindo PDF..."
+      "progress_splitting": "Dividindo PDF...",
+      "file_info_format": "{name}  •  {n} páginas  •  {size}",
+      "invalid_file_title": "Arquivo inválido",
+      "encrypted_title": "Documento Protegido",
+      "encrypted_msg": "O arquivo '{name}' está protegido por senha.\n\nPara dividi-lo, descriptografe-o primeiro na aba 'Segurança'.",
+      "invalid_range_title": "Intervalo inválido",
+      "invalid_range_msg": "O intervalo de páginas é inválido ou está vazio."
     },
     "compress": {
       "title": "Comprimir PDF",
@@ -408,7 +417,12 @@
       "progress_converting": "Convertendo arquivos para PDF...",
       "progress_exporting": "Exportando documento...",
       "lbl_inline_margin": "Margens (Img → PDF):",
-      "lbl_inline_page_size": "Tamanho da página:"
+      "lbl_inline_page_size": "Tamanho da página:",
+      "tooltip_remove_file": "Remover arquivo da fila",
+      "lbl_output_mode": "Modo de saída:",
+      "output_mode_single": "Um único PDF consolidado",
+      "output_mode_separate": "PDFs individuais",
+      "output_folder_hint_separate": "Será gerado um PDF por arquivo na pasta de destino"
     },
     "editor": {
       "title": "Editor Visual Interativo",
@@ -426,7 +440,13 @@
       "col_actions": "Ações",
       "tooltip_open": "Abrir arquivo ou pasta",
       "tooltip_continue": "Continuar processando em outra ferramenta...",
-      "file_not_found": "O arquivo não existe mais no caminho registrado."
+      "file_not_found": "O arquivo não existe mais no caminho registrado.",
+      "btn_clear": "Limpar Histórico",
+      "ops_registered": "Operações registradas: {n}",
+      "status_completed": "Concluído",
+      "status_failed": "Falha",
+      "clear_confirm_title": "Limpar Histórico",
+      "clear_confirm_msg": "Tem certeza de que deseja excluir todos os registros de auditoria?\nEsta ação não excluirá seus arquivos no disco."
     },
     "ai_assistant": {
       "title": "Assistente IA Offline",

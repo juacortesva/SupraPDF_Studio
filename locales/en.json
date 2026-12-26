@@ -83,7 +83,8 @@
     "continue_in": "Continue in...",
     "move_up": "Move Up",
     "move_down": "Move Down",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "continue_more": "...more"
   },
   "drop_zone": {
     "drag_files": "Drag your files here",
@@ -116,7 +117,9 @@
     "saved_to": "Saved to: {path}",
     "btn_cancel": "Cancel",
     "starting": "Starting...",
-    "error": "Operation error"
+    "error": "Operation error",
+    "file_unavailable_title": "File unavailable",
+    "file_unavailable_msg": "There is no file available to transfer."
   },
   "dialogs": {
     "confirm": "Confirm",
@@ -275,7 +278,13 @@
       "mode_individual": "Extract each page as an individual file",
       "output_label": "Output filename:",
       "msg_no_file": "Select a PDF file first.",
-      "progress_splitting": "Splitting PDF..."
+      "progress_splitting": "Splitting PDF...",
+      "file_info_format": "{name}  •  {n} pages  •  {size}",
+      "invalid_file_title": "Invalid file",
+      "encrypted_title": "Protected Document",
+      "encrypted_msg": "The file '{name}' is password-protected.\n\nTo split it, decrypt it first in the 'Security' tab.",
+      "invalid_range_title": "Invalid range",
+      "invalid_range_msg": "The page range is invalid or empty."
     },
     "compress": {
       "title": "Compress PDF",
@@ -408,7 +417,12 @@
       "progress_converting": "Converting files to PDF...",
       "progress_exporting": "Exporting document...",
       "lbl_inline_margin": "Margins (Img → PDF):",
-      "lbl_inline_page_size": "Page size:"
+      "lbl_inline_page_size": "Page size:",
+      "tooltip_remove_file": "Remove file from queue",
+      "lbl_output_mode": "Output mode:",
+      "output_mode_single": "Single consolidated PDF",
+      "output_mode_separate": "Individual PDFs",
+      "output_folder_hint_separate": "One PDF will be generated per file in the destination folder"
     },
     "editor": {
       "title": "Interactive Visual Editor",
@@ -426,7 +440,13 @@
       "col_actions": "Actions",
       "tooltip_open": "Open file or folder",
       "tooltip_continue": "Continue processing in another tool...",
-      "file_not_found": "File no longer exists at registered path."
+      "file_not_found": "File no longer exists at registered path.",
+      "btn_clear": "Clear History",
+      "ops_registered": "Recorded operations: {n}",
+      "status_completed": "Completed",
+      "status_failed": "Failed",
+      "clear_confirm_title": "Clear History",
+      "clear_confirm_msg": "Are you sure you want to delete all audit records?\nThis action will not delete your files on disk."
     },
     "ai_assistant": {
       "title": "Offline AI Assistant",

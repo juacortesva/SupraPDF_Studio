@@ -1517,7 +1517,8 @@ class EditorPanel(BasePanel):
         self.spin_ann_width = QSpinBox()
         self.spin_ann_width.setRange(1, 20)
         self.spin_ann_width.setValue(3)
-        self.slider_ann_width.valueChanged.connect(self.spin_ann_width.setValue)
+        self.spin_ann_width.setMinimumWidth(68)
+        self.slider_ann_width.valueChanged.connect(self._on_stroke_width_slider_changed)
         self.spin_ann_width.valueChanged.connect(self._on_stroke_width_changed)
         width_row.addWidget(self.slider_ann_width, 1)
         width_row.addWidget(self.spin_ann_width)
@@ -1531,6 +1532,7 @@ class EditorPanel(BasePanel):
         self.spin_ann_fontsize = QSpinBox()
         self.spin_ann_fontsize.setRange(8, 72)
         self.spin_ann_fontsize.setValue(16)
+        self.spin_ann_fontsize.setMinimumWidth(68)
         self.spin_ann_fontsize.valueChanged.connect(self._on_font_size_changed)
         txt_row.addWidget(self.ann_text_input, 1)
         txt_row.addWidget(self.spin_ann_fontsize)
@@ -1572,7 +1574,7 @@ class EditorPanel(BasePanel):
         self.btn_save_annotations.clicked.connect(self._save_modified_pdf)
         tab_ann_layout.addWidget(self.btn_save_annotations)
 
-        self.tool_tabs.addTab(tab_ann, get_icon("fa5s.pen-nib", color=ACCENT), tr("visual_editor.tab_canvas", "Lienzo"))
+        self.tool_tabs.addTab(_wrap_tab_scroll(tab_ann), get_icon("fa5s.pen-nib", color=ACCENT), tr("visual_editor.tab_canvas", "Lienzo"))
 
         # ── TAB 2: MARCA DE AGUA ──
         tab_wm = QWidget()
@@ -1654,7 +1656,7 @@ class EditorPanel(BasePanel):
         tab_wm_layout.addStretch()
         tab_wm_layout.addWidget(self.btn_apply_watermark)
 
-        self.tool_tabs.addTab(tab_wm, get_icon("fa5s.tint", color=ACCENT), tr("visual_editor.tab_watermark", "Marca Agua"))
+        self.tool_tabs.addTab(_wrap_tab_scroll(tab_wm), get_icon("fa5s.tint", color=ACCENT), tr("visual_editor.tab_watermark", "Marca Agua"))
 
         # ── TAB 3: FIRMA / ESTAMPAR ──
         tab_sig = QWidget()
@@ -1706,7 +1708,7 @@ class EditorPanel(BasePanel):
         tab_sig_layout.addStretch()
         tab_sig_layout.addWidget(self.btn_apply_signature)
 
-        self.tool_tabs.addTab(tab_sig, get_icon("fa5s.signature", color=ACCENT), tr("visual_editor.tab_signature", "Firma"))
+        self.tool_tabs.addTab(_wrap_tab_scroll(tab_sig), get_icon("fa5s.signature", color=ACCENT), tr("visual_editor.tab_signature", "Firma"))
 
         # ── TAB 4: NUMERACIÓN ──
         tab_num = QWidget()
@@ -1742,6 +1744,7 @@ class EditorPanel(BasePanel):
         self.spin_num_start = QSpinBox()
         self.spin_num_start.setRange(1, 9999)
         self.spin_num_start.setValue(1)
+        self.spin_num_start.setMinimumWidth(84)
         self.spin_num_start.valueChanged.connect(self._on_tool_input_changed)
         tab_num_layout.addWidget(self.spin_num_start)
 
@@ -1753,7 +1756,7 @@ class EditorPanel(BasePanel):
         tab_num_layout.addStretch()
         tab_num_layout.addWidget(self.btn_apply_numbers)
 
-        self.tool_tabs.addTab(tab_num, get_icon("fa5s.list-ol", color=ACCENT), tr("visual_editor.tab_numbering", "Numeración"))
+        self.tool_tabs.addTab(_wrap_tab_scroll(tab_num), get_icon("fa5s.list-ol", color=ACCENT), tr("visual_editor.tab_numbering", "Numeración"))
 
         tools_layout.addWidget(self.tool_tabs)
         splitter.addWidget(tools_widget)
@@ -1889,15 +1892,31 @@ class EditorPanel(BasePanel):
                 p.setColor(col)
                 item.setPen(p)
 
-    def _on_stroke_width_changed(self, value: int):
+    def _apply_stroke_width(self, value: int):
         self.canvas_scene.stroke_width = value
-        if self.slider_ann_width.value() != value:
-            self.slider_ann_width.setValue(value)
         for item in self.canvas_scene.selectedItems():
             if hasattr(item, "pen") and hasattr(item, "setPen"):
                 p = item.pen()
                 p.setWidthF(float(value))
                 item.setPen(p)
+
+    def _on_stroke_width_slider_changed(self, value: int):
+        if self.spin_ann_width.value() != value:
+            self.spin_ann_width.blockSignals(True)
+            try:
+                self.spin_ann_width.setValue(value)
+            finally:
+                self.spin_ann_width.blockSignals(False)
+        self._apply_stroke_width(value)
+
+    def _on_stroke_width_changed(self, value: int):
+        if self.slider_ann_width.value() != value:
+            self.slider_ann_width.blockSignals(True)
+            try:
+                self.slider_ann_width.setValue(value)
+            finally:
+                self.slider_ann_width.blockSignals(False)
+        self._apply_stroke_width(value)
 
     def _on_font_size_changed(self, value: int):
         self.canvas_scene.font_size = value
@@ -2404,6 +2423,18 @@ def _mini_btn(icon_name: str, tooltip: str, slot, color: str = "#FFFFFF", checka
     _apply_mini_btn_style(btn)
     btn.clicked.connect(slot)
     return btn
+
+
+def _wrap_tab_scroll(content: QWidget) -> QScrollArea:
+    """Envuelve el contenido interno de una pestaña de herramientas en un QScrollArea limpio."""
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+    scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+    scroll.setWidget(content)
+    return scroll
 
 
 def _label(text: str) -> QLabel:

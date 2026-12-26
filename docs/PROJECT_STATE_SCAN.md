@@ -37,7 +37,7 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 | **Nombre Oficial** | SupraPDF Studio |
 | **Versión Canónica** | v1.1.1 |
 | **Nombre Clave de Versión** | Onyx (2026) |
-| **Estructura Modular** | **14 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** *(incluye `ComparePanel` en `ui/panels/compare_panel.py`)* |
+| **Estructura Modular** | **15 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** *(16 entradas en `Sidebar.TOOLS`, incluyendo `ComparePanel` en `ui/panels/compare_panel.py`)* |
 | **Volumen de Código** | ~32.000 LOC estructuradas en `core/`, `ui/`, `utils/`, `locales/`, `docs/`, `tests/` |
 | **Suite de Pruebas Automatizadas**| **316 passed, 0 failed** en `master` (`a56247c`, cierre B3.7) con `QT_QPA_PLATFORM=offscreen`, limpieza determinista de widgets Qt y aislamiento de `settings_manager` e `history_repo` en `tests/conftest.py`. (Cierre Oleada A `v1.1.1`: 284 passed; baseline `v1.1.0`: 264 passed.) |
 | **Filosofía de Aislamiento** | 100% Offline en la app, Cero Nube, Procesamiento en RAM Volátil, Licencia **`GNU AGPL-3.0-only`** (`ADR-023`) |
@@ -52,7 +52,7 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 ---
 
-## 2. Inventario de Módulos y Herramientas (14 Consolidadas + 1 Beta)
+## 2. Inventario de Módulos y Herramientas (15 Consolidadas + 1 Beta)
 
 ### 2.1 Herramientas Consolidadas de Primer Nivel (Barra Lateral y Navegación)
 1. **Inicio (`HomePanel`):** Dashboard principal con saludo Win32, sección dinámica de **Herramientas Recientes (FIFO de 5 elementos)** e historial de tareas finalizadas.
@@ -159,8 +159,8 @@ SupraPDF_Studio/
 │   └── zh.json                 # Chino Simplificado
 ├── docs/                       # Documentación formal de arquitectura y requerimientos
 │   ├── adr/                    # Architecture Decision Records (ADR-001 a ADR-023; ver [ADR-023](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md))
-│   ├── requirements/           # Matrices formales SRS y especificaciones
-│   ├── planning_v1.1.0/        # Planes maestros de ingeniería y catálogos de decisiones
+│   ├── archive/                # Archivo histórico (planning_v1.1.0/ y release_notes/ v1.0.x)
+│   ├── requirements/           # Matrices formales SRS y especificaciones (fuente canónica: SRS_INDEX.md)
 │   ├── PROJECT_STATE_SCAN.md   # Radiografía técnica canónica del sistema
 │   └── ROADMAP.md              # Mapa de ruta y cumplimiento de hitos
 ├── tests/                      # Suite de pruebas automatizadas (pytest)

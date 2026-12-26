@@ -1,5 +1,7 @@
 # Matriz de Especificación de Requisitos de Software (SRS) — SupraPDF Studio
 
+> **Nota:** Este documento es un resumen histórico consolidado. La fuente canónica y granular de requisitos es [`docs/requirements/SRS_INDEX.md`](requirements/SRS_INDEX.md) (junto con `docs/requirements/srs.md` y las fichas `functional/`, `non-functional/` y `system/`).
+
 **Documento:** Especificación Formal de Requisitos (SRS)  
 **Versión del Producto:** 1.1.1 Onyx  
 **Licencia:** GNU AGPL-3.0-only (ver [ADR-023](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md))  

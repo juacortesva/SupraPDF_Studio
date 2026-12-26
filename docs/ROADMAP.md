@@ -19,8 +19,8 @@ Este documento establece el mapa de evolución técnica y estratégica de **Supr
 | **v1.0.3** | Verdant Mainline | **Completado (100%)** | Hotfix de producción: Hit-testing High-DPI en portátiles, selectores seguros y editor 768p. |
 | **v1.1.0** | **Onyx (2026)** | **Completado (100%)** | **Evolución mayor integral:** Visor nativo, Extracción lossless, Reparación PDF de 1er nivel, i18n total en 6 idiomas, Herramientas Recientes dinámicas y paleta Onyx. |
 | **v1.1.1** | **Onyx (Oleada A)** | **Completado (100% — publicado, 25/12/2026)** | Migración legal `GNU AGPL-3.0-only` (`ADR-023`), estabilidad de rotación y `QPdfSearchModel` en `ViewerPanel` (`#13`), adjuntos acumulativos en `AIChatPanel` (`#15`), `Recent Activity` + `utils/tool_catalog.py` + `QMessageBox` en tema claro (`#17`), limpieza de Tesseract (`284 passed, 0 failed`), release `Latest`, web `https://suprapdf.studio` y WinGet PR `#517605`. |
-| **v1.1.2** | Onyx (Oleada B) | *Planificado (Corto plazo)* | Bugs, UX rápida y estética (`#1`, `#2`, `#3`, `#4`, `#5`, `#6`, `#7`, `#14`, `#16`), bloqueo de rueda en `QComboBox`, burbuja de bienvenida en `AIChatPanel`, limpieza de strings obsoletos de Tesseract e i18n pendiente, y seguimiento a WinGet PR `#517605`. |
-| **v1.2.0** | *(por definir)* | *Planificado (Mediano plazo)* | Refactor de Visor/Editor y Organizar PDF (`#8`, `#9`, `#10`, `#11`, `#12`, `#20`) y evolución de capacidades core (OCR offline, PAdES, Desktop Search, PDF/A). |
+| **v1.1.2** | Onyx (Oleada B) | *En curso (B0–B3.7 completados; resta Lote B4)* | B0–B3.7 integrados en `master` (`a56247c`, `316 passed`): impresión Visor, miniaturas, anti-sobrescritura, Settings/Onyx/flechas PNG, Conversiones, Unir, Editor responsivo/miniaturas PowerPoint, Dividir, Historial, aislamiento `pytest` y WinGet PR `#517605` aprobado. Pendiente Lote B4 (`Limpiar Historial`, `#16` chats colapsables, residuos i18n). |
+| **v1.2.0** | *(por definir)* | *Planificado (Mediano plazo)* | Refactor de Visor/Editor y Organizar PDF (`#8`, `#9`, `#10`, `#11`, `#12`, `#20`), PNG con fondo negro en Editor Visual, cuadrícula visual compartida Dividir/Organizar, optimización de apertura de `HistoryPanel` (~1 s) y evolución core (OCR offline, PAdES, Desktop Search, PDF/A). |
 | **Largo plazo** | — | *Evaluación estratégica* | Evaluar reescribir la app en otro lenguaje para optimizar rendimiento (`#19`). |
 | **v2.0.0** | — | *Futuro* | Motor híbrido de maquetación avanzada, sincronización P2P local cifrada y plugins offline sandboxed. |
 
@@ -53,27 +53,38 @@ El ciclo de desarrollo de **SupraPDF Studio 1.1.0 Onyx** ha sido ejecutado satis
 - [x] **#17** `Recent Activity` en `HomePanel` alineado con `HistoryRepository` + `utils/tool_catalog.py` + contraste `QMessageBox` en tema claro.
 - [x] **#18** Auditoría y migración legal de librerías, binarios y recursos (migrado de MIT a **`GNU AGPL-3.0-only`**, `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`).
 
-### 3.2 Pendientes — Corto Plazo (Oleada B / `v1.1.2` — Bugs, UX rápida y estética)
-- [ ] **#1** Impresión directa desde el Visor PDF (integración con `QtPrintSupport`).
-- [ ] **#2** Color de página en miniaturas del visor (evitar que se vean oscuras/negras y bloqueo en hilo de UI en `ui/panels/viewer_panel.py:1069-1080`).
-- [ ] **#3** Carpeta predeterminada de entrada en Settings (aparte de la de salida).
-- [ ] **#4** Controles de deslizamiento/flechas del Visual Editor (*Canvas / Watermark / Signature*).
-- [ ] **#5** Mover ajustes de conversión JPG → PDF desde *Settings* a su propia herramienta.
-- [ ] **#6** Menú `...more` en `Continue processing in...` (dejar fuera solo las 5 más recientes).
-- [ ] **#7** Evitar sobrescritura de archivos (sufijo automático `(1)`, `(2)`, ... en todas las herramientas: `utils/helpers.py:46-52`, `metadata_panel.py`, `header_footer_dialog.py`, `image_converter.py`).
-- [ ] **#14** Estética en `Split PDF` e `History` (franjas de color, botones/flechas sin estilo en `ui/panels/split_panel.py:119-134`, título casi invisible `#64748B`, columna numérica sin encabezado, corte inferior/scroll anidado y mezcla de idiomas PT/EN/ES; completar i18n en `ui/panels/history_panel.py`, `ui/panels/progress_panel.py:300-313` y `ui/panels/ai_chat_panel.py:1712-1719`).
-- [ ] **#16** Contraer/mostrar panel lateral de Chats en *AI Assistant* (`_toggle_threads_panel`).
-- [ ] **Extra registrado:** Deshabilitar cambio accidental de valor con la rueda del ratón en `QComboBox` (y validar que no quede rezago de tema en la burbuja de bienvenida de `AIChatPanel`).
-- [ ] **Extra ecosistema:** Seguimiento al merge del PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`).
-- [ ] **Limpieza residual de Tesseract:** Actualizar strings obsoletos en `ui/panels/viewer_panel.py:1131` y `core/tools/pdf_image_tools.py:148`.
+### 3.2 Corto Plazo — Oleada B (`v1.1.2`)
 
-### 3.3 Pendientes — Mediano Plazo (Refactor de Visor/Editor y Organizar PDF)
+#### Completados en B0–B3.7 (integrados en `master` hasta `a56247c`)
+- [x] **B0 (`c0e4f98`)** CI, Inno Setup (`ChineseSimplified`), `hiddenimports` en `SupraPDF_Studio.spec` y glob de artefactos.
+- [x] **`fix/pytest-qt-hangs` (`b2a1c1d`) + aislamiento BD (`d1978f4`)** `QT_QPA_PLATFORM=offscreen`, teardown determinista Qt y aislamiento `autouse=True` de `settings_manager` e `history_repo` en `tests/conftest.py` (`316 passed, 0 failed`).
+- [x] **#1** Impresión directa desde el Visor PDF (`QtPrintSupport`, Lote B1 `51d7c21`).
+- [x] **#2** Miniaturas progresivas con fondo blanco y relación de aspecto preservada en `ViewerPanel` (Lotes B1/B2.6 `51d7c21`, `f979d5a`).
+- [x] **#3** Carpeta predeterminada de entrada en `SettingsPanel` con persistencia inmediata y autoguardado (Lotes B2/B2.5 `900eb90`, `4c474dc`).
+- [x] **#4** Controles de deslizamiento/flechas del Visual Editor, `QScrollArea` en las 4 pestañas, cinta responsiva dinámica (`⋯`), y miniaturas tipo PowerPoint con badge numérico, marco proporcional centrado, escalado dinámico y colapsado a listón vertical (Lotes B3–B3.7 `317ae91`–`0bbd68d`).
+- [x] **#5** Controles de conversión Imagen → PDF movidos inline a `ConvertPanel`, más eliminación `×` por fila y modo PDFs individuales (Lotes B2/B3 `900eb90`, `317ae91`) + `QueueFileRowWidget` y escoba global en `MergePanel` (Lote B3.5 `9f6927a`).
+- [x] **#6** Menú unificado `Continue processing in...` con máx. 5 recientes y submenú `...more` (Lote B3 `317ae91`).
+- [x] **#7** Protección global anti-sobrescritura con sufijo automático `(1)`, `(2)`, ... (Lote B1 `51d7c21`).
+- [x] **#14** Estética en `SplitPanel` (radios transparentes, tarjeta `QFrame` sin superposición de título, flechas PNG globales) e `HistoryPanel` (sin scroll anidado ni columna numérica, contraste Onyx, columna `Acciones` fija y botones `30×30` centrados) (Lotes B3–B3.7 `317ae91`–`0bbd68d`).
+- [x] **Extra registrado:** Bloqueo de rueda del ratón en `QComboBox`, flechas PNG globales y neutralización de tonos azulados hacia Onyx (Lotes B2–B2.6 `a6b84bd`).
+- [x] **Extra ecosistema:** PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`) **aprobado** y opción WinGet añadida en `/descargas/` de `suprapdf-studio-web`.
+- [x] **Limpieza residual de Tesseract:** Strings obsoletos retirados en visor y herramientas de imagen (Lote B1 `25504a1`).
+
+#### Abiertos para Lote B4 (cierre de `v1.1.2`)
+- [ ] **Bug `Limpiar Historial`:** Corregir el botón `Limpiar Historial` en `HistoryPanel` que actualmente no elimina los registros visibles/persistidos.
+- [ ] **#16** Contraer/mostrar panel lateral de Chats en *AI Assistant* (`_toggle_threads_panel` en `AIChatPanel`).
+- [ ] **Residuos i18n:** Barrido final de cadenas residuales pendientes en paneles/diálogos para mantener 100% de paridad en los 6 idiomas.
+
+### 3.3 Pendientes — Mediano Plazo (`v1.2.0` — Refactor de Visor/Editor, Organizar PDF y Calidad)
 - [ ] **#8** Rediseñar Organizar PDF (drag-and-drop visual para mover y eliminar páginas).
 - [ ] **#9** Zoom real con touchpad en Visor PDF y Visual Editor desde el inicio (sin tocar primero un botón de zoom; `ui/panels/viewer_panel.py:1194-1212` y `ui/panels/editor_panel.py:2079-2083, 2118-2130`).
 - [ ] **#10** Unificar "Visor PDF" y "Editor Visual" en un solo módulo **"Visor & Editor"**.
 - [ ] **#11** Cinta simplificada con botón *Editar* en la vista unificada.
 - [ ] **#12** Reducir/compactar interfaz del Visual Editor (evitar scroll vertical y recortes de cabecera/laterales).
 - [ ] **#20** Selector de 3 colores para temas (tipo Antigravity: fondo, letra y acento/énfasis).
+- [ ] **Editor Visual — PNG con fondo negro tras guardar:** Corregir la pérdida de transparencia/canal alfa que provoca fondo negro al exportar imágenes PNG incrustadas/guardadas desde `EditorPanel`.
+- [ ] **Cuadrícula visual compartida para Dividir / Organizar PDF:** Componente reutilizable de miniaturas en cuadrícula para selección de rangos en `SplitPanel` y reordenamiento/eliminación en `OrganizePanel`.
+- [ ] **Rendimiento en `HistoryPanel`:** Optimizar la carga/renderizado al abrir `HistoryPanel` para eliminar el tirón de ~1 s percibido en la interfaz.
 
 #### Capacidades core planificadas (`v1.2.0`)
 - [ ] **Maduración del Motor de OCR 100% Offline:**

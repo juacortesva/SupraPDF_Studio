@@ -6,6 +6,49 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [Unreleased] - v1.1.2 Onyx (Oleada B: B0–B3.7)
+
+### Added
+- **Visor PDF (`ViewerPanel` — Lote B1, `25504a1` / `51d7c21`, `f979d5a`):**
+  - Impresión directa desde el Visor PDF mediante `QtPrintSupport` (`QPrinter` / `QPrintDialog`).
+  - Miniaturas progresivas sobre fondo blanco preservando la relación de aspecto real de cada página.
+- **Protección global anti-sobrescritura (Lote B1, `25504a1` / `51d7c21`):**
+  - Generación automática de sufijos incrementales `(1)`, `(2)`, ... para evitar sobrescribir archivos existentes en todas las herramientas de exportación.
+- **Configuración, Tema Onyx y Controles Globales (Lotes B2 / B2.5 / B2.6, `900eb90`, `4c474dc`, `f979d5a`, `a6b84bd`):**
+  - Carpeta predeterminada de entrada configurable en `SettingsPanel` con persistencia inmediata y autoguardado de preferencias.
+  - Guard global contra cambio accidental de valor con la rueda del ratón en `QComboBox`.
+  - Flechas vectoriales/PNG nítidas globales para `QSpinBox`, `QDoubleSpinBox` y `QComboBox`, y neutralización de tonos azulados residuales hacia tokens grafito Onyx en `utils/theme.py`.
+- **Conversiones (`ConvertPanel` — Lotes B2 / B3, `900eb90`, `317ae91`):**
+  - Controles inline de conversión Imagen → PDF (márgenes y tamaño de página) movidos desde Configuración a la propia herramienta.
+  - Eliminación individual por fila mediante botón `×` (`QueueFileRowWidget`) y selector inline de modo de salida con ≥2 archivos (un solo PDF consolidado vs. PDFs individuales sin ZIP).
+- **Unir PDFs (`MergePanel` — Lote B3.5, `9f6927a`):**
+  - Patrón `QueueFileRowWidget` con botón `×` por fila (preservado al reordenar con `↑`/`↓` o drag-and-drop), reemplazo del botón global de limpiar por icono de escoba (`fa5s.broom`) con tooltip localizado y retirada de la caneca roja redundante.
+- **Editor Visual (`EditorPanel` — Lotes B3 / B3.5 / B3.6 / B3.7, `317ae91`, `9f6927a`, `d1978f4`, `0bbd68d`):**
+  - `QScrollArea` en las 4 pestañas de herramientas, sincronización bidireccional segura `slider <-> spin` y herencia de flechas PNG globales.
+  - Pestañas y barras de desplazamiento estilizadas con paleta Onyx y ajuste de `QSplitter` sin recortes iniciales.
+  - Cinta central responsiva real (`_update_responsive_ribbon`): muestra las 14 herramientas en línea cuando hay espacio y desplaza dinámicamente solo las desbordadas al menú `⋯` (`tools_overflow_menu`), con paginación compacta en la barra inferior.
+  - Panel de miniaturas tipo PowerPoint (`ThumbnailItemDelegate` + `VerticalCollapseStrip`): badge numérico compacto en esquina inferior derecha (sin texto `"Página N"` al costado), marco verde ceñido y centrado a la proporción real (landscape/portrait), escalado dinámico al redimensionar el splitter y colapsado automático (`< 95 px`) a listón vertical localizado (`visual_editor.thumbnails_strip` en los 6 idiomas) expandible con clic.
+- **Menú unificado `Continue processing in...` (Lote B3, `317ae91`):**
+  - Agrupación unificada en `utils/tool_catalog.py` con máximo 5 herramientas recientes visibles y submenú `...more` localizado, excluyendo herramienta actual, `history` y `settings`, y respetando `enable_beta_features`.
+- **Distribución WinGet:**
+  - PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`) aprobado; opción de instalación vía WinGet habilitada en `/descargas/` de `suprapdf-studio-web`.
+
+### Fixed
+- **CI, Inno Setup y PyInstaller spec (Lote B0, `e853733` / `c0e4f98`):**
+  - Eliminada ruta inexistente del compilador `ChineseSimplified`, corregidos `hiddenimports` en `SupraPDF_Studio.spec` y ajustado el glob de artefactos en el workflow de CI.
+- **Estabilidad de `pytest` y aislamiento de datos de usuario (`fc6f961` / `b2a1c1d`, `d1978f4`):**
+  - `QT_QPA_PLATFORM=offscreen` por defecto, limpieza determinista de widgets top-level/timers/workers tras cada test y bloqueo rápido de diálogos modales no mockeados en `tests/conftest.py`.
+  - Aislamiento de sesión (`autouse=True`) tanto para `settings_manager` (`config/user_settings.json`) como para `history_repo` (`%APPDATA%/SupraPDF_Studio/history.db`), evitando contaminación del historial real durante la suite de pruebas (`316 passed, 0 failed`).
+- **Dividir PDF (`SplitPanel` — Lotes B3 / B3.5 / B3.6, `317ae91`, `9f6927a`, `d1978f4`):**
+  - i18n dinámico al cargar archivos, herencia de flechas globales en `pages_per_part`, eliminación del fondo sombreado detrás de cada `QRadioButton` y reemplazo de `QGroupBox` con título flotante por tarjeta `QFrame#split_mode_card` con título interno `QLabel` sin superposiciones.
+- **Historial (`HistoryPanel` — Lotes B3 / B3.5 / B3.6 / B3.7, `317ae91`, `9f6927a`, `d1978f4`, `0bbd68d`):**
+  - Ocultación de `verticalHeader`, eliminación de `QScrollArea` anidado, contraste de título con tokens Onyx y re-traducción completa (incl. alias `ai_chat`).
+  - Columna `Acciones` con ancho fijo (`108 px`), altura de fila `48 px` y botones `btn_open`/`btn_cont` (`30×30`) alineados y centrados simétricamente en tema oscuro y claro.
+- **Limpieza residual de Tesseract (Lote B1, `25504a1`):**
+  - Retirados textos obsoletos que aún referenciaban Tesseract en visor y herramientas de imagen.
+
+---
+
 ## [1.1.1] - Onyx (2026-12-25)
 
 ### Changed

@@ -1,11 +1,11 @@
 # Dossier de Estado del Proyecto y Radiografía Técnica (PROJECT_STATE_SCAN)
-**SupraPDF Studio — v1.1.1 "Onyx" (publicada en `master`)**  
+**SupraPDF Studio — `v1.1.1 "Onyx"` publicada + Oleada B (`v1.1.2-dev`, B0–B3.7) en `master`**  
 *Fecha de auditoría:* 25 de Diciembre de 2026  
 *Autor y Líder de Desarrollo:* Juan David Cortés (`juacortesva`)  
 *Repositorio Oficial de Releases:* `https://github.com/juacortesva/suprapdf-studio-releases`  
 *Entorno de referencia:* Windows 11 / Windows 10 (Arquitectura x86_64)  
 *Versión Canónica Publicada:* `v1.1.1 Onyx` (Desktop Suite Integral — `Latest`)  
-*Estado de la rama `master`:* Oleada A cerrada, compilada, publicada y sincronizada con el ecosistema (web y WinGet)
+*Estado de la rama `master`:* HEAD en `a56247c` (15 commits por delante de `origin/master`), con cierres integrados de B0 (`c0e4f98`), `fix/pytest-qt-hangs` (`b2a1c1d`), B1 (`51d7c21`), B2/B2.5/B2.6 (`a6b84bd`) y B3/B3.5/B3.6/B3.7 (`a56247c`); pendiente Lote B4 antes de etiquetar `v1.1.2`.
 
 ---
 
@@ -39,7 +39,7 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 | **Nombre Clave de Versión** | Onyx (2026) |
 | **Estructura Modular** | **14 Módulos de Primer Nivel Consolidados** + **1 Módulo Experimental [BETA]** *(incluye `ComparePanel` en `ui/panels/compare_panel.py`)* |
 | **Volumen de Código** | ~32.000 LOC estructuradas en `core/`, `ui/`, `utils/`, `locales/`, `docs/`, `tests/` |
-| **Suite de Pruebas Automatizadas**| **284 passed, 0 failed** en cierre de Oleada A (`v1.1.1`). Baseline v1.1.0: 264 pruebas + pruebas añadidas en `test_viewer_panel.py`, `test_history_repository.py`, `test_home_recent_activity.py` y `test_chat_panel_redesign.py`. Los 2 tests obsoletos de Tesseract en `tests/ui/test_ocr_and_viewer_features.py` fueron retirados (ver §3). |
+| **Suite de Pruebas Automatizadas**| **316 passed, 0 failed** en `master` (`a56247c`, cierre B3.7) con `QT_QPA_PLATFORM=offscreen`, limpieza determinista de widgets Qt y aislamiento de `settings_manager` e `history_repo` en `tests/conftest.py`. (Cierre Oleada A `v1.1.1`: 284 passed; baseline `v1.1.0`: 264 passed.) |
 | **Filosofía de Aislamiento** | 100% Offline en la app, Cero Nube, Procesamiento en RAM Volátil, Licencia **`GNU AGPL-3.0-only`** (`ADR-023`) |
 | **Framework de Interfaz** | PySide6 6.12.0 (Qt 6 para Python, LGPL-3.0) con estilo Windows 11 Fluent UI / acento Verdant Green (`#22C55E`) |
 | **Motor Vectorial y Gráfico** | PyMuPDF 1.28.2 (`fitz`, AGPL-3.0), QPainter, QPdfView, QGraphicsScene / View, QtAwesome 1.4.2 |
@@ -79,13 +79,13 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 ## 3. Estado de la Suite de Calidad y Pruebas (QA Metrics)
 
-- **Resultado en cierre de Oleada A (`v1.1.1`):** **284 passed, 0 failed**.
-- **Baseline v1.1.0 Onyx:** 264 pruebas automatizadas (`tests/core/`: 119; `tests/ui/`: 145).
-- **Cobertura añadida en Oleada A (`master`):** Nuevas pruebas en `tests/ui/test_viewer_panel.py`, `tests/core/test_history_repository.py`, `tests/ui/test_home_recent_activity.py` y ampliación en `tests/ui/test_chat_panel_redesign.py`.
-- **Limpieza completada:** Eliminados `bin/tesseract/`, `terms_*.txt`, `scripts/provision_tesseract.py` y los 2 tests obsoletos de Tesseract (`test_portable_tesseract_path_resolution` y `test_portable_tesseract_independence_from_program_files` en `tests/ui/test_ocr_and_viewer_features.py`), que dependían de `bin/tesseract/tesseract.exe` retirado en `ADR-023`.
+- **Resultado actual en `master` (`a56247c`, cierre B3.7):** **316 passed, 0 failed** (`venv\Scripts\python.exe -m pytest -q`).
+- **Infraestructura de pruebas (`tests/conftest.py`):**
+  - `QT_QPA_PLATFORM=offscreen` forzado antes de importar PySide6, teardown automático de widgets top-level/timers/workers y guard rápido contra diálogos modales bloqueantes no mockeados (`b2a1c1d`).
+  - Fixtures de sesión `autouse=True` para aislar `settings_manager` (`_isolate_settings_manager`) y `history_repo` (`_isolate_history_repository`), garantizando que `pytest` nunca modifique `config/user_settings.json` ni contamine `%APPDATA%\SupraPDF_Studio\history.db` (`d1978f4`).
+- **Evolución de cobertura:** Baseline `v1.1.0 Onyx` (264) → Oleada A `v1.1.1` (284) → Oleada B0–B3.7 (316), incorporando `tests/ui/test_wave_b2_settings_convert_wheel.py`, `tests/ui/test_wave_b3_convert_editor_history_i18n.py` y cobertura de impresión, anti-sobrescritura, cinta responsiva, miniaturas colapsables y alineación de historial.
 - **Matriz de Internacionalización (i18n):**
-  - Paridad simétrica al 100% en los 6 idiomas: `es.json`, `en.json`, `fr.json`, `pt.json`, `ru.json`, `zh.json`.
-  - Cero cadenas vacías, cero textos residuales en español en idiomas extranjeros y validación automatizada en tiempo de ejecución.
+  - Paridad simétrica al 100% en los 6 idiomas: `es.json`, `en.json`, `fr.json`, `pt.json`, `ru.json`, `zh.json` (incluyendo las claves nuevas de B2–B3.7 como `visual_editor.more_tools` y `visual_editor.thumbnails_strip`).
 
 ---
 
@@ -110,19 +110,21 @@ La aplicación de escritorio (`SupraPDF_Studio.exe`) está concebida, desarrolla
 
 ### 4.2 Ecosistema Publicado (`v1.1.1 "Onyx"`)
 - **Releases (`suprapdf-studio-releases`):** Release e instaladores `v1.1.1` publicados como `Latest`; `README.md` actualizado en `fa73c1b`.
-- **Web de producción (`https://suprapdf.studio`):** Desplegada en Cloudflare Workers con `wrangler.jsonc` estático (`c522da9` y `513f780`):
-  - 48 páginas (6 idiomas).
-  - Historial separado (`v1.1.1` actual, `v1.1.0` `REEMPLAZADA`, `v1.0.3` histórica).
-  - Página `/licencia/`, dropdowns accesibles `Legal` y `GitHub`, CTAs de descarga explícitos y `sitemap-index.xml` en `https://suprapdf.studio`.
-- **WinGet:** PR `#517605` enviado a `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`).
+- **Web de producción (`https://suprapdf.studio` — `suprapdf-studio-web`):** Desplegada en Cloudflare Workers con `wrangler.jsonc` estático:
+  - 48 páginas (6 idiomas), historial separado (`v1.1.1` actual, `v1.1.0` `REEMPLAZADA`, `v1.0.3` histórica), `/licencia/`, dropdowns accesibles `Legal` y `GitHub`, CTAs de descarga explícitos, `sitemap-index.xml` y **opción de instalación vía WinGet en `/descargas/`**.
+- **WinGet:** PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`) **aprobado**.
 
-### 4.3 Backlog Conciliado (resumen; checklist completo de 20 ítems en `docs/ROADMAP.md`)
-- **Corto plazo — Oleada B (`v1.1.2`):** bugs, UX rápida y estética (`#1`, `#2`, `#3`, `#4`, `#5`, `#6`, `#7`, `#14`, `#16`), bloqueo de rueda del ratón en `QComboBox`, validación de burbuja de bienvenida en `AIChatPanel`, limpieza de strings obsoletos de Tesseract e i18n pendiente, y seguimiento al merge del PR `#517605` en `microsoft/winget-pkgs`.
-- **Mediano plazo — Refactor de Visor/Editor y Organizar PDF:** `#8`, `#9`, `#10`, `#11`, `#12` y `#20` (selector de 3 colores para temas).
-- **Largo plazo / Evaluación estratégica:** `#19` (evaluar reescribir la app en otro lenguaje para optimizar rendimiento).
+### 4.3 Hallazgos Resueltos en Oleada B (B0–B3.7, integrados en `master` hasta `a56247c`)
+- **Lote B0 (`c0e4f98`):** Corrección de CI, Inno Setup (`ChineseSimplified`), `hiddenimports` en `SupraPDF_Studio.spec` y glob de artefactos.
+- **`fix/pytest-qt-hangs` (`b2a1c1d`):** `pytest` offscreen estable, limpieza determinista de widgets Qt y aislamiento de `settings_manager`.
+- **Lote B1 (`51d7c21`):** Impresión directa en `ViewerPanel`, miniaturas progresivas sobre fondo blanco, protección anti-sobrescritura `(1)/(2)` global y limpieza de textos obsoletos de Tesseract.
+- **Lotes B2 / B2.5 / B2.6 (`a6b84bd`):** Carpeta de entrada predeterminada con autoguardado, controles Imagen → PDF inline en `ConvertPanel`, bloqueo de rueda en `QComboBox`, flechas PNG globales en spinbox/combobox y neutralización de tonos azulados hacia Onyx.
+- **Lotes B3 / B3.5 / B3.6 / B3.7 (`a56247c`):** Eliminación `×` por fila y modo PDFs individuales en `ConvertPanel`; `QueueFileRowWidget` + escoba global en `MergePanel`; menú unificado `Continue processing in...` (`...more`); `EditorPanel` con `QScrollArea` en pestañas, cinta responsiva real (`⋯` dinámico), miniaturas tipo PowerPoint (badge numérico, marco proporcional centrado, escalado dinámico y listón vertical colapsable); tarjeta `QFrame` limpia y radios transparentes en `SplitPanel`; `HistoryPanel` sin scroll anidado, columna `Acciones` fija y botones `30×30` centrados; y aislamiento de `history_repo` en `tests/conftest.py`.
 
-### 4.4 Siguiente Paso Inmediato
-- Dar seguimiento al merge del PR `#517605` en `microsoft/winget-pkgs` e iniciar la **Oleada B (`v1.1.2`)**.
+### 4.4 Backlog Pendiente y Siguiente Paso Inmediato
+- **Lote B4 (cierre de `v1.1.2`):** corregir `Limpiar Historial` que no borra, `#16` panel lateral de chats colapsable en `AIChatPanel` y residuos menores de i18n.
+- **Mediano plazo (`v1.2.0`):** `#8`–`#12`, `#20`, PNG con fondo negro tras guardar en Editor Visual, cuadrícula visual compartida para Dividir/Organizar PDF y optimización del tirón de ~1 s al abrir `HistoryPanel`.
+- **Largo plazo:** `#19` (evaluar reescribir la app en otro lenguaje para optimizar rendimiento).
 
 ---
 

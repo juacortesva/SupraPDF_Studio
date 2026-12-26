@@ -22,7 +22,13 @@ import qtawesome as qta
 from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from core.metadata.metadata_inspector import inspect_metadata, update_metadata, sanitize_metadata
-from utils.helpers import format_file_size, get_default_open_dir, remember_last_open_dir, get_output_path
+from utils.helpers import (
+    format_file_size,
+    get_default_open_dir,
+    remember_last_open_dir,
+    get_output_path,
+    get_unique_output_path,
+)
 from utils.theme import TOOL_COLORS, get_resolved_theme, theme_manager, get_theme_tokens, ThemeTokens
 from core.i18n import tr, i18n
 
@@ -379,7 +385,7 @@ class MetadataPanel(BasePanel):
                 raw_key = prop_item.data(Qt.ItemDataRole.UserRole) or prop_item.text()
                 new_meta[raw_key] = val_item.text().strip()
 
-        default_out = get_output_path(self._current_file, "_metadata.pdf")
+        default_out = get_unique_output_path(get_output_path(self._current_file, "_metadata.pdf"))
         out_path, _ = QFileDialog.getSaveFileName(
             self,
             tr("panels.metadata.save_dialog_title", "Guardar PDF con Metadatos Actualizados"),
@@ -425,7 +431,7 @@ class MetadataPanel(BasePanel):
         if confirm != QMessageBox.StandardButton.Yes:
             return
 
-        default_out = get_output_path(self._current_file, "_sanitized.pdf")
+        default_out = get_unique_output_path(get_output_path(self._current_file, "_sanitized.pdf"))
         out_path, _ = QFileDialog.getSaveFileName(
             self,
             tr("panels.metadata.sanitize_dialog_title", "Guardar PDF Sanitizado (Limpio)"),

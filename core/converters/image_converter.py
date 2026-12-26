@@ -23,6 +23,7 @@ import img2pdf
 from PIL import Image, ImageOps
 
 from core.geometry import PageGeometryConfig, PageOrientation, PageSize
+from utils.helpers import get_unique_output_path
 
 
 SUPPORTED_INPUT_EXTENSIONS = {
@@ -144,15 +145,16 @@ def images_to_pdf(
 
         pdf_bytes = img2pdf.convert(normalized_inputs, layout_fun=layout_fun)
 
-    # 4. Escribir archivo PDF en disco
-    out_dir = os.path.dirname(os.path.abspath(output_pdf))
+    # 4. Escribir archivo PDF en disco (evitando sobrescritura accidental)
+    final_output_pdf = get_unique_output_path(output_pdf)
+    out_dir = os.path.dirname(os.path.abspath(final_output_pdf))
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
 
-    with open(output_pdf, "wb") as f:
+    with open(final_output_pdf, "wb") as f:
         f.write(pdf_bytes)
 
-    return os.path.abspath(output_pdf)
+    return os.path.abspath(final_output_pdf)
 
 
 def pdf_to_images(
@@ -214,7 +216,7 @@ def pdf_to_images(
         for p_idx in indices:
             page = doc.load_page(p_idx)
             out_filename = f"{base_name}_{p_idx + 1:03d}.{fmt}"
-            out_path = os.path.join(output_dir, out_filename)
+            out_path = get_unique_output_path(os.path.join(output_dir, out_filename))
 
             if fmt == "png":
                 # Renderizar con canal alfa

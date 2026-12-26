@@ -510,7 +510,12 @@
       "tooltip_prev_match": "Coincidencia anterior (Shift+F3)",
       "tooltip_next_match": "Coincidencia siguiente (F3 o Enter)",
       "tooltip_close_search": "Cerrar barra de búsqueda (Esc)",
-      "ocr_no_doc": "Abre primero un documento PDF para reconocer su texto."
+      "ocr_no_doc": "Abre primero un documento PDF para reconocer su texto.",
+      "tooltip_print": "Imprimir documento (Ctrl+P)",
+      "print_title": "Imprimir",
+      "print_dialog_title": "Imprimir documento PDF",
+      "print_no_doc": "Abre primero un documento PDF para imprimir.",
+      "print_error": "No se pudo imprimir el documento."
     }
   },
   "home": {

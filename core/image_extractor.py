@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
 from PIL import Image, ImageOps
+from utils.helpers import get_unique_output_path
 
 try:
     import pymupdf as fitz
@@ -142,14 +143,7 @@ def extract_images_from_pdf(
 
                     img_idx_in_page += 1
                     file_name = f"{stem}_p{page_num}_{img_idx_in_page}.{clean_ext}"
-                    out_path = os.path.join(output_dir, file_name)
-
-                    # Si el archivo ya existe por duplicidad de nombre, usar sufijo
-                    dup_counter = 1
-                    while os.path.exists(out_path):
-                        file_name = f"{stem}_p{page_num}_{img_idx_in_page}_{dup_counter}.{clean_ext}"
-                        out_path = os.path.join(output_dir, file_name)
-                        dup_counter += 1
+                    out_path = get_unique_output_path(os.path.join(output_dir, file_name))
 
                     with open(out_path, "wb") as f_out:
                         f_out.write(clean_bytes)
@@ -161,7 +155,7 @@ def extract_images_from_pdf(
         # Generar archivo ZIP opcional si se solicitaron y se encontraron imágenes
         if create_zip and saved_images:
             zip_filename = f"{stem}_imagenes.zip"
-            zip_path = os.path.join(output_dir, zip_filename)
+            zip_path = get_unique_output_path(os.path.join(output_dir, zip_filename))
             try:
                 with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
                     for img_p in saved_images:

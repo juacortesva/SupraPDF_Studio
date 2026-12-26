@@ -145,7 +145,7 @@ def tool_extract_pdf_pages_to_images(
 
 @register_tool(
     name="ocr_pdf_document",
-    description="Aplica OCR offline con Tesseract para generar un documento PDF con capa de texto buscable.",
+    description="Aplica OCR offline con el motor nativo de Windows (WinRT) para generar un documento PDF con capa de texto buscable.",
     category="ocr",
     parameters={
         "input_pdf": ToolParameter(

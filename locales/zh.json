@@ -510,7 +510,12 @@
       "tooltip_prev_match": "上一个匹配项 (Shift+F3)",
       "tooltip_next_match": "下一个匹配项 (F3 或 回车)",
       "tooltip_close_search": "关闭搜索栏 (Esc)",
-      "ocr_no_doc": "请先打开 PDF 文档以进行文字识别。"
+      "ocr_no_doc": "请先打开 PDF 文档以进行文字识别。",
+      "tooltip_print": "打印文档 (Ctrl+P)",
+      "print_title": "打印",
+      "print_dialog_title": "打印 PDF 文档",
+      "print_no_doc": "请先打开 PDF 文档后再打印。",
+      "print_error": "无法打印该文档。"
     }
   },
   "home": {

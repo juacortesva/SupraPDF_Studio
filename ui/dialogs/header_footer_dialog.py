@@ -16,6 +16,7 @@ import qtawesome as qta
 
 from core.pdf.headers_footers import apply_headers_footers
 from core.i18n import tr
+from utils.helpers import get_unique_output_path
 
 
 class HeaderFooterDialog(QDialog):
@@ -156,7 +157,7 @@ class HeaderFooterDialog(QDialog):
 
         base_dir = os.path.dirname(self.current_pdf)
         stem = os.path.splitext(os.path.basename(self.current_pdf))[0]
-        out_path = os.path.join(base_dir, f"{stem}_paginado.pdf")
+        out_path = get_unique_output_path(os.path.join(base_dir, f"{stem}_paginado.pdf"))
 
         try:
             self.output_pdf = apply_headers_footers(

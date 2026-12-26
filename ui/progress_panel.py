@@ -6,13 +6,15 @@ import os
 import subprocess
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QProgressBar, QPushButton, QSizePolicy, QMessageBox,
-    QMenu
+    QProgressBar, QPushButton, QSizePolicy, QMessageBox
 )
 from PySide6.QtCore import Qt, Signal, QUrl
-from PySide6.QtGui import QDesktopServices, QAction
+from PySide6.QtGui import QDesktopServices
 import qtawesome as qta
-from utils.theme import COLORS, TOOL_COLORS, get_resolved_theme, theme_manager, configure_floating_menu
+from utils.theme import (
+    COLORS, get_resolved_theme, get_theme_tokens, theme_manager, configure_floating_menu
+)
+from utils.tool_catalog import build_continue_menu
 from core.history_repository import history_repo
 from core.pipeline_manager import pipeline_manager
 from core.settings_manager import settings_manager
@@ -38,11 +40,15 @@ class ProgressPanel(QWidget):
         self.update_theme(get_resolved_theme())
 
     def retranslate_ui(self, lang_code: str = None):
-        """Actualiza los textos del panel de progreso al cambiar el idioma."""
+        """Actualiza los textos del panel de progreso y reconstruye el menú de continuidad al cambiar el idioma."""
         self.cancel_btn.setText(tr("buttons.cancel", "Cancelar"))
-        self.btn_open_file.setText(tr("buttons.open_file", "Abrir Archivo"))
+        is_dir = bool(self._output_path and os.path.isdir(self._output_path))
+        self.btn_open_file.setText(
+            tr("buttons.open_folder", "Abrir Carpeta") if is_dir else tr("buttons.open_file", "Abrir Archivo")
+        )
         self.btn_open_folder.setText(tr("buttons.open_folder", "Abrir Carpeta"))
         self.btn_continue.setText(tr("buttons.continue_flow", "Continuar procesando en..."))
+        self._setup_continue_menu()
 
     def update_theme(self, mode: str = None):
         """Actualiza el esquema cromático de la barra de progreso."""
@@ -121,8 +127,11 @@ class ProgressPanel(QWidget):
                     border-color: #22C55E;
                 }}
             """)
-        if hasattr(self, "continue_menu"):
+        if hasattr(self, "continue_menu") and self.continue_menu is not None:
             configure_floating_menu(self.continue_menu)
+            more_menu = getattr(self.continue_menu, "more_menu", None)
+            if more_menu is not None:
+                configure_floating_menu(more_menu)
 
     def _setup_ui(self):
         self.setStyleSheet("""
@@ -293,33 +302,27 @@ class ProgressPanel(QWidget):
         layout.addWidget(self.actions_widget)
 
     def _setup_continue_menu(self):
-        """Crea el menú contextual desplegable con las herramientas de destino para el pipeline."""
-        self.continue_menu = QMenu(self)
-        configure_floating_menu(self.continue_menu)
-
-        targets = [
-            ("editor",       "Editor Visual",     "fa5s.edit",                "#06B6D4"),
-            ("organize",     "Organizar Páginas", "fa5s.th-large",            "#22C55E"),
-            ("compress",     "Comprimir PDF",     "fa5s.compress-arrows-alt", "#22C55E"),
-            ("split",        "Dividir PDF",       "fa5s.cut",                 "#22C55E"),
-            ("security",     "Seguridad",         "fa5s.lock",                "#22C55E"),
-            ("convert",      "Conversiones",      "fa5s.exchange-alt",        "#22C55E"),
-            ("ai_assistant", "Asistente IA",      "fa5s.robot",               "#22C55E"),
-        ]
-
-        for tool_id, label, icon_name, color in targets:
-            action = QAction(qta.icon(icon_name, color=color), label, self)
-            action.triggered.connect(lambda checked, tid=tool_id: self._trigger_pipeline_transfer(tid))
-            self.continue_menu.addAction(action)
-
+        """Crea el menú contextual desplegable unificado (recientes + ...more) para el pipeline."""
+        old_menu = getattr(self, "continue_menu", None)
+        self.continue_menu = build_continue_menu(
+            self,
+            self._trigger_pipeline_transfer,
+            current_tool_id=self.tool_id,
+        )
         self.btn_continue.setMenu(self.continue_menu)
+        if old_menu is not None:
+            old_menu.deleteLater()
 
     def _trigger_pipeline_transfer(self, target_tool_id: str):
         """Envía el archivo activo al PipelineManager para conmutar y cargarlo."""
         if self._output_path and os.path.exists(self._output_path):
             pipeline_manager.transfer_to_tool(target_tool_id, self._output_path)
         else:
-            QMessageBox.warning(self, "Archivo no disponible", "No hay un archivo disponible para transferir.")
+            QMessageBox.warning(
+                self,
+                tr("progress.file_unavailable_title", "Archivo no disponible"),
+                tr("progress.file_unavailable_msg", "No hay un archivo disponible para transferir."),
+            )
 
     def _set_icon(self, icon_name: str, color: str = None):
         try:
@@ -338,20 +341,23 @@ class ProgressPanel(QWidget):
         else:
             self._output_path = None
 
-    def start(self, title: str = "Procesando...", output_path: str = None, input_path: str = None, tool_id: str = None):
+    def start(self, title: str = None, output_path: str = None, input_path: str = None, tool_id: str = None):
         """Muestra el panel e inicia la animación."""
-        if tool_id:
+        if tool_id and tool_id != self.tool_id:
+            self.tool_id = tool_id
+            self._setup_continue_menu()
+        elif tool_id:
             self.tool_id = tool_id
         if input_path:
             self._input_path = input_path
         if output_path:
             self.set_output_path(output_path)
 
+        txt_title = get_theme_tokens().text_primary
         self._set_icon("fa5s.circle-notch", self.accent_color)
-        self.title_label.setText(title)
+        self.title_label.setText(title or tr("progress.processing", "Procesando..."))
         self.title_label.setStyleSheet(
-            "background: transparent; border: none; "
-            "font-size: 10.5pt; font-weight: 600; color: #FFFFFF;"
+            f"background: transparent; border: none; font-size: 10.5pt; font-weight: 600; color: {txt_title};"
         )
         self.progress_bar.setValue(0)
         self.status_label.setText(tr("progress.starting", "Iniciando..."))
@@ -406,6 +412,8 @@ class ProgressPanel(QWidget):
             if self._output_path and os.path.exists(self._output_path):
                 is_dir = os.path.isdir(self._output_path)
                 self.btn_open_file.setText(tr("buttons.open_folder", "Abrir Carpeta") if is_dir else tr("buttons.open_file", "Abrir Archivo"))
+                # Refrescar menú de continuidad con herramientas recientes y estado beta actual
+                self._setup_continue_menu()
                 # Habilitar botón de continuidad para archivos generados
                 self.btn_continue.setVisible(not is_dir)
                 pipeline_manager.set_active_file(self._output_path)
@@ -452,11 +460,11 @@ class ProgressPanel(QWidget):
         """Resetea y oculta el panel."""
         self.setVisible(False)
         self.progress_bar.setValue(0)
+        txt_title = get_theme_tokens().text_primary
         self._set_icon("fa5s.circle-notch", self.accent_color)
         self.title_label.setText(tr("progress.processing", "Procesando..."))
         self.title_label.setStyleSheet(
-            "background: transparent; border: none; "
-            "font-size: 10.5pt; font-weight: 600; color: #FFFFFF;"
+            f"background: transparent; border: none; font-size: 10.5pt; font-weight: 600; color: {txt_title};"
         )
         self.cancel_btn.setVisible(True)
         self.cancel_btn.setEnabled(True)

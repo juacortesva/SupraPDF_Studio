@@ -22,6 +22,7 @@ from typing import Callable
 
 import pymupdf as fitz
 from core.settings_manager import settings_manager
+from utils.helpers import get_unique_output_path
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Constantes
@@ -1560,6 +1561,47 @@ def convert_any_to_pdf(
         return output_path
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def convert_files_to_separate_pdfs(
+    input_files: list[str] | str,
+    output_dir: str,
+    progress_callback: Callable = None,
+    status_callback: Callable = None,
+    margin_mode: str = None,
+    page_size_mode: str = None,
+) -> str:
+    """
+    Convierte cada archivo de `input_files` a su propio PDF individual dentro de `output_dir`
+    (sin comprimir en ZIP), garantizando nombres únicos mediante `get_unique_output_path()`.
+    Retorna `output_dir`.
+    """
+    if isinstance(input_files, str):
+        input_files = [input_files]
+
+    if not input_files:
+        raise ValueError("No se proporcionaron archivos para convertir.")
+
+    os.makedirs(output_dir, exist_ok=True)
+    total = len(input_files)
+    generated: list[str] = []
+
+    for i, fp in enumerate(input_files):
+        name = Path(fp).name
+        _status(status_callback, f"Convirtiendo {i + 1}/{total}: {name}")
+        target_pdf = get_unique_output_path(os.path.join(output_dir, f"{Path(fp).stem}.pdf"))
+        out = convert_any_to_pdf(
+            [fp],
+            target_pdf,
+            margin_mode=margin_mode,
+            page_size_mode=page_size_mode,
+        )
+        generated.append(out)
+        _progress(progress_callback, int((i + 1) / total * 100))
+
+    _progress(progress_callback, 100)
+    _status(status_callback, f"✓ {len(generated)} PDFs individuales generados en: {output_dir}")
+    return output_dir
 
 
 def convert_pdf_to_format(

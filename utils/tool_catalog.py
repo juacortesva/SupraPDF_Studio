@@ -5,10 +5,10 @@ Centraliza iconos, colores, claves i18n, alias legados y etiquetas traducidas
 para su reutilización en HomePanel, HistoryPanel y menús de continuidad.
 """
 
-from typing import Optional
+from typing import Callable, Optional
 
 from core.i18n import tr
-from utils.theme import TOOL_COLORS
+from utils.theme import TOOL_COLORS, get_icon, configure_floating_menu
 
 
 TOOL_ALIASES: dict[str, str] = {
@@ -214,3 +214,129 @@ def get_tool_label(tool_id: Optional[str]) -> str:
     if title_key:
         return tr(title_key, default_title)
     return default_title
+
+
+CONTINUE_EXCLUDED_TOOLS: frozenset[str] = frozenset({"history", "settings", "home", "generic"})
+BETA_TOOLS: frozenset[str] = frozenset({"ocr"})
+DEFAULT_CONTINUE_RECENT_TOOLS: tuple[str, ...] = (
+    "ai_assistant",
+    "viewer",
+    "compress",
+    "image_extractor",
+    "repair",
+)
+
+
+def get_continue_tool_groups(
+    current_tool_id: Optional[str] = None,
+    max_recent: int = 5,
+    recent_tools: Optional[list[str]] = None,
+    enable_beta: Optional[bool] = None,
+) -> tuple[list[str], list[str]]:
+    """
+    Calcula los dos grupos de herramientas compatibles para 'Continuar procesando en...':
+      1. `primary`: hasta `max_recent` (5) herramientas recientes compatibles.
+      2. `more`: el resto de herramientas compatibles para el submenú `...more`.
+
+    Excluye la herramienta actual (`current_tool_id`), `history`, `settings` y respeta
+    `enable_beta_features` para `ocr`.
+    """
+    from core.settings_manager import settings_manager
+
+    excluded_current: Optional[str] = None
+    if current_tool_id:
+        resolved_curr = resolve_tool_id(current_tool_id)
+        if resolved_curr != "generic":
+            excluded_current = resolved_curr
+
+    beta_enabled = (
+        settings_manager.enable_beta_features
+        if enable_beta is None
+        else bool(enable_beta)
+    )
+
+    compatible_all: list[str] = [
+        tid
+        for tid in TOOL_METADATA
+        if tid not in CONTINUE_EXCLUDED_TOOLS
+        and tid != excluded_current
+        and (beta_enabled or tid not in BETA_TOOLS)
+    ]
+    compatible_set = set(compatible_all)
+
+    if recent_tools is None:
+        raw_recent = settings_manager.get("general/recent_tools", None)
+    else:
+        raw_recent = recent_tools
+
+    if not isinstance(raw_recent, (list, tuple)) or len(raw_recent) == 0:
+        raw_recent = DEFAULT_CONTINUE_RECENT_TOOLS
+
+    primary: list[str] = []
+    limit = max(0, int(max_recent))
+    for item in raw_recent:
+        tid = resolve_tool_id(item)
+        if tid in compatible_set and tid not in primary:
+            primary.append(tid)
+            if len(primary) >= limit:
+                break
+
+    if not primary and limit > 0:
+        primary = compatible_all[:limit]
+
+    primary_set = set(primary)
+    more: list[str] = [tid for tid in compatible_all if tid not in primary_set]
+    return primary, more
+
+
+def build_continue_menu(
+    parent,
+    on_select: Callable[[str], None],
+    current_tool_id: Optional[str] = None,
+    max_recent: int = 5,
+    recent_tools: Optional[list[str]] = None,
+    enable_beta: Optional[bool] = None,
+):
+    """
+    Construye un QMenu unificado de continuidad de pipeline con:
+      - Hasta `max_recent` (5) herramientas recientes compatibles en el nivel superior.
+      - El resto de herramientas compatibles agrupadas en el submenú localizado `...more` / `...más`.
+    """
+    from PySide6.QtWidgets import QMenu
+    from PySide6.QtGui import QAction
+
+    menu = QMenu(parent)
+    configure_floating_menu(menu)
+
+    primary, more = get_continue_tool_groups(
+        current_tool_id=current_tool_id,
+        max_recent=max_recent,
+        recent_tools=recent_tools,
+        enable_beta=enable_beta,
+    )
+
+    for tid in primary:
+        meta = get_tool_meta(tid)
+        action = QAction(get_icon(meta["icon"], color=meta["color"]), get_tool_label(tid), menu)
+        action.setData(tid)
+        action.triggered.connect(lambda _checked=False, t=tid: on_select(t))
+        menu.addAction(action)
+
+    if more:
+        menu.addSeparator()
+        more_menu = QMenu(tr("buttons.continue_more", "...más"), menu)
+        more_menu.setObjectName("continue_more_submenu")
+        configure_floating_menu(more_menu)
+        for tid in more:
+            meta = get_tool_meta(tid)
+            action = QAction(get_icon(meta["icon"], color=meta["color"]), get_tool_label(tid), more_menu)
+            action.setData(tid)
+            action.triggered.connect(lambda _checked=False, t=tid: on_select(t))
+            more_menu.addAction(action)
+        more_action = menu.addMenu(more_menu)
+        more_action.setData("__more__")
+        menu.more_menu = more_menu
+    else:
+        menu.more_menu = None
+
+    return menu

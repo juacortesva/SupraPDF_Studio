@@ -83,7 +83,8 @@
     "continue_in": "Continuer dans...",
     "move_up": "Monter",
     "move_down": "Descendre",
-    "refresh": "Actualiser"
+    "refresh": "Actualiser",
+    "continue_more": "...plus"
   },
   "drop_zone": {
     "drag_files": "Glissez vos fichiers ici",
@@ -116,7 +117,9 @@
     "saved_to": "Enregistré sous : {path}",
     "btn_cancel": "Annuler",
     "starting": "Démarrage...",
-    "error": "Erreur lors de l'opération"
+    "error": "Erreur lors de l'opération",
+    "file_unavailable_title": "Fichier indisponible",
+    "file_unavailable_msg": "Aucun fichier disponible pour le transfert."
   },
   "dialogs": {
     "confirm": "Confirmer",
@@ -275,7 +278,13 @@
       "mode_individual": "Extraire chaque page en fichier individuel",
       "output_label": "Nom du fichier de sortie :",
       "msg_no_file": "Sélectionnez d'abord un fichier PDF.",
-      "progress_splitting": "Division du PDF..."
+      "progress_splitting": "Division du PDF...",
+      "file_info_format": "{name}  •  {n} pages  •  {size}",
+      "invalid_file_title": "Fichier invalide",
+      "encrypted_title": "Document protégé",
+      "encrypted_msg": "Le fichier « {name} » est protégé par mot de passe.\n\nPour le diviser, déchiffrez-le d'abord dans l'onglet « Sécurité ».",
+      "invalid_range_title": "Plage invalide",
+      "invalid_range_msg": "La plage de pages est invalide ou vide."
     },
     "compress": {
       "title": "Compresser le PDF",
@@ -408,7 +417,12 @@
       "progress_converting": "Conversion des fichiers en PDF...",
       "progress_exporting": "Exportation du document...",
       "lbl_inline_margin": "Marges (Img → PDF) :",
-      "lbl_inline_page_size": "Format de page :"
+      "lbl_inline_page_size": "Format de page :",
+      "tooltip_remove_file": "Retirer le fichier de la file",
+      "lbl_output_mode": "Mode de sortie :",
+      "output_mode_single": "Un seul PDF consolidé",
+      "output_mode_separate": "PDF individuels",
+      "output_folder_hint_separate": "Un PDF sera généré par fichier dans le dossier de destination"
     },
     "editor": {
       "title": "Éditeur Visuel Interactif",
@@ -426,7 +440,13 @@
       "col_actions": "Actions",
       "tooltip_open": "Ouvrir fichier ou dossier",
       "tooltip_continue": "Continuer traitement dans un autre outil...",
-      "file_not_found": "Le fichier n'existe plus au chemin enregistré."
+      "file_not_found": "Le fichier n'existe plus au chemin enregistré.",
+      "btn_clear": "Effacer l'historique",
+      "ops_registered": "Opérations enregistrées : {n}",
+      "status_completed": "Terminé",
+      "status_failed": "Échec",
+      "clear_confirm_title": "Effacer l'historique",
+      "clear_confirm_msg": "Êtes-vous sûr de vouloir supprimer tous les journaux d'audit ?\nCette action ne supprimera pas vos fichiers sur le disque."
     },
     "ai_assistant": {
       "title": "Assistant IA Hors Ligne",
@@ -754,7 +774,9 @@
     "fmt_number_only": "{page}",
     "msg_load_pdf_first": "Vous devez d'abord charger un PDF dans l'éditeur.",
     "msg_cant_delete_single": "Vous ne pouvez pas supprimer la seule page du document.",
-    "msg_select_png_first": "Sélectionnez une image PNG pour le filigrane."
+    "msg_select_png_first": "Sélectionnez une image PNG pour le filigrane.",
+    "more_tools": "Plus d’outils",
+    "thumbnails_strip": "Miniatures"
   },
   "ai_capabilities": {
     "dialog_title": "Que puis-je faire avec l'Assistant IA ?",

@@ -11,19 +11,24 @@ from PySide6.QtWidgets import (
     QPushButton, QListWidget, QListWidgetItem,
     QMessageBox, QFrame, QScrollArea, QSizePolicy
 )
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, QTimer
 
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
 from ui.output_name_widget import SmartOutputNameWidget
+from ui.panels.convert_panel import QueueFileRowWidget
 from core.merger import merge_pdfs
 from core.settings_manager import settings_manager
 from core.worker import PDFWorker
 from utils.helpers import format_file_size, validate_pdf_file
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
+from utils.theme import (
+    get_icon, TOOL_COLORS, get_accent_button_style,
+    get_resolved_theme, get_theme_tokens, theme_manager
+)
 from core.i18n import tr, i18n
 
 ACCENT = TOOL_COLORS["merge"]  # #22C55E Verde Verdant
+ROLE_FILE_SIZE = Qt.ItemDataRole.UserRole + 1
 
 
 class MergePanel(BasePanel):
@@ -39,13 +44,16 @@ class MergePanel(BasePanel):
 
     def update_theme(self, mode: str = None):
         """Actualiza la apariencia del panel de unión para tema claro y oscuro."""
-        is_dark = get_resolved_theme() == "dark"
-        list_bg = "#242628" if is_dark else "#FFFFFF"
-        list_bdr = "#27272A" if is_dark else "#E2E8F0"
-        list_txt = "#FFFFFF" if is_dark else "#0F172A"
+        resolved = get_resolved_theme() if mode is None else mode
+        tokens = get_theme_tokens(resolved)
+        is_dark = resolved == "dark"
+        list_bg = "#1E1E22" if is_dark else tokens.bg_card
+        list_bdr = tokens.border_subtle if is_dark else "#CBD5E1"
+        item_bg = tokens.bg_card if is_dark else "#F8FAFC"
+        list_txt = tokens.text_primary
         sel_bg = "#133A2E" if is_dark else "#DCFCE7"
-        sel_txt = "#FFFFFF" if is_dark else "#15803D"
-        sep_col = "#27272A" if is_dark else "#E2E8F0"
+        sel_txt = tokens.text_primary if is_dark else "#15803D"
+        sep_col = tokens.border_subtle
 
         if hasattr(self, "sep"):
             self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
@@ -56,10 +64,17 @@ class MergePanel(BasePanel):
                     border: 1px solid {list_bdr};
                     border-radius: 10px;
                     color: {list_txt};
-                    padding: 4px;
+                    padding: 6px;
                 }}
                 QListWidget:focus {{
                     border-color: {ACCENT};
+                }}
+                QListWidget::item {{
+                    background-color: {item_bg};
+                    color: {list_txt};
+                    border-radius: 6px;
+                    padding: 2px 4px;
+                    margin-bottom: 3px;
                 }}
                 QListWidget::item:selected {{
                     background-color: {sel_bg};
@@ -67,15 +82,19 @@ class MergePanel(BasePanel):
                     color: {sel_txt};
                 }}
             """)
+            for i in range(self.file_list.count()):
+                w = self.file_list.itemWidget(self.file_list.item(i))
+                if isinstance(w, QueueFileRowWidget):
+                    w.update_theme(resolved)
         if hasattr(self, "drop_zone") and hasattr(self.drop_zone, "update_theme"):
-            self.drop_zone.update_theme(mode)
-        if hasattr(self, "output_widget") and hasattr(self.output_widget, "update_theme"):
-            self.output_widget.update_theme(mode)
+            self.drop_zone.update_theme(resolved)
+        if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "update_theme"):
+            self.output_name_bar.update_theme(resolved)
         if hasattr(self, "progress_panel") and hasattr(self.progress_panel, "update_theme"):
-            self.progress_panel.update_theme(mode)
+            self.progress_panel.update_theme(resolved)
 
         sq_bg = "#202024" if is_dark else "#F1F5F9"
-        sq_bdr = "#27272A" if is_dark else "#CBD5E1"
+        sq_bdr = tokens.border_subtle if is_dark else "#CBD5E1"
         sq_hov = "#27272A" if is_dark else "#E2E8F0"
         sq_qss = f"""
             QPushButton {{
@@ -98,12 +117,12 @@ class MergePanel(BasePanel):
                 border-color: {sq_bdr};
             }}
         """
-        for btn_attr in ("btn_up", "btn_down", "btn_remove", "btn_clear"):
+        for btn_attr in ("btn_up", "btn_down", "btn_clear"):
             if hasattr(self, btn_attr):
                 getattr(self, btn_attr).setStyleSheet(sq_qss)
         if hasattr(self, "btn_clear"):
             clr_col = "#94A3B8" if is_dark else "#334155"
-            self.btn_clear.setIcon(get_icon("fa5s.times", color=clr_col))
+            self.btn_clear.setIcon(get_icon("fa5s.broom", color=clr_col))
 
     def retranslate_ui(self, lang_code: str = None):
         """Actualiza los textos del panel de unión al cambiar de idioma."""
@@ -112,12 +131,16 @@ class MergePanel(BasePanel):
         self.btn_merge.setText(tr("buttons.merge_documents", "Unir Documentos"))
         self.btn_up.setToolTip(tr("buttons.move_up", "Mover arriba"))
         self.btn_down.setToolTip(tr("buttons.move_down", "Mover abajo"))
-        self.btn_remove.setToolTip(tr("buttons.delete", "Eliminar de la lista"))
-        self.btn_clear.setToolTip(tr("buttons.clear", "Limpiar lista"))
+        self.btn_clear.setToolTip(tr("panels.convert.btn_clear_list", "Limpiar lista"))
         if hasattr(self, "list_label"):
             self.list_label.setText(tr("panels.merge.list_label", "Archivos a unir (arrastra para reordenar):"))
         if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
             self.output_name_bar.lbl_label.setText(tr("panels.merge.output_label", "Nombre del PDF unido:"))
+        if hasattr(self, "file_list"):
+            for i in range(self.file_list.count()):
+                w = self.file_list.itemWidget(self.file_list.item(i))
+                if isinstance(w, QueueFileRowWidget):
+                    w.retranslate_ui()
         self._update_count()
 
     def _setup_ui(self):
@@ -198,9 +221,10 @@ class MergePanel(BasePanel):
             }}
         """)
         self.file_list.currentRowChanged.connect(self._on_selection_changed)
+        self.file_list.model().rowsMoved.connect(self._on_rows_moved)
         list_row.addWidget(self.file_list)
 
-        # Controles de reordenamiento
+        # Controles de reordenamiento y limpieza global
         btn_col = QVBoxLayout()
         btn_col.setSpacing(6)
 
@@ -222,28 +246,17 @@ class MergePanel(BasePanel):
         self.btn_down.clicked.connect(self._move_down)
         self.btn_down.setEnabled(False)
 
-        self.btn_remove = QPushButton()
-        self.btn_remove.setIcon(get_icon("fa5s.trash-alt", color="#EF4444"))
-        self.btn_remove.setIconSize(QSize(16, 16))
-        self.btn_remove.setFixedSize(32, 32)
-        self.btn_remove.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_remove.setObjectName("btn_danger")
-        self.btn_remove.setToolTip(tr("buttons.delete", "Eliminar de la lista"))
-        self.btn_remove.clicked.connect(self._remove_file)
-        self.btn_remove.setEnabled(False)
-
         self.btn_clear = QPushButton()
-        self.btn_clear.setIcon(get_icon("fa5s.times", color="#94A3B8"))
+        self.btn_clear.setIcon(get_icon("fa5s.broom", color="#94A3B8"))
         self.btn_clear.setIconSize(QSize(16, 16))
         self.btn_clear.setFixedSize(32, 32)
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_clear.setToolTip(tr("buttons.clear", "Limpiar lista"))
+        self.btn_clear.setToolTip(tr("panels.convert.btn_clear_list", "Limpiar lista"))
         self.btn_clear.clicked.connect(self._clear_list)
 
         btn_col.addWidget(self.btn_up)
         btn_col.addWidget(self.btn_down)
         btn_col.addSpacing(8)
-        btn_col.addWidget(self.btn_remove)
         btn_col.addWidget(self.btn_clear)
         btn_col.addStretch()
 
@@ -313,17 +326,47 @@ class MergePanel(BasePanel):
             existing = [self.file_list.item(i).data(Qt.ItemDataRole.UserRole)
                         for i in range(self.file_list.count())]
             if fp not in existing:
-                size = os.path.getsize(fp)
-                item = QListWidgetItem(f"{os.path.basename(fp)}  —  {format_file_size(size)}")
-                item.setIcon(get_icon("fa5s.file-pdf", color=ACCENT))
+                size_str = format_file_size(os.path.getsize(fp))
+                item = QListWidgetItem()
                 item.setData(Qt.ItemDataRole.UserRole, fp)
+                item.setData(ROLE_FILE_SIZE, size_str)
                 self.file_list.addItem(item)
+                self._attach_row_widget(item)
 
+        self._update_suggested_output_name()
+        self._update_count()
+        self._on_selection_changed(self.file_list.currentRow())
+
+    def _attach_row_widget(self, item: QListWidgetItem):
+        """Adjunta una fila QueueFileRowWidget con botón × individual al QListWidgetItem."""
+        fp = item.data(Qt.ItemDataRole.UserRole)
+        size_str = item.data(ROLE_FILE_SIZE)
+        if not size_str and fp and os.path.exists(fp):
+            size_str = format_file_size(os.path.getsize(fp))
+            item.setData(ROLE_FILE_SIZE, size_str)
+        item.setSizeHint(QSize(0, 36))
+        row_widget = QueueFileRowWidget(fp, "fa5s.file-pdf", ACCENT, size_str or "", parent=self.file_list)
+        row_widget.btn_remove.clicked.connect(lambda _checked=False, it=item: self._remove_item(it))
+        self.file_list.setItemWidget(item, row_widget)
+
+    def _on_rows_moved(self, *_args):
+        """Reconstruye los widgets de fila tras reordenar por drag-and-drop."""
+        QTimer.singleShot(0, self._rebuild_missing_row_widgets)
+
+    def _rebuild_missing_row_widgets(self):
+        for i in range(self.file_list.count()):
+            item = self.file_list.item(i)
+            if item is not None and self.file_list.itemWidget(item) is None:
+                self._attach_row_widget(item)
+        self._update_suggested_output_name()
+        self._on_selection_changed(self.file_list.currentRow())
+
+    def _update_suggested_output_name(self):
         if self.file_list.count() > 0:
             first_fp = self.file_list.item(0).data(Qt.ItemDataRole.UserRole)
             self.output_name_bar.set_suggested_name(f"{Path(first_fp).stem}_Unido.pdf", ".pdf")
-
-        self._update_count()
+        else:
+            self.output_name_bar.set_suggested_name("Documento_Unido.pdf", ".pdf", force=True)
 
     def _update_count(self):
         count = self.file_list.count()
@@ -333,33 +376,42 @@ class MergePanel(BasePanel):
         has_sel = row >= 0
         self.btn_up.setEnabled(has_sel and row > 0)
         self.btn_down.setEnabled(has_sel and row < self.file_list.count() - 1)
-        self.btn_remove.setEnabled(has_sel)
 
     def _move_up(self):
         row = self.file_list.currentRow()
         if row > 0:
             item = self.file_list.takeItem(row)
             self.file_list.insertItem(row - 1, item)
+            self._attach_row_widget(item)
             self.file_list.setCurrentRow(row - 1)
+            self._update_suggested_output_name()
+            self._on_selection_changed(row - 1)
 
     def _move_down(self):
         row = self.file_list.currentRow()
-        if row < self.file_list.count() - 1:
+        if row >= 0 and row < self.file_list.count() - 1:
             item = self.file_list.takeItem(row)
             self.file_list.insertItem(row + 1, item)
+            self._attach_row_widget(item)
             self.file_list.setCurrentRow(row + 1)
+            self._update_suggested_output_name()
+            self._on_selection_changed(row + 1)
 
-    def _remove_file(self):
-        row = self.file_list.currentRow()
+    def _remove_item(self, item: QListWidgetItem):
+        """Elimina un PDF individual de la lista al pulsar su botón ×."""
+        row = self.file_list.row(item)
         if row >= 0:
             self.file_list.takeItem(row)
+            self._update_suggested_output_name()
             self._update_count()
+            self._on_selection_changed(self.file_list.currentRow())
 
     def _clear_list(self):
         self.file_list.clear()
         self.progress_panel.reset()
         self.output_name_bar.set_suggested_name("Documento_Unido.pdf", ".pdf", force=True)
         self._update_count()
+        self._on_selection_changed(-1)
 
     def _start_merge(self):
         if self.file_list.count() < 2:

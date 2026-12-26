@@ -25,13 +25,14 @@ from PySide6.QtWidgets import (
     QComboBox, QFileDialog, QMessageBox, QFrame,
     QStackedWidget, QTabWidget, QScrollArea,
     QLineEdit, QSlider, QSpinBox, QRadioButton,
-    QButtonGroup, QSplitter, QToolButton,
+    QButtonGroup, QSplitter, QToolButton, QMenu,
     QColorDialog, QCheckBox, QGraphicsView,
     QGraphicsScene, QGraphicsPixmapItem, QGraphicsPathItem,
     QGraphicsTextItem, QGraphicsRectItem, QGraphicsEllipseItem,
-    QGraphicsLineItem, QGraphicsItem, QSizePolicy
+    QGraphicsLineItem, QGraphicsItem, QSizePolicy,
+    QStyledItemDelegate, QStyle
 )
-from PySide6.QtCore import Qt, Signal, QThread, QTimer, QSize, QPointF, QRectF
+from PySide6.QtCore import Qt, Signal, QThread, QTimer, QSize, QPointF, QRectF, QRect
 from PySide6.QtGui import (
     QPixmap, QImage, QIcon, QColor, QPainter, QPen, QBrush,
     QFont, QPainterPath, QGuiApplication
@@ -56,11 +57,289 @@ from ui.canvas_items import (
 from ui.dialogs.signature_dialog import SignatureDialog
 from ui.dialogs.header_footer_dialog import HeaderFooterDialog
 from utils.tooltip import show_message
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
+from utils.theme import (
+    get_icon, TOOL_COLORS, get_accent_button_style,
+    get_resolved_theme, get_theme_tokens, theme_manager,
+    configure_floating_menu
+)
 from core.i18n import tr, i18n
 import pymupdf as fitz
 
-ACCENT = TOOL_COLORS["editor"]  # #06B6D4 Turquesa
+ACCENT = TOOL_COLORS["editor"]  # #22C55E Verde Verdant
+ROLE_THUMB_RAW = Qt.ItemDataRole.UserRole + 2
+
+
+class ThumbnailItemDelegate(QStyledItemDelegate):
+    """Dibuja miniaturas centradas simétricamente con marco de selección ajustado a su proporción real."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._is_dark = get_resolved_theme() == "dark"
+
+    def set_dark(self, is_dark: bool):
+        self._is_dark = is_dark
+
+    @staticmethod
+    def compute_thumb_rect(item_rect: QRect, raw_pix: Optional[QPixmap]) -> QRect:
+        """Calcula el rectángulo centrado simétricamente según la proporción real de la página."""
+        avail = item_rect.adjusted(6, 5, -6, -5)
+        aw = max(24, avail.width())
+        ah = max(24, avail.height())
+        if isinstance(raw_pix, QPixmap) and not raw_pix.isNull() and raw_pix.width() > 0 and raw_pix.height() > 0:
+            scaled_sz = raw_pix.size().scaled(aw, ah, Qt.AspectRatioMode.KeepAspectRatio)
+            w, h = max(16, scaled_sz.width()), max(16, scaled_sz.height())
+        else:
+            # Proporción vertical A4 por defecto antes de cargar
+            ar = 1.35
+            w = aw
+            h = int(round(w * ar))
+            if h > ah:
+                h = ah
+                w = max(16, int(round(h / ar)))
+        tx = item_rect.x() + (item_rect.width() - w) // 2
+        ty = item_rect.y() + (item_rect.height() - h) // 2
+        return QRect(tx, ty, w, h)
+
+    def sizeHint(self, option, index) -> QSize:
+        widget = option.widget
+        vw = widget.viewport().width() if widget is not None and hasattr(widget, "viewport") else 130
+        if vw < 40:
+            vw = 130
+        max_w = max(44, vw - 16)
+        raw_pix = index.data(ROLE_THUMB_RAW)
+        if isinstance(raw_pix, QPixmap) and not raw_pix.isNull() and raw_pix.width() > 0 and raw_pix.height() > 0:
+            ar = max(0.45, min(1.65, raw_pix.height() / raw_pix.width()))
+        else:
+            ar = 1.35
+        h = max(36, int(round(max_w * ar)))
+        return QSize(max(60, vw), h + 14)
+
+    def paint(self, painter: QPainter, option, index):
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+
+        raw_pix = index.data(ROLE_THUMB_RAW)
+        thumb_rect = self.compute_thumb_rect(option.rect, raw_pix)
+
+        if isinstance(raw_pix, QPixmap) and not raw_pix.isNull():
+            scaled = raw_pix.scaled(
+                thumb_rect.size(),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            painter.drawPixmap(thumb_rect, scaled)
+        else:
+            ph_bg = QColor("#27272A") if self._is_dark else QColor("#E2E8F0")
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(ph_bg))
+            painter.drawRoundedRect(thumb_rect, 4, 4)
+
+        # Borde ceñido a la proporción real de la miniatura
+        is_selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        is_hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        if is_selected:
+            painter.setPen(QPen(QColor(ACCENT), 2.5))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(QRectF(thumb_rect).adjusted(-1.5, -1.5, 1.5, 1.5), 5.0, 5.0)
+        elif is_hovered:
+            hov_col = QColor(ACCENT)
+            hov_col.setAlpha(155)
+            painter.setPen(QPen(hov_col, 1.5))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(QRectF(thumb_rect).adjusted(-1.0, -1.0, 1.0, 1.0), 4.5, 4.5)
+        else:
+            bdr_col = QColor("#3F3F46") if self._is_dark else QColor("#CBD5E1")
+            painter.setPen(QPen(bdr_col, 1.0))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(QRectF(thumb_rect), 4.0, 4.0)
+
+        # Badge numérico compacto en la esquina inferior derecha
+        label = str(index.row() + 1)
+        font = QFont("Segoe UI", 8, QFont.Weight.Bold)
+        painter.setFont(font)
+        fm = painter.fontMetrics()
+        badge_w = max(20, fm.horizontalAdvance(label) + 10)
+        badge_h = 18
+        bx = max(thumb_rect.left() + 2, thumb_rect.right() - badge_w - 4)
+        by = max(thumb_rect.top() + 2, thumb_rect.bottom() - badge_h - 4)
+        badge_rect = QRectF(bx, by, badge_w, badge_h)
+
+        painter.setPen(QPen(QColor(ACCENT), 1.0))
+        painter.setBrush(QBrush(QColor(18, 18, 21, 225)))
+        painter.drawRoundedRect(badge_rect, 5.0, 5.0)
+        painter.setPen(QColor("#FFFFFF"))
+        painter.drawText(badge_rect, Qt.AlignmentFlag.AlignCenter, label)
+
+        painter.restore()
+
+
+class VerticalCollapseStrip(QPushButton):
+    """Listón vertical compacto tipo PowerPoint para re-expandir el panel de miniaturas."""
+
+    def __init__(self, label_text: str, parent=None):
+        super().__init__(parent)
+        self._label_text = label_text
+        self._is_dark = get_resolved_theme() == "dark"
+        self._hovered = False
+        self.setFixedWidth(34)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip(label_text)
+
+    def set_label_text(self, text: str):
+        self._label_text = text
+        self.setToolTip(text)
+        self.update()
+
+    def update_theme(self, mode: str):
+        self._is_dark = mode != "light"
+        self.update()
+
+    def enterEvent(self, event):
+        self._hovered = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._hovered = False
+        self.update()
+        super().leaveEvent(event)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+
+        bg = QColor("#18181B") if self._is_dark else QColor("#F1F5F9")
+        if self._hovered:
+            bg = QColor("#202024") if self._is_dark else QColor("#E2E8F0")
+        bdr = QColor(ACCENT) if self._hovered else (QColor("#27272A") if self._is_dark else QColor("#CBD5E1"))
+        txt = QColor("#F8FAFC") if self._is_dark else QColor("#0F172A")
+
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setPen(QPen(bdr, 1.0))
+        painter.setBrush(QBrush(bg))
+        painter.drawRoundedRect(r, 8.0, 8.0)
+
+        # Flecha superior ›
+        chev_font = QFont("Segoe UI", 12, QFont.Weight.Bold)
+        painter.setFont(chev_font)
+        painter.setPen(QColor(ACCENT))
+        painter.drawText(QRectF(0, 8, self.width(), 22), Qt.AlignmentFlag.AlignCenter, "›")
+
+        # Texto rotado verticalmente
+        painter.save()
+        painter.translate(self.width() / 2.0, (self.height() + 26) / 2.0)
+        painter.rotate(-90)
+        lbl_font = QFont("Segoe UI", 8.5, QFont.Weight.DemiBold)
+        painter.setFont(lbl_font)
+        painter.setPen(txt)
+        painter.drawText(QRectF(-90, -12, 180, 24), Qt.AlignmentFlag.AlignCenter, self._label_text)
+        painter.restore()
+        painter.end()
+
+
+def _compose_thumbnail_badge_pixmap(
+    base_pix: Optional[QPixmap],
+    page_num: int,
+    target_w: int = 104,
+    target_h: int = 136,
+    is_dark: bool = True,
+) -> QPixmap:
+    """Compone una miniatura centrada con un badge numérico compacto en la esquina inferior derecha."""
+    canvas = QPixmap(target_w, target_h)
+    canvas.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(canvas)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+
+    if base_pix is not None and not base_pix.isNull():
+        scaled = base_pix.scaled(
+            target_w,
+            target_h,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        px = (target_w - scaled.width()) // 2
+        py = (target_h - scaled.height()) // 2
+        painter.drawPixmap(px, py, scaled)
+        thumb_rect = QRect(px, py, scaled.width(), scaled.height())
+    else:
+        ph_bg = QColor("#27272A") if is_dark else QColor("#E2E8F0")
+        ph_bdr = QColor("#3F3F46") if is_dark else QColor("#CBD5E1")
+        thumb_rect = QRect(6, 4, target_w - 12, target_h - 8)
+        painter.setPen(QPen(ph_bdr, 1))
+        painter.setBrush(QBrush(ph_bg))
+        painter.drawRoundedRect(thumb_rect, 4, 4)
+
+    # Badge numérico en esquina inferior derecha con alto contraste
+    label = str(page_num)
+    font = QFont("Segoe UI", 8, QFont.Weight.Bold)
+    painter.setFont(font)
+    fm = painter.fontMetrics()
+    text_w = fm.horizontalAdvance(label)
+    badge_w = max(20, text_w + 10)
+    badge_h = 18
+    bx = max(2, thumb_rect.right() - badge_w - 4)
+    by = max(2, thumb_rect.bottom() - badge_h - 4)
+    badge_rect = QRectF(bx, by, badge_w, badge_h)
+
+    painter.setPen(QPen(QColor(ACCENT), 1))
+    painter.setBrush(QBrush(QColor(18, 18, 21, 225)))
+    painter.drawRoundedRect(badge_rect, 5, 5)
+    painter.setPen(QColor("#FFFFFF"))
+    painter.drawText(badge_rect, Qt.AlignmentFlag.AlignCenter, label)
+    painter.end()
+    return canvas
+
+
+def _onyx_scrollbar_qss(mode: str) -> str:
+    """Retorna QSS limpio y compacto para barras de desplazamiento con paleta Onyx."""
+    is_light = mode == "light"
+    track = "transparent"
+    handle = "#CBD5E1" if is_light else "#3F3F46"
+    handle_hov = ACCENT
+    return f"""
+        QScrollBar:vertical {{
+            background: {track};
+            width: 7px;
+            margin: 2px 1px 2px 1px;
+            border-radius: 3px;
+        }}
+        QScrollBar::handle:vertical {{
+            background: {handle};
+            min-height: 24px;
+            border-radius: 3px;
+        }}
+        QScrollBar::handle:vertical:hover {{
+            background: {handle_hov};
+        }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{
+            background: none;
+            height: 0px;
+        }}
+        QScrollBar:horizontal {{
+            background: {track};
+            height: 7px;
+            margin: 1px 2px 1px 2px;
+            border-radius: 3px;
+        }}
+        QScrollBar::handle:horizontal {{
+            background: {handle};
+            min-width: 24px;
+            border-radius: 3px;
+        }}
+        QScrollBar::handle:horizontal:hover {{
+            background: {handle_hov};
+        }}
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal,
+        QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{
+            background: none;
+            width: 0px;
+        }}
+    """
 
 ROLE_ITEM_TYPE = Qt.ItemDataRole.UserRole + 1
 
@@ -696,22 +975,19 @@ class PDFGraphicsView(QGraphicsView):
         self.update_theme(get_resolved_theme())
 
     def update_theme(self, mode: str):
-        if mode == "light":
-            self.setStyleSheet(f"""
-                QGraphicsView {{
-                    background-color: #F1F5F9;
-                    border: 1px solid {ACCENT}55;
-                    border-radius: 12px;
-                }}
-            """)
-        else:
-            self.setStyleSheet(f"""
-                QGraphicsView {{
-                    background-color: #111113;
-                    border: 1px solid {ACCENT}55;
-                    border-radius: 12px;
-                }}
-            """)
+        tokens = get_theme_tokens(mode)
+        is_light = mode == "light"
+        bg_col = "#F1F5F9" if is_light else tokens.bg_app
+        bdr_col = "#CBD5E1" if is_light else tokens.border_subtle
+        sb_qss = _onyx_scrollbar_qss(mode)
+        self.setStyleSheet(f"""
+            QGraphicsView {{
+                background-color: {bg_col};
+                border: 1px solid {bdr_col};
+                border-radius: 10px;
+            }}
+            {sb_qss}
+        """)
 
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
@@ -759,6 +1035,10 @@ class EditorPanel(BasePanel):
         self._page_order: list[int] = []
         self._rotations: dict[int, int] = {}
         self._annotations: dict[int, list[dict]] = {}
+        self._raw_thumbs: dict[int, QPixmap] = {}
+        self._last_thumbs_width: int = 160
+        self._thumbs_collapsed: bool = False
+        self._ribbon_entries: list[dict] = []
         self._thumb_thread: Optional[ThumbnailLoaderThread] = None
         self._worker: Optional[PDFWorker] = None
         self._zoom_factor: float = 1.0
@@ -828,6 +1108,11 @@ class EditorPanel(BasePanel):
             self.btn_nav_hf.setToolTip(tr("visual_editor.header_footer", "Encabezados y Numeración..."))
         if hasattr(self, "btn_copy_text"):
             self.btn_copy_text.setToolTip(tr("visual_editor.copy_text", "Copiar texto de la página actual al portapapeles"))
+        if hasattr(self, "thumbs_collapsed_strip"):
+            self.thumbs_collapsed_strip.set_label_text(tr("visual_editor.thumbnails_strip", "Miniaturas"))
+        if hasattr(self, "btn_tools_overflow"):
+            self.btn_tools_overflow.setToolTip(tr("visual_editor.more_tools", "Más herramientas"))
+            self._update_responsive_ribbon()
         if hasattr(self, "btn_zoom_out"):
             self.btn_zoom_out.setToolTip(tr("visual_editor.zoom_out", "Alejar (Zoom Out)"))
         if hasattr(self, "btn_zoom_in"):
@@ -983,116 +1268,158 @@ class EditorPanel(BasePanel):
             self.combo_num_pos.setItemText(4, tr("visual_editor.pos_top_right", "Encabezado (Derecha)"))
 
     def update_theme(self, mode: str):
-        """Actualiza el estilo visual del editor visual según el tema."""
-        if mode == "light":
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #4B5563; background: transparent; border: none;"
+        """Actualiza el estilo visual del editor visual según el tema Onyx."""
+        tokens = get_theme_tokens(mode)
+        is_light = mode == "light"
+        sb_qss = _onyx_scrollbar_qss(mode)
+
+        self.lbl_subtitle.setStyleSheet(
+            f"font-size: 9.5pt; color: {tokens.text_secondary}; background: transparent; border: none;"
+        )
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {tokens.border_subtle}; max-height: 1px; border: none;")
+        if hasattr(self, "lbl_current_page"):
+            self.lbl_current_page.setStyleSheet(
+                f"font-weight: 600; font-size: 9pt; color: {tokens.text_primary}; background: transparent; border: none;"
             )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
-            if hasattr(self, "lbl_current_page"):
-                self.lbl_current_page.setStyleSheet(
-                    "font-weight: 600; font-size: 9pt; color: #111827; background: transparent; border: none;"
-                )
-            if hasattr(self, "lbl_zoom"):
-                self.lbl_zoom.setStyleSheet("color: #4B5563; font-size: 9pt; background: transparent; border: none;")
-            if hasattr(self, "lbl_mode_hint"):
-                self.lbl_mode_hint.setStyleSheet("color: #4B5563; font-size: 8.5pt; background: transparent; border: none;")
-            if hasattr(self, "btn_refresh_preview"):
-                self.btn_refresh_preview.setStyleSheet(f"""
-                    QPushButton {{
-                        background-color: #F1F5F9;
-                        border: 1px solid {ACCENT};
-                        border-radius: 6px;
-                        color: #111827;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 5px 14px;
-                        min-height: 32px;
-                    }}
-                    QPushButton:hover {{
-                        background-color: #E2E8F0;
-                    }}
-                """)
-            if hasattr(self, "thumb_list"):
-                self.thumb_list.setStyleSheet(f"""
-                    QListWidget {{
-                        background-color: #FFFFFF;
-                        border: 1px solid #CBD5E1;
-                        border-radius: 10px;
-                        padding: 6px;
-                    }}
-                    QListWidget::item {{
-                        background-color: #F8FAFC;
-                        color: #111827;
-                        border-radius: 8px;
-                        padding: 6px;
-                        margin-bottom: 4px;
-                    }}
-                    QListWidget::item:selected {{
-                        background-color: #E0F2FE;
-                        color: #0284C7;
-                        border: 2px solid {ACCENT};
-                    }}
-                """)
-        else:
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
+        if hasattr(self, "lbl_zoom"):
+            self.lbl_zoom.setStyleSheet(
+                f"color: {tokens.text_secondary}; font-size: 9pt; background: transparent; border: none;"
             )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-            if hasattr(self, "lbl_current_page"):
-                self.lbl_current_page.setStyleSheet(
-                    "font-weight: 600; font-size: 9pt; color: #FFFFFF; background: transparent; border: none;"
+        if hasattr(self, "lbl_mode_hint"):
+            self.lbl_mode_hint.setStyleSheet(
+                f"color: {tokens.text_secondary}; font-size: 8.5pt; background: transparent; border: none;"
+            )
+        if hasattr(self, "btn_refresh_preview"):
+            ref_bg = "#F1F5F9" if is_light else "#202023"
+            ref_hov = "#E2E8F0" if is_light else "#27272A"
+            self.btn_refresh_preview.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {ref_bg};
+                    border: 1px solid {ACCENT};
+                    border-radius: 6px;
+                    color: {tokens.text_primary};
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 500;
+                    padding: 5px 14px;
+                    min-height: 32px;
+                }}
+                QPushButton:hover {{
+                    background-color: {ref_hov};
+                }}
+            """)
+        if hasattr(self, "editor_splitter"):
+            hdl_col = "#CBD5E1" if is_light else "#27272A"
+            self.editor_splitter.setStyleSheet(f"""
+                QSplitter::handle {{
+                    background-color: {hdl_col};
+                    width: 2px;
+                    margin: 4px 2px;
+                }}
+                QSplitter::handle:hover {{
+                    background-color: {ACCENT};
+                }}
+            """)
+        if hasattr(self, "_outer_scroll"):
+            self._outer_scroll.setStyleSheet(
+                f"QScrollArea {{ background: transparent; border: none; }} {sb_qss}"
+            )
+        if hasattr(self, "_tab_scrolls"):
+            for tsc in self._tab_scrolls:
+                tsc.setStyleSheet(
+                    f"QScrollArea {{ background: transparent; border: none; }} {sb_qss}"
                 )
-            if hasattr(self, "lbl_zoom"):
-                self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 9pt; background: transparent; border: none;")
-            if hasattr(self, "lbl_mode_hint"):
-                self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
-            if hasattr(self, "btn_refresh_preview"):
-                self.btn_refresh_preview.setStyleSheet(f"""
-                    QPushButton {{
-                        background-color: #202023;
-                        border: 1px solid {ACCENT};
-                        border-radius: 6px;
-                        color: #FFFFFF;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 5px 14px;
-                        min-height: 32px;
-                    }}
-                    QPushButton:hover {{
-                        background-color: #27272A;
-                    }}
-                """)
-            if hasattr(self, "thumb_list"):
-                self.thumb_list.setStyleSheet(f"""
-                    QListWidget {{
-                        background-color: #161618;
-                        border: 1px solid #3D3D3F;
-                        border-radius: 10px;
-                        padding: 6px;
-                    }}
-                    QListWidget::item {{
-                        background-color: #242426;
-                        color: #FFFFFF;
-                        border-radius: 8px;
-                        padding: 6px;
-                        margin-bottom: 4px;
-                    }}
-                    QListWidget::item:selected {{
-                        background-color: #12353C;
-                        border: 2px solid {ACCENT};
-                    }}
-                """)
+        if hasattr(self, "tool_tabs"):
+            pane_bg = tokens.bg_card
+            pane_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            tab_bg = "#F1F5F9" if is_light else "#18181B"
+            tab_hov = "#E2E8F0" if is_light else "#27272A"
+            tab_sel_bg = tokens.bg_card if is_light else "#1E1E22"
+            tab_txt = tokens.text_secondary
+            scr_bg = "#F1F5F9" if is_light else "#202023"
+            scr_bdr = "#CBD5E1" if is_light else "#27272A"
+            self.tool_tabs.setStyleSheet(f"""
+                QTabWidget::pane {{
+                    background-color: {pane_bg};
+                    border: 1px solid {pane_bdr};
+                    border-radius: 8px;
+                    top: -1px;
+                }}
+                QTabBar {{
+                    background: transparent;
+                }}
+                QTabBar::tab {{
+                    background-color: {tab_bg};
+                    color: {tab_txt};
+                    border: 1px solid {pane_bdr};
+                    border-bottom: none;
+                    border-top-left-radius: 6px;
+                    border-top-right-radius: 6px;
+                    padding: 5px 6px;
+                    margin-right: 1px;
+                    font-size: 8pt;
+                    font-weight: 500;
+                }}
+                QTabBar::tab:hover {{
+                    background-color: {tab_hov};
+                    color: {tokens.text_primary};
+                }}
+                QTabBar::tab:selected {{
+                    background-color: {tab_sel_bg};
+                    color: {ACCENT};
+                    border-color: {pane_bdr};
+                    border-bottom: 2px solid {ACCENT};
+                    font-weight: 600;
+                }}
+                QTabBar::scroller {{
+                    width: 22px;
+                }}
+                QTabBar QToolButton {{
+                    background-color: {scr_bg};
+                    border: 1px solid {scr_bdr};
+                    border-radius: 4px;
+                    color: {tokens.text_secondary};
+                    margin: 1px;
+                }}
+                QTabBar QToolButton:hover {{
+                    background-color: {tab_hov};
+                    border-color: {ACCENT};
+                    color: {tokens.text_primary};
+                }}
+            """)
+        if hasattr(self, "thumb_list"):
+            tl_bg = tokens.bg_card if is_light else "#18181B"
+            tl_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            self.thumb_list.setStyleSheet(f"""
+                QListWidget {{
+                    background-color: {tl_bg};
+                    border: 1px solid {tl_bdr};
+                    border-radius: 10px;
+                    padding: 4px;
+                }}
+                QListWidget::item {{
+                    background: transparent;
+                    border: none;
+                    padding: 0px;
+                    margin: 0px;
+                }}
+                QListWidget::item:selected {{
+                    background: transparent;
+                    border: none;
+                }}
+                {sb_qss}
+            """)
+        if hasattr(self, "thumb_delegate"):
+            self.thumb_delegate.set_dark(not is_light)
+        if hasattr(self, "thumbs_collapsed_strip"):
+            self.thumbs_collapsed_strip.update_theme(mode)
         if hasattr(self, "canvas_view"):
             self.canvas_view.update_theme(mode)
         if hasattr(self, "_mini_buttons"):
             for b in self._mini_buttons:
                 _apply_mini_btn_style(b)
-        mode_icon_col = "#334155" if mode == "light" else "#ABABAB"
+        mode_icon_col = "#334155" if is_light else "#94A3B8"
         if hasattr(self, "btn_zoom_out"):
             self.btn_zoom_out.setIcon(qta.icon("fa5s.search-minus", color=mode_icon_col))
         if hasattr(self, "btn_zoom_in"):
@@ -1100,8 +1427,13 @@ class EditorPanel(BasePanel):
         if hasattr(self, "btn_zoom_fit"):
             self.btn_zoom_fit.setIcon(qta.icon("fa5s.compress", color=mode_icon_col))
         if hasattr(self, "btn_undo_ann"):
-            undo_col = "#334155" if mode == "light" else "#94A3B8"
+            undo_col = "#334155" if is_light else "#94A3B8"
             self.btn_undo_ann.setIcon(qta.icon("fa5s.undo", color=undo_col))
+        if hasattr(self, "btn_tools_overflow"):
+            self.btn_tools_overflow.setIcon(qta.icon("fa5s.ellipsis-h", color=mode_icon_col))
+            self._update_responsive_ribbon()
+        if hasattr(self, "thumb_list") and self.thumb_list.count() > 0:
+            self._refresh_thumbnail_badges()
 
     def _setup_ui(self):
         outer_layout = QVBoxLayout(self)
@@ -1113,6 +1445,7 @@ class EditorPanel(BasePanel):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self._outer_scroll = scroll
 
         container = QWidget()
         main_layout = QVBoxLayout(container)
@@ -1236,60 +1569,69 @@ class EditorPanel(BasePanel):
         layout.setSpacing(10)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.setStyleSheet(f"QSplitter::handle {{ background-color: {ACCENT}44; width: 2px; }}")
+        self.editor_splitter = splitter
+        self._tab_scrolls: list[QScrollArea] = []
 
         # ══════════════════════════════════════════════════════════════════════
-        # COLUMNA 1: MINIATURAS DE PÁGINAS (Izquierda)
+        # COLUMNA 1: MINIATURAS TIPO POWERPOINT (escalado dinámico + colapsable)
         # ══════════════════════════════════════════════════════════════════════
         left_widget = QWidget()
-        left_widget.setMinimumWidth(130)
-        left_layout = QVBoxLayout(left_widget)
-        left_layout.setContentsMargins(0, 0, 6, 0)
-        left_layout.setSpacing(8)
+        left_widget.setMinimumWidth(34)
+        left_widget.setMaximumWidth(320)
+        self.left_pane = left_widget
+        left_outer = QVBoxLayout(left_widget)
+        left_outer.setContentsMargins(0, 0, 2, 0)
+        left_outer.setSpacing(0)
 
-        top_bar = QHBoxLayout()
+        self.thumbs_expanded_widget = QWidget()
+        self.thumbs_expanded_widget.setMinimumWidth(0)
+        self.thumbs_expanded_widget.setStyleSheet("background: transparent; border: none;")
+        left_layout = QVBoxLayout(self.thumbs_expanded_widget)
+        left_layout.setContentsMargins(0, 0, 2, 0)
+        left_layout.setSpacing(6)
+
         self.lbl_pages_count = QLabel(tr("visual_editor.pages", "PÁGINAS"))
         self.lbl_pages_count.setStyleSheet(
             f"color: {ACCENT}; font-size: 8.5pt; font-weight: 700; background: transparent; border: none;"
         )
-        top_bar.addWidget(self.lbl_pages_count)
-        top_bar.addStretch()
+        left_layout.addWidget(self.lbl_pages_count)
 
-        self.btn_move_up = _mini_btn("fa5s.arrow-up", "Mover arriba", self._move_page_up, ACCENT)
-        self.btn_move_down = _mini_btn("fa5s.arrow-down", "Mover abajo", self._move_page_down, ACCENT)
-        self.btn_rotate_page = _mini_btn("fa5s.redo", "Rotar página 90°", self._rotate_current_page, ACCENT)
-        self.btn_delete_page = _mini_btn("fa5s.trash-alt", "Eliminar página", self._delete_current_page, "#EF4444")
+        page_btns_row = QHBoxLayout()
+        page_btns_row.setContentsMargins(0, 0, 0, 0)
+        page_btns_row.setSpacing(3)
+
+        self.btn_move_up = _mini_btn("fa5s.arrow-up", "Mover arriba", self._move_page_up, ACCENT, size=26)
+        self.btn_move_down = _mini_btn("fa5s.arrow-down", "Mover abajo", self._move_page_down, ACCENT, size=26)
+        self.btn_rotate_page = _mini_btn("fa5s.redo", "Rotar página 90°", self._rotate_current_page, ACCENT, size=26)
+        self.btn_delete_page = _mini_btn("fa5s.trash-alt", "Eliminar página", self._delete_current_page, "#EF4444", size=26)
 
         for b in (self.btn_move_up, self.btn_move_down, self.btn_rotate_page, self.btn_delete_page):
-            top_bar.addWidget(b)
-        left_layout.addLayout(top_bar)
+            page_btns_row.addWidget(b)
+        page_btns_row.addStretch()
+        left_layout.addLayout(page_btns_row)
 
         self.thumb_list = QListWidget()
+        self.thumb_list.setMinimumWidth(0)
         self.thumb_list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
-        self.thumb_list.setIconSize(QSize(115, 150))
-        self.thumb_list.setSpacing(6)
-        self.thumb_list.setStyleSheet(f"""
-            QListWidget {{
-                background-color: #161618;
-                border: 1px solid #3D3D3F;
-                border-radius: 10px;
-                padding: 6px;
-            }}
-            QListWidget::item {{
-                background-color: #242426;
-                color: #FFFFFF;
-                border-radius: 8px;
-                padding: 6px;
-                margin-bottom: 4px;
-            }}
-            QListWidget::item:selected {{
-                background-color: #12353C;
-                border: 2px solid {ACCENT};
-            }}
-        """)
+        self.thumb_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.thumb_list.setUniformItemSizes(False)
+        self.thumb_list.setMouseTracking(True)
+        self.thumb_list.setSpacing(2)
+        self.thumb_delegate = ThumbnailItemDelegate(self.thumb_list)
+        self.thumb_list.setItemDelegate(self.thumb_delegate)
         self.thumb_list.currentRowChanged.connect(self._on_page_selected)
         self.thumb_list.model().rowsMoved.connect(self._on_rows_moved)
         left_layout.addWidget(self.thumb_list)
+
+        self.thumbs_collapsed_strip = VerticalCollapseStrip(
+            tr("visual_editor.thumbnails_strip", "Miniaturas"),
+            parent=left_widget,
+        )
+        self.thumbs_collapsed_strip.clicked.connect(self._expand_thumbnails_pane)
+        self.thumbs_collapsed_strip.hide()
+
+        left_outer.addWidget(self.thumbs_expanded_widget, 1)
+        left_outer.addWidget(self.thumbs_collapsed_strip, 1)
 
         splitter.addWidget(left_widget)
 
@@ -1299,66 +1641,98 @@ class EditorPanel(BasePanel):
         center_widget = QWidget()
         center_layout = QVBoxLayout(center_widget)
         center_layout.setContentsMargins(4, 0, 4, 0)
-        center_layout.setSpacing(8)
+        center_layout.setSpacing(6)
 
-        # Barra superior del visor: Navegación + Modos de lienzo + Acciones de trazo
-        nav_bar = QHBoxLayout()
+        # Barra superior del visor: Cinta responsiva dinámica + botón de desbordamiento (⋯)
+        self._nav_container = QWidget()
+        self._nav_container.setMinimumWidth(0)
+        self._nav_container.setFixedHeight(32)
+        self._nav_container.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self._nav_container.setStyleSheet("background: transparent; border: none;")
+        nav_bar = QHBoxLayout(self._nav_container)
         nav_bar.setContentsMargins(0, 0, 0, 0)
         nav_bar.setSpacing(4)
 
-        self.btn_prev_page = _mini_btn("fa5s.chevron-left", tr("visual_editor.prev_page", "Página anterior"), self._prev_page, ACCENT)
-        self.lbl_current_page = QLabel(tr("visual_editor.fmt_pag_of_total", "Pág. {page}/{total}").format(page=1, total=1))
-        self.lbl_current_page.setStyleSheet(
-            "font-weight: 600; font-size: 8.5pt; color: #FFFFFF; background: transparent; border: none;"
-        )
-        self.btn_next_page = _mini_btn("fa5s.chevron-right", tr("visual_editor.next_page", "Página siguiente"), self._next_page, ACCENT)
-
-        nav_bar.addWidget(self.btn_prev_page)
-        nav_bar.addWidget(self.lbl_current_page)
-        nav_bar.addWidget(self.btn_next_page)
-        nav_bar.addSpacing(6)
-
-        # Modos del lienzo interactivo
         self.canvas_tool_group = QButtonGroup(self)
         self.canvas_tool_group.setExclusive(True)
         canvas_tools = [
-            ("SELECT", "fa5s.mouse-pointer", tr("visual_editor.tool_select", "Modo Selección / Mover (SELECT)")),
-            ("PENCIL", "fa5s.pen",           tr("visual_editor.tool_pencil", "Dibujo Libre con Lápiz (PENCIL)")),
-            ("TEXT",   "fa5s.font",          tr("visual_editor.tool_text", "Insertar Cuadro de Texto Editable (TEXT)")),
-            ("RECT",   "fa5s.vector-square", tr("visual_editor.tool_rect", "Insertar Rectángulo (SHAPE - Rect)")),
-            ("CIRCLE", "fa5s.circle",        tr("visual_editor.tool_circle", "Insertar Círculo (SHAPE - Circle)")),
-            ("LINE",   "fa5s.slash",         tr("visual_editor.tool_line", "Insertar Línea (SHAPE - Line)")),
-            ("ARROW",  "fa5s.arrow-right",   tr("visual_editor.tool_arrow", "Insertar Flecha Vectorial (ARROW)")),
-            ("STAR",   "fa5s.star",          tr("visual_editor.tool_star", "Insertar Estrella Poligonal (STAR)")),
+            ("SELECT", "fa5s.mouse-pointer", "visual_editor.tool_select", "Modo Selección / Mover (SELECT)"),
+            ("PENCIL", "fa5s.pen",           "visual_editor.tool_pencil", "Dibujo Libre con Lápiz (PENCIL)"),
+            ("TEXT",   "fa5s.font",          "visual_editor.tool_text",   "Insertar Cuadro de Texto Editable (TEXT)"),
+            ("RECT",   "fa5s.vector-square", "visual_editor.tool_rect",   "Insertar Rectángulo (SHAPE - Rect)"),
+            ("CIRCLE", "fa5s.circle",        "visual_editor.tool_circle", "Insertar Círculo (SHAPE - Circle)"),
+            ("LINE",   "fa5s.slash",         "visual_editor.tool_line",   "Insertar Línea (SHAPE - Line)"),
+            ("ARROW",  "fa5s.arrow-right",   "visual_editor.tool_arrow",  "Insertar Flecha Vectorial (ARROW)"),
+            ("STAR",   "fa5s.star",          "visual_editor.tool_star",   "Insertar Estrella Poligonal (STAR)"),
         ]
         self._tool_buttons: dict[str, QToolButton] = {}
-        for idx, (mode_key, icon_name, tip) in enumerate(canvas_tools):
-            tbtn = _mini_btn(icon_name, tip, lambda _, m=mode_key: self._set_canvas_tool(m), ACCENT, checkable=True)
+        self._ribbon_entries = []
+        for idx, (mode_key, icon_name, i18n_key, fallback_tip) in enumerate(canvas_tools):
+            cb = lambda _checked=False, m=mode_key: self._set_canvas_tool(m)
+            tbtn = _mini_btn(icon_name, tr(i18n_key, fallback_tip), cb, ACCENT, checkable=True, size=28)
             if idx == 0:
                 tbtn.setChecked(True)
             self.canvas_tool_group.addButton(tbtn, idx)
             self._tool_buttons[mode_key] = tbtn
             nav_bar.addWidget(tbtn)
+            self._ribbon_entries.append({
+                "key": mode_key,
+                "widget": tbtn,
+                "icon": icon_name,
+                "color": ACCENT,
+                "i18n_key": i18n_key,
+                "fallback": fallback_tip,
+                "callback": cb,
+            })
 
-        nav_bar.addSpacing(6)
+        # Acciones rápidas en la misma cinta responsiva (14 herramientas en total)
+        self.btn_toolbar_color = _mini_btn("fa5s.palette", tr("visual_editor.change_color", "Cambiar color de trazo/texto"), self._pick_annotation_color, ACCENT, size=28)
+        self.btn_undo_ann = _mini_btn("fa5s.undo", tr("visual_editor.undo", "Deshacer último elemento"), self._undo_annotation, "#94A3B8", size=28)
+        self.btn_clear_ann = _mini_btn("fa5s.eraser", tr("visual_editor.clear", "Limpiar elementos de la página"), self._clear_page_annotations, "#EF4444", size=28)
+        self.btn_nav_signature = _mini_btn("fa5s.signature", tr("visual_editor.signature", "Firmar Documento..."), self._open_signature_dialog, ACCENT, size=28)
+        self.btn_nav_hf = _mini_btn("fa5s.heading", tr("visual_editor.header_footer", "Encabezados y Numeración..."), self._open_header_footer_dialog, ACCENT, size=28)
+        self.btn_copy_text = _mini_btn("fa5s.copy", tr("visual_editor.copy_text", "Copiar texto de la página actual al portapapeles"), self._copy_page_text, ACCENT, size=28)
 
-        # Botón selector rápido de color en barra superior + grosor rápido
-        self.btn_toolbar_color = _mini_btn("fa5s.palette", tr("visual_editor.change_color", "Cambiar color de trazo/texto"), self._pick_annotation_color, ACCENT)
-        nav_bar.addWidget(self.btn_toolbar_color)
+        extra_entries = [
+            ("COLOR",         self.btn_toolbar_color, "fa5s.palette",   ACCENT,    "visual_editor.change_color",  "Cambiar color de trazo/texto", self._pick_annotation_color),
+            ("UNDO",          self.btn_undo_ann,      "fa5s.undo",      "#94A3B8", "visual_editor.undo",          "Deshacer último elemento", self._undo_annotation),
+            ("CLEAR",         self.btn_clear_ann,     "fa5s.eraser",    "#EF4444", "visual_editor.clear",         "Limpiar elementos de la página", self._clear_page_annotations),
+            ("SIGNATURE",     self.btn_nav_signature, "fa5s.signature", ACCENT,    "visual_editor.signature",     "Firmar Documento...", self._open_signature_dialog),
+            ("HEADER_FOOTER", self.btn_nav_hf,        "fa5s.heading",   ACCENT,    "visual_editor.header_footer", "Encabezados y Numeración...", self._open_header_footer_dialog),
+            ("COPY_TEXT",     self.btn_copy_text,     "fa5s.copy",      ACCENT,    "visual_editor.copy_text",     "Copiar texto de la página actual al portapapeles", self._copy_page_text),
+        ]
+        for key, btn_w, icon_name, col, i18n_key, fallback_tip, cb in extra_entries:
+            nav_bar.addWidget(btn_w)
+            self._ribbon_entries.append({
+                "key": key,
+                "widget": btn_w,
+                "icon": icon_name,
+                "color": col,
+                "i18n_key": i18n_key,
+                "fallback": fallback_tip,
+                "callback": cb,
+            })
 
-        self.btn_undo_ann = _mini_btn("fa5s.undo", tr("visual_editor.undo", "Deshacer último elemento"), self._undo_annotation, "#94A3B8")
-        self.btn_clear_ann = _mini_btn("fa5s.eraser", tr("visual_editor.clear", "Limpiar elementos de la página"), self._clear_page_annotations, "#EF4444")
-        self.btn_nav_signature = _mini_btn("fa5s.signature", tr("visual_editor.signature", "Firmar Documento..."), self._open_signature_dialog, ACCENT)
-        self.btn_nav_hf = _mini_btn("fa5s.heading", tr("visual_editor.header_footer", "Encabezados y Numeración..."), self._open_header_footer_dialog, ACCENT)
-        self.btn_copy_text = _mini_btn("fa5s.copy", tr("visual_editor.copy_text", "Copiar texto de la página actual al portapapeles"), self._copy_page_text, ACCENT)
-        nav_bar.addWidget(self.btn_undo_ann)
-        nav_bar.addWidget(self.btn_clear_ann)
-        nav_bar.addWidget(self.btn_nav_signature)
-        nav_bar.addWidget(self.btn_nav_hf)
-        nav_bar.addWidget(self.btn_copy_text)
+        self.btn_tools_overflow = QToolButton()
+        self.btn_tools_overflow.setIcon(qta.icon("fa5s.ellipsis-h", color="#94A3B8"))
+        self.btn_tools_overflow.setToolTip(tr("visual_editor.more_tools", "Más herramientas"))
+        self.btn_tools_overflow.setFixedSize(28, 28)
+        self.btn_tools_overflow.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_tools_overflow.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        _apply_mini_btn_style(self.btn_tools_overflow)
+        self.tools_overflow_menu = QMenu(self.btn_tools_overflow)
+        self.btn_tools_overflow.setMenu(self.tools_overflow_menu)
+        self.btn_tools_overflow.hide()
 
+        nav_bar.addWidget(self.btn_tools_overflow)
         nav_bar.addStretch()
-        center_layout.addLayout(nav_bar)
+        center_layout.addWidget(self._nav_container)
+
+        self.lbl_mode_hint = QLabel(tr("visual_editor.mode_select", "Modo activo: Seleccionar / Mover elementos"))
+        self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8pt; background: transparent; border: none;")
+        self.lbl_mode_hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.lbl_mode_hint.setMinimumWidth(0)
+        center_layout.addWidget(self.lbl_mode_hint)
 
         # Escena y Vista Gráfica (QGraphicsScene + QGraphicsView)
         self.canvas_scene = PDFGraphicsScene(self)
@@ -1366,31 +1740,39 @@ class EditorPanel(BasePanel):
         self.viewer_label = self.canvas_scene  # Alias de compatibilidad
         center_layout.addWidget(self.canvas_view, 1)
 
-        # Barra inferior del visor: Estado / Zoom / Actualizar
+        # Barra inferior del visor: Paginación compacta (izquierda) + Zoom y Actualizar (derecha)
         preview_bar = QHBoxLayout()
         preview_bar.setContentsMargins(0, 0, 0, 0)
-        preview_bar.setSpacing(6)
-        self.lbl_mode_hint = QLabel(tr("visual_editor.mode_select", "Modo activo: Seleccionar / Mover elementos"))
-        self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
-        self.lbl_mode_hint.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.lbl_mode_hint.setMinimumWidth(0)
-        preview_bar.addWidget(self.lbl_mode_hint)
+        preview_bar.setSpacing(4)
+
+        self.btn_prev_page = _mini_btn("fa5s.chevron-left", tr("visual_editor.prev_page", "Página anterior"), self._prev_page, ACCENT, size=28)
+        self.lbl_current_page = QLabel("1 / 1")
+        self.lbl_current_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_current_page.setMinimumWidth(38)
+        self.lbl_current_page.setStyleSheet(
+            "font-weight: 600; font-size: 8.5pt; color: #FFFFFF; background: transparent; border: none;"
+        )
+        self.btn_next_page = _mini_btn("fa5s.chevron-right", tr("visual_editor.next_page", "Página siguiente"), self._next_page, ACCENT, size=28)
+
+        preview_bar.addWidget(self.btn_prev_page)
+        preview_bar.addWidget(self.lbl_current_page)
+        preview_bar.addWidget(self.btn_next_page)
         preview_bar.addStretch()
 
         # Controles de Zoom
-        self.btn_zoom_out = _mini_btn("fa5s.search-minus", tr("visual_editor.zoom_out", "Alejar (Zoom Out)"), self._zoom_out, "#ABABAB")
+        self.btn_zoom_out = _mini_btn("fa5s.search-minus", tr("visual_editor.zoom_out", "Alejar (Zoom Out)"), self._zoom_out, "#ABABAB", size=28)
         self.lbl_zoom = QLabel("100%")
         self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 8.5pt; background: transparent; border: none;")
         self.lbl_zoom.setFixedWidth(36)
         self.lbl_zoom.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.btn_zoom_in = _mini_btn("fa5s.search-plus", tr("visual_editor.zoom_in", "Acercar (Zoom In)"), self._zoom_in, "#ABABAB")
-        self.btn_zoom_fit = _mini_btn("fa5s.compress", tr("visual_editor.zoom_fit", "Restablecer zoom 100%"), self._zoom_reset, "#ABABAB")
+        self.btn_zoom_in = _mini_btn("fa5s.search-plus", tr("visual_editor.zoom_in", "Acercar (Zoom In)"), self._zoom_in, "#ABABAB", size=28)
+        self.btn_zoom_fit = _mini_btn("fa5s.compress", tr("visual_editor.zoom_fit", "Restablecer zoom 100%"), self._zoom_reset, "#ABABAB", size=28)
 
         preview_bar.addWidget(self.btn_zoom_out)
         preview_bar.addWidget(self.lbl_zoom)
         preview_bar.addWidget(self.btn_zoom_in)
         preview_bar.addWidget(self.btn_zoom_fit)
-        preview_bar.addSpacing(8)
+        preview_bar.addSpacing(4)
 
         self.btn_refresh_preview = QPushButton(tr("visual_editor.btn_refresh_preview", "Actualizar Vista"))
         self.btn_refresh_preview.setIcon(get_icon("fa5s.sync-alt", color=ACCENT))
@@ -1414,7 +1796,8 @@ class EditorPanel(BasePanel):
         self.btn_refresh_preview.clicked.connect(self._render_current_page_preview)
         preview_bar.addWidget(self.btn_refresh_preview)
         center_layout.addLayout(preview_bar)
-        center_widget.setMinimumWidth(340)
+        center_widget.setMinimumWidth(360)
+        self.center_pane = center_widget
 
         splitter.addWidget(center_widget)
 
@@ -1422,10 +1805,11 @@ class EditorPanel(BasePanel):
         # COLUMNA 3: HERRAMIENTAS DE EDICIÓN (Derecha)
         # ══════════════════════════════════════════════════════════════════════
         tools_widget = QWidget()
-        tools_widget.setMinimumWidth(235)
-        tools_widget.setMaximumWidth(320)
+        tools_widget.setMinimumWidth(360)
+        tools_widget.setMaximumWidth(460)
+        self.tools_pane = tools_widget
         tools_layout = QVBoxLayout(tools_widget)
-        tools_layout.setContentsMargins(6, 0, 0, 0)
+        tools_layout.setContentsMargins(8, 0, 4, 0)
         tools_layout.setSpacing(8)
 
         self.tools_title = QLabel(tr("visual_editor.tools_title", "HERRAMIENTAS DE EDICIÓN"))
@@ -1435,23 +1819,15 @@ class EditorPanel(BasePanel):
         tools_layout.addWidget(self.tools_title)
 
         self.tool_tabs = QTabWidget()
-        self.tool_tabs.setStyleSheet(f"""
-            QTabBar::tab {{
-                padding: 7px 9px;
-                font-size: 8.5pt;
-            }}
-            QTabBar::tab:selected {{
-                color: {ACCENT};
-                border-bottom: 2px solid {ACCENT};
-                font-weight: 600;
-            }}
-        """)
+        self.tool_tabs.setIconSize(QSize(12, 12))
+        self.tool_tabs.setElideMode(Qt.TextElideMode.ElideNone)
+        self.tool_tabs.setUsesScrollButtons(True)
 
         # ── TAB 1: LIENZO / DIBUJO INTERACTIVO ──
         tab_ann = QWidget()
         tab_ann_layout = QVBoxLayout(tab_ann)
-        tab_ann_layout.setContentsMargins(8, 12, 8, 8)
-        tab_ann_layout.setSpacing(8)
+        tab_ann_layout.setContentsMargins(12, 12, 14, 12)
+        tab_ann_layout.setSpacing(10)
 
         self.lbl_tool_draw = _label(tr("visual_editor.lbl_draw_tool", "Herramienta de dibujo:"))
         tab_ann_layout.addWidget(self.lbl_tool_draw)
@@ -1517,7 +1893,8 @@ class EditorPanel(BasePanel):
         self.spin_ann_width = QSpinBox()
         self.spin_ann_width.setRange(1, 20)
         self.spin_ann_width.setValue(3)
-        self.slider_ann_width.valueChanged.connect(self.spin_ann_width.setValue)
+        self.spin_ann_width.setMinimumWidth(68)
+        self.slider_ann_width.valueChanged.connect(self._on_stroke_width_slider_changed)
         self.spin_ann_width.valueChanged.connect(self._on_stroke_width_changed)
         width_row.addWidget(self.slider_ann_width, 1)
         width_row.addWidget(self.spin_ann_width)
@@ -1531,6 +1908,7 @@ class EditorPanel(BasePanel):
         self.spin_ann_fontsize = QSpinBox()
         self.spin_ann_fontsize.setRange(8, 72)
         self.spin_ann_fontsize.setValue(16)
+        self.spin_ann_fontsize.setMinimumWidth(68)
         self.spin_ann_fontsize.valueChanged.connect(self._on_font_size_changed)
         txt_row.addWidget(self.ann_text_input, 1)
         txt_row.addWidget(self.spin_ann_fontsize)
@@ -1572,13 +1950,15 @@ class EditorPanel(BasePanel):
         self.btn_save_annotations.clicked.connect(self._save_modified_pdf)
         tab_ann_layout.addWidget(self.btn_save_annotations)
 
-        self.tool_tabs.addTab(tab_ann, get_icon("fa5s.pen-nib", color=ACCENT), tr("visual_editor.tab_canvas", "Lienzo"))
+        scroll_ann = _wrap_tab_scroll(tab_ann)
+        self._tab_scrolls.append(scroll_ann)
+        self.tool_tabs.addTab(scroll_ann, tr("visual_editor.tab_canvas", "Lienzo"))
 
         # ── TAB 2: MARCA DE AGUA ──
         tab_wm = QWidget()
         tab_wm_layout = QVBoxLayout(tab_wm)
-        tab_wm_layout.setContentsMargins(8, 12, 8, 8)
-        tab_wm_layout.setSpacing(8)
+        tab_wm_layout.setContentsMargins(12, 12, 14, 12)
+        tab_wm_layout.setSpacing(10)
 
         self.radio_wm_text = QRadioButton(tr("visual_editor.wm_custom_text", "Texto personalizado"))
         self.radio_wm_text.setChecked(True)
@@ -1654,13 +2034,15 @@ class EditorPanel(BasePanel):
         tab_wm_layout.addStretch()
         tab_wm_layout.addWidget(self.btn_apply_watermark)
 
-        self.tool_tabs.addTab(tab_wm, get_icon("fa5s.tint", color=ACCENT), tr("visual_editor.tab_watermark", "Marca Agua"))
+        scroll_wm = _wrap_tab_scroll(tab_wm)
+        self._tab_scrolls.append(scroll_wm)
+        self.tool_tabs.addTab(scroll_wm, tr("visual_editor.tab_watermark", "Marca Agua"))
 
         # ── TAB 3: FIRMA / ESTAMPAR ──
         tab_sig = QWidget()
         tab_sig_layout = QVBoxLayout(tab_sig)
-        tab_sig_layout.setContentsMargins(8, 12, 8, 8)
-        tab_sig_layout.setSpacing(8)
+        tab_sig_layout.setContentsMargins(12, 12, 14, 12)
+        tab_sig_layout.setSpacing(10)
 
         self.lbl_sig_img = _label(tr("visual_editor.sig_img_label", "Imagen de la firma (.png transparente):"))
         tab_sig_layout.addWidget(self.lbl_sig_img)
@@ -1706,13 +2088,15 @@ class EditorPanel(BasePanel):
         tab_sig_layout.addStretch()
         tab_sig_layout.addWidget(self.btn_apply_signature)
 
-        self.tool_tabs.addTab(tab_sig, get_icon("fa5s.signature", color=ACCENT), tr("visual_editor.tab_signature", "Firma"))
+        scroll_sig = _wrap_tab_scroll(tab_sig)
+        self._tab_scrolls.append(scroll_sig)
+        self.tool_tabs.addTab(scroll_sig, tr("visual_editor.tab_signature", "Firma"))
 
         # ── TAB 4: NUMERACIÓN ──
         tab_num = QWidget()
         tab_num_layout = QVBoxLayout(tab_num)
-        tab_num_layout.setContentsMargins(8, 12, 8, 8)
-        tab_num_layout.setSpacing(8)
+        tab_num_layout.setContentsMargins(12, 12, 14, 12)
+        tab_num_layout.setSpacing(10)
 
         self.lbl_num_fmt = _label(tr("visual_editor.num_fmt_label", "Formato de numeración:"))
         tab_num_layout.addWidget(self.lbl_num_fmt)
@@ -1742,6 +2126,7 @@ class EditorPanel(BasePanel):
         self.spin_num_start = QSpinBox()
         self.spin_num_start.setRange(1, 9999)
         self.spin_num_start.setValue(1)
+        self.spin_num_start.setMinimumWidth(84)
         self.spin_num_start.valueChanged.connect(self._on_tool_input_changed)
         tab_num_layout.addWidget(self.spin_num_start)
 
@@ -1753,25 +2138,134 @@ class EditorPanel(BasePanel):
         tab_num_layout.addStretch()
         tab_num_layout.addWidget(self.btn_apply_numbers)
 
-        self.tool_tabs.addTab(tab_num, get_icon("fa5s.list-ol", color=ACCENT), tr("visual_editor.tab_numbering", "Numeración"))
+        scroll_num = _wrap_tab_scroll(tab_num)
+        self._tab_scrolls.append(scroll_num)
+        self.tool_tabs.addTab(scroll_num, tr("visual_editor.tab_numbering", "Numeración"))
 
         tools_layout.addWidget(self.tool_tabs)
         splitter.addWidget(tools_widget)
 
-        splitter.setSizes([140, 420, 260])
+        splitter.setSizes([155, 505, 365])
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
         splitter.setStretchFactor(2, 0)
         splitter.setCollapsible(0, False)
         splitter.setCollapsible(1, False)
         splitter.setCollapsible(2, False)
+        splitter.splitterMoved.connect(self._on_splitter_moved)
         layout.addWidget(splitter)
 
         self._mini_buttons = [
             self.btn_move_up, self.btn_move_down, self.btn_rotate_page, self.btn_delete_page,
             self.btn_prev_page, self.btn_next_page, self.btn_toolbar_color, self.btn_undo_ann,
-            self.btn_clear_ann, self.btn_zoom_out, self.btn_zoom_in, self.btn_zoom_fit
+            self.btn_clear_ann, self.btn_nav_signature, self.btn_nav_hf, self.btn_copy_text,
+            self.btn_tools_overflow, self.btn_zoom_out, self.btn_zoom_in, self.btn_zoom_fit
         ] + list(self._tool_buttons.values())
+        self._update_responsive_ribbon()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "editor_splitter"):
+            self._sync_thumbnails_layout()
+            self._update_responsive_ribbon()
+
+    def _on_splitter_moved(self, _pos: int = 0, _index: int = 0):
+        if hasattr(self, "left_pane"):
+            self._sync_thumbnails_collapse_state(self.left_pane.width())
+            self._sync_thumbnails_layout()
+        self._update_responsive_ribbon()
+
+    def _sync_thumbnails_collapse_state(self, width: int):
+        """Alterna automáticamente entre el panel de miniaturas y el listón vertical tipo PowerPoint."""
+        if not hasattr(self, "thumbs_expanded_widget") or not hasattr(self, "thumbs_collapsed_strip"):
+            return
+        collapse_threshold = 95
+        if width < collapse_threshold:
+            if not self._thumbs_collapsed:
+                self._thumbs_collapsed = True
+                self.thumbs_expanded_widget.hide()
+                self.thumbs_collapsed_strip.show()
+                sizes = self.editor_splitter.sizes()
+                if len(sizes) == 3 and sizes[0] != 34:
+                    delta = sizes[0] - 34
+                    self.editor_splitter.blockSignals(True)
+                    self.editor_splitter.setSizes([34, max(360, sizes[1] + delta), sizes[2]])
+                    self.editor_splitter.blockSignals(False)
+        else:
+            if self._thumbs_collapsed:
+                self._thumbs_collapsed = False
+                self.thumbs_collapsed_strip.hide()
+                self.thumbs_expanded_widget.show()
+            if width >= 110:
+                self._last_thumbs_width = width
+
+    def _expand_thumbnails_pane(self):
+        """Re-expande el panel de miniaturas desde el listón colapsado a su ancho previo."""
+        if not hasattr(self, "editor_splitter"):
+            return
+        target_w = max(145, min(300, self._last_thumbs_width or 160))
+        self._thumbs_collapsed = False
+        self.thumbs_collapsed_strip.hide()
+        self.thumbs_expanded_widget.show()
+        sizes = self.editor_splitter.sizes()
+        if len(sizes) == 3:
+            delta = target_w - sizes[0]
+            self.editor_splitter.blockSignals(True)
+            self.editor_splitter.setSizes([target_w, max(360, sizes[1] - delta), sizes[2]])
+            self.editor_splitter.blockSignals(False)
+        self._sync_thumbnails_layout()
+        self._update_responsive_ribbon()
+
+    def _sync_thumbnails_layout(self):
+        """Re-escala dinámicamente las miniaturas al cambiar el ancho del panel izquierdo."""
+        if hasattr(self, "thumb_list") and not self._thumbs_collapsed:
+            self.thumb_list.doItemsLayout()
+            self.thumb_list.viewport().update()
+
+    def _update_responsive_ribbon(self, available_width: Optional[int] = None):
+        """Calcula dinámicamente cuántos botones de la cinta caben y mueve solo los desbordados a ⋯."""
+        if not hasattr(self, "_ribbon_entries") or not self._ribbon_entries or not hasattr(self, "tools_overflow_menu"):
+            return
+        if available_width is None:
+            avail_w = (self.center_pane.width() - 8) if hasattr(self, "center_pane") else 0
+            if avail_w <= 0:
+                avail_w = 352
+        else:
+            avail_w = max(0, int(available_width))
+
+        total = len(self._ribbon_entries)
+        btn_w = 28
+        spacing = 4
+        step = btn_w + spacing
+        full_width = total * btn_w + max(0, total - 1) * spacing
+
+        menu = self.tools_overflow_menu
+        menu.clear()
+
+        if avail_w >= full_width:
+            for entry in self._ribbon_entries:
+                entry["widget"].setVisible(True)
+            self.btn_tools_overflow.setVisible(False)
+            return
+
+        # Reservar espacio para el botón de desbordamiento (⋯)
+        usable = max(0, avail_w - (btn_w + spacing))
+        n_vis = max(1, min(total - 1, (usable + spacing) // step))
+
+        for idx, entry in enumerate(self._ribbon_entries):
+            entry["widget"].setVisible(idx < n_vis)
+
+        configure_floating_menu(menu)
+        is_light = get_resolved_theme() == "light"
+        for entry in self._ribbon_entries[n_vis:]:
+            col = "#334155" if (is_light and entry["color"] == "#94A3B8") else entry["color"]
+            act = menu.addAction(
+                get_icon(entry["icon"], color=col),
+                tr(entry["i18n_key"], entry["fallback"]),
+            )
+            act.setData(entry["key"])
+            act.triggered.connect(entry["callback"])
+        self.btn_tools_overflow.setVisible(True)
 
     # ──────────────────────────────────────────────────────────────────────────
     # GESTIÓN DE HERRAMIENTAS DE DIBUJO EN QGRAPHICSSCENE
@@ -1889,15 +2383,31 @@ class EditorPanel(BasePanel):
                 p.setColor(col)
                 item.setPen(p)
 
-    def _on_stroke_width_changed(self, value: int):
+    def _apply_stroke_width(self, value: int):
         self.canvas_scene.stroke_width = value
-        if self.slider_ann_width.value() != value:
-            self.slider_ann_width.setValue(value)
         for item in self.canvas_scene.selectedItems():
             if hasattr(item, "pen") and hasattr(item, "setPen"):
                 p = item.pen()
                 p.setWidthF(float(value))
                 item.setPen(p)
+
+    def _on_stroke_width_slider_changed(self, value: int):
+        if self.spin_ann_width.value() != value:
+            self.spin_ann_width.blockSignals(True)
+            try:
+                self.spin_ann_width.setValue(value)
+            finally:
+                self.spin_ann_width.blockSignals(False)
+        self._apply_stroke_width(value)
+
+    def _on_stroke_width_changed(self, value: int):
+        if self.slider_ann_width.value() != value:
+            self.slider_ann_width.blockSignals(True)
+            try:
+                self.slider_ann_width.setValue(value)
+            finally:
+                self.slider_ann_width.blockSignals(False)
+        self._apply_stroke_width(value)
 
     def _on_font_size_changed(self, value: int):
         self.canvas_scene.font_size = value
@@ -1978,18 +2488,23 @@ class EditorPanel(BasePanel):
         self.view_stack.setCurrentIndex(1)
         self._start_async_thumbnail_loading()
         self._render_current_page_preview(reload_scene_items=True)
+        QTimer.singleShot(0, self._update_responsive_ribbon)
 
     def _start_async_thumbnail_loading(self):
         if self._thumb_thread and self._thumb_thread.isRunning():
             self._thumb_thread.cancel()
             self._thumb_thread.wait(1000)
 
+        self._raw_thumbs.clear()
         self.thumb_list.clear()
+        is_dark = get_resolved_theme() == "dark"
 
         for i, orig_idx in enumerate(self._page_order):
-            item = QListWidgetItem(f"Página {i + 1}")
+            item = QListWidgetItem("")
             item.setData(Qt.ItemDataRole.UserRole, orig_idx)
-            item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            item.setData(ROLE_THUMB_RAW, None)
+            item.setToolTip(f"{tr('visual_editor.pages', 'Página')} {i + 1}")
+            item.setIcon(QIcon(_compose_thumbnail_badge_pixmap(None, i + 1, is_dark=is_dark)))
             self.thumb_list.addItem(item)
 
         if self.thumb_list.count() > 0:
@@ -1997,17 +2512,37 @@ class EditorPanel(BasePanel):
             self.thumb_list.setCurrentRow(0)
             self.thumb_list.blockSignals(False)
 
-        self._thumb_thread = ThumbnailLoaderThread(self._current_file, self._page_order)
+        self._thumb_thread = ThumbnailLoaderThread(self._current_file, self._page_order, target_width=240)
         self._thumb_thread.thumbnail_ready.connect(self._on_thumbnail_ready)
         self._thumb_thread.start()
+        self._sync_thumbnails_layout()
+
+    def _refresh_thumbnail_badges(self):
+        """Actualiza el badge numérico (1, 2, ...) y la geometría de miniaturas tras reordenar o cambiar tema."""
+        is_dark = get_resolved_theme() == "dark"
+        for row in range(self.thumb_list.count()):
+            item = self.thumb_list.item(row)
+            if item is None:
+                continue
+            orig_idx = item.data(Qt.ItemDataRole.UserRole)
+            raw_pix = self._raw_thumbs.get(orig_idx)
+            item.setText("")
+            item.setData(ROLE_THUMB_RAW, raw_pix)
+            item.setToolTip(f"{tr('visual_editor.pages', 'Página')} {row + 1}")
+            item.setIcon(QIcon(_compose_thumbnail_badge_pixmap(raw_pix, row + 1, is_dark=is_dark)))
+        self._sync_thumbnails_layout()
 
     def _on_thumbnail_ready(self, page_index: int, image: QImage):
+        raw_pix = QPixmap.fromImage(image)
+        self._raw_thumbs[page_index] = raw_pix
+        is_dark = get_resolved_theme() == "dark"
         for row in range(self.thumb_list.count()):
             item = self.thumb_list.item(row)
             if item.data(Qt.ItemDataRole.UserRole) == page_index:
-                pix = QPixmap.fromImage(image)
-                item.setIcon(QIcon(pix))
+                item.setData(ROLE_THUMB_RAW, raw_pix)
+                item.setIcon(QIcon(_compose_thumbnail_badge_pixmap(raw_pix, row + 1, is_dark=is_dark)))
                 break
+        self._sync_thumbnails_layout()
 
     # ──────────────────────────────────────────────────────────────────────────
     # RENDERIZADO DEL VISOR CENTRAL HD (150 DPI)
@@ -2024,7 +2559,7 @@ class EditorPanel(BasePanel):
         orig_idx = self._page_order[self._current_page_idx]
         rot_offset = self._rotations.get(self._current_page_idx, 0)
 
-        self.lbl_current_page.setText(f"Pág. {self._current_page_idx + 1} / {total}")
+        self.lbl_current_page.setText(f"{self._current_page_idx + 1} / {total}")
         self.btn_prev_page.setEnabled(self._current_page_idx > 0)
         self.btn_next_page.setEnabled(self._current_page_idx < total - 1)
 
@@ -2101,6 +2636,7 @@ class EditorPanel(BasePanel):
             new_order.append(self.thumb_list.item(i).data(Qt.ItemDataRole.UserRole))
         self._page_order = new_order
         self._current_page_idx = self.thumb_list.currentRow()
+        self._refresh_thumbnail_badges()
         self._render_current_page_preview(reload_scene_items=True)
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -2145,6 +2681,7 @@ class EditorPanel(BasePanel):
                 self._annotations.get(row, []),
             )
             self.thumb_list.setCurrentRow(row - 1)
+            self._refresh_thumbnail_badges()
             self._render_current_page_preview(reload_scene_items=True)
 
     def _move_page_down(self):
@@ -2159,6 +2696,7 @@ class EditorPanel(BasePanel):
                 self._annotations.get(row, []),
             )
             self.thumb_list.setCurrentRow(row + 1)
+            self._refresh_thumbnail_badges()
             self._render_current_page_preview(reload_scene_items=True)
 
     def _rotate_current_page(self):
@@ -2179,6 +2717,7 @@ class EditorPanel(BasePanel):
             self._current_page_idx = min(row, len(self._page_order) - 1)
             self.thumb_list.setCurrentRow(self._current_page_idx)
             self.lbl_pages_count.setText(f"PÁGINAS ({len(self._page_order)})")
+            self._refresh_thumbnail_badges()
             self._render_current_page_preview(reload_scene_items=True)
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -2372,38 +2911,58 @@ def _apply_mini_btn_style(btn: QToolButton):
                 background-color: #E2E8F0;
             }}
             QToolButton:checked {{
-                background-color: #E0F2FE;
+                background-color: #DCFCE7;
                 border: 1.5px solid {ACCENT};
+            }}
+            QToolButton::menu-indicator {{
+                image: none;
+                width: 0px;
             }}
         """)
     else:
         btn.setStyleSheet(f"""
             QToolButton {{
-                background-color: #2C2C2E;
-                border: 1px solid #3D3D3F;
+                background-color: #202023;
+                border: 1px solid #27272A;
                 border-radius: 6px;
             }}
             QToolButton:hover {{
                 border-color: {ACCENT};
-                background-color: #3A3A3C;
+                background-color: #27272A;
             }}
             QToolButton:checked {{
-                background-color: #12353C;
+                background-color: #143D2A;
                 border: 1.5px solid {ACCENT};
+            }}
+            QToolButton::menu-indicator {{
+                image: none;
+                width: 0px;
             }}
         """)
 
 
-def _mini_btn(icon_name: str, tooltip: str, slot, color: str = "#FFFFFF", checkable: bool = False) -> QToolButton:
+def _mini_btn(icon_name: str, tooltip: str, slot, color: str = "#FFFFFF", checkable: bool = False, size: int = 30) -> QToolButton:
     btn = QToolButton()
     btn.setIcon(qta.icon(icon_name, color=color))
     btn.setToolTip(tooltip)
-    btn.setFixedSize(30, 30)
+    btn.setFixedSize(size, size)
     btn.setCheckable(checkable)
     btn.setCursor(Qt.CursorShape.PointingHandCursor)
     _apply_mini_btn_style(btn)
     btn.clicked.connect(slot)
     return btn
+
+
+def _wrap_tab_scroll(content: QWidget) -> QScrollArea:
+    """Envuelve el contenido interno de una pestaña de herramientas en un QScrollArea limpio."""
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+    scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+    scroll.setWidget(content)
+    return scroll
 
 
 def _label(text: str) -> QLabel:

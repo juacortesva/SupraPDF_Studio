@@ -1,7 +1,7 @@
 # Matriz de Especificación de Requisitos de Software (SRS) — SupraPDF Studio
 
 **Documento:** Especificación Formal de Requisitos (SRS)  
-**Versión del Producto:** 1.1.0 Onyx  
+**Versión del Producto:** 1.1.1 Onyx  
 **Licencia:** GNU AGPL-3.0-only (ver [ADR-023](adr/ADR-023-migracion-licencia-agpl-3.0-y-telemetria-instalador.md))  
 **Fecha de Consolidación:** Octubre 2026  
 **Clasificación:** Ingeniería de Software & Auditoría Técnica  

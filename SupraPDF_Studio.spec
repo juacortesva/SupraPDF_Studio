@@ -78,6 +78,7 @@ hiddenimports = [
     'PySide6.QtWidgets',
     'PySide6.QtPdf',
     'PySide6.QtPdfWidgets',
+    'PySide6.QtPrintSupport',
 
     # Iconos vectoriales
     'qtawesome',
@@ -115,7 +116,8 @@ hiddenimports = [
     'core.nlu_engine',
     'core.nlu_agent',
     'core.history_repository',
-    'core.chat_repository',
+    'core.history.chat_repository',
+    'core.database.chat_repository',
     'core.pipeline_manager',
     'core.editor',
     'core.converter',

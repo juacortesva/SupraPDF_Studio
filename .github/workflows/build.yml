@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# Mitigación preventiva ante la deprecación de Node.js 20 en GitHub Actions runners
+# sin alterar versiones mayores de actions de terceros sin prueba previa en runner.
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   build:
     name: Build Standalone Windows Executable
@@ -53,7 +58,7 @@ jobs:
           name: SupraPDF_Studio_Windows_x64
           path: |
             dist/SupraPDF_Studio_Windows_x64.zip
-            installer/Output/SupraPDF_Studio_Setup_v1.0.0.exe
+            installer/Output/SupraPDF_Studio_Setup_*.exe
           retention-days: 14
 
       - name: Create GitHub Release
@@ -61,7 +66,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            installer/Output/SupraPDF_Studio_Setup_v1.0.0.exe
+            installer/Output/SupraPDF_Studio_Setup_*.exe
             dist/SupraPDF_Studio_Windows_x64.zip
             dist/SupraPDF_Studio/SupraPDF_Studio.exe
           generate_release_notes: true

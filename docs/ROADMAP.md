@@ -19,7 +19,7 @@ Este documento establece el mapa de evolución técnica y estratégica de **Supr
 | **v1.0.3** | Verdant Mainline | **Completado (100%)** | Hotfix de producción: Hit-testing High-DPI en portátiles, selectores seguros y editor 768p. |
 | **v1.1.0** | **Onyx (2026)** | **Completado (100%)** | **Evolución mayor integral (15 módulos + 1 Beta):** Visor nativo, Extracción lossless, Reparación PDF de 1er nivel, i18n total en 6 idiomas, Herramientas Recientes dinámicas y paleta Onyx. |
 | **v1.1.1** | **Onyx (Oleada A)** | **Completado (100% — publicado, 25/12/2026)** | Migración legal `GNU AGPL-3.0-only` (`ADR-023`), estabilidad de rotación y `QPdfSearchModel` en `ViewerPanel` (`#13`), adjuntos acumulativos en `AIChatPanel` (`#15`), `Recent Activity` + `utils/tool_catalog.py` + `QMessageBox` en tema claro (`#17`), limpieza de Tesseract (`284 passed, 0 failed`), release `Latest` y web `https://suprapdf.studio`. |
-| **v1.1.2** | Onyx (Oleada B) | *En curso (B0–B3.7 completados; resta Lote B4)* | B0–B3.7 integrados en `master` (`a56247c`, `316 passed`): impresión Visor, miniaturas, anti-sobrescritura, Settings/Onyx/flechas PNG, Conversiones, Unir, Editor responsivo/miniaturas PowerPoint, Dividir, Historial, aislamiento `pytest` y WinGet PR `#517605` aprobado. Pendiente Lote B4 (`Limpiar Historial`, `#16` chats colapsables, residuos i18n). |
+| **v1.1.2** | **Onyx (Oleada B)** | **Completado (100% — 26/12/2026)** | Cierre integral de Oleada B (B0–B4.5, `334 passed, 0 failed`): impresión y miniaturas en Visor, anti-sobrescritura, Settings/Onyx/flechas PNG, Conversiones, Unir, Editor responsivo/miniaturas PowerPoint, Dividir, Historial (incl. fix real de `Limpiar Historial`), `#16` chats colapsables en `AIChatPanel`, `AIHelpDialog` Onyx, optimización de cambio de tema (`~1.2 s` / `~0.4 s`), arranque en modo claro de `HomePanel`, buscador global i18n, `OnyxComboPopup` vectorial y aislamiento `pytest`. |
 | **v1.2.0** | *(por definir)* | *Planificado (Mediano plazo)* | Refactor de Visor/Editor y Organizar PDF (`#8`, `#9`, `#10`, `#11`, `#12`, `#20`), PNG con fondo negro en Editor Visual, cuadrícula visual compartida Dividir/Organizar, optimización de apertura de `HistoryPanel` (~1 s) y evolución core (OCR offline, PAdES, Desktop Search, PDF/A). |
 | **Largo plazo** | — | *Evaluación estratégica* | Evaluar reescribir la app en otro lenguaje para optimizar rendimiento (`#19`). |
 | **v2.0.0** | — | *Futuro* | Motor híbrido de maquetación avanzada, sincronización P2P local cifrada y plugins offline sandboxed. |
@@ -53,11 +53,11 @@ El ciclo de desarrollo de **SupraPDF Studio 1.1.0 Onyx** ha sido ejecutado satis
 - [x] **#17** `Recent Activity` en `HomePanel` alineado con `HistoryRepository` + `utils/tool_catalog.py` + contraste `QMessageBox` en tema claro.
 - [x] **#18** Auditoría y migración legal de librerías, binarios y recursos (migrado de MIT a **`GNU AGPL-3.0-only`**, `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`).
 
-### 3.2 Corto Plazo — Oleada B (`v1.1.2`)
+### 3.2 Corto Plazo — Oleada B (`v1.1.2 "Onyx"`, 26 de Diciembre de 2026 — Completado 100%)
 
-#### Completados en B0–B3.7 (integrados en `master` hasta `a56247c`)
+#### Completados en B0–B3.7 (integrados en `master` hasta `4b6b746`)
 - [x] **B0 (`c0e4f98`)** CI, Inno Setup (`ChineseSimplified`), `hiddenimports` en `SupraPDF_Studio.spec` y glob de artefactos.
-- [x] **`fix/pytest-qt-hangs` (`b2a1c1d`) + aislamiento BD (`d1978f4`)** `QT_QPA_PLATFORM=offscreen`, teardown determinista Qt y aislamiento `autouse=True` de `settings_manager` e `history_repo` en `tests/conftest.py` (`316 passed, 0 failed`).
+- [x] **`fix/pytest-qt-hangs` (`b2a1c1d`) + aislamiento BD (`d1978f4`)** `QT_QPA_PLATFORM=offscreen`, teardown determinista Qt y aislamiento `autouse=True` de `settings_manager` e `history_repo` en `tests/conftest.py`.
 - [x] **#1** Impresión directa desde el Visor PDF (`QtPrintSupport`, Lote B1 `51d7c21`).
 - [x] **#2** Miniaturas progresivas con fondo blanco y relación de aspecto preservada en `ViewerPanel` (Lotes B1/B2.6 `51d7c21`, `f979d5a`).
 - [x] **#3** Carpeta predeterminada de entrada en `SettingsPanel` con persistencia inmediata y autoguardado (Lotes B2/B2.5 `900eb90`, `4c474dc`).
@@ -70,10 +70,11 @@ El ciclo de desarrollo de **SupraPDF Studio 1.1.0 Onyx** ha sido ejecutado satis
 - [x] **Extra ecosistema:** PR `#517605` en `microsoft/winget-pkgs` (`JuanCortes.SupraPDFStudio` v1.1.1, `License: AGPL-3.0`) **aprobado** y opción WinGet añadida en `/descargas/` de `suprapdf-studio-web`.
 - [x] **Limpieza residual de Tesseract:** Strings obsoletos retirados en visor y herramientas de imagen (Lote B1 `25504a1`).
 
-#### Abiertos para Lote B4 (cierre de `v1.1.2`)
-- [ ] **Bug `Limpiar Historial`:** Corregir el botón `Limpiar Historial` en `HistoryPanel` que actualmente no elimina los registros visibles/persistidos.
-- [ ] **#16** Contraer/mostrar panel lateral de Chats en *AI Assistant* (`_toggle_threads_panel` en `AIChatPanel`).
-- [ ] **Residuos i18n:** Barrido final de cadenas residuales pendientes en paneles/diálogos para mantener 100% de paridad en los 6 idiomas.
+#### Completados en Lote B4–B4.5 (cierre de `v1.1.2`, rama `fix/wave-b4-final-polish`, `334 passed, 0 failed`)
+- [x] **Bug `Limpiar Historial`:** Corregido el botón `Limpiar Historial` en `HistoryPanel` / `HistoryRepository` (borrado real en SQLite + refresco inmediato).
+- [x] **#16** Panel lateral de Chats colapsable en `AIChatPanel` (toggle izquierdo, botones superiores solo-icono con tooltips localizados, elisión responsiva con `…` y tooltip completo, y burbuja de bienvenida con tema en caliente).
+- [x] **Residuos i18n y arranque:** Paridad al 100% en los 6 idiomas y placeholder del buscador global traducido desde el arranque (`tr("header.search_placeholder", ...)`).
+- [x] **Pulido B4.1–B4.5:** `AIHelpDialog` con checkbox transparente y contraste Onyx; rendimiento de cambio de tema optimizado (`~7.1–9.7 s` → `~1.2 s` con 7 paneles / `~0.4 s` en arranque fresco: `Fusion` único, fix fuga `QMenu` en `HistoryPanel`, `_theme_dirty` en `BasePanel`, caché QSS/iconos y suspensión de event filters); arranque en modo claro de `HomePanel` (`update_theme` inicial, saludo limpio y frase ámbar quemado `#B45309`); y nuevo `OnyxComboPopup` vectorial (`8 px` antialiasing, separación `4 px`, sin `setMask` ni bordes dobles) con `QComboBox::drop-down` transparente continuo.
 
 ### 3.3 Pendientes — Mediano Plazo (`v1.2.0` — Refactor de Visor/Editor, Organizar PDF y Calidad)
 - [ ] **#8** Rediseñar Organizar PDF (drag-and-drop visual para mover y eliminar páginas).

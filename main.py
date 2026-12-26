@@ -1,5 +1,5 @@
 """
-SupraPDF Studio - Punto de entrada principal (v1.1.1 Onyx)
+SupraPDF Studio - Punto de entrada principal (v1.1.2 Onyx)
 """
 import sys
 import os
@@ -83,7 +83,7 @@ def _create_splash_screen() -> QSplashScreen:
     font_title = QFont("Segoe UI", 16, QFont.Weight.Bold)
     painter.setFont(font_title)
     painter.setPen(QColor("#FFFFFF"))
-    painter.drawText(118, 112, "SupraPDF Onyx v1.1.1")
+    painter.drawText(118, 112, "SupraPDF Onyx v1.1.2")
 
     font_sub = QFont("Segoe UI", 9, QFont.Weight.DemiBold)
     painter.setFont(font_sub)

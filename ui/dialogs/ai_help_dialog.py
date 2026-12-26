@@ -141,18 +141,21 @@ class AIHelpDialog(QDialog):
         root.addLayout(head)
 
         # Separador
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-        root.addWidget(sep)
+        self.sep = QFrame()
+        self.sep.setFrameShape(QFrame.Shape.HLine)
+        self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
+        root.addWidget(self.sep)
 
         # Área de tarjetas de capacidades con scroll suave
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setStyleSheet("background: transparent; border: none;")
+        if scroll.viewport() is not None:
+            scroll.viewport().setStyleSheet("background: transparent; border: none;")
 
         card_container = QWidget()
+        card_container.setStyleSheet("background: transparent; border: none;")
         card_layout = QVBoxLayout(card_container)
         card_layout.setContentsMargins(0, 4, 0, 4)
         card_layout.setSpacing(10)
@@ -223,16 +226,6 @@ class AIHelpDialog(QDialog):
 
         self.chk_dont_show = QCheckBox(tr("ai_capabilities.chk_dont_show", "No volver a mostrar este mensaje al iniciar"))
         self.chk_dont_show.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.chk_dont_show.setStyleSheet("""
-            QCheckBox {
-                color: #94A3B8;
-                font-size: 8.5pt;
-            }
-            QCheckBox::indicator {
-                width: 16px;
-                height: 16px;
-            }
-        """)
         # Si ya estaba configurado para no mostrar, reflejar en el checkbox
         self.chk_dont_show.setChecked(not should_show_ai_onboarding())
 
@@ -284,11 +277,44 @@ class AIHelpDialog(QDialog):
 
     def _apply_theme(self):
         mode = get_resolved_theme()
-        bg_dlg = "#121215" if mode == "dark" else "#FFFFFF"
+        is_light = mode == "light"
+        bg_dlg = "#FFFFFF" if is_light else "#121215"
+        title_col = "#0F172A" if is_light else "#FFFFFF"
+        sep_col = "#E2E8F0" if is_light else "#27272A"
+        chk_txt = "#475569" if is_light else "#94A3B8"
+        chk_bdr = "#CBD5E1" if is_light else "#3F3F46"
+        chk_bg = "#FFFFFF" if is_light else "#18181B"
+
         self.setStyleSheet(f"QDialog {{ background-color: {bg_dlg}; }}")
-        if mode == "light":
-            self.lbl_head_title.setStyleSheet("font-size: 14pt; font-weight: 700; color: #0F172A; background: transparent; border: none;")
-            self.chk_dont_show.setStyleSheet("color: #475569; font-size: 8.5pt;")
+        self.lbl_head_title.setStyleSheet(
+            f"font-size: 14pt; font-weight: 700; color: {title_col}; background: transparent; border: none;"
+        )
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {sep_col}; max-height: 1px; border: none;")
+        self.chk_dont_show.setStyleSheet(f"""
+            QCheckBox {{
+                background-color: transparent;
+                border: none;
+                color: {chk_txt};
+                font-size: 8.5pt;
+                spacing: 8px;
+                padding: 2px 6px 2px 2px;
+            }}
+            QCheckBox::indicator {{
+                width: 16px;
+                height: 16px;
+                border: 1px solid {chk_bdr};
+                border-radius: 4px;
+                background-color: {chk_bg};
+            }}
+            QCheckBox::indicator:hover {{
+                border-color: {ACCENT};
+            }}
+            QCheckBox::indicator:checked {{
+                background-color: {ACCENT};
+                border-color: {ACCENT};
+            }}
+        """)
         for card in self.cards:
             card.apply_theme(mode)
 

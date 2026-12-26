@@ -54,7 +54,6 @@ class OCRPanel(BasePanel):
 
         self._setup_ui()
         i18n.language_changed.connect(self.retranslate_ui)
-        theme_manager.theme_changed.connect(self.update_theme)
         self.update_theme(get_resolved_theme())
 
     def _setup_ui(self):
@@ -333,8 +332,14 @@ class OCRPanel(BasePanel):
                 border: 1px solid {tokens.border_subtle};
                 border-radius: 6px;
                 color: {tokens.text_primary};
-                padding: 4px 10px;
+                padding: 4px 32px 4px 10px;
                 font-size: 9pt;
+            }}
+            QComboBox:hover {{
+                border-color: {ACCENT};
+            }}
+            QComboBox:focus, QComboBox:on {{
+                border: 1.5px solid {ACCENT};
             }}
         """
         self.combo_lang.setStyleSheet(combo_qss)

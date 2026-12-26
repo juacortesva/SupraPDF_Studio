@@ -106,7 +106,10 @@
     "default_filename": "已生成文档.pdf",
     "prefix_placeholder": "多文件输出前缀（例如：{stem}）",
     "prefix_tooltip": "该文本将作为生成文件的基础名称或前缀：{前缀}_{序号}.pdf",
-    "default_placeholder": "默认：{filename}"
+    "default_placeholder": "默认：{filename}",
+    "prefix_label": "基础名称 / 前缀：",
+    "dir_selected_btn": "位于：{folder}",
+    "dir_selected_tooltip": "输出文件夹：{path}"
   },
   "progress": {
     "processing": "正在处理...",
@@ -446,7 +449,9 @@
       "status_completed": "已完成",
       "status_failed": "失败",
       "clear_confirm_title": "清除历史记录",
-      "clear_confirm_msg": "确定要删除所有审计记录吗？\n此操作不会删除您磁盘上的文件。"
+      "clear_confirm_msg": "确定要删除所有审计记录吗？\n此操作不会删除您磁盘上的文件。",
+      "empty_state": "历史记录中暂无操作记录。",
+      "clear_error_msg": "无法清除操作历史记录。\n{error}"
     },
     "ai_assistant": {
       "title": "离线智能 AI 助手",
@@ -631,7 +636,7 @@
   "about": {
     "btn_license": "查看 AGPL-3.0 许可协议",
     "btn_privacy": "条款与隐私政策",
-    "btn_whats_new": "v1.1.1 新特性",
+    "btn_whats_new": "v1.1.2 新特性",
     "license_title": "SupraPDF Studio GNU AGPL-3.0 许可协议",
     "privacy_title": "100% 离线条款与隐私政策",
     "btn_about": "关于",
@@ -813,9 +818,9 @@
   },
   "ai_assistant": {
     "btn_what_can_i_do": "我能做什么？",
-    "tooltip_help": "查看 AI 助手完整功能指南 (AI04)",
+    "tooltip_help": "我能做什么？— 查看 AI 助手功能指南",
     "btn_clear": "清除",
-    "tooltip_clear": "清除屏幕上的消息",
+    "tooltip_clear": "清空当前屏幕对话",
     "btn_history": "历史记录",
     "tooltip_history": "显示/隐藏历史侧边栏",
     "badge_offline": "AI 助手 • 100% 离线",
@@ -845,7 +850,12 @@
     "delete_dialog_msg": "您确定要永久删除“{title}”吗？\n此操作无法撤消。",
     "btn_open_output_folder": "显示输出文件夹",
     "output_file_label": "输出文件：",
-    "default_output_name": "已处理文档"
+    "default_output_name": "已处理文档",
+    "threads_title": "对话",
+    "tooltip_collapse_threads": "隐藏对话",
+    "tooltip_expand_threads": "显示对话",
+    "tooltip_updated": "更新时间：{date}",
+    "tooltip_match": "匹配项：{snippet}"
   },
   "first_run": {
     "dialog_title": "欢迎使用 SupraPDF Studio Onyx",
@@ -903,6 +913,24 @@
     "tooltip_show_in_folder": "在文件资源管理器中显示",
     "no_file": "无文件",
     "quick_suggestions": "快捷建议：",
-    "no_file_loaded": "当前未加载任何文件。"
+    "no_file_loaded": "当前未加载任何文件。",
+    "dialog_select_files": "选择文件 (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "filter_all_supported": "所有支持的格式 (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)",
+    "invalid_pdf_title": "无效的 PDF 文件",
+    "risk_low": "低风险 • 文档完整",
+    "risk_medium": "中风险 • 混合编辑",
+    "risk_high": "高风险 • 可能存在复制粘贴",
+    "meta_author": "作者",
+    "meta_creator": "创建工具",
+    "meta_producer": "生成程序",
+    "meta_modified": "修改日期",
+    "fonts_detected": "<b>检测到的字体：</b>{count} 种字体（{samples}）",
+    "fonts_none": "未检测到",
+    "hidden_text_label": "隐藏文本",
+    "hidden_text_alert": "警告：检测到隐藏微文本（{count}）",
+    "hidden_text_none": "未发现隐藏微文本",
+    "duplicates_label": "重复项",
+    "duplicates_found": "{count} 个完全重复的段落",
+    "duplicates_none": "无异常重复项"
   }
 }

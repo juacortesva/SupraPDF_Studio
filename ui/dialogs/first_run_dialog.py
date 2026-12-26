@@ -409,23 +409,14 @@ class FirstRunDialog(QDialog):
                 font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
                 font-size: 9.5pt;
                 font-weight: 600;
-                padding: 5px 12px;
+                padding: 5px 32px 5px 12px;
                 min-width: 140px;
             }}
             QComboBox:hover {{
                 border-color: {ACCENT};
             }}
-            QComboBox::drop-down {{
-                border: none;
-                width: 20px;
-            }}
-            QComboBox QAbstractItemView {{
-                background-color: {bg_col};
-                border: 1px solid {bdr_col};
-                color: {txt_col};
-                selection-background-color: {ACCENT};
-                selection-color: #FFFFFF;
-                padding: 4px;
+            QComboBox:focus, QComboBox:on {{
+                border: 1.5px solid {ACCENT};
             }}
         """)
 

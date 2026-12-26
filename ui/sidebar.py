@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, Signal
 import qtawesome as qta
-from utils.theme import COLORS, TOOL_COLORS, get_resolved_theme, theme_manager
+from utils.theme import COLORS, TOOL_COLORS, get_icon, get_resolved_theme, theme_manager
 from core.config import APP_NAME, APP_VERSION, RELEASE_CODENAME
 from core.i18n import tr, i18n
 
@@ -107,7 +107,7 @@ class SidebarButton(QPushButton):
                 f"font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
                 f"font-size: 9.5pt; color: {txt_col}; font-weight: 600;"
             )
-            pix = qta.icon(self.icon_name, color=self.accent_color).pixmap(18, 18)
+            pix = get_icon(self.icon_name, color=self.accent_color).pixmap(18, 18)
             self.icon_label.setPixmap(pix)
         else:
             self.active_indicator.setStyleSheet("background: transparent; border-radius: 2px;")
@@ -132,7 +132,7 @@ class SidebarButton(QPushButton):
                 f"font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; "
                 f"font-size: 9.5pt; color: {txt_inact};"
             )
-            pix = qta.icon(self.icon_name, color=txt_inact).pixmap(18, 18)
+            pix = get_icon(self.icon_name, color=txt_inact).pixmap(18, 18)
             self.icon_label.setPixmap(pix)
 
     def set_active(self, active: bool):

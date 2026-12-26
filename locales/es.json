@@ -106,7 +106,10 @@
     "default_filename": "Documento_Generado.pdf",
     "prefix_placeholder": "Prefijo para archivos múltiples (ej. {stem})",
     "prefix_tooltip": "El texto funcionará como nombre base o prefijo para los archivos generados: {prefijo}_{indice}.pdf",
-    "default_placeholder": "Por defecto: {filename}"
+    "default_placeholder": "Por defecto: {filename}",
+    "prefix_label": "Nombre base / Prefijo:",
+    "dir_selected_btn": "En: {folder}",
+    "dir_selected_tooltip": "Carpeta de salida: {path}"
   },
   "progress": {
     "processing": "Procesando...",
@@ -446,7 +449,9 @@
       "status_completed": "Completado",
       "status_failed": "Fallo",
       "clear_confirm_title": "Limpiar Historial",
-      "clear_confirm_msg": "¿Estás seguro de que deseas eliminar todos los registros de auditoría?\nEsta acción no eliminará tus archivos en disco."
+      "clear_confirm_msg": "¿Estás seguro de que deseas eliminar todos los registros de auditoría?\nEsta acción no eliminará tus archivos en disco.",
+      "empty_state": "No hay operaciones registradas en el historial.",
+      "clear_error_msg": "No se pudo limpiar el historial de operaciones.\n{error}"
     },
     "ai_assistant": {
       "title": "Asistente IA Offline",
@@ -631,7 +636,7 @@
   "about": {
     "btn_license": "Ver Licencia AGPL-3.0",
     "btn_privacy": "Términos y Privacidad",
-    "btn_whats_new": "Novedades v1.1.1",
+    "btn_whats_new": "Novedades v1.1.2",
     "license_title": "Licencia GNU AGPL-3.0 de SupraPDF Studio",
     "privacy_title": "Términos y Política de Privacidad 100% Offline",
     "btn_about": "Acerca de",
@@ -813,9 +818,9 @@
   },
   "ai_assistant": {
     "btn_what_can_i_do": "¿Qué puedo hacer?",
-    "tooltip_help": "Ver guía completa de capacidades del Asistente IA (AI04)",
+    "tooltip_help": "¿Qué puedo hacer? — Ver capacidades del Asistente IA",
     "btn_clear": "Limpiar",
-    "tooltip_clear": "Limpiar mensajes en pantalla",
+    "tooltip_clear": "Limpiar conversación en pantalla",
     "btn_history": "Historial",
     "tooltip_history": "Mostrar/Ocultar panel lateral de historial",
     "badge_offline": "Asistente IA • 100% Offline",
@@ -845,7 +850,12 @@
     "delete_dialog_msg": "¿Deseas eliminar definitivamente '{title}'?\nEsta acción no se puede deshacer.",
     "btn_open_output_folder": "Mostrar Carpeta de Salidas",
     "output_file_label": "Archivo de salida:",
-    "default_output_name": "Documento_Procesado"
+    "default_output_name": "Documento_Procesado",
+    "threads_title": "Chats",
+    "tooltip_collapse_threads": "Ocultar chats",
+    "tooltip_expand_threads": "Mostrar chats",
+    "tooltip_updated": "Actualizado: {date}",
+    "tooltip_match": "Coincidencia: {snippet}"
   },
   "first_run": {
     "dialog_title": "Bienvenido a SupraPDF Studio Onyx",
@@ -903,6 +913,24 @@
     "tooltip_show_in_folder": "Mostrar en explorador",
     "no_file": "Sin archivo",
     "quick_suggestions": "Sugerencias rápidas:",
-    "no_file_loaded": "Ningún archivo cargado actualmente."
+    "no_file_loaded": "Ningún archivo cargado actualmente.",
+    "dialog_select_files": "Seleccionar archivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "filter_all_supported": "Todos los formatos compatibles (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)",
+    "invalid_pdf_title": "Archivo PDF no válido",
+    "risk_low": "Riesgo Bajo • Documento Íntegro",
+    "risk_medium": "Riesgo Medio • Edición Mixta",
+    "risk_high": "Riesgo Alto • Posible Copy-Paste",
+    "meta_author": "Autor",
+    "meta_creator": "Creador",
+    "meta_producer": "Productor",
+    "meta_modified": "Modificación",
+    "fonts_detected": "<b>Tipografías detectadas:</b> {count} fuentes ({samples})",
+    "fonts_none": "Ninguna detectada",
+    "hidden_text_label": "Texto Oculto",
+    "hidden_text_alert": "Alerta: micro-texto oculto detectado ({count})",
+    "hidden_text_none": "Sin micro-texto oculto",
+    "duplicates_label": "Duplicados",
+    "duplicates_found": "{count} párrafos idénticos repetidos",
+    "duplicates_none": "Sin duplicados anómalos"
   }
 }

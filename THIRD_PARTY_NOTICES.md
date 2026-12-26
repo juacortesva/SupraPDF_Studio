@@ -1,12 +1,12 @@
 # Third-Party Notices & Open-Source Licenses
 
-**SupraPDF Studio v1.1.1 Onyx**  
+**SupraPDF Studio v1.1.2 Onyx**  
 Copyright (c) 2026 Juan David Cortés Vaca  
 Licensed under the **GNU Affero General Public License v3.0 (`GNU AGPL-3.0-only`)** — see [`LICENSE`](LICENSE).
 
-This document lists the third-party software libraries, native runtimes, icon fonts, and installer resources actually bundled or used in the Windows distribution (`dist/SupraPDF_Studio/`) of SupraPDF Studio v1.1.1 Onyx, with versions and license identifiers verified directly against their installed `.dist-info` metadata.
+This document lists the third-party software libraries, native runtimes, icon fonts, and installer resources actually bundled or used in the Windows distribution (`dist/SupraPDF_Studio/`) of SupraPDF Studio v1.1.2 Onyx, with versions and license identifiers verified directly against their installed `.dist-info` metadata.
 
-> **Scope clarification:** SupraPDF Studio v1.1.1 Onyx does **not** bundle `reportlab`, `pycryptodome`, `cryptography`, `pywin32`, or `Tesseract OCR`. OCR runs natively via Windows 10/11 WinRT (`Windows.Media.Ocr`) accessed through `winsdk`.
+> **Scope clarification:** SupraPDF Studio v1.1.2 Onyx does **not** bundle `reportlab`, `pycryptodome`, `cryptography`, `pywin32`, or `Tesseract OCR`. OCR runs natively via Windows 10/11 WinRT (`Windows.Media.Ocr`) accessed through `winsdk`.
 
 ---
 

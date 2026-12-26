@@ -136,9 +136,9 @@ class TestRefinementQA:
         dlg.close()
 
     def test_about_dialog_and_locales_whats_new_title(self, qapp):
-        """Valida que el botón Novedades titule 'Novedades v1.1.1' de forma concisa."""
+        """Valida que el botón Novedades titule 'Novedades v1.1.2' de forma concisa."""
         about = AboutDialog()
-        assert "1.1.1" in about.btn_whats_new.text()
+        assert "1.1.2" in about.btn_whats_new.text()
         assert "1.0.0" not in about.btn_whats_new.text()
         about.close()
 
@@ -150,5 +150,5 @@ class TestRefinementQA:
                 with open(fpath, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     btn_text = data.get("about", {}).get("btn_whats_new", "")
-                    assert "1.1.1" in btn_text, f"Falta 1.1.1 en {fname}"
+                    assert "1.1.2" in btn_text, f"Falta 1.1.2 en {fname}"
                     assert "1.0.0" not in btn_text, f"1.0.0 residual en {fname}"

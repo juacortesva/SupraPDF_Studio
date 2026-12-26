@@ -106,7 +106,10 @@
     "default_filename": "Documento_Gerado.pdf",
     "prefix_placeholder": "Prefixo para múltiplos arquivos (ex: {stem})",
     "prefix_tooltip": "O texto servirá como nome base ou prefixo para os arquivos gerados: {prefixo}_{indice}.pdf",
-    "default_placeholder": "Padrão: {filename}"
+    "default_placeholder": "Padrão: {filename}",
+    "prefix_label": "Nome base / Prefixo:",
+    "dir_selected_btn": "Em: {folder}",
+    "dir_selected_tooltip": "Pasta de saída: {path}"
   },
   "progress": {
     "processing": "Processando...",
@@ -446,7 +449,9 @@
       "status_completed": "Concluído",
       "status_failed": "Falha",
       "clear_confirm_title": "Limpar Histórico",
-      "clear_confirm_msg": "Tem certeza de que deseja excluir todos os registros de auditoria?\nEsta ação não excluirá seus arquivos no disco."
+      "clear_confirm_msg": "Tem certeza de que deseja excluir todos os registros de auditoria?\nEsta ação não excluirá seus arquivos no disco.",
+      "empty_state": "Nenhuma operação registrada no histórico.",
+      "clear_error_msg": "Não foi possível limpar o histórico de operações.\n{error}"
     },
     "ai_assistant": {
       "title": "Assistente IA Offline",
@@ -631,7 +636,7 @@
   "about": {
     "btn_license": "Ver Licença AGPL-3.0",
     "btn_privacy": "Termos e Privacidade",
-    "btn_whats_new": "Novidades v1.1.1",
+    "btn_whats_new": "Novidades v1.1.2",
     "license_title": "Licença GNU AGPL-3.0 do SupraPDF Studio",
     "privacy_title": "Termos e Política de Privacidade 100% Offline",
     "btn_about": "Sobre",
@@ -813,9 +818,9 @@
   },
   "ai_assistant": {
     "btn_what_can_i_do": "O que posso fazer?",
-    "tooltip_help": "Ver guia completo de recursos do Assistente IA (AI04)",
+    "tooltip_help": "O que posso fazer? — Ver recursos do Assistente IA",
     "btn_clear": "Limpar",
-    "tooltip_clear": "Limpar mensagens na tela",
+    "tooltip_clear": "Limpar conversa na tela",
     "btn_history": "Histórico",
     "tooltip_history": "Mostrar/Ocultar painel lateral de histórico",
     "badge_offline": "Assistente IA • 100% Offline",
@@ -845,7 +850,12 @@
     "delete_dialog_msg": "Deseja excluir definitivamente '{title}'?\nEsta ação não pode ser desfeita.",
     "btn_open_output_folder": "Mostrar Pasta de Saída",
     "output_file_label": "Arquivo de saída:",
-    "default_output_name": "Documento_Processado"
+    "default_output_name": "Documento_Processado",
+    "threads_title": "Conversas",
+    "tooltip_collapse_threads": "Ocultar conversas",
+    "tooltip_expand_threads": "Mostrar conversas",
+    "tooltip_updated": "Atualizado: {date}",
+    "tooltip_match": "Correspondência: {snippet}"
   },
   "first_run": {
     "dialog_title": "Bem-vindo ao SupraPDF Studio Onyx",
@@ -903,6 +913,24 @@
     "tooltip_show_in_folder": "Mostrar no explorador",
     "no_file": "Sem arquivo",
     "quick_suggestions": "Sugestões rápidas:",
-    "no_file_loaded": "Nenhum arquivo carregado no momento."
+    "no_file_loaded": "Nenhum arquivo carregado no momento.",
+    "dialog_select_files": "Selecionar arquivos (.PDF, .MD, .PNG, .JPG, .PPTX, .DOCX, .XLSX)",
+    "filter_all_supported": "Todos os formatos suportados (*.pdf *.md *.markdown *.png *.jpg *.jpeg *.webp *.bmp *.pptx *.ppt *.docx *.doc *.xlsx *.xls)",
+    "invalid_pdf_title": "Arquivo PDF inválido",
+    "risk_low": "Risco Baixo • Documento Íntegro",
+    "risk_medium": "Risco Médio • Edição Mista",
+    "risk_high": "Risco Alto • Possível Copiar e Colar",
+    "meta_author": "Autor",
+    "meta_creator": "Criador",
+    "meta_producer": "Produtor",
+    "meta_modified": "Modificação",
+    "fonts_detected": "<b>Fontes detectadas:</b> {count} fontes ({samples})",
+    "fonts_none": "Nenhuma detectada",
+    "hidden_text_label": "Texto Oculto",
+    "hidden_text_alert": "Alerta: microtexto oculto detectado ({count})",
+    "hidden_text_none": "Sem microtexto oculto",
+    "duplicates_label": "Duplicados",
+    "duplicates_found": "{count} parágrafos idênticos repetidos",
+    "duplicates_none": "Sem duplicados anômalos"
   }
 }

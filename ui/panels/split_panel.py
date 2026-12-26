@@ -126,7 +126,7 @@ class SplitPanel(BasePanel):
                     border: 1px solid {sp_bdr};
                     border-radius: 6px;
                     color: {sp_txt};
-                    padding: 4px 8px;
+                    padding: 4px 22px 4px 8px;
                 }}
                 QSpinBox:focus {{
                     border: 1.5px solid {ACCENT};

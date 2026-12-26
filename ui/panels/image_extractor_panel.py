@@ -36,7 +36,7 @@ from core.worker import PDFWorker
 from ui.panels.base_panel import BasePanel
 from ui.drop_zone import DropZone
 from ui.progress_panel import ProgressPanel
-from utils.helpers import format_file_size
+from utils.helpers import format_file_size, get_default_open_dir, remember_last_open_dir
 from utils.theme import TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 
 ACCENT = TOOL_COLORS.get("image_extractor", "#22C55E")
@@ -261,10 +261,11 @@ class ImageExtractorPanel(BasePanel):
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             tr("image_extractor.drop_title", "Seleccionar PDF para extraer imágenes"),
-            "",
+            get_default_open_dir(),
             "Archivos PDF (*.pdf)",
         )
         if file_path:
+            remember_last_open_dir(file_path)
             self._load_file([file_path])
 
     def _browse_output_dir(self):

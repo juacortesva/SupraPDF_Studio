@@ -152,8 +152,9 @@ def test_ocr_tasks_language_options():
 
 def test_custom_tooltip_system(qapp):
     bg_dark, txt_dark, bdr_dark = get_tooltip_colors("dark")
-    assert bg_dark == "#181E24"
+    assert bg_dark == "#18181B"
     assert txt_dark == "#F8FAFC"
+    assert bdr_dark == "#27272A"
 
     bg_light, txt_light, bdr_light = get_tooltip_colors("light")
     assert bg_light == "#FFFFFF"

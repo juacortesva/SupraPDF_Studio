@@ -41,9 +41,9 @@ def test_tooltips_have_rounded_corners_and_theme_styles(qapp):
     assert match_dark is not None, "QToolTip rule not found in dark stylesheet!"
     dark_block = match_dark.group(1)
     assert "border-radius: 6px" in dark_block
-    assert "background-color: #181E24" in dark_block
+    assert "background-color: #18181B" in dark_block
     assert "color: #F8FAFC" in dark_block
-    assert "border: 1px solid #2E3846" in dark_block
+    assert "border: 1px solid #27272A" in dark_block
     assert "padding: 5px 9px" in dark_block
     assert "font-size: 11px" in dark_block
     assert "font-weight: 500" in dark_block
@@ -68,17 +68,17 @@ def test_tooltips_have_rounded_corners_and_theme_styles(qapp):
     tokens_dark = get_theme_tokens("dark")
     tokens_light = get_theme_tokens("light")
 
-    assert tokens_dark.bg_app == "#090D14"
+    assert tokens_dark.bg_app == "#121215"
     assert tokens_light.bg_app == "#F8FAFC"
-    assert tokens_dark.bg_card == "#111827"
+    assert tokens_dark.bg_card == "#18181B"
     assert tokens_light.bg_card == "#FFFFFF"
-    assert tokens_dark.bg_input == "#18202A"
+    assert tokens_dark.bg_input == "#18181B"
     assert tokens_light.bg_input == "#FFFFFF"
-    assert tokens_dark.bg_table == "#111827"
+    assert tokens_dark.bg_table == "#18181B"
     assert tokens_light.bg_table == "#FFFFFF"
-    assert tokens_dark.bg_table_alt == "#18202A"
+    assert tokens_dark.bg_table_alt == "#1E1E22"
     assert tokens_light.bg_table_alt == "#F1F5F9"
-    assert tokens_dark.bg_table_header == "#18202A"
+    assert tokens_dark.bg_table_header == "#27272A"
     assert tokens_light.bg_table_header == "#E2E8F0"
     assert tokens_dark.text_primary == "#F8FAFC"
     assert tokens_light.text_primary == "#0F172A"
@@ -86,28 +86,30 @@ def test_tooltips_have_rounded_corners_and_theme_styles(qapp):
     assert tokens_light.text_secondary == "#475569"
     assert tokens_dark.text_muted == "#64748B"
     assert tokens_light.text_muted == "#94A3B8"
-    assert tokens_dark.border_subtle == "#222C38"
+    assert tokens_dark.border_subtle == "#27272A"
     assert tokens_light.border_subtle == "#E2E8F0"
     assert tokens_dark.accent == "#22C55E"
     assert tokens_light.accent == "#16A34A"
 
 
 def test_no_midnight_blues_in_dark_tokens_or_palette():
-    """Verifica la purga total de tonos azules medianoche (#0F172A, #1E293B) en tokens y paleta oscura."""
+    """Verifica la purga total de tonos azules/slate residuales en tokens y paleta oscura."""
+    forbidden_blues = ("#0F172A", "#1E293B", "#111827", "#0B0F17", "#18202A", "#222C38")
     # 1. DARK_TOKENS
     for field_name in (
         "bg_app", "bg_card", "bg_input", "bg_table", "bg_table_alt",
         "bg_table_header", "text_primary", "text_secondary", "text_muted",
         "border_subtle", "accent"
     ):
-        val = getattr(DARK_TOKENS, field_name)
-        assert "#0F172A" not in val.upper(), f"Azul residual #0F172A encontrado en DARK_TOKENS.{field_name}"
-        assert "#1E293B" not in val.upper(), f"Azul residual #1E293B encontrado en DARK_TOKENS.{field_name}"
+        val = getattr(DARK_TOKENS, field_name).upper()
+        for bad in forbidden_blues:
+            assert bad not in val, f"Azul residual {bad} encontrado en DARK_TOKENS.{field_name}"
 
     # 2. DARK_PALETTE
     for key, val in DARK_PALETTE.items():
-        assert "#0F172A" not in str(val).upper(), f"Azul residual #0F172A encontrado en DARK_PALETTE['{key}']"
-        assert "#1E293B" not in str(val).upper(), f"Azul residual #1E293B encontrado en DARK_PALETTE['{key}']"
+        up = str(val).upper()
+        for bad in forbidden_blues:
+            assert bad not in up, f"Azul residual {bad} encontrado en DARK_PALETTE['{key}']"
 
 
 def test_viewer_viewport_explicit_background_and_resize(qapp):
@@ -127,15 +129,15 @@ def test_viewer_viewport_explicit_background_and_resize(qapp):
             "El viewport de QPdfView perdió el fondo claro tras resizeEvent!"
         )
 
-        # 2. En Modo Oscuro
+        # 2. En Modo Oscuro (grafito Onyx neutro)
         panel.update_theme("dark")
         vp_style_dark = panel.pdf_view.viewport().styleSheet()
-        assert "background-color: #0B0F17" in vp_style_dark, (
+        assert "background-color: #121215" in vp_style_dark, (
             f"Fondo oscuro explícito no encontrado en el viewport de QPdfView: {vp_style_dark}"
         )
 
         panel.resizeEvent(QResizeEvent(QSize(1920, 1080), QSize(1600, 900)))
-        assert "background-color: #0B0F17" in panel.pdf_view.viewport().styleSheet(), (
+        assert "background-color: #121215" in panel.pdf_view.viewport().styleSheet(), (
             "El viewport de QPdfView perdió el fondo oscuro tras resizeEvent!"
         )
     finally:

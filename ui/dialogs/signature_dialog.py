@@ -27,6 +27,7 @@ from PySide6.QtGui import (
 )
 import qtawesome as qta
 
+from utils.helpers import get_default_open_dir, remember_last_open_dir
 from utils.theme import get_resolved_theme, TOOL_COLORS
 from core.i18n import tr
 
@@ -373,10 +374,11 @@ class SignatureDialog(QDialog):
         path, _ = QFileDialog.getOpenFileName(
             self,
             tr("dialogs.signature.import_title", "Importar Imagen de Firma"),
-            "",
+            get_default_open_dir(),
             "Imágenes (*.png *.jpg *.jpeg *.bmp)"
         )
         if path:
+            remember_last_open_dir(path)
             raw_img = QImage(path)
             if not raw_img.isNull():
                 clean_img = remove_white_background(raw_img)

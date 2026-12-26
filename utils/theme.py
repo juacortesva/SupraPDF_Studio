@@ -7,6 +7,7 @@ Soporte completo para temas:
 """
 import os
 import sys
+from pathlib import Path
 from dataclasses import dataclass
 from PySide6.QtWidgets import QApplication, QToolTip
 from PySide6.QtGui import QPalette, QColor
@@ -19,30 +20,30 @@ RELEASE_CODENAME = "Onyx"
 
 @dataclass(frozen=True)
 class ThemeTokens:
-    bg_app: str          # #090D14 (Dark) / #F8FAFC (Light)
-    bg_card: str         # #111827 (Dark) / #FFFFFF (Light)
-    bg_input: str        # #18202A (Dark) / #FFFFFF (Light)
-    bg_table: str        # #111827 (Dark) / #FFFFFF (Light)
-    bg_table_alt: str    # #18202A (Dark) / #F1F5F9 (Light)
-    bg_table_header: str # #222C38 (Dark) / #E2E8F0 (Light)
+    bg_app: str          # #121215 (Dark) / #F8FAFC (Light)
+    bg_card: str         # #18181B (Dark) / #FFFFFF (Light)
+    bg_input: str        # #18181B (Dark) / #FFFFFF (Light)
+    bg_table: str        # #18181B (Dark) / #FFFFFF (Light)
+    bg_table_alt: str    # #1E1E22 (Dark) / #F1F5F9 (Light)
+    bg_table_header: str # #27272A (Dark) / #E2E8F0 (Light)
     text_primary: str    # #F8FAFC (Dark) / #0F172A (Light)
     text_secondary: str  # #94A3B8 (Dark) / #475569 (Light)
     text_muted: str      # #64748B (Dark) / #94A3B8 (Light)
-    border_subtle: str   # #222C38 (Dark) / #E2E8F0 (Light)
+    border_subtle: str   # #27272A (Dark) / #E2E8F0 (Light)
     accent: str          # #22C55E (Dark) / #16A34A (Light)
 
 
 DARK_TOKENS = ThemeTokens(
-    bg_app="#090D14",
-    bg_card="#111827",
-    bg_input="#18202A",
-    bg_table="#111827",
-    bg_table_alt="#18202A",
-    bg_table_header="#18202A",
+    bg_app="#121215",
+    bg_card="#18181B",
+    bg_input="#18181B",
+    bg_table="#18181B",
+    bg_table_alt="#1E1E22",
+    bg_table_header="#27272A",
     text_primary="#F8FAFC",
     text_secondary="#94A3B8",
     text_muted="#64748B",
-    border_subtle="#222C38",
+    border_subtle="#27272A",
     accent="#22C55E",
 )
 
@@ -69,7 +70,7 @@ def get_tooltip_colors(mode: str = None) -> tuple[str, str, str]:
     resolved = get_resolved_theme() if mode is None else resolve_theme(mode)
     if resolved == "light":
         return "#FFFFFF", "#0F172A", "#CBD5E1"
-    return "#181E24", "#F8FAFC", "#2E3846"
+    return "#18181B", "#F8FAFC", "#27272A"
 
 
 def get_theme_tokens(mode: str = None) -> ThemeTokens:
@@ -462,6 +463,14 @@ def generate_stylesheet(p: dict, mode: str = None) -> str:
 
     tooltip_bg, tooltip_text, tooltip_border = get_tooltip_colors(mode)
 
+    from core.config import get_asset_path
+    arrow_suffix = "dark" if is_dark else "light"
+    chevron_up_url = Path(get_asset_path(f"icons/chevron_up_{arrow_suffix}.png")).as_posix()
+    chevron_down_url = Path(get_asset_path(f"icons/chevron_down_{arrow_suffix}.png")).as_posix()
+    spin_btn_bg = p["bg_secondary"]
+    spin_btn_hover = p["bg_hover"]
+    spin_btn_bdr = tokens.border_subtle
+
     return f"""/* ===== TOOLTIP ===== */
 QToolTip {{
     background-color: {tooltip_bg} !important;
@@ -604,13 +613,49 @@ QLineEdit:disabled, QTextEdit:disabled, QPlainTextEdit:disabled {{
     border-color: {tokens.border_subtle};
 }}
 
+/* ===== SPINBOX ARROWS ===== */
+QSpinBox, QDoubleSpinBox {{
+    padding-right: 22px;
+}}
+QSpinBox::up-button, QDoubleSpinBox::up-button {{
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 18px;
+    border-left: 1px solid {spin_btn_bdr};
+    border-bottom: 1px solid {spin_btn_bdr};
+    border-top-right-radius: 5px;
+    background-color: {spin_btn_bg};
+}}
+QSpinBox::down-button, QDoubleSpinBox::down-button {{
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 18px;
+    border-left: 1px solid {spin_btn_bdr};
+    border-bottom-right-radius: 5px;
+    background-color: {spin_btn_bg};
+}}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {{
+    background-color: {spin_btn_hover};
+}}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{
+    image: url("{chevron_up_url}");
+    width: 10px;
+    height: 10px;
+}}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{
+    image: url("{chevron_down_url}");
+    width: 10px;
+    height: 10px;
+}}
+
 /* ===== COMBOBOX ===== */
 QComboBox {{
     background-color: {p['bg_input']};
     color: {p['text_primary']};
     border: 1px solid {p['border']};
     border-radius: 6px;
-    padding: 6px 12px;
+    padding: 6px 28px 6px 12px;
     font-size: 10pt;
     min-height: 24px;
 }}
@@ -621,13 +666,21 @@ QComboBox:focus {{
     border: 1.5px solid {p['accent_primary']};
 }}
 QComboBox::drop-down {{
-    subcontrol-origin: padding;
+    subcontrol-origin: border;
     subcontrol-position: top right;
-    width: 28px;
+    width: 26px;
     border-left: 1px solid {p['border']};
     border-top-right-radius: 6px;
     border-bottom-right-radius: 6px;
     background-color: {p['bg_secondary']};
+}}
+QComboBox::drop-down:hover {{
+    background-color: {p['bg_hover']};
+}}
+QComboBox::down-arrow {{
+    image: url("{chevron_down_url}");
+    width: 12px;
+    height: 12px;
 }}
 QComboBox QAbstractItemView {{
     background-color: {p.get('menu_bg', p['bg_secondary'])};

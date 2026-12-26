@@ -1,6 +1,7 @@
 """
 Gestor de Configuración Persistente (Singleton) para SupraPDF Studio (v1.0.2 Verdant).
 Carga y almacena las preferencias del usuario en 'config/user_settings.json':
+  - input_directory: Ruta predeterminada de entrada para diálogos de apertura (vacía por defecto)
   - output_directory: Ruta general de salida (por defecto Downloads)
   - output_mode: Modo de guardado ('single' o 'by_category')
   - category_pdf_dir: Ruta específica para PDFs (por defecto Downloads/PDFs)
@@ -57,6 +58,7 @@ class SettingsManager:
         cat_defaults = get_default_category_dirs()
         return {
             "language": "es",
+            "input_directory": "",
             "output_directory": default_dl,
             "output_mode": "single",                      # 'single' o 'by_category'
             "category_pdf_dir": cat_defaults["pdf"],       # Downloads/PDFs
@@ -92,6 +94,11 @@ class SettingsManager:
         # Validar valores e integridad
         if defaults.get("language") not in self.VALID_LANGUAGES:
             defaults["language"] = "es"
+        raw_input_dir = defaults.get("input_directory")
+        if isinstance(raw_input_dir, str) and raw_input_dir.strip():
+            defaults["input_directory"] = os.path.normpath(raw_input_dir.strip())
+        else:
+            defaults["input_directory"] = ""
         if not defaults.get("output_directory"):
             defaults["output_directory"] = get_default_output_dir()
         if defaults.get("output_mode") not in self.VALID_OUTPUT_MODES:
@@ -158,6 +165,23 @@ class SettingsManager:
     def language(self) -> str:
         lang = self._settings.get("language", "es")
         return lang if lang in self.VALID_LANGUAGES else "es"
+
+    @property
+    def input_directory(self) -> str:
+        raw = self._settings.get("input_directory", "")
+        if isinstance(raw, str) and raw.strip():
+            return os.path.normpath(raw.strip())
+        return ""
+
+    @input_directory.setter
+    def input_directory(self, path: Optional[str]) -> None:
+        self.set_input_directory(path, save_now=True)
+
+    def set_input_directory(self, path: Optional[str], save_now: bool = True) -> None:
+        cleaned = os.path.normpath(path.strip()) if isinstance(path, str) and path.strip() else ""
+        self._settings["input_directory"] = cleaned
+        if save_now:
+            self.save()
 
     @property
     def output_directory(self) -> str:

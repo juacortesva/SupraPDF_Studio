@@ -344,6 +344,30 @@ class AnyToPdfView(QWidget):
         """)
         layout.addWidget(self.file_list)
 
+        # Opciones inline compactas para Imagen → PDF (Márgenes y Tamaño de página)
+        self.img_options_bar = QFrame()
+        self.img_options_bar.setObjectName("img_options_bar")
+        opts_layout = QHBoxLayout(self.img_options_bar)
+        opts_layout.setContentsMargins(12, 8, 12, 8)
+        opts_layout.setSpacing(12)
+
+        self.lbl_margin = QLabel(tr("panels.convert.lbl_inline_margin", "Márgenes (Img → PDF):"))
+        self.combo_margin = QComboBox()
+        self._populate_margin_combo(initial_val=settings_manager.image_to_pdf_margin)
+        self.combo_margin.currentIndexChanged.connect(self._on_margin_changed)
+
+        self.lbl_page_size = QLabel(tr("panels.convert.lbl_inline_page_size", "Tamaño de página:"))
+        self.combo_page_size = QComboBox()
+        self._populate_page_size_combo(initial_val=settings_manager.default_page_size)
+        self.combo_page_size.currentIndexChanged.connect(self._on_page_size_changed)
+
+        opts_layout.addWidget(self.lbl_margin)
+        opts_layout.addWidget(self.combo_margin, 1)
+        opts_layout.addSpacing(8)
+        opts_layout.addWidget(self.lbl_page_size)
+        opts_layout.addWidget(self.combo_page_size, 1)
+        layout.addWidget(self.img_options_bar)
+
         # Nombramiento inteligente de archivo de salida
         self.output_name_bar = SmartOutputNameWidget(
             default_filename="Documento_Convertido.pdf",
@@ -376,6 +400,42 @@ class AnyToPdfView(QWidget):
         footer.addWidget(self.btn_convert)
 
         layout.addLayout(footer)
+
+    def _populate_margin_combo(self, initial_val: str | None = None):
+        curr = initial_val if initial_val is not None else (
+            self.combo_margin.currentData() if self.combo_margin.count() > 0 else settings_manager.image_to_pdf_margin
+        )
+        self.combo_margin.blockSignals(True)
+        self.combo_margin.clear()
+        self.combo_margin.addItem(tr("settings.margin_none", "Sin Margen (0 mm — Sangrado completo)"), "none")
+        self.combo_margin.addItem(tr("settings.margin_small", "Estándar (10 mm — Marco equilibrado)"), "small")
+        self.combo_margin.addItem(tr("settings.margin_large", "Amplio (20 mm — Estilo editorial)"), "large")
+        idx = self.combo_margin.findData(curr)
+        self.combo_margin.setCurrentIndex(idx if idx >= 0 else 0)
+        self.combo_margin.blockSignals(False)
+
+    def _populate_page_size_combo(self, initial_val: str | None = None):
+        curr = initial_val if initial_val is not None else (
+            self.combo_page_size.currentData() if self.combo_page_size.count() > 0 else settings_manager.default_page_size
+        )
+        self.combo_page_size.blockSignals(True)
+        self.combo_page_size.clear()
+        self.combo_page_size.addItem(tr("settings.page_size_a4", "A4 Estándar (210 × 297 mm)"), "A4")
+        self.combo_page_size.addItem(tr("settings.page_size_letter", "Carta / Letter (216 × 279 mm)"), "Letter")
+        self.combo_page_size.addItem(tr("settings.page_size_fit", "Ajustar a la Imagen (Fit_Image)"), "Fit_Image")
+        idx = self.combo_page_size.findData(curr)
+        self.combo_page_size.setCurrentIndex(idx if idx >= 0 else 0)
+        self.combo_page_size.blockSignals(False)
+
+    def _on_margin_changed(self, _index: int):
+        val = self.combo_margin.currentData()
+        if val in settings_manager.VALID_MARGINS:
+            settings_manager.set("image_to_pdf_margin", val, save_now=True)
+
+    def _on_page_size_changed(self, _index: int):
+        val = self.combo_page_size.currentData()
+        if val in settings_manager.VALID_PAGE_SIZES:
+            settings_manager.set("default_page_size", val, save_now=True)
 
     def update_theme(self, mode: str):
         if mode == "light":
@@ -423,6 +483,46 @@ class AnyToPdfView(QWidget):
                         border: 1px solid {ACCENT};
                     }}
                 """)
+            if hasattr(self, "img_options_bar"):
+                bar_bg = "#F8FAFC" if mode == "light" else "#202023"
+                bar_bdr = "#CBD5E1" if mode == "light" else "#27272A"
+                lbl_col = "#475569" if mode == "light" else "#94A3B8"
+                cmb_bg = "#FFFFFF" if mode == "light" else "#18181B"
+                cmb_bdr = "#CBD5E1" if mode == "light" else "#27272A"
+                cmb_txt = "#0F172A" if mode == "light" else "#FFFFFF"
+                sel_bg = "#DCFCE7" if mode == "light" else "#27272A"
+                sel_txt = "#15803D" if mode == "light" else "#FFFFFF"
+                self.img_options_bar.setStyleSheet(f"""
+                    QFrame#img_options_bar {{
+                        background-color: {bar_bg};
+                        border: 1px solid {bar_bdr};
+                        border-radius: 8px;
+                    }}
+                """)
+                lbl_style = f"color: {lbl_col}; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;"
+                self.lbl_margin.setStyleSheet(lbl_style)
+                self.lbl_page_size.setStyleSheet(lbl_style)
+                cmb_style = f"""
+                    QComboBox {{
+                        background-color: {cmb_bg};
+                        border: 1px solid {cmb_bdr};
+                        border-radius: 6px;
+                        color: {cmb_txt};
+                        font-size: 8.5pt;
+                        padding: 4px 28px 4px 10px;
+                        min-height: 24px;
+                    }}
+                    QComboBox:hover, QComboBox:focus {{ border-color: #22C55E; }}
+                    QComboBox QAbstractItemView {{
+                        background-color: {cmb_bg};
+                        border: 1px solid {cmb_bdr};
+                        color: {cmb_txt};
+                        selection-background-color: {sel_bg};
+                        selection-color: {sel_txt};
+                    }}
+                """
+                self.combo_margin.setStyleSheet(cmb_style)
+                self.combo_page_size.setStyleSheet(cmb_style)
         else:
             if hasattr(self, "list_title"):
                 self.list_title.setStyleSheet("color: #94A3B8; font-size: 9pt; font-weight: 600;")
@@ -467,6 +567,46 @@ class AnyToPdfView(QWidget):
                         border: 1px solid {ACCENT};
                     }}
                 """)
+            if hasattr(self, "img_options_bar"):
+                bar_bg = "#202023" if mode != "light" else "#F8FAFC"
+                bar_bdr = "#27272A" if mode != "light" else "#CBD5E1"
+                lbl_col = "#94A3B8" if mode != "light" else "#475569"
+                cmb_bg = "#18181B" if mode != "light" else "#FFFFFF"
+                cmb_bdr = "#27272A" if mode != "light" else "#CBD5E1"
+                cmb_txt = "#FFFFFF" if mode != "light" else "#0F172A"
+                sel_bg = "#27272A" if mode != "light" else "#DCFCE7"
+                sel_txt = "#FFFFFF" if mode != "light" else "#15803D"
+                self.img_options_bar.setStyleSheet(f"""
+                    QFrame#img_options_bar {{
+                        background-color: {bar_bg};
+                        border: 1px solid {bar_bdr};
+                        border-radius: 8px;
+                    }}
+                """)
+                lbl_style = f"color: {lbl_col}; font-size: 8.5pt; font-weight: 600; background: transparent; border: none;"
+                self.lbl_margin.setStyleSheet(lbl_style)
+                self.lbl_page_size.setStyleSheet(lbl_style)
+                cmb_style = f"""
+                    QComboBox {{
+                        background-color: {cmb_bg};
+                        border: 1px solid {cmb_bdr};
+                        border-radius: 6px;
+                        color: {cmb_txt};
+                        font-size: 8.5pt;
+                        padding: 4px 28px 4px 10px;
+                        min-height: 24px;
+                    }}
+                    QComboBox:hover, QComboBox:focus {{ border-color: #22C55E; }}
+                    QComboBox QAbstractItemView {{
+                        background-color: {cmb_bg};
+                        border: 1px solid {cmb_bdr};
+                        color: {cmb_txt};
+                        selection-background-color: {sel_bg};
+                        selection-color: {sel_txt};
+                    }}
+                """
+                self.combo_margin.setStyleSheet(cmb_style)
+                self.combo_page_size.setStyleSheet(cmb_style)
 
     def _add_files(self, paths: list):
         self.progress_panel.reset()
@@ -517,6 +657,12 @@ class AnyToPdfView(QWidget):
             self.list_title.setText(tr("panels.convert.queue_title", "Archivos en cola para conversión:"))
         if hasattr(self, "btn_clear"):
             self.btn_clear.setText(tr("panels.convert.btn_clear_list", "Limpiar lista"))
+        if hasattr(self, "lbl_margin"):
+            self.lbl_margin.setText(tr("panels.convert.lbl_inline_margin", "Márgenes (Img → PDF):"))
+            self._populate_margin_combo()
+        if hasattr(self, "lbl_page_size"):
+            self.lbl_page_size.setText(tr("panels.convert.lbl_inline_page_size", "Tamaño de página:"))
+            self._populate_page_size_combo()
         if hasattr(self, "output_name_bar") and hasattr(self.output_name_bar, "lbl_label"):
             self.output_name_bar.lbl_label.setText(tr("panels.convert.output_label_pdf", "Nombre del PDF generado:"))
         if hasattr(self, "btn_convert"):
@@ -542,8 +688,8 @@ class AnyToPdfView(QWidget):
                  for i in range(self.file_list.count())]
 
         output_path = self.output_name_bar.resolve_output_path(files[0])
-        margin_pref = settings_manager.image_to_pdf_margin
-        page_size_pref = settings_manager.default_page_size
+        margin_pref = self.combo_margin.currentData() or settings_manager.image_to_pdf_margin
+        page_size_pref = self.combo_page_size.currentData() or settings_manager.default_page_size
 
         self.progress_panel.start(tr("panels.convert.progress_converting", "Convirtiendo archivos a PDF..."), output_path=output_path, input_path=files[0], tool_id="convert")
         self.btn_convert.setEnabled(False)
@@ -664,6 +810,42 @@ class PdfToAnyView(QWidget):
         footer.addWidget(self.btn_export)
 
         layout.addLayout(footer)
+
+    def _populate_margin_combo(self, initial_val: str | None = None):
+        curr = initial_val if initial_val is not None else (
+            self.combo_margin.currentData() if self.combo_margin.count() > 0 else settings_manager.image_to_pdf_margin
+        )
+        self.combo_margin.blockSignals(True)
+        self.combo_margin.clear()
+        self.combo_margin.addItem(tr("settings.margin_none", "Sin Margen (0 mm — Sangrado completo)"), "none")
+        self.combo_margin.addItem(tr("settings.margin_small", "Estándar (10 mm — Marco equilibrado)"), "small")
+        self.combo_margin.addItem(tr("settings.margin_large", "Amplio (20 mm — Estilo editorial)"), "large")
+        idx = self.combo_margin.findData(curr)
+        self.combo_margin.setCurrentIndex(idx if idx >= 0 else 0)
+        self.combo_margin.blockSignals(False)
+
+    def _populate_page_size_combo(self, initial_val: str | None = None):
+        curr = initial_val if initial_val is not None else (
+            self.combo_page_size.currentData() if self.combo_page_size.count() > 0 else settings_manager.default_page_size
+        )
+        self.combo_page_size.blockSignals(True)
+        self.combo_page_size.clear()
+        self.combo_page_size.addItem(tr("settings.page_size_a4", "A4 Estándar (210 × 297 mm)"), "A4")
+        self.combo_page_size.addItem(tr("settings.page_size_letter", "Carta / Letter (216 × 279 mm)"), "Letter")
+        self.combo_page_size.addItem(tr("settings.page_size_fit", "Ajustar a la Imagen (Fit_Image)"), "Fit_Image")
+        idx = self.combo_page_size.findData(curr)
+        self.combo_page_size.setCurrentIndex(idx if idx >= 0 else 0)
+        self.combo_page_size.blockSignals(False)
+
+    def _on_margin_changed(self, _index: int):
+        val = self.combo_margin.currentData()
+        if val in settings_manager.VALID_MARGINS:
+            settings_manager.set("image_to_pdf_margin", val, save_now=True)
+
+    def _on_page_size_changed(self, _index: int):
+        val = self.combo_page_size.currentData()
+        if val in settings_manager.VALID_PAGE_SIZES:
+            settings_manager.set("default_page_size", val, save_now=True)
 
     def update_theme(self, mode: str):
         if mode == "light":

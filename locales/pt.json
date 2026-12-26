@@ -193,11 +193,12 @@
       "failed": "Erro durante a reparação.",
       "error_title": "Erro de Reparação",
       "error_msg": "Não foi possível reparar o documento:"
-    }
+    },
+    "select_input_folder": "Selecionar pasta padrão de entrada"
   },
   "settings": {
     "title": "Configurações e Preferências",
-    "subtitle": "Personalize idioma, diretório de saída, margens de conversão, compressão padrão e políticas de privacidade. Salvo localmente em config/user_settings.json.",
+    "subtitle": "Personalize o idioma, as pastas de trabalho, a compressão padrão e as políticas de privacidade. As alterações são salvas automaticamente.",
     "sec_i18n_title": "Idioma e Internacionalização (i18n)",
     "sec_i18n_desc": "Selecione o idioma da interface. O aplicativo se atualiza em tempo real.",
     "lbl_language": "Idioma da interface:",
@@ -212,8 +213,8 @@
     "lbl_img_dir": "Imagens Extraídas e Convertidas (PNG, JPG):",
     "lbl_auto_open_title": "Abrir pasta ou arquivo automaticamente ao concluir",
     "lbl_auto_open_desc": "Exibe ou abre o documento gerado imediatamente após a conclusão da tarefa.",
-    "sec_conv_title": "Conversão, Imagens e Compressão",
-    "sec_conv_desc": "Ajuste as margens de Imagem para PDF, o formato de página padrão e o perfil de compressão.",
+    "sec_conv_title": "Compressão Padrão",
+    "sec_conv_desc": "Ajuste o nível de compressão padrão ao otimizar arquivos PDF.",
     "lbl_margin": "Margens ao converter Imagem → PDF:",
     "margin_none": "Sem Margem (0 mm — Sangria total)",
     "margin_small": "Padrão (10 mm — Borda equilibrada)",
@@ -232,8 +233,8 @@
     "lbl_scrub_desc": "Limpa automaticamente Autor, Criador, Produtor, datas de modificação e árvore XMP em todos os PDFs.",
     "lbl_config_file": "Arquivo de configuração: {path}",
     "btn_save_preferences": "Salvar Preferências",
-    "toast_saved": "Preferências salvas com sucesso em config/user_settings.json",
-    "toast_restored": "Configurações padrão restauradas e salvas",
+    "toast_saved": "Configuração salva",
+    "toast_restored": "Valores padrão restaurados",
     "toast_lang_changed": "Idioma atualizado para Português",
     "sec_theme_title": "Aparência e Tema",
     "sec_theme_desc": "Escolha o esquema de cores visual da interface.",
@@ -247,7 +248,10 @@
     "lbl_user_nickname": "Nome ou Apelido de Boas-vindas:",
     "placeholder_nickname": "ex.: João (deixe em branco para usar o usuário do sistema)",
     "lbl_beta_title": "Recursos Beta e Experimentais",
-    "lbl_beta_desc": "Ativa ferramentas em desenvolvimento, como o Reconhecimento Óptico de Caracteres (OCR)."
+    "lbl_beta_desc": "Ativa ferramentas em desenvolvimento, como o Reconhecimento Óptico de Caracteres (OCR).",
+    "lbl_input_dir": "Pasta padrão de entrada (input_directory):",
+    "placeholder_input_dir": "Automática (última usada na sessão ou Downloads)",
+    "tooltip_clear_input_dir": "Limpar e restaurar comportamento automático"
   },
   "panels": {
     "merge": {
@@ -402,7 +406,9 @@
       "msg_no_files": "Adicione pelo menos um arquivo para converter.",
       "msg_no_file_pdf": "Selecione um arquivo PDF primeiro.",
       "progress_converting": "Convertendo arquivos para PDF...",
-      "progress_exporting": "Exportando documento..."
+      "progress_exporting": "Exportando documento...",
+      "lbl_inline_margin": "Margens (Img → PDF):",
+      "lbl_inline_page_size": "Tamanho da página:"
     },
     "editor": {
       "title": "Editor Visual Interativo",

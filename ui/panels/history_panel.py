@@ -215,6 +215,7 @@ class HistoryPanel(BasePanel):
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels(self._table_headers())
         self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(48)
         self.table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.table.setMinimumHeight(160)
         self.table.setAlternatingRowColors(False)
@@ -224,12 +225,14 @@ class HistoryPanel(BasePanel):
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
 
         header = self.table.horizontalHeader()
+        header.setMinimumSectionSize(72)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(5, 108)
 
         layout.addWidget(self.table, 1)
 
@@ -335,28 +338,29 @@ class HistoryPanel(BasePanel):
             # 5. Acciones
             actions_cell = QWidget()
             actions_cell.setStyleSheet("background: transparent; border: none;")
+            actions_cell.setMinimumSize(92, 40)
             actions_layout = QHBoxLayout(actions_cell)
-            actions_layout.setContentsMargins(4, 2, 4, 2)
-            actions_layout.setSpacing(6)
+            actions_layout.setContentsMargins(8, 4, 8, 4)
+            actions_layout.setSpacing(8)
             actions_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
             if out_p and os.path.exists(out_p):
                 btn_open = QPushButton()
                 btn_open.setIcon(get_icon("fa5s.external-link-alt", color="#22C55E"))
-                btn_open.setIconSize(QSize(16, 16))
+                btn_open.setIconSize(QSize(15, 15))
                 btn_open.setToolTip(tr("panels.history.tooltip_open", "Abrir archivo o carpeta"))
                 btn_open.setFixedSize(32, 32)
                 btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn_open.setStyleSheet(action_btn_qss)
                 btn_open.clicked.connect(lambda _checked=False, p=out_p: self._open_path(p))
-                actions_layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignVCenter)
+                actions_layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignCenter)
 
                 # Si es un PDF, botón de continuidad unificado (recientes + ...more)
                 if out_p.lower().endswith(".pdf"):
                     btn_cont = QPushButton()
                     cont_icon_col = "#334155" if is_light else "#22C55E"
                     btn_cont.setIcon(get_icon("fa5s.share", color=cont_icon_col))
-                    btn_cont.setIconSize(QSize(16, 16))
+                    btn_cont.setIconSize(QSize(15, 15))
                     btn_cont.setToolTip(
                         tr("panels.history.tooltip_continue", "Continuar procesando en otra herramienta...")
                     )
@@ -364,9 +368,9 @@ class HistoryPanel(BasePanel):
                     btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
                     btn_cont.setStyleSheet(action_btn_qss)
                     self._attach_continuity_menu(btn_cont, out_p)
-                    actions_layout.addWidget(btn_cont, 0, Qt.AlignmentFlag.AlignVCenter)
+                    actions_layout.addWidget(btn_cont, 0, Qt.AlignmentFlag.AlignCenter)
 
-            self.table.setRowHeight(row_idx, 46)
+            self.table.setRowHeight(row_idx, 48)
             self.table.setCellWidget(row_idx, 5, actions_cell)
 
     def _attach_continuity_menu(self, btn: QPushButton, file_path: str):

@@ -56,11 +56,62 @@ from ui.canvas_items import (
 from ui.dialogs.signature_dialog import SignatureDialog
 from ui.dialogs.header_footer_dialog import HeaderFooterDialog
 from utils.tooltip import show_message
-from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
+from utils.theme import (
+    get_icon, TOOL_COLORS, get_accent_button_style,
+    get_resolved_theme, get_theme_tokens, theme_manager
+)
 from core.i18n import tr, i18n
 import pymupdf as fitz
 
-ACCENT = TOOL_COLORS["editor"]  # #06B6D4 Turquesa
+ACCENT = TOOL_COLORS["editor"]  # #22C55E Verde Verdant
+
+
+def _onyx_scrollbar_qss(mode: str) -> str:
+    """Retorna QSS limpio y compacto para barras de desplazamiento con paleta Onyx."""
+    is_light = mode == "light"
+    track = "transparent"
+    handle = "#CBD5E1" if is_light else "#3F3F46"
+    handle_hov = ACCENT
+    return f"""
+        QScrollBar:vertical {{
+            background: {track};
+            width: 7px;
+            margin: 2px 1px 2px 1px;
+            border-radius: 3px;
+        }}
+        QScrollBar::handle:vertical {{
+            background: {handle};
+            min-height: 24px;
+            border-radius: 3px;
+        }}
+        QScrollBar::handle:vertical:hover {{
+            background: {handle_hov};
+        }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{
+            background: none;
+            height: 0px;
+        }}
+        QScrollBar:horizontal {{
+            background: {track};
+            height: 7px;
+            margin: 1px 2px 1px 2px;
+            border-radius: 3px;
+        }}
+        QScrollBar::handle:horizontal {{
+            background: {handle};
+            min-width: 24px;
+            border-radius: 3px;
+        }}
+        QScrollBar::handle:horizontal:hover {{
+            background: {handle_hov};
+        }}
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal,
+        QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{
+            background: none;
+            width: 0px;
+        }}
+    """
 
 ROLE_ITEM_TYPE = Qt.ItemDataRole.UserRole + 1
 
@@ -696,22 +747,19 @@ class PDFGraphicsView(QGraphicsView):
         self.update_theme(get_resolved_theme())
 
     def update_theme(self, mode: str):
-        if mode == "light":
-            self.setStyleSheet(f"""
-                QGraphicsView {{
-                    background-color: #F1F5F9;
-                    border: 1px solid {ACCENT}55;
-                    border-radius: 12px;
-                }}
-            """)
-        else:
-            self.setStyleSheet(f"""
-                QGraphicsView {{
-                    background-color: #111113;
-                    border: 1px solid {ACCENT}55;
-                    border-radius: 12px;
-                }}
-            """)
+        tokens = get_theme_tokens(mode)
+        is_light = mode == "light"
+        bg_col = "#F1F5F9" if is_light else tokens.bg_app
+        bdr_col = "#CBD5E1" if is_light else tokens.border_subtle
+        sb_qss = _onyx_scrollbar_qss(mode)
+        self.setStyleSheet(f"""
+            QGraphicsView {{
+                background-color: {bg_col};
+                border: 1px solid {bdr_col};
+                border-radius: 10px;
+            }}
+            {sb_qss}
+        """)
 
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
@@ -983,116 +1031,159 @@ class EditorPanel(BasePanel):
             self.combo_num_pos.setItemText(4, tr("visual_editor.pos_top_right", "Encabezado (Derecha)"))
 
     def update_theme(self, mode: str):
-        """Actualiza el estilo visual del editor visual según el tema."""
-        if mode == "light":
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #4B5563; background: transparent; border: none;"
+        """Actualiza el estilo visual del editor visual según el tema Onyx."""
+        tokens = get_theme_tokens(mode)
+        is_light = mode == "light"
+        sb_qss = _onyx_scrollbar_qss(mode)
+
+        self.lbl_subtitle.setStyleSheet(
+            f"font-size: 9.5pt; color: {tokens.text_secondary}; background: transparent; border: none;"
+        )
+        if hasattr(self, "sep"):
+            self.sep.setStyleSheet(f"background-color: {tokens.border_subtle}; max-height: 1px; border: none;")
+        if hasattr(self, "lbl_current_page"):
+            self.lbl_current_page.setStyleSheet(
+                f"font-weight: 600; font-size: 9pt; color: {tokens.text_primary}; background: transparent; border: none;"
             )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #CBD5E1; max-height: 1px; border: none;")
-            if hasattr(self, "lbl_current_page"):
-                self.lbl_current_page.setStyleSheet(
-                    "font-weight: 600; font-size: 9pt; color: #111827; background: transparent; border: none;"
-                )
-            if hasattr(self, "lbl_zoom"):
-                self.lbl_zoom.setStyleSheet("color: #4B5563; font-size: 9pt; background: transparent; border: none;")
-            if hasattr(self, "lbl_mode_hint"):
-                self.lbl_mode_hint.setStyleSheet("color: #4B5563; font-size: 8.5pt; background: transparent; border: none;")
-            if hasattr(self, "btn_refresh_preview"):
-                self.btn_refresh_preview.setStyleSheet(f"""
-                    QPushButton {{
-                        background-color: #F1F5F9;
-                        border: 1px solid {ACCENT};
-                        border-radius: 6px;
-                        color: #111827;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 5px 14px;
-                        min-height: 32px;
-                    }}
-                    QPushButton:hover {{
-                        background-color: #E2E8F0;
-                    }}
-                """)
-            if hasattr(self, "thumb_list"):
-                self.thumb_list.setStyleSheet(f"""
-                    QListWidget {{
-                        background-color: #FFFFFF;
-                        border: 1px solid #CBD5E1;
-                        border-radius: 10px;
-                        padding: 6px;
-                    }}
-                    QListWidget::item {{
-                        background-color: #F8FAFC;
-                        color: #111827;
-                        border-radius: 8px;
-                        padding: 6px;
-                        margin-bottom: 4px;
-                    }}
-                    QListWidget::item:selected {{
-                        background-color: #E0F2FE;
-                        color: #0284C7;
-                        border: 2px solid {ACCENT};
-                    }}
-                """)
-        else:
-            self.lbl_subtitle.setStyleSheet(
-                "font-size: 9.5pt; color: #ABABAB; background: transparent; border: none;"
+        if hasattr(self, "lbl_zoom"):
+            self.lbl_zoom.setStyleSheet(
+                f"color: {tokens.text_secondary}; font-size: 9pt; background: transparent; border: none;"
             )
-            if hasattr(self, "sep"):
-                self.sep.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
-            if hasattr(self, "lbl_current_page"):
-                self.lbl_current_page.setStyleSheet(
-                    "font-weight: 600; font-size: 9pt; color: #FFFFFF; background: transparent; border: none;"
+        if hasattr(self, "lbl_mode_hint"):
+            self.lbl_mode_hint.setStyleSheet(
+                f"color: {tokens.text_secondary}; font-size: 8.5pt; background: transparent; border: none;"
+            )
+        if hasattr(self, "btn_refresh_preview"):
+            ref_bg = "#F1F5F9" if is_light else "#202023"
+            ref_hov = "#E2E8F0" if is_light else "#27272A"
+            self.btn_refresh_preview.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {ref_bg};
+                    border: 1px solid {ACCENT};
+                    border-radius: 6px;
+                    color: {tokens.text_primary};
+                    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+                    font-size: 13px;
+                    font-weight: 500;
+                    padding: 5px 14px;
+                    min-height: 32px;
+                }}
+                QPushButton:hover {{
+                    background-color: {ref_hov};
+                }}
+            """)
+        if hasattr(self, "editor_splitter"):
+            hdl_col = "#CBD5E1" if is_light else "#27272A"
+            self.editor_splitter.setStyleSheet(f"""
+                QSplitter::handle {{
+                    background-color: {hdl_col};
+                    width: 2px;
+                    margin: 4px 2px;
+                }}
+                QSplitter::handle:hover {{
+                    background-color: {ACCENT};
+                }}
+            """)
+        if hasattr(self, "_outer_scroll"):
+            self._outer_scroll.setStyleSheet(
+                f"QScrollArea {{ background: transparent; border: none; }} {sb_qss}"
+            )
+        if hasattr(self, "_tab_scrolls"):
+            for tsc in self._tab_scrolls:
+                tsc.setStyleSheet(
+                    f"QScrollArea {{ background: transparent; border: none; }} {sb_qss}"
                 )
-            if hasattr(self, "lbl_zoom"):
-                self.lbl_zoom.setStyleSheet("color: #ABABAB; font-size: 9pt; background: transparent; border: none;")
-            if hasattr(self, "lbl_mode_hint"):
-                self.lbl_mode_hint.setStyleSheet("color: #9CA3AF; font-size: 8.5pt; background: transparent; border: none;")
-            if hasattr(self, "btn_refresh_preview"):
-                self.btn_refresh_preview.setStyleSheet(f"""
-                    QPushButton {{
-                        background-color: #202023;
-                        border: 1px solid {ACCENT};
-                        border-radius: 6px;
-                        color: #FFFFFF;
-                        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-                        font-size: 13px;
-                        font-weight: 500;
-                        padding: 5px 14px;
-                        min-height: 32px;
-                    }}
-                    QPushButton:hover {{
-                        background-color: #27272A;
-                    }}
-                """)
-            if hasattr(self, "thumb_list"):
-                self.thumb_list.setStyleSheet(f"""
-                    QListWidget {{
-                        background-color: #161618;
-                        border: 1px solid #3D3D3F;
-                        border-radius: 10px;
-                        padding: 6px;
-                    }}
-                    QListWidget::item {{
-                        background-color: #242426;
-                        color: #FFFFFF;
-                        border-radius: 8px;
-                        padding: 6px;
-                        margin-bottom: 4px;
-                    }}
-                    QListWidget::item:selected {{
-                        background-color: #12353C;
-                        border: 2px solid {ACCENT};
-                    }}
-                """)
+        if hasattr(self, "tool_tabs"):
+            pane_bg = tokens.bg_card
+            pane_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            tab_bg = "#F1F5F9" if is_light else "#18181B"
+            tab_hov = "#E2E8F0" if is_light else "#27272A"
+            tab_sel_bg = tokens.bg_card if is_light else "#1E1E22"
+            tab_txt = tokens.text_secondary
+            scr_bg = "#F1F5F9" if is_light else "#202023"
+            scr_bdr = "#CBD5E1" if is_light else "#27272A"
+            self.tool_tabs.setStyleSheet(f"""
+                QTabWidget::pane {{
+                    background-color: {pane_bg};
+                    border: 1px solid {pane_bdr};
+                    border-radius: 8px;
+                    top: -1px;
+                }}
+                QTabBar {{
+                    background: transparent;
+                }}
+                QTabBar::tab {{
+                    background-color: {tab_bg};
+                    color: {tab_txt};
+                    border: 1px solid {pane_bdr};
+                    border-bottom: none;
+                    border-top-left-radius: 6px;
+                    border-top-right-radius: 6px;
+                    padding: 5px 6px;
+                    margin-right: 1px;
+                    font-size: 8pt;
+                    font-weight: 500;
+                }}
+                QTabBar::tab:hover {{
+                    background-color: {tab_hov};
+                    color: {tokens.text_primary};
+                }}
+                QTabBar::tab:selected {{
+                    background-color: {tab_sel_bg};
+                    color: {ACCENT};
+                    border-color: {pane_bdr};
+                    border-bottom: 2px solid {ACCENT};
+                    font-weight: 600;
+                }}
+                QTabBar::scroller {{
+                    width: 22px;
+                }}
+                QTabBar QToolButton {{
+                    background-color: {scr_bg};
+                    border: 1px solid {scr_bdr};
+                    border-radius: 4px;
+                    color: {tokens.text_secondary};
+                    margin: 1px;
+                }}
+                QTabBar QToolButton:hover {{
+                    background-color: {tab_hov};
+                    border-color: {ACCENT};
+                    color: {tokens.text_primary};
+                }}
+            """)
+        if hasattr(self, "thumb_list"):
+            tl_bg = tokens.bg_card if is_light else "#18181B"
+            tl_bdr = "#CBD5E1" if is_light else tokens.border_subtle
+            tl_item = "#F8FAFC" if is_light else "#1E1E22"
+            tl_sel_bg = "#DCFCE7" if is_light else "#143D2A"
+            tl_sel_txt = "#15803D" if is_light else tokens.text_primary
+            self.thumb_list.setStyleSheet(f"""
+                QListWidget {{
+                    background-color: {tl_bg};
+                    border: 1px solid {tl_bdr};
+                    border-radius: 10px;
+                    padding: 6px;
+                }}
+                QListWidget::item {{
+                    background-color: {tl_item};
+                    color: {tokens.text_primary};
+                    border-radius: 8px;
+                    padding: 6px;
+                    margin-bottom: 4px;
+                }}
+                QListWidget::item:selected {{
+                    background-color: {tl_sel_bg};
+                    color: {tl_sel_txt};
+                    border: 1.5px solid {ACCENT};
+                }}
+                {sb_qss}
+            """)
         if hasattr(self, "canvas_view"):
             self.canvas_view.update_theme(mode)
         if hasattr(self, "_mini_buttons"):
             for b in self._mini_buttons:
                 _apply_mini_btn_style(b)
-        mode_icon_col = "#334155" if mode == "light" else "#ABABAB"
+        mode_icon_col = "#334155" if is_light else "#94A3B8"
         if hasattr(self, "btn_zoom_out"):
             self.btn_zoom_out.setIcon(qta.icon("fa5s.search-minus", color=mode_icon_col))
         if hasattr(self, "btn_zoom_in"):
@@ -1100,7 +1191,7 @@ class EditorPanel(BasePanel):
         if hasattr(self, "btn_zoom_fit"):
             self.btn_zoom_fit.setIcon(qta.icon("fa5s.compress", color=mode_icon_col))
         if hasattr(self, "btn_undo_ann"):
-            undo_col = "#334155" if mode == "light" else "#94A3B8"
+            undo_col = "#334155" if is_light else "#94A3B8"
             self.btn_undo_ann.setIcon(qta.icon("fa5s.undo", color=undo_col))
 
     def _setup_ui(self):
@@ -1113,6 +1204,7 @@ class EditorPanel(BasePanel):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self._outer_scroll = scroll
 
         container = QWidget()
         main_layout = QVBoxLayout(container)
@@ -1236,13 +1328,15 @@ class EditorPanel(BasePanel):
         layout.setSpacing(10)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.setStyleSheet(f"QSplitter::handle {{ background-color: {ACCENT}44; width: 2px; }}")
+        self.editor_splitter = splitter
+        self._tab_scrolls: list[QScrollArea] = []
 
         # ══════════════════════════════════════════════════════════════════════
         # COLUMNA 1: MINIATURAS DE PÁGINAS (Izquierda)
         # ══════════════════════════════════════════════════════════════════════
         left_widget = QWidget()
-        left_widget.setMinimumWidth(130)
+        left_widget.setMinimumWidth(190)
+        self.left_pane = left_widget
         left_layout = QVBoxLayout(left_widget)
         left_layout.setContentsMargins(0, 0, 6, 0)
         left_layout.setSpacing(8)
@@ -1414,7 +1508,8 @@ class EditorPanel(BasePanel):
         self.btn_refresh_preview.clicked.connect(self._render_current_page_preview)
         preview_bar.addWidget(self.btn_refresh_preview)
         center_layout.addLayout(preview_bar)
-        center_widget.setMinimumWidth(340)
+        center_widget.setMinimumWidth(330)
+        self.center_pane = center_widget
 
         splitter.addWidget(center_widget)
 
@@ -1422,10 +1517,11 @@ class EditorPanel(BasePanel):
         # COLUMNA 3: HERRAMIENTAS DE EDICIÓN (Derecha)
         # ══════════════════════════════════════════════════════════════════════
         tools_widget = QWidget()
-        tools_widget.setMinimumWidth(235)
-        tools_widget.setMaximumWidth(320)
+        tools_widget.setMinimumWidth(360)
+        tools_widget.setMaximumWidth(460)
+        self.tools_pane = tools_widget
         tools_layout = QVBoxLayout(tools_widget)
-        tools_layout.setContentsMargins(6, 0, 0, 0)
+        tools_layout.setContentsMargins(8, 0, 4, 0)
         tools_layout.setSpacing(8)
 
         self.tools_title = QLabel(tr("visual_editor.tools_title", "HERRAMIENTAS DE EDICIÓN"))
@@ -1435,23 +1531,15 @@ class EditorPanel(BasePanel):
         tools_layout.addWidget(self.tools_title)
 
         self.tool_tabs = QTabWidget()
-        self.tool_tabs.setStyleSheet(f"""
-            QTabBar::tab {{
-                padding: 7px 9px;
-                font-size: 8.5pt;
-            }}
-            QTabBar::tab:selected {{
-                color: {ACCENT};
-                border-bottom: 2px solid {ACCENT};
-                font-weight: 600;
-            }}
-        """)
+        self.tool_tabs.setIconSize(QSize(12, 12))
+        self.tool_tabs.setElideMode(Qt.TextElideMode.ElideNone)
+        self.tool_tabs.setUsesScrollButtons(True)
 
         # ── TAB 1: LIENZO / DIBUJO INTERACTIVO ──
         tab_ann = QWidget()
         tab_ann_layout = QVBoxLayout(tab_ann)
-        tab_ann_layout.setContentsMargins(8, 12, 8, 8)
-        tab_ann_layout.setSpacing(8)
+        tab_ann_layout.setContentsMargins(12, 12, 14, 12)
+        tab_ann_layout.setSpacing(10)
 
         self.lbl_tool_draw = _label(tr("visual_editor.lbl_draw_tool", "Herramienta de dibujo:"))
         tab_ann_layout.addWidget(self.lbl_tool_draw)
@@ -1574,13 +1662,15 @@ class EditorPanel(BasePanel):
         self.btn_save_annotations.clicked.connect(self._save_modified_pdf)
         tab_ann_layout.addWidget(self.btn_save_annotations)
 
-        self.tool_tabs.addTab(_wrap_tab_scroll(tab_ann), get_icon("fa5s.pen-nib", color=ACCENT), tr("visual_editor.tab_canvas", "Lienzo"))
+        scroll_ann = _wrap_tab_scroll(tab_ann)
+        self._tab_scrolls.append(scroll_ann)
+        self.tool_tabs.addTab(scroll_ann, tr("visual_editor.tab_canvas", "Lienzo"))
 
         # ── TAB 2: MARCA DE AGUA ──
         tab_wm = QWidget()
         tab_wm_layout = QVBoxLayout(tab_wm)
-        tab_wm_layout.setContentsMargins(8, 12, 8, 8)
-        tab_wm_layout.setSpacing(8)
+        tab_wm_layout.setContentsMargins(12, 12, 14, 12)
+        tab_wm_layout.setSpacing(10)
 
         self.radio_wm_text = QRadioButton(tr("visual_editor.wm_custom_text", "Texto personalizado"))
         self.radio_wm_text.setChecked(True)
@@ -1656,13 +1746,15 @@ class EditorPanel(BasePanel):
         tab_wm_layout.addStretch()
         tab_wm_layout.addWidget(self.btn_apply_watermark)
 
-        self.tool_tabs.addTab(_wrap_tab_scroll(tab_wm), get_icon("fa5s.tint", color=ACCENT), tr("visual_editor.tab_watermark", "Marca Agua"))
+        scroll_wm = _wrap_tab_scroll(tab_wm)
+        self._tab_scrolls.append(scroll_wm)
+        self.tool_tabs.addTab(scroll_wm, tr("visual_editor.tab_watermark", "Marca Agua"))
 
         # ── TAB 3: FIRMA / ESTAMPAR ──
         tab_sig = QWidget()
         tab_sig_layout = QVBoxLayout(tab_sig)
-        tab_sig_layout.setContentsMargins(8, 12, 8, 8)
-        tab_sig_layout.setSpacing(8)
+        tab_sig_layout.setContentsMargins(12, 12, 14, 12)
+        tab_sig_layout.setSpacing(10)
 
         self.lbl_sig_img = _label(tr("visual_editor.sig_img_label", "Imagen de la firma (.png transparente):"))
         tab_sig_layout.addWidget(self.lbl_sig_img)
@@ -1708,13 +1800,15 @@ class EditorPanel(BasePanel):
         tab_sig_layout.addStretch()
         tab_sig_layout.addWidget(self.btn_apply_signature)
 
-        self.tool_tabs.addTab(_wrap_tab_scroll(tab_sig), get_icon("fa5s.signature", color=ACCENT), tr("visual_editor.tab_signature", "Firma"))
+        scroll_sig = _wrap_tab_scroll(tab_sig)
+        self._tab_scrolls.append(scroll_sig)
+        self.tool_tabs.addTab(scroll_sig, tr("visual_editor.tab_signature", "Firma"))
 
         # ── TAB 4: NUMERACIÓN ──
         tab_num = QWidget()
         tab_num_layout = QVBoxLayout(tab_num)
-        tab_num_layout.setContentsMargins(8, 12, 8, 8)
-        tab_num_layout.setSpacing(8)
+        tab_num_layout.setContentsMargins(12, 12, 14, 12)
+        tab_num_layout.setSpacing(10)
 
         self.lbl_num_fmt = _label(tr("visual_editor.num_fmt_label", "Formato de numeración:"))
         tab_num_layout.addWidget(self.lbl_num_fmt)
@@ -1756,12 +1850,14 @@ class EditorPanel(BasePanel):
         tab_num_layout.addStretch()
         tab_num_layout.addWidget(self.btn_apply_numbers)
 
-        self.tool_tabs.addTab(_wrap_tab_scroll(tab_num), get_icon("fa5s.list-ol", color=ACCENT), tr("visual_editor.tab_numbering", "Numeración"))
+        scroll_num = _wrap_tab_scroll(tab_num)
+        self._tab_scrolls.append(scroll_num)
+        self.tool_tabs.addTab(scroll_num, tr("visual_editor.tab_numbering", "Numeración"))
 
         tools_layout.addWidget(self.tool_tabs)
         splitter.addWidget(tools_widget)
 
-        splitter.setSizes([140, 420, 260])
+        splitter.setSizes([200, 480, 380])
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
         splitter.setStretchFactor(2, 0)
@@ -2391,23 +2487,23 @@ def _apply_mini_btn_style(btn: QToolButton):
                 background-color: #E2E8F0;
             }}
             QToolButton:checked {{
-                background-color: #E0F2FE;
+                background-color: #DCFCE7;
                 border: 1.5px solid {ACCENT};
             }}
         """)
     else:
         btn.setStyleSheet(f"""
             QToolButton {{
-                background-color: #2C2C2E;
-                border: 1px solid #3D3D3F;
+                background-color: #202023;
+                border: 1px solid #27272A;
                 border-radius: 6px;
             }}
             QToolButton:hover {{
                 border-color: {ACCENT};
-                background-color: #3A3A3C;
+                background-color: #27272A;
             }}
             QToolButton:checked {{
-                background-color: #12353C;
+                background-color: #143D2A;
                 border: 1.5px solid {ACCENT};
             }}
         """)

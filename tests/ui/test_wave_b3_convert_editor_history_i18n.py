@@ -17,7 +17,7 @@ import os
 from unittest.mock import MagicMock
 
 import pymupdf as fitz
-from PySide6.QtWidgets import QMessageBox, QPushButton, QScrollArea
+from PySide6.QtWidgets import QHeaderView, QMessageBox, QPushButton, QScrollArea
 
 from core.converter import convert_files_to_separate_pdfs
 from core.i18n import i18n
@@ -26,6 +26,7 @@ from ui.panels.convert_panel import ConvertPanel, QueueFileRowWidget
 from ui.panels.editor_panel import EditorPanel
 import ui.panels.history_panel as history_panel_module
 from ui.panels.history_panel import HistoryPanel
+from ui.panels.merge_panel import MergePanel
 from ui.panels.split_panel import SplitPanel
 from ui.progress_panel import ProgressPanel
 from utils.theme import get_theme_tokens, set_current_theme
@@ -343,6 +344,16 @@ def test_history_panel_no_vertical_header_no_nested_scroll_and_i18n(qapp, tmp_pa
         cont_menu = cont_btns[0].menu()
         assert getattr(cont_menu, "more_menu", None) is not None
         assert cont_menu.more_menu.title() == "...more"
+
+        # 5. Lote B3.5: Columna Acciones tiene ancho fijo suficiente y altura de fila para evitar recorte
+        assert panel.table.horizontalHeader().sectionResizeMode(5) == QHeaderView.ResizeMode.Fixed
+        assert panel.table.columnWidth(5) >= 100
+        assert panel.table.verticalHeader().defaultSectionSize() >= 46
+        assert panel.table.rowHeight(0) >= 46
+        action_btns = actions_cell.findChildren(QPushButton)
+        assert len(action_btns) == 2
+        for btn in action_btns:
+            assert 32 <= btn.width() <= 36 and 32 <= btn.height() <= 36
     finally:
         panel.close()
         i18n.set_language(orig_lang)
@@ -424,6 +435,7 @@ def test_split_panel_i18n_and_spinbox_global_arrows(qapp, tmp_path):
         # Verificación visual de píxeles de flechas en modo oscuro y claro
         for mode in ("dark", "light"):
             set_current_theme(mode, qapp)
+            assert "background-color: transparent;" in panel.mode_group.styleSheet()
             is_dark = mode == "dark"
             panel.resize(800, 600)
             panel.show()
@@ -441,4 +453,94 @@ def test_split_panel_i18n_and_spinbox_global_arrows(qapp, tmp_path):
     finally:
         panel.close()
         set_current_theme("dark", qapp)
+        i18n.set_language(orig_lang)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 6. Lote B3.5: MergePanel (× por fila + escoba global) y EditorPanel (splitter/tabs Onyx)
+# ──────────────────────────────────────────────────────────────────────────────
+
+def test_merge_panel_per_row_remove_broom_clear_and_reorder(qapp, tmp_path):
+    """MergePanel usa QueueFileRowWidget con × individual, quita btn_remove redundante y conserva reordenamiento."""
+    p1 = _make_sample_pdf(tmp_path / "doc_a.pdf", pages=1)
+    p2 = _make_sample_pdf(tmp_path / "doc_b.pdf", pages=1)
+    p3 = _make_sample_pdf(tmp_path / "doc_c.pdf", pages=1)
+
+    orig_lang = i18n.current_language
+    panel = MergePanel()
+    try:
+        i18n.set_language("es")
+        # Sin caneca roja redundante; conserva ↑, ↓ y limpiar global (escoba)
+        assert not hasattr(panel, "btn_remove")
+        assert hasattr(panel, "btn_up")
+        assert hasattr(panel, "btn_down")
+        assert hasattr(panel, "btn_clear")
+        assert panel.btn_clear.toolTip() == "Limpiar lista"
+
+        panel._add_files([p1, p2, p3])
+        assert panel.file_list.count() == 3
+
+        # Cada fila tiene QueueFileRowWidget con botón ×
+        row1 = panel.file_list.itemWidget(panel.file_list.item(1))
+        assert isinstance(row1, QueueFileRowWidget)
+        assert row1.btn_remove.text() == "×"
+
+        # Mover hacia arriba preserva el widget de fila
+        panel.file_list.setCurrentRow(2)
+        panel._move_up()
+        assert panel.file_list.item(1).data(0x0100) == p3
+        moved_row = panel.file_list.itemWidget(panel.file_list.item(1))
+        assert isinstance(moved_row, QueueFileRowWidget)
+
+        # Eliminar individualmente con el botón × de la fila (sin seleccionar)
+        moved_row.btn_remove.click()
+        assert panel.file_list.count() == 2
+        remaining = [panel.file_list.item(i).data(0x0100) for i in range(panel.file_list.count())]
+        assert remaining == [p1, p2]
+
+        # Cambio de tema e idioma no fallan y actualizan tooltips
+        panel.update_theme("light")
+        panel.update_theme("dark")
+        i18n.set_language("en")
+        assert panel.btn_clear.toolTip() == "Clear list"
+
+        # Limpiar lista global vacía todo
+        panel.btn_clear.click()
+        assert panel.file_list.count() == 0
+    finally:
+        panel.close()
+        i18n.set_language(orig_lang)
+
+
+def test_editor_panel_b35_splitter_tabs_and_onyx_scrollbars(qapp):
+    """EditorPanel arranca con paneles sin recorte, tabs Onyx compactas y padding en panel derecho."""
+    orig_lang = i18n.current_language
+    panel = EditorPanel()
+    try:
+        i18n.set_language("es")
+        assert panel.left_pane.minimumWidth() >= 190
+        assert panel.tools_pane.minimumWidth() >= 360
+        assert panel.tools_pane.maximumWidth() >= 440
+
+        for mode in ("dark", "light"):
+            panel.update_theme(mode)
+            tabs_qss = panel.tool_tabs.styleSheet()
+            assert "QTabBar::tab" in tabs_qss
+            assert "QTabBar::scroller" in tabs_qss
+            assert "QTabBar QToolButton" in tabs_qss
+            assert "QScrollBar:vertical" in panel.thumb_list.styleSheet()
+            assert "QScrollBar:vertical" in panel.canvas_view.styleSheet()
+
+        # En una ventana estándar, las 4 pestañas no desbordan el ancho del panel derecho
+        panel.view_stack.setCurrentIndex(1)
+        panel.resize(1100, 680)
+        panel.show()
+        qapp.processEvents()
+        tb = panel.tool_tabs.tabBar()
+        total_tabs_w = sum(tb.tabRect(i).width() for i in range(tb.count()))
+        assert total_tabs_w <= panel.tool_tabs.width() + 4, (
+            f"Las 4 pestañas ({total_tabs_w}px) desbordan el ancho de tool_tabs ({panel.tool_tabs.width()}px)"
+        )
+    finally:
+        panel.close()
         i18n.set_language(orig_lang)

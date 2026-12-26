@@ -95,6 +95,7 @@ class SplitPanel(BasePanel):
             bg_grp = tokens.bg_card if is_light else "#1E1E22"
             bdr_grp = "#CBD5E1" if is_light else tokens.border_subtle
             txt_grp = tokens.text_primary
+            radio_bdr = "#CBD5E1" if is_light else "#3F3F46"
             self.mode_group.setStyleSheet(f"""
                 QGroupBox {{
                     background-color: {bg_grp};
@@ -110,9 +111,23 @@ class SplitPanel(BasePanel):
                     left: 14px;
                     top: -2px;
                     font-weight: 600;
+                    background-color: transparent;
                 }}
                 QRadioButton {{
+                    background-color: transparent;
+                    border: none;
                     color: {txt_grp};
+                    spacing: 8px;
+                }}
+                QRadioButton::indicator {{
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    border: 2px solid {radio_bdr};
+                    background-color: {tokens.bg_input};
+                }}
+                QRadioButton::indicator:hover {{
+                    border-color: {ACCENT};
                 }}
                 QRadioButton::indicator:checked {{
                     background-color: {ACCENT};
@@ -193,25 +208,6 @@ class SplitPanel(BasePanel):
 
         # === Modo de división ===
         self.mode_group = QGroupBox(tr("panels.split.mode_group", "Modo de división"))
-        self.mode_group.setStyleSheet(f"""
-            QGroupBox {{
-                background-color: #242628;
-                border: 1px solid #27272A;
-                border-radius: 12px;
-                margin-top: 12px;
-                padding-top: 10px;
-            }}
-            QGroupBox::title {{
-                color: {ACCENT};
-                subcontrol-origin: margin;
-                left: 14px;
-                top: -2px;
-            }}
-            QRadioButton::indicator:checked {{
-                background-color: {ACCENT};
-                border-color: {ACCENT};
-            }}
-        """)
         mode_layout = QVBoxLayout(self.mode_group)
         mode_layout.setSpacing(12)
 

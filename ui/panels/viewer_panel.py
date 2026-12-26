@@ -588,6 +588,7 @@ class ViewerPanel(BasePanel):
             "Archivos PDF (*.pdf)"
         )
         if path:
+            remember_last_open_dir(path)
             self._load_file(path)
 
     # ══════════════════════════════════════════════════════════════════════════
@@ -1593,7 +1594,7 @@ class ViewerPanel(BasePanel):
                 color: {txt_main};
                 font-size: 8.5pt;
                 font-weight: 600;
-                padding: 2px 4px;
+                padding: 2px 20px 2px 6px;
             }}
         """)
         self.lbl_zoom.setStyleSheet(f"color: {txt_main}; font-size: 8.5pt; font-weight: 600;")

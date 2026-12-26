@@ -210,3 +210,9 @@ def remember_last_open_dir(filepath_or_dir: str | None) -> None:
             _last_open_dir = str(target.resolve())
     except Exception:
         pass
+
+
+def reset_last_open_dir() -> None:
+    """Limpia la carpeta en memoria de sesión para que prevalezca `input_directory` o el fallback."""
+    global _last_open_dir
+    _last_open_dir = None

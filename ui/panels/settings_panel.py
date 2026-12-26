@@ -26,7 +26,7 @@ import qtawesome as qta
 from core.settings_manager import settings_manager
 from core.config import get_default_output_dir, get_default_category_dirs
 from core.i18n import tr, i18n, SUPPORTED_LANGUAGES
-from utils.helpers import get_default_open_dir
+from utils.helpers import get_default_open_dir, reset_last_open_dir
 from utils.theme import get_icon, TOOL_COLORS, get_accent_button_style, get_resolved_theme, theme_manager
 
 ACCENT = TOOL_COLORS.get("settings", "#22C55E")
@@ -80,6 +80,7 @@ class SettingsPanel(BasePanel):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._loading = False
         self._toast_timer = QTimer(self)
         self._toast_timer.setSingleShot(True)
         self._toast_timer.timeout.connect(self._hide_toast)
@@ -156,8 +157,8 @@ class SettingsPanel(BasePanel):
 
         self.lbl_subtitle = QLabel(tr(
             "settings.subtitle",
-            "Personaliza el idioma, directorio de salida, márgenes de conversión, compresión predeterminada y políticas de privacidad. "
-            "Los cambios se almacenan localmente en config/user_settings.json."
+            "Personaliza el idioma, las carpetas de trabajo, la compresión predeterminada y las políticas de privacidad. "
+            "Los cambios se guardan automáticamente."
         ))
         self.lbl_subtitle.setWordWrap(True)
         self.lbl_subtitle.setStyleSheet("font-size: 9.5pt; color: #94A3B8; background: transparent; border: none;")
@@ -168,32 +169,6 @@ class SettingsPanel(BasePanel):
         self.sep_head.setStyleSheet("background-color: #27272A; max-height: 1px; border: none;")
         layout.addWidget(self.sep_head)
 
-        # === Notificación / Toast de Éxito (oculto por defecto) ===
-        self.toast_banner = QFrame()
-        self.toast_banner.setObjectName("toast_success")
-        self.toast_banner.setStyleSheet("""
-            QFrame#toast_success {
-                background-color: #143D2A;
-                border: 1.5px solid #22C55E;
-                border-radius: 10px;
-            }
-        """)
-        toast_layout = QHBoxLayout(self.toast_banner)
-        toast_layout.setContentsMargins(14, 10, 14, 10)
-        toast_layout.setSpacing(10)
-
-        toast_icon = QLabel()
-        toast_icon.setPixmap(get_icon("fa5s.check-circle", color="#22C55E").pixmap(18, 18))
-        toast_icon.setStyleSheet("background: transparent; border: none;")
-        self.lbl_toast = QLabel(tr("settings.toast_saved", "Preferencias guardadas exitosamente en config/user_settings.json"))
-        self.lbl_toast.setStyleSheet(
-            "color: #22C55E; font-size: 9.5pt; font-weight: 700; background: transparent; border: none;"
-        )
-        toast_layout.addWidget(toast_icon)
-        toast_layout.addWidget(self.lbl_toast, 1)
-        self.toast_banner.hide()
-        layout.addWidget(self.toast_banner)
-
         # Estilo común para comboboxes
         init_dark = get_resolved_theme() == "dark"
         self.combo_style = f"""
@@ -203,7 +178,7 @@ class SettingsPanel(BasePanel):
                 border-radius: 7px;
                 color: {'#FFFFFF' if init_dark else '#0F172A'};
                 font-size: 9.5pt;
-                padding: 6px 12px;
+                padding: 6px 28px 6px 12px;
                 min-height: 26px;
             }}
             QComboBox:hover, QComboBox:focus {{
@@ -314,6 +289,7 @@ class SettingsPanel(BasePanel):
         """)
         row_user.addWidget(self.lbl_user_nickname, 1)
         row_user.addWidget(self.input_nickname, 1)
+        self.input_nickname.editingFinished.connect(self._on_nickname_changed)
         sec_user_layout.addLayout(row_user)
 
         layout.addWidget(sec_user)
@@ -346,6 +322,7 @@ class SettingsPanel(BasePanel):
         self.btn_clear_input_dir.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.btn_clear_input_dir.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear_input_dir.clicked.connect(self._clear_input_directory)
+        self.input_input_dir.editingFinished.connect(self._persist_input_directory)
         row_input_dir.addWidget(self.btn_clear_input_dir)
         sec_paths_layout.addLayout(row_input_dir)
 
@@ -416,6 +393,9 @@ class SettingsPanel(BasePanel):
         dir_row, self.input_output_dir, self.btn_browse_general = self._create_dir_picker_row(
             "Ruta de carpeta general...", self._browse_output_directory
         )
+        self.input_output_dir.editingFinished.connect(
+            lambda: self._persist_directory_setting("output_directory", self.input_output_dir, get_default_output_dir())
+        )
         single_dir_layout.addLayout(dir_row)
         sec_paths_layout.addWidget(self.single_dir_container)
 
@@ -433,6 +413,9 @@ class SettingsPanel(BasePanel):
         row_pdf, self.input_cat_pdf, self.btn_browse_pdf = self._create_dir_picker_row(
             "Ruta para PDFs...", self._browse_cat_pdf
         )
+        self.input_cat_pdf.editingFinished.connect(
+            lambda: self._persist_directory_setting("category_pdf_dir", self.input_cat_pdf, get_default_category_dirs()["pdf"])
+        )
         cat_dirs_layout.addLayout(row_pdf)
 
         # Categoría 2: Conversiones
@@ -442,6 +425,9 @@ class SettingsPanel(BasePanel):
         row_conv, self.input_cat_conv, self.btn_browse_conv = self._create_dir_picker_row(
             "Ruta para Conversiones...", self._browse_cat_conv
         )
+        self.input_cat_conv.editingFinished.connect(
+            lambda: self._persist_directory_setting("category_conversion_dir", self.input_cat_conv, get_default_category_dirs()["conversion"])
+        )
         cat_dirs_layout.addLayout(row_conv)
 
         # Categoría 3: Imágenes
@@ -450,6 +436,9 @@ class SettingsPanel(BasePanel):
         cat_dirs_layout.addWidget(self.lbl_cat_img)
         row_img, self.input_cat_img, self.btn_browse_img = self._create_dir_picker_row(
             "Ruta para Imágenes...", self._browse_cat_img
+        )
+        self.input_cat_img.editingFinished.connect(
+            lambda: self._persist_directory_setting("category_image_dir", self.input_cat_img, get_default_category_dirs()["image"])
         )
         cat_dirs_layout.addLayout(row_img)
 
@@ -468,6 +457,7 @@ class SettingsPanel(BasePanel):
         auto_open_text_box.addWidget(self.lbl_auto_open_desc)
 
         self.switch_auto_open = FluentToggleSwitch(self, checked=True)
+        self.switch_auto_open.toggled.connect(self._on_auto_open_toggled)
         auto_open_row.addLayout(auto_open_text_box, 1)
         auto_open_row.addWidget(self.switch_auto_open)
         sec_paths_layout.addLayout(auto_open_row)
@@ -491,6 +481,7 @@ class SettingsPanel(BasePanel):
         self.combo_compression = QComboBox()
         self.combo_compression.setStyleSheet(self.combo_style)
         self._populate_compression_combo()
+        self.combo_compression.currentIndexChanged.connect(self._on_compression_changed)
         row_comp.addWidget(self.lbl_comp, 1)
         row_comp.addWidget(self.combo_compression, 1)
         sec_conv_layout.addLayout(row_comp)
@@ -523,6 +514,7 @@ class SettingsPanel(BasePanel):
         scrub_text_box.addWidget(self.lbl_scrub_desc)
 
         self.chk_scrub_metadata = FluentToggleSwitch(self, checked=False)
+        self.chk_scrub_metadata.toggled.connect(self._on_scrub_metadata_toggled)
         scrub_row.addLayout(scrub_text_box, 1)
         scrub_row.addWidget(self.chk_scrub_metadata)
         sec_priv_layout.addLayout(scrub_row)
@@ -548,34 +540,35 @@ class SettingsPanel(BasePanel):
         beta_text_box.addWidget(self.lbl_beta_desc)
 
         self.chk_beta_features = FluentToggleSwitch(self, checked=False)
+        self.chk_beta_features.toggled.connect(self._on_beta_features_toggled)
         beta_row.addLayout(beta_text_box, 1)
         beta_row.addWidget(self.chk_beta_features)
         sec_priv_layout.addLayout(beta_row)
 
         layout.addWidget(sec_priv)
-
-        # ══════════════════════════════════════════════════════════════════════
-        # BOTÓN GUARDAR PREFERENCIAS
-        # ══════════════════════════════════════════════════════════════════════
-        btn_row = QHBoxLayout()
-        self.lbl_config_file = QLabel(tr("settings.lbl_config_file", f"Archivo de configuración: {settings_manager.config_path}", path=settings_manager.config_path))
-        self.lbl_config_file.setStyleSheet("color: #64748B; font-size: 8pt; background: transparent; border: none;")
-        btn_row.addWidget(self.lbl_config_file, 1)
-
-        self.btn_save = QPushButton(tr("buttons.save_preferences", "Guardar Preferencias"))
-        self.btn_save.setIcon(get_icon("fa5s.save", color="#FFFFFF"))
-        self.btn_save.setMinimumHeight(40)
-        self.btn_save.setMinimumWidth(230)
-        self.btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_save.setStyleSheet(get_accent_button_style(ACCENT))
-        self.btn_save.clicked.connect(self.save_preferences)
-        btn_row.addWidget(self.btn_save)
-
-        layout.addLayout(btn_row)
         layout.addStretch()
 
         scroll.setWidget(container)
         outer_layout.addWidget(scroll)
+
+        # === Cápsula / Toast flotante en esquina inferior derecha (fuera del QScrollArea) ===
+        self.toast_banner = QFrame(self)
+        self.toast_banner.setObjectName("toast_success")
+        self.toast_banner.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        toast_layout = QHBoxLayout(self.toast_banner)
+        toast_layout.setContentsMargins(12, 8, 14, 8)
+        toast_layout.setSpacing(8)
+
+        self.toast_icon = QLabel()
+        self.toast_icon.setPixmap(get_icon("fa5s.check-circle", color="#22C55E").pixmap(15, 15))
+        self.toast_icon.setStyleSheet("background: transparent; border: none;")
+        self.lbl_toast = QLabel(tr("settings.toast_saved", "Ajuste guardado"))
+        self.lbl_toast.setStyleSheet(
+            "color: #22C55E; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
+        )
+        toast_layout.addWidget(self.toast_icon)
+        toast_layout.addWidget(self.lbl_toast)
+        self.toast_banner.hide()
 
     def _create_section_card(self, icon_name: str, title_text: str, desc_text: str) -> tuple[QFrame, QLabel, QLabel]:
         card = QFrame()
@@ -697,8 +690,8 @@ class SettingsPanel(BasePanel):
         self.lbl_title.setText(tr("settings.title", "Configuración y Preferencias"))
         self.lbl_subtitle.setText(tr(
             "settings.subtitle",
-            "Personaliza el idioma, directorio de salida, márgenes de conversión, compresión predeterminada y políticas de privacidad. "
-            "Los cambios se almacenan localmente en config/user_settings.json."
+            "Personaliza el idioma, las carpetas de trabajo, la compresión predeterminada y las políticas de privacidad. "
+            "Los cambios se guardan automáticamente."
         ))
         self.btn_restore_defaults.setText(tr("buttons.restore_defaults", "Restaurar Valores por Defecto"))
 
@@ -761,39 +754,129 @@ class SettingsPanel(BasePanel):
         self.lbl_beta_title.setText(tr("settings.lbl_beta_title", "Habilitar funciones experimentales (Beta)"))
         self.lbl_beta_desc.setText(tr("settings.lbl_beta_desc", "Activa herramientas en desarrollo como el Reconocimiento Óptico de Caracteres (OCR)."))
 
-        # Pie
-        self.lbl_config_file.setText(tr("settings.lbl_config_file", f"Archivo de configuración: {settings_manager.config_path}", path=settings_manager.config_path))
-        self.btn_save.setText(tr("buttons.save_preferences", "Guardar Preferencias"))
-
     def _on_language_selection_changed(self, index: int):
         """Manejador reactivo para cambio en el combo de idioma."""
+        if self._loading:
+            return
         selected_lang = self.combo_language.currentData()
         if not selected_lang:
             return
-        # Persistir en JSON inmediatamente
+        if selected_lang == settings_manager.language and selected_lang == i18n.current_language:
+            return
         settings_manager.set("language", selected_lang, save_now=True)
-        # Activar el nuevo idioma en el gestor i18n
         i18n.set_language(selected_lang)
-        # Emitir señal de configuración actualizada para MainWindow
         self.settings_saved.emit(settings_manager.get_all())
-        # Notificación toast en tiempo real
-        self._show_toast(tr("settings.toast_lang_changed", "Idioma actualizado correctamente"))
+        self._show_toast(tr("settings.toast_lang_changed", "Idioma actualizado"))
 
     def _on_theme_selection_changed(self, index: int):
         """Manejador reactivo para cambio en el combo de tema visual."""
+        if self._loading:
+            return
         selected_theme = self.combo_theme.currentData()
         if not selected_theme:
+            return
+        if selected_theme == settings_manager.theme:
             return
         settings_manager.set("theme", selected_theme, save_now=True)
         from utils.theme import set_current_theme
         set_current_theme(selected_theme)
         self.settings_saved.emit(settings_manager.get_all())
-        self._show_toast(tr("settings.toast_theme_changed", "Tema visual actualizado correctamente"))
+        self._show_toast(tr("settings.toast_theme_changed", "Tema visual actualizado"))
+
+    def _on_nickname_changed(self):
+        if self._loading:
+            return
+        nick = self.input_nickname.text().strip()
+        if nick == settings_manager.user_nickname:
+            return
+        settings_manager.set_user_nickname(nick, save_now=True)
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
 
     def _on_output_mode_changed(self):
         is_single = self.radio_mode_single.isChecked()
         self.single_dir_container.setVisible(is_single)
         self.category_dirs_container.setVisible(not is_single)
+        if self._loading:
+            return
+        new_mode = "single" if is_single else "by_category"
+        if new_mode == settings_manager.output_mode:
+            return
+        settings_manager.set("output_mode", new_mode, save_now=True)
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
+
+    def _persist_input_directory(self):
+        if self._loading:
+            return
+        raw = self.input_input_dir.text().strip()
+        cleaned = os.path.normpath(raw) if raw else ""
+        if cleaned != raw:
+            self.input_input_dir.setText(cleaned)
+        if cleaned == settings_manager.input_directory:
+            return
+        settings_manager.set_input_directory(cleaned, save_now=True)
+        # Reiniciar carpeta en memoria de sesión para que el siguiente QFileDialog use la nueva ruta
+        reset_last_open_dir()
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
+
+    def _persist_directory_setting(self, key: str, line_edit: QLineEdit, fallback: str):
+        if self._loading:
+            return
+        raw = line_edit.text().strip()
+        target = os.path.normpath(raw) if raw else fallback
+        if line_edit.text().strip() != target:
+            line_edit.setText(target)
+        if settings_manager.get(key) == target:
+            return
+        try:
+            os.makedirs(target, exist_ok=True)
+        except Exception:
+            pass
+        settings_manager.set(key, target, save_now=True)
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
+
+    def _on_auto_open_toggled(self, checked: bool):
+        if self._loading:
+            return
+        val = bool(checked)
+        if val == settings_manager.auto_open_output:
+            return
+        settings_manager.set("auto_open_output", val, save_now=True)
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
+
+    def _on_compression_changed(self, _index: int):
+        if self._loading:
+            return
+        val = self.combo_compression.currentData()
+        if not val or val == settings_manager.default_compression_ratio:
+            return
+        settings_manager.set("default_compression_ratio", val, save_now=True)
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
+
+    def _on_scrub_metadata_toggled(self, checked: bool):
+        if self._loading:
+            return
+        val = bool(checked)
+        if val == settings_manager.auto_scrub_metadata:
+            return
+        settings_manager.set("auto_scrub_metadata", val, save_now=True)
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
+
+    def _on_beta_features_toggled(self, checked: bool):
+        if self._loading:
+            return
+        val = bool(checked)
+        if val == settings_manager.enable_beta_features:
+            return
+        settings_manager.set_enable_beta_features(val, save_now=True)
+        self.settings_saved.emit(settings_manager.get_all())
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
 
     def _browse_input_directory(self):
         current_dir = self.input_input_dir.text().strip() or get_default_open_dir()
@@ -802,9 +885,11 @@ class SettingsPanel(BasePanel):
         )
         if chosen:
             self.input_input_dir.setText(os.path.normpath(chosen))
+            self._persist_input_directory()
 
     def _clear_input_directory(self):
         self.input_input_dir.clear()
+        self._persist_input_directory()
 
     def _browse_output_directory(self):
         current_dir = self.input_output_dir.text().strip() or settings_manager.output_directory
@@ -813,6 +898,7 @@ class SettingsPanel(BasePanel):
         )
         if chosen:
             self.input_output_dir.setText(os.path.normpath(chosen))
+            self._persist_directory_setting("output_directory", self.input_output_dir, get_default_output_dir())
 
     def _browse_cat_pdf(self):
         current_dir = self.input_cat_pdf.text().strip() or settings_manager.category_pdf_dir
@@ -821,6 +907,7 @@ class SettingsPanel(BasePanel):
         )
         if chosen:
             self.input_cat_pdf.setText(os.path.normpath(chosen))
+            self._persist_directory_setting("category_pdf_dir", self.input_cat_pdf, get_default_category_dirs()["pdf"])
 
     def _browse_cat_conv(self):
         current_dir = self.input_cat_conv.text().strip() or settings_manager.category_conversion_dir
@@ -829,6 +916,7 @@ class SettingsPanel(BasePanel):
         )
         if chosen:
             self.input_cat_conv.setText(os.path.normpath(chosen))
+            self._persist_directory_setting("category_conversion_dir", self.input_cat_conv, get_default_category_dirs()["conversion"])
 
     def _browse_cat_img(self):
         current_dir = self.input_cat_img.text().strip() or settings_manager.category_image_dir
@@ -837,62 +925,70 @@ class SettingsPanel(BasePanel):
         )
         if chosen:
             self.input_cat_img.setText(os.path.normpath(chosen))
+            self._persist_directory_setting("category_image_dir", self.input_cat_img, get_default_category_dirs()["image"])
 
     def load_from_manager(self):
         """Sincroniza los controles visuales con los valores actuales de SettingsManager."""
-        data = settings_manager.load()
-        cat_defaults = get_default_category_dirs()
+        self._loading = True
+        try:
+            data = settings_manager.load()
+            cat_defaults = get_default_category_dirs()
 
-        # Idioma
-        lang = data.get("language", i18n.current_language)
-        idx_lang = self.combo_language.findData(lang)
-        if idx_lang >= 0:
-            self.combo_language.blockSignals(True)
-            self.combo_language.setCurrentIndex(idx_lang)
-            self.combo_language.blockSignals(False)
+            # Idioma
+            lang = data.get("language", i18n.current_language)
+            idx_lang = self.combo_language.findData(lang)
+            if idx_lang >= 0:
+                self.combo_language.blockSignals(True)
+                self.combo_language.setCurrentIndex(idx_lang)
+                self.combo_language.blockSignals(False)
 
-        # Tema
-        thm = data.get("theme", "dark")
-        idx_thm = self.combo_theme.findData(thm)
-        if idx_thm >= 0:
-            self.combo_theme.blockSignals(True)
-            self.combo_theme.setCurrentIndex(idx_thm)
-            self.combo_theme.blockSignals(False)
+            # Tema
+            thm = data.get("theme", "dark")
+            idx_thm = self.combo_theme.findData(thm)
+            if idx_thm >= 0:
+                self.combo_theme.blockSignals(True)
+                self.combo_theme.setCurrentIndex(idx_thm)
+                self.combo_theme.blockSignals(False)
 
-        mode = data.get("output_mode", "single")
-        if mode == "by_category":
-            self.radio_mode_category.setChecked(True)
-            self.single_dir_container.setVisible(False)
-            self.category_dirs_container.setVisible(True)
-        else:
-            self.radio_mode_single.setChecked(True)
-            self.single_dir_container.setVisible(True)
-            self.category_dirs_container.setVisible(False)
+            mode = data.get("output_mode", "single")
+            if mode == "by_category":
+                self.radio_mode_category.setChecked(True)
+                self.single_dir_container.setVisible(False)
+                self.category_dirs_container.setVisible(True)
+            else:
+                self.radio_mode_single.setChecked(True)
+                self.single_dir_container.setVisible(True)
+                self.category_dirs_container.setVisible(False)
 
-        self.input_input_dir.setText(data.get("input_directory", ""))
-        self.input_output_dir.setText(data.get("output_directory", get_default_output_dir()))
-        self.input_cat_pdf.setText(data.get("category_pdf_dir", cat_defaults["pdf"]))
-        self.input_cat_conv.setText(data.get("category_conversion_dir", cat_defaults["conversion"]))
-        self.input_cat_img.setText(data.get("category_image_dir", cat_defaults["image"]))
+            self.input_input_dir.setText(data.get("input_directory", ""))
+            self.input_output_dir.setText(data.get("output_directory", get_default_output_dir()))
+            self.input_cat_pdf.setText(data.get("category_pdf_dir", cat_defaults["pdf"]))
+            self.input_cat_conv.setText(data.get("category_conversion_dir", cat_defaults["conversion"]))
+            self.input_cat_img.setText(data.get("category_image_dir", cat_defaults["image"]))
 
-        self.switch_auto_open.setChecked(bool(data.get("auto_open_output", True)))
-        if hasattr(self, "input_nickname"):
-            self.input_nickname.setText(data.get("user_nickname", settings_manager.user_nickname))
+            self.switch_auto_open.setChecked(bool(data.get("auto_open_output", True)))
+            if hasattr(self, "input_nickname"):
+                self.input_nickname.setText(data.get("user_nickname", settings_manager.user_nickname))
 
-        idx_c = self.combo_compression.findData(data.get("default_compression_ratio", "medium"))
-        if idx_c >= 0:
-            self.combo_compression.setCurrentIndex(idx_c)
+            idx_c = self.combo_compression.findData(data.get("default_compression_ratio", "medium"))
+            if idx_c >= 0:
+                self.combo_compression.blockSignals(True)
+                self.combo_compression.setCurrentIndex(idx_c)
+                self.combo_compression.blockSignals(False)
 
-        self.chk_scrub_metadata.setChecked(bool(data.get("auto_scrub_metadata", False)))
-        self.chk_beta_features.setChecked(bool(data.get("enable_beta_features", False)))
+            self.chk_scrub_metadata.setChecked(bool(data.get("auto_scrub_metadata", False)))
+            self.chk_beta_features.setChecked(bool(data.get("enable_beta_features", False)))
+        finally:
+            self._loading = False
 
     def save_preferences(self):
-        """Guarda las preferencias en config/user_settings.json y muestra notificación verde Verdant (#22C55E)."""
+        """Sincroniza y guarda todas las preferencias actuales (solo re-aplica idioma/tema si cambiaron)."""
         cat_defaults = get_default_category_dirs()
         out_mode = "by_category" if self.radio_mode_category.isChecked() else "single"
 
         in_dir_raw = self.input_input_dir.text().strip()
         in_dir = os.path.normpath(in_dir_raw) if in_dir_raw else ""
+        prev_in_dir = settings_manager.input_directory
 
         out_dir = self.input_output_dir.text().strip() or get_default_output_dir()
         cat_pdf = self.input_cat_pdf.text().strip() or cat_defaults["pdf"]
@@ -907,6 +1003,7 @@ class SettingsPanel(BasePanel):
 
         lang = self.combo_language.currentData() or "es"
         thm = self.combo_theme.currentData() or "dark"
+        prev_theme = settings_manager.theme
         nick = self.input_nickname.text().strip() if hasattr(self, "input_nickname") else ""
         settings_manager.set_user_nickname(nick, save_now=False)
 
@@ -926,26 +1023,56 @@ class SettingsPanel(BasePanel):
             "default_compression_ratio": self.combo_compression.currentData() or "medium",
         }
         settings_manager.update(updated, save_now=True)
-        i18n.set_language(lang)
-        from utils.theme import set_current_theme
-        set_current_theme(thm)
+        if in_dir != prev_in_dir:
+            reset_last_open_dir()
+        if lang != i18n.current_language:
+            i18n.set_language(lang)
+        if thm != prev_theme:
+            from utils.theme import set_current_theme
+            set_current_theme(thm)
         self.settings_saved.emit(updated)
-        self._show_toast(tr("settings.toast_saved", "Preferencias guardadas correctamente en config/user_settings.json"))
+        self._show_toast(tr("settings.toast_saved", "Ajuste guardado"))
 
     def _on_restore_defaults(self):
+        prev_lang = i18n.current_language
+        prev_theme = settings_manager.theme
         settings_manager.reset_defaults()
-        i18n.set_language("es")
-        from utils.theme import set_current_theme
-        set_current_theme("dark")
+        reset_last_open_dir()
+        if prev_lang != "es":
+            i18n.set_language("es")
+        if prev_theme != "dark":
+            from utils.theme import set_current_theme
+            set_current_theme("dark")
         self.load_from_manager()
         self.retranslate_ui()
         self.settings_saved.emit(settings_manager.get_all())
-        self._show_toast(tr("settings.toast_restored", "Valores predeterminados restaurados y guardados en config/user_settings.json"))
+        self._show_toast(tr("settings.toast_restored", "Valores predeterminados restaurados"))
+
+    def _position_toast(self):
+        if not hasattr(self, "toast_banner"):
+            return
+        self.toast_banner.adjustSize()
+        margin = 18
+        x = max(margin, self.width() - self.toast_banner.width() - margin)
+        y = max(margin, self.height() - self.toast_banner.height() - margin)
+        self.toast_banner.move(x, y)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "toast_banner") and self.toast_banner.isVisible():
+            self._position_toast()
+
+    def closeEvent(self, event):
+        if hasattr(self, "_toast_timer") and self._toast_timer.isActive():
+            self._toast_timer.stop()
+        super().closeEvent(event)
 
     def _show_toast(self, message: str):
         self.lbl_toast.setText(message)
+        self._position_toast()
+        self.toast_banner.raise_()
         self.toast_banner.show()
-        self._toast_timer.start(4000)
+        self._toast_timer.start(2000)
 
     def _hide_toast(self):
         self.toast_banner.hide()
@@ -1030,16 +1157,12 @@ class SettingsPanel(BasePanel):
                     border: 1px solid {cmb_bdr};
                     border-radius: 6px;
                     color: {cmb_txt};
-                    padding: 5px 12px;
+                    padding: 5px 28px 5px 12px;
                     font-size: 9pt;
                     font-weight: 500;
                 }}
                 QComboBox:hover {{
                     border-color: #22C55E;
-                }}
-                QComboBox::drop-down {{
-                    border: none;
-                    width: 24px;
                 }}
                 QComboBox QAbstractItemView {{
                     background-color: {cmb_bg};
@@ -1049,6 +1172,24 @@ class SettingsPanel(BasePanel):
                     selection-color: {'#FFFFFF' if is_dark else '#15803D'};
                 }}
             """)
+
+        if hasattr(self, "toast_banner"):
+            toast_bg = "#143D2A" if is_dark else "#ECFDF5"
+            toast_bdr = "#22C55E" if is_dark else "#16A34A"
+            toast_txt = "#4ADE80" if is_dark else "#15803D"
+            self.toast_banner.setStyleSheet(f"""
+                QFrame#toast_success {{
+                    background-color: {toast_bg};
+                    border: 1.5px solid {toast_bdr};
+                    border-radius: 16px;
+                }}
+            """)
+            if hasattr(self, "lbl_toast"):
+                self.lbl_toast.setStyleSheet(
+                    f"color: {toast_txt}; font-size: 9pt; font-weight: 600; background: transparent; border: none;"
+                )
+            if hasattr(self, "toast_icon"):
+                self.toast_icon.setPixmap(get_icon("fa5s.check-circle", color=toast_bdr).pixmap(15, 15))
 
         for btn in self._browse_buttons:
             btn.setStyleSheet(f"""

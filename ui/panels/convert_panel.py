@@ -509,7 +509,7 @@ class AnyToPdfView(QWidget):
                         border-radius: 6px;
                         color: {cmb_txt};
                         font-size: 8.5pt;
-                        padding: 4px 10px;
+                        padding: 4px 28px 4px 10px;
                         min-height: 24px;
                     }}
                     QComboBox:hover, QComboBox:focus {{ border-color: #22C55E; }}
@@ -593,7 +593,7 @@ class AnyToPdfView(QWidget):
                         border-radius: 6px;
                         color: {cmb_txt};
                         font-size: 8.5pt;
-                        padding: 4px 10px;
+                        padding: 4px 28px 4px 10px;
                         min-height: 24px;
                     }}
                     QComboBox:hover, QComboBox:focus {{ border-color: #22C55E; }}

@@ -16,13 +16,15 @@ try:
 except ImportError:
     fitz = None
 
-from PySide6.QtCore import QPointF
+from PySide6.QtCore import QPointF, QSize
+from PySide6.QtGui import QColor
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtPdfWidgets import QPdfView
+from PySide6.QtPrintSupport import QPrinter, QPrintDialog
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 from ui.main_window import MainWindow
-from ui.panels.viewer_panel import ViewerPanel
+from ui.panels.viewer_panel import ViewerPanel, THUMBNAIL_BATCH_SIZE
 from ui.lazy_panel_factory import LazyPanelFactory
 
 
@@ -377,3 +379,169 @@ class TestViewerPanel:
 
         assert viewer._rotated_temp_file is None
         assert not os.path.exists(win_temp)
+
+    def test_viewer_print_button_state_and_no_doc_feedback(self, qapp, sample_viewer_pdf, monkeypatch):
+        """El botón imprimir inicia deshabilitado, se habilita al cargar, se deshabilita al cerrar y da feedback sin doc."""
+        infos = []
+        monkeypatch.setattr(QMessageBox, "information", lambda *args, **kwargs: infos.append(args))
+
+        panel = ViewerPanel()
+        try:
+            assert hasattr(panel, "btn_print")
+            assert panel.btn_print.isEnabled() is False
+
+            panel._print_document()
+            assert len(infos) == 1
+
+            panel._load_file(sample_viewer_pdf)
+            assert panel.btn_print.isEnabled() is True
+
+            panel.close_document()
+            assert panel.btn_print.isEnabled() is False
+        finally:
+            panel.close_document()
+
+    def test_viewer_print_document_range_copies_and_rotated_source(
+        self, qapp, sample_viewer_pdf, temp_viewer_dir, monkeypatch
+    ):
+        """Imprime vía QPrinter(PdfFormat) respetando rango de páginas, copias y archivo temporal rotado sin bloquear handles."""
+        out_print_pdf = os.path.join(temp_viewer_dir, "printed_output.pdf")
+        warnings = []
+        monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: warnings.append(args))
+
+        class FakePrintDialog:
+            DialogCode = QPrintDialog.DialogCode
+            PrintDialogOption = QPrintDialog.PrintDialogOption
+
+            def __init__(self, printer, parent=None):
+                self._printer = printer
+
+            def setWindowTitle(self, title):
+                pass
+
+            def setOption(self, option, on=True):
+                pass
+
+            def setMinMax(self, min_p, max_p):
+                pass
+
+            def setFromTo(self, from_p, to_p):
+                pass
+
+            def exec(self):
+                self._printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+                self._printer.setOutputFileName(out_print_pdf)
+                self._printer.setPrintRange(QPrinter.PrintRange.PageRange)
+                self._printer.setFromTo(2, 3)
+                self._printer.setCopyCount(2)
+                return QPrintDialog.DialogCode.Accepted
+
+        monkeypatch.setattr("ui.panels.viewer_panel.QPrintDialog", FakePrintDialog)
+
+        panel = ViewerPanel()
+        try:
+            panel._load_file(sample_viewer_pdf)
+            panel._rotate_view()
+            rotated_path = panel._rotated_temp_file
+            assert rotated_path is not None and os.path.exists(rotated_path)
+
+            panel._print_document()
+
+            assert not warnings, f"Advertencia inesperada al imprimir: {warnings}"
+            assert os.path.exists(out_print_pdf)
+            with fitz.open(out_print_pdf) as printed_doc:
+                # 2 páginas en rango (2..3) * 2 copias = 4 páginas impresas
+                assert len(printed_doc) == 4
+        finally:
+            panel.close_document()
+
+        # Verificar que no quedaron handles bloqueados sobre el temporal rotado
+        assert not os.path.exists(rotated_path)
+
+    def test_viewer_thumbnails_have_white_background(self, qapp, sample_viewer_pdf):
+        """Las miniaturas deben componerse sobre fondo blanco sólido (#FFFFFF) sin transparencia oscura."""
+        panel = ViewerPanel()
+        try:
+            panel._load_file(sample_viewer_pdf)
+            assert panel.list_thumbnails.count() == 3
+
+            item = panel.list_thumbnails.item(0)
+            pm = item.icon().pixmap(QSize(100, 140))
+            assert not pm.isNull()
+            img = pm.toImage()
+            # Esquina superior izquierda (zona de margen sin texto) debe ser blanca opaca
+            corner = img.pixelColor(2, 2)
+            assert (corner.red(), corner.green(), corner.blue(), corner.alpha()) == (255, 255, 255, 255)
+        finally:
+            panel.close_document()
+
+    def test_viewer_thumbnails_progressive_batch_loading_and_cancellation(
+        self, qapp, temp_viewer_dir
+    ):
+        """PDFs extensos cargan miniaturas por lotes vía QTimer y cancelan limpiamente al cambiar de documento."""
+        long_pdf = os.path.join(temp_viewer_dir, "largo_20p.pdf")
+        doc = fitz.open()
+        for i in range(20):
+            p = doc.new_page(width=400, height=560)
+            p.insert_text(fitz.Point(40, 60), f"Pagina {i + 1}", fontsize=12)
+        doc.save(long_pdf)
+        doc.close()
+
+        short_pdf = os.path.join(temp_viewer_dir, "corto_2p.pdf")
+        doc2 = fitz.open()
+        for i in range(2):
+            p = doc2.new_page(width=400, height=560)
+            p.insert_text(fitz.Point(40, 60), f"Corto {i + 1}", fontsize=12)
+        doc2.save(short_pdf)
+        doc2.close()
+
+        panel = ViewerPanel()
+        try:
+            # 1. Carga progresiva completa de 20 páginas
+            panel._load_file(long_pdf)
+            assert panel.list_thumbnails.count() == THUMBNAIL_BATCH_SIZE
+            assert panel._thumb_timer.isActive() is True
+
+            for _ in range(40):
+                QTest.qWait(15)
+                if not panel._thumb_timer.isActive():
+                    break
+
+            assert panel.list_thumbnails.count() == 20
+            assert panel._thumb_timer.isActive() is False
+
+            # 2. Cancelación limpia al cambiar de documento a mitad de carga
+            panel._load_file(long_pdf)
+            assert panel._thumb_timer.isActive() is True
+            gen_before = panel._thumb_generation
+
+            panel._load_file(short_pdf)
+            QTest.qWait(50)
+
+            assert panel._thumb_generation > gen_before
+            assert panel._thumb_timer.isActive() is False
+            assert panel.list_thumbnails.count() == 2
+        finally:
+            panel.close_document()
+
+    def test_no_stale_tesseract_copy_in_viewer_and_tool_description(self, qapp, sample_viewer_pdf, monkeypatch):
+        """Verifica que el mensaje OCR del visor y la descripción de ocr_pdf_document no mencionen Tesseract."""
+        infos = []
+        monkeypatch.setattr(QMessageBox, "information", lambda *args, **kwargs: infos.append(args))
+
+        panel = ViewerPanel()
+        try:
+            panel._load_file(sample_viewer_pdf)
+            monkeypatch.setattr(panel, "_ocr_available", lambda: False)
+            panel._start_ocr()
+            assert len(infos) == 1
+            msg = str(infos[0])
+            assert "tesseract" not in msg.lower()
+            assert "windows" in msg.lower()
+        finally:
+            panel.close_document()
+
+        import inspect
+        import core.tools.pdf_image_tools as pit
+        src = inspect.getsource(pit)
+        assert "tesseract" not in src.lower()

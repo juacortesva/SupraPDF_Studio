@@ -510,7 +510,12 @@
       "tooltip_prev_match": "Предыдущее совпадение (Shift+F3)",
       "tooltip_next_match": "Следующее совпадение (F3 или Enter)",
       "tooltip_close_search": "Закрыть строку поиска (Esc)",
-      "ocr_no_doc": "Сначала откройте PDF для распознавания текста."
+      "ocr_no_doc": "Сначала откройте PDF для распознавания текста.",
+      "tooltip_print": "Печать документа (Ctrl+P)",
+      "print_title": "Печать",
+      "print_dialog_title": "Печать PDF-документа",
+      "print_no_doc": "Сначала откройте PDF-документ для печати.",
+      "print_error": "Не удалось распечатать документ."
     }
   },
   "home": {

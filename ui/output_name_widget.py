@@ -16,6 +16,7 @@ import qtawesome as qta
 from core.config import get_default_output_dir
 from core.settings_manager import settings_manager
 from core.i18n import tr, i18n
+from utils.helpers import get_unique_output_path
 from utils.theme import get_resolved_theme, theme_manager
 
 
@@ -331,4 +332,4 @@ class SmartOutputNameWidget(QWidget):
             os.makedirs(target_dir, exist_ok=True)
             return target_dir
 
-        return os.path.join(base_dir, fname)
+        return get_unique_output_path(os.path.join(base_dir, fname))

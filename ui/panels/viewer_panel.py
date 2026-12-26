@@ -28,6 +28,7 @@ from PySide6.QtPdf import (
     QPdfDocument, QPdfPageNavigator, QPdfSearchModel, QPdfBookmarkModel
 )
 from PySide6.QtPdfWidgets import QPdfView
+from PySide6.QtPrintSupport import QPrinter, QPrintDialog
 import qtawesome as qta
 
 from ui.panels.base_panel import BasePanel
@@ -46,6 +47,8 @@ ACCENT = TOOL_COLORS.get("viewer", "#22C55E")  # Verde Esmeralda Onyx
 # Debounce de la búsqueda y tiempo tras el cual se declara «Sin coincidencias»
 SEARCH_DEBOUNCE_MS = 300
 SEARCH_SETTLE_MS = 700
+# Lote de miniaturas por tick de QTimer para no bloquear la UI en PDFs extensos
+THUMBNAIL_BATCH_SIZE = 8
 
 
 class _SelectionOverlay(QWidget):
@@ -107,6 +110,14 @@ class ViewerPanel(BasePanel):
         # OCR en segundo plano
         self._ocr_worker: Optional[PDFWorker] = None
         self._ocr_output: Optional[str] = None
+
+        # Carga progresiva de miniaturas por lotes con token de generación
+        self._thumb_generation: int = 0
+        self._thumb_next_page: int = 0
+        self._thumb_total_pages: int = 0
+        self._thumb_timer = QTimer(self)
+        self._thumb_timer.setInterval(0)
+        self._thumb_timer.timeout.connect(self._load_next_thumbnail_batch)
 
         # Componentes base del motor QtPdf
         self.pdf_document = QPdfDocument(self)
@@ -314,6 +325,14 @@ class ViewerPanel(BasePanel):
         self.btn_toggle_search.clicked.connect(self._toggle_search_bar)
         tb_layout.addWidget(self.btn_toggle_search)
 
+        # Imprimir
+        self.btn_print = QToolButton()
+        self.btn_print.setIcon(qta.icon("fa5s.print", color="#CBD5E1"))
+        self.btn_print.setToolTip(tr("panels.viewer.tooltip_print", "Imprimir documento (Ctrl+P)"))
+        self.btn_print.setEnabled(False)
+        self.btn_print.clicked.connect(self._print_document)
+        tb_layout.addWidget(self.btn_print)
+
         tb_layout.addWidget(self._create_v_separator())
 
         # OCR: reconocer texto en documentos escaneados (Requisito F07)
@@ -472,11 +491,13 @@ class ViewerPanel(BasePanel):
         QShortcut(QKeySequence.ZoomIn, self, self._zoom_in)
         QShortcut(QKeySequence.ZoomOut, self, self._zoom_out)
 
-        # Copiado nativo de texto seleccionado (Ctrl+C) y selección de la página actual (Ctrl+A)
+        # Copiado nativo de texto seleccionado (Ctrl+C), selección de página (Ctrl+A) e impresión (Ctrl+P)
         sc_copy = QShortcut(QKeySequence.StandardKey.Copy, self, self._copy_selection)
         sc_copy.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         sc_all = QShortcut(QKeySequence.StandardKey.SelectAll, self, self._select_all_page_text)
         sc_all.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        sc_print = QShortcut(QKeySequence.StandardKey.Print, self, self._print_document)
+        sc_print.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 
     def _create_v_separator(self) -> QFrame:
         sep = QFrame()
@@ -506,7 +527,9 @@ class ViewerPanel(BasePanel):
 
         try:
             # Paso 0 (Reseteo preventivo): limpiar barra de búsqueda, abortar búsquedas en curso,
-            # vaciar resultados/rectángulos del documento anterior y desacoplar modelos C++
+            # cancelar carga de miniaturas pendiente, vaciar resultados/rectángulos del documento anterior
+            # y desacoplar modelos C++
+            self._cancel_thumbnail_loading()
             self._reset_search_state(clear_input=True)
             self._clear_selection()
 
@@ -529,9 +552,11 @@ class ViewerPanel(BasePanel):
             self.bookmark_model.setDocument(self.pdf_document)
 
             if self.pdf_document.status() != QPdfDocument.Status.Ready:
+                self.btn_print.setEnabled(False)
                 QMessageBox.critical(self, "Error de Lectura", f"No se pudo cargar el archivo PDF:\n'{path}'")
                 return
 
+            self.btn_print.setEnabled(True)
             total_pages = self.pdf_document.pageCount()
             self.spin_page.setMaximum(total_pages)
             self.lbl_total_pages.setText(f"/ {total_pages}")
@@ -713,6 +738,7 @@ class ViewerPanel(BasePanel):
         zoom_factor = self.pdf_view.zoomFactor()
         page_mode = self.pdf_view.pageMode()
 
+        self._cancel_thumbnail_loading()
         self._reset_search_state(clear_input=False)
         self._clear_selection()
         self.pdf_view.setSearchModel(None)
@@ -1127,9 +1153,10 @@ class ViewerPanel(BasePanel):
             return
         if not self._ocr_available():
             QMessageBox.information(
-                self, "OCR no disponible",
-                "No se encontró Tesseract OCR en este equipo.\n"
-                "Instálalo o configura su ruta en Ajustes para reconocer texto en documentos escaneados.",
+                self,
+                "OCR no disponible",
+                "El motor OCR nativo de Windows (Windows.Media.Ocr / WinRT) no está disponible en este equipo.\n"
+                "Verifica que los paquetes de idioma de Windows estén instalados para reconocer texto en documentos escaneados.",
             )
             return
 
@@ -1158,6 +1185,117 @@ class ViewerPanel(BasePanel):
             worker.wait(3000)
 
     # ══════════════════════════════════════════════════════════════════════════
+    # IMPRESIÓN NATIVA DEL DOCUMENTO (QPrinter + QPrintDialog)
+    # ══════════════════════════════════════════════════════════════════════════
+
+    def _print_document(self):
+        """Imprime el documento activo (incluyendo rotación temporal si aplica) vía QPrinter y QPrintDialog."""
+        active_path = self._rotated_temp_file or self._current_file
+        if not active_path or not os.path.exists(active_path):
+            QMessageBox.information(
+                self,
+                tr("panels.viewer.print_title", "Imprimir"),
+                tr("panels.viewer.print_no_doc", "Abre primero un documento PDF para imprimir."),
+            )
+            return
+
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        total_pages = self.pdf_document.pageCount()
+        dialog = QPrintDialog(printer, self)
+        dialog.setWindowTitle(tr("panels.viewer.print_dialog_title", "Imprimir documento PDF"))
+        dialog.setOption(QPrintDialog.PrintDialogOption.PrintPageRange, True)
+        dialog.setOption(QPrintDialog.PrintDialogOption.PrintCurrentPage, True)
+        if total_pages > 0:
+            dialog.setMinMax(1, total_pages)
+            dialog.setFromTo(1, total_pages)
+
+        if dialog.exec() != QPrintDialog.DialogCode.Accepted:
+            return
+
+        import pymupdf as fitz
+
+        doc = None
+        painter = QPainter()
+        try:
+            doc = fitz.open(active_path)
+            doc_pages = len(doc)
+            if doc_pages == 0:
+                return
+
+            print_range = printer.printRange()
+            if print_range == QPrinter.PrintRange.PageRange:
+                from_page = max(1, printer.fromPage() or 1)
+                to_page = min(doc_pages, printer.toPage() or doc_pages)
+                if from_page > to_page:
+                    from_page, to_page = to_page, from_page
+                page_indices = list(range(from_page - 1, to_page))
+            elif print_range == QPrinter.PrintRange.CurrentPage:
+                curr = self.navigator.currentPage()
+                page_indices = [curr] if 0 <= curr < doc_pages else [0]
+            else:
+                page_indices = list(range(doc_pages))
+
+            if not page_indices:
+                return
+
+            copies = max(1, printer.copyCount())
+            manual_copies = 1 if printer.supportsMultipleCopies() else copies
+            if manual_copies > 1:
+                if printer.collateCopies():
+                    pages_to_render = page_indices * manual_copies
+                else:
+                    pages_to_render = [idx for idx in page_indices for _ in range(manual_copies)]
+            else:
+                pages_to_render = page_indices
+
+            if not painter.begin(printer):
+                QMessageBox.warning(
+                    self,
+                    tr("panels.viewer.print_title", "Imprimir"),
+                    tr("panels.viewer.print_error", "No se pudo imprimir el documento."),
+                )
+                return
+
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            dpi = max(150, min(printer.resolution() or 300, 300))
+            zoom = dpi / 72.0
+            matrix = fitz.Matrix(zoom, zoom)
+
+            for step_idx, page_idx in enumerate(pages_to_render):
+                if step_idx > 0 and not printer.newPage():
+                    break
+                page = doc.load_page(page_idx)
+                pix = page.get_pixmap(matrix=matrix, alpha=False)
+                qimg = QImage(
+                    pix.samples,
+                    pix.width,
+                    pix.height,
+                    pix.stride,
+                    QImage.Format.Format_RGB888,
+                ).copy()
+
+                viewport = painter.viewport()
+                target_size = qimg.size().scaled(
+                    viewport.width(),
+                    viewport.height(),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                )
+                x = (viewport.width() - target_size.width()) / 2.0
+                y = (viewport.height() - target_size.height()) / 2.0
+                painter.drawImage(QRectF(x, y, target_size.width(), target_size.height()), qimg)
+        except Exception as e:
+            QMessageBox.warning(
+                self,
+                tr("panels.viewer.print_title", "Imprimir"),
+                f"{tr('panels.viewer.print_error', 'No se pudo imprimir el documento.')}\n{e}",
+            )
+        finally:
+            if painter.isActive():
+                painter.end()
+            if doc is not None:
+                doc.close()
+
+    # ══════════════════════════════════════════════════════════════════════════
     # PANEL LATERAL: MARCADORES Y MINIATURAS
     # ══════════════════════════════════════════════════════════════════════════
 
@@ -1171,18 +1309,74 @@ class ViewerPanel(BasePanel):
         if page is not None and page >= 0:
             self.navigator.jump(page, loc if isinstance(loc, QPointF) else QPointF())
 
+    def _cancel_thumbnail_loading(self) -> None:
+        """Detiene cualquier carga progresiva de miniaturas en curso e invalida su token."""
+        self._thumb_generation += 1
+        if hasattr(self, "_thumb_timer") and self._thumb_timer is not None:
+            self._thumb_timer.stop()
+        self._thumb_next_page = 0
+        self._thumb_total_pages = 0
+
+    def _render_thumbnail_pixmap(self, page_idx: int) -> Optional[QPixmap]:
+        """Renderiza una miniatura compuesta sobre lienzo blanco (#FFFFFF) para evitar páginas oscuras."""
+        img = self.pdf_document.render(page_idx, QSize(100, 140))
+        if img.isNull():
+            return None
+        canvas = QImage(img.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        canvas.fill(QColor("#FFFFFF"))
+        painter = QPainter(canvas)
+        painter.drawImage(0, 0, img)
+        painter.end()
+        return QPixmap.fromImage(canvas)
+
     def _populate_thumbnails(self):
-        """Genera miniaturas nativas para navegación visual rápida."""
+        """Inicia la carga progresiva de miniaturas por lotes con QTimer sin bloquear la UI."""
+        self._cancel_thumbnail_loading()
         self.list_thumbnails.clear()
         total = self.pdf_document.pageCount()
-        for i in range(total):
-            # Renderizado nativo a imagen compacta
-            img = self.pdf_document.render(i, QSize(100, 140))
-            if not img.isNull():
-                pix = QPixmap.fromImage(img)
+        if total <= 0:
+            return
+
+        self._thumb_total_pages = total
+        self._thumb_next_page = 0
+        gen = self._thumb_generation
+
+        # Primer lote inmediato; el resto se encadena progresivamente vía QTimer
+        self._load_thumbnail_batch(gen)
+        if self._thumb_generation == gen and self._thumb_next_page < self._thumb_total_pages:
+            self._thumb_timer.start()
+
+    def _load_next_thumbnail_batch(self):
+        """Renderiza el siguiente lote programado por el QTimer."""
+        gen = self._thumb_generation
+        self._load_thumbnail_batch(gen)
+        if self._thumb_generation != gen or self._thumb_next_page >= self._thumb_total_pages:
+            self._thumb_timer.stop()
+
+    def _load_thumbnail_batch(self, generation: int):
+        """Renderiza hasta THUMBNAIL_BATCH_SIZE miniaturas si el token de generación sigue vigente."""
+        if generation != self._thumb_generation or not self._document_ready():
+            self._thumb_timer.stop()
+            return
+
+        end_idx = min(self._thumb_next_page + THUMBNAIL_BATCH_SIZE, self._thumb_total_pages)
+        current_page = self.navigator.currentPage()
+
+        for i in range(self._thumb_next_page, end_idx):
+            if generation != self._thumb_generation:
+                return
+            pix = self._render_thumbnail_pixmap(i)
+            if pix is not None:
                 item = QListWidgetItem(QIcon(pix), f"Pág. {i + 1}")
                 item.setData(Qt.ItemDataRole.UserRole, i)
                 self.list_thumbnails.addItem(item)
+
+        self._thumb_next_page = end_idx
+
+        if 0 <= current_page < self.list_thumbnails.count():
+            self.list_thumbnails.blockSignals(True)
+            self.list_thumbnails.setCurrentRow(current_page)
+            self.list_thumbnails.blockSignals(False)
 
     def _on_thumbnail_clicked(self, item: QListWidgetItem):
         page_idx = item.data(Qt.ItemDataRole.UserRole)
@@ -1238,6 +1432,8 @@ class ViewerPanel(BasePanel):
             self.btn_zoom_reset.setToolTip(tr("panels.viewer.tooltip_zoom_reset", "Restablecer zoom al 100%"))
         if hasattr(self, "btn_toggle_search"):
             self.btn_toggle_search.setToolTip(tr("panels.viewer.tooltip_search", "Buscar texto en documento (Ctrl+F)"))
+        if hasattr(self, "btn_print"):
+            self.btn_print.setToolTip(tr("panels.viewer.tooltip_print", "Imprimir documento (Ctrl+P)"))
         if hasattr(self, "btn_ocr"):
             self.btn_ocr.setToolTip(tr("panels.viewer.tooltip_ocr", "Reconocer texto con OCR en este documento"))
         if hasattr(self, "btn_bridge_editor"):
@@ -1378,6 +1574,7 @@ class ViewerPanel(BasePanel):
         self.btn_fit_width.setIcon(qta.icon("fa5s.arrows-alt-h", color=ico_color))
         self.btn_fit_page.setIcon(qta.icon("fa5s.expand", color=ico_color))
         self.btn_toggle_search.setIcon(qta.icon("fa5s.search", color=ico_color))
+        self.btn_print.setIcon(qta.icon("fa5s.print", color=ico_color))
         self.btn_open_another.setIcon(qta.icon("fa5s.folder-open", color=ico_color))
 
         self.btn_prev_match.setIcon(qta.icon("fa5s.chevron-up", color=ico_color))
@@ -1565,6 +1762,7 @@ class ViewerPanel(BasePanel):
     def close_document(self):
         """Cierra el documento y libera los bloqueos de archivo del sistema operativo."""
         self._stop_ocr_worker()
+        self._cancel_thumbnail_loading()
         if hasattr(self, "search_model") and hasattr(self, "lbl_match_count"):
             self._reset_search_state(clear_input=True)
         self._clear_selection()
@@ -1579,6 +1777,8 @@ class ViewerPanel(BasePanel):
         self._current_file = None
         self._rotation_angle = 0
         self._cleanup_rotated_temp()
+        if hasattr(self, "btn_print") and self.btn_print is not None:
+            self.btn_print.setEnabled(False)
 
     def closeEvent(self, event):
         """Limpia recursos, archivos temporales de rotación y cierra el documento."""

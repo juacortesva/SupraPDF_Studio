@@ -52,6 +52,27 @@ def get_output_path(input_path: str, suffix: str, output_dir: str = None) -> str
     return str(parent / output_name)
 
 
+def get_unique_output_path(path: str | Path) -> str:
+    """
+    Evita sobrescribir archivos existentes devolviendo una ruta única.
+    - Si `path` no existe, la devuelve tal cual (como str).
+    - Si ya existe, añade ` (1)`, ` (2)`, ... antes de la extensión (`stem (1).ext`).
+    """
+    p = Path(path)
+    if not p.exists():
+        return str(path)
+
+    parent = p.parent
+    stem = p.stem
+    suffix = p.suffix
+    counter = 1
+    while True:
+        candidate = parent / f"{stem} ({counter}){suffix}"
+        if not candidate.exists():
+            return str(candidate)
+        counter += 1
+
+
 def parse_page_ranges(text: str, max_pages: int) -> list[int]:
     """
     Parsea un string de rangos de páginas (ej: '1-3, 5, 7-9') y

@@ -510,7 +510,12 @@
       "tooltip_prev_match": "Previous match (Shift+F3)",
       "tooltip_next_match": "Next match (F3 or Enter)",
       "tooltip_close_search": "Close search bar (Esc)",
-      "ocr_no_doc": "Open a PDF document first to recognize its text."
+      "ocr_no_doc": "Open a PDF document first to recognize its text.",
+      "tooltip_print": "Print document (Ctrl+P)",
+      "print_title": "Print",
+      "print_dialog_title": "Print PDF Document",
+      "print_no_doc": "Open a PDF document first to print.",
+      "print_error": "Could not print the document."
     }
   },
   "home": {

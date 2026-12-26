@@ -791,7 +791,8 @@
     "msg_load_pdf_first": "You must first load a PDF file in the editor.",
     "msg_cant_delete_single": "You cannot delete the only page of the document.",
     "msg_select_png_first": "Select a PNG image for the watermark.",
-    "more_tools": "More tools"
+    "more_tools": "More tools",
+    "thumbnails_strip": "Thumbnails"
   },
   "ai_capabilities": {
     "dialog_title": "What can I do with the AI Assistant?",

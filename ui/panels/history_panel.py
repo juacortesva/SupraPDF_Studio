@@ -261,10 +261,6 @@ class HistoryPanel(BasePanel):
                 border-radius: 6px;
                 padding: 0px;
                 margin: 0px;
-                min-width: 30px;
-                max-width: 30px;
-                min-height: 30px;
-                max-height: 30px;
             }}
             QPushButton:hover {{
                 border-color: {tokens.accent};
@@ -273,6 +269,7 @@ class HistoryPanel(BasePanel):
             QPushButton::menu-indicator {{
                 image: none;
                 width: 0px;
+                height: 0px;
             }}
         """
 
@@ -338,38 +335,36 @@ class HistoryPanel(BasePanel):
             # 5. Acciones
             actions_cell = QWidget()
             actions_cell.setStyleSheet("background: transparent; border: none;")
-            actions_cell.setFixedHeight(48)
-            actions_cell.setMinimumWidth(92)
             actions_layout = QHBoxLayout(actions_cell)
-            actions_layout.setContentsMargins(6, 0, 6, 0)
-            actions_layout.setSpacing(8)
-            actions_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignHCenter)
+            actions_layout.setContentsMargins(0, 0, 0, 0)
+            actions_layout.setSpacing(6)
+            actions_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
             if out_p and os.path.exists(out_p):
                 btn_open = QPushButton()
                 btn_open.setIcon(get_icon("fa5s.external-link-alt", color="#22C55E"))
-                btn_open.setIconSize(QSize(15, 15))
+                btn_open.setIconSize(QSize(14, 14))
                 btn_open.setToolTip(tr("panels.history.tooltip_open", "Abrir archivo o carpeta"))
-                btn_open.setFixedSize(32, 32)
+                btn_open.setFixedSize(30, 30)
                 btn_open.setCursor(Qt.CursorShape.PointingHandCursor)
                 btn_open.setStyleSheet(action_btn_qss)
                 btn_open.clicked.connect(lambda _checked=False, p=out_p: self._open_path(p))
-                actions_layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignVCenter)
+                actions_layout.addWidget(btn_open, 0, Qt.AlignmentFlag.AlignCenter)
 
                 # Si es un PDF, botón de continuidad unificado (recientes + ...more)
                 if out_p.lower().endswith(".pdf"):
                     btn_cont = QPushButton()
                     cont_icon_col = "#334155" if is_light else "#22C55E"
                     btn_cont.setIcon(get_icon("fa5s.share", color=cont_icon_col))
-                    btn_cont.setIconSize(QSize(15, 15))
+                    btn_cont.setIconSize(QSize(14, 14))
                     btn_cont.setToolTip(
                         tr("panels.history.tooltip_continue", "Continuar procesando en otra herramienta...")
                     )
-                    btn_cont.setFixedSize(32, 32)
+                    btn_cont.setFixedSize(30, 30)
                     btn_cont.setCursor(Qt.CursorShape.PointingHandCursor)
                     btn_cont.setStyleSheet(action_btn_qss)
                     self._attach_continuity_menu(btn_cont, out_p)
-                    actions_layout.addWidget(btn_cont, 0, Qt.AlignmentFlag.AlignVCenter)
+                    actions_layout.addWidget(btn_cont, 0, Qt.AlignmentFlag.AlignCenter)
 
             self.table.setRowHeight(row_idx, 48)
             self.table.setCellWidget(row_idx, 5, actions_cell)

@@ -775,7 +775,8 @@
     "msg_load_pdf_first": "Vous devez d'abord charger un PDF dans l'éditeur.",
     "msg_cant_delete_single": "Vous ne pouvez pas supprimer la seule page du document.",
     "msg_select_png_first": "Sélectionnez une image PNG pour le filigrane.",
-    "more_tools": "Plus d’outils"
+    "more_tools": "Plus d’outils",
+    "thumbnails_strip": "Miniatures"
   },
   "ai_capabilities": {
     "dialog_title": "Que puis-je faire avec l'Assistant IA ?",

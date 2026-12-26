@@ -791,7 +791,8 @@
     "msg_load_pdf_first": "Primero debe cargar un archivo PDF en el editor.",
     "msg_cant_delete_single": "No puedes eliminar la única página del documento.",
     "msg_select_png_first": "Selecciona una imagen PNG para la marca de agua.",
-    "more_tools": "Más herramientas"
+    "more_tools": "Más herramientas",
+    "thumbnails_strip": "Miniaturas"
   },
   "ai_capabilities": {
     "dialog_title": "¿Qué puedo hacer con el Asistente IA?",

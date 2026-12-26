@@ -17,13 +17,15 @@ import os
 from unittest.mock import MagicMock
 
 import pymupdf as fitz
-from PySide6.QtWidgets import QFrame, QGroupBox, QHeaderView, QMessageBox, QPushButton, QScrollArea
+from PySide6.QtCore import QRect
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QFrame, QGroupBox, QHeaderView, QMessageBox, QPushButton, QScrollArea, QStyleOptionViewItem
 
 from core.converter import convert_files_to_separate_pdfs
 from core.i18n import i18n
 from core.settings_manager import settings_manager
 from ui.panels.convert_panel import ConvertPanel, QueueFileRowWidget
-from ui.panels.editor_panel import EditorPanel
+from ui.panels.editor_panel import EditorPanel, ROLE_THUMB_RAW, ThumbnailItemDelegate
 import ui.panels.history_panel as history_panel_module
 from ui.panels.history_panel import HistoryPanel
 from ui.panels.merge_panel import MergePanel
@@ -345,18 +347,23 @@ def test_history_panel_no_vertical_header_no_nested_scroll_and_i18n(qapp, tmp_pa
         assert getattr(cont_menu, "more_menu", None) is not None
         assert cont_menu.more_menu.title() == "...more"
 
-        # 5. Lote B3.5 / B3.6: Columna Acciones con ancho fijo, altura 48px y centrado vertical exacto
+        # 5. Lote B3.5 / B3.6 / B3.7: Columna Acciones con ancho fijo y alineación simétrica exacta
         assert panel.table.horizontalHeader().sectionResizeMode(5) == QHeaderView.ResizeMode.Fixed
         assert panel.table.columnWidth(5) >= 100
         assert panel.table.verticalHeader().defaultSectionSize() >= 46
         assert panel.table.rowHeight(0) == 48
-        assert actions_cell.height() == 48
+        panel.resize(900, 500)
+        panel.show()
+        qapp.processEvents()
+        actions_cell = panel.table.cellWidget(0, 5)
         cm = actions_cell.layout().contentsMargins()
-        assert cm.top() == 0 and cm.bottom() == 0
+        assert (cm.left(), cm.top(), cm.right(), cm.bottom()) == (0, 0, 0, 0)
+        assert actions_cell.layout().spacing() == 6
         action_btns = actions_cell.findChildren(QPushButton)
         assert len(action_btns) == 2
         for btn in action_btns:
-            assert btn.width() == 32 and btn.height() == 32
+            assert btn.width() == 30 and btn.height() == 30
+        assert action_btns[0].y() == action_btns[1].y()
     finally:
         panel.close()
         i18n.set_language(orig_lang)
@@ -521,13 +528,13 @@ def test_merge_panel_per_row_remove_broom_clear_and_reorder(qapp, tmp_path):
 
 
 def test_editor_panel_b35_splitter_tabs_and_onyx_scrollbars(qapp, tmp_path):
-    """EditorPanel usa miniaturas compactas con badge numérico, cinta adaptable con overflow y tabs Onyx."""
+    """EditorPanel: cinta responsiva (estrecho vs amplio), miniaturas proporcionales/escalables/colapsables y tabs Onyx."""
     orig_lang = i18n.current_language
     sample_pdf = _make_sample_pdf(tmp_path / "editor_sample.pdf", pages=2)
     panel = EditorPanel()
     try:
         i18n.set_language("es")
-        assert 135 <= panel.left_pane.minimumWidth() <= 160
+        assert panel.left_pane.minimumWidth() <= 40
         assert panel.center_pane.minimumWidth() >= 350
         assert panel.tools_pane.minimumWidth() >= 360
         assert panel.tools_pane.maximumWidth() >= 440
@@ -541,26 +548,81 @@ def test_editor_panel_b35_splitter_tabs_and_onyx_scrollbars(qapp, tmp_path):
             assert "QScrollBar:vertical" in panel.thumb_list.styleSheet()
             assert "QScrollBar:vertical" in panel.canvas_view.styleSheet()
 
-        # Cargar PDF: miniaturas sin texto "Página N" al costado (solo icono con badge numérico)
+        # Cargar PDF: miniaturas sin texto "Página N" al costado (solo icono/delegado con badge numérico)
         panel._load_file([sample_pdf])
+        panel.view_stack.setCurrentIndex(1)
+        panel.resize(1100, 680)
+        panel.show()
+        qapp.processEvents()
+
         assert panel.thumb_list.count() == 2
         for i in range(2):
             it = panel.thumb_list.item(i)
             assert it.text() == ""
             assert not it.icon().isNull()
-
-        # Cinta adaptable: menú de desbordamiento (⋯) con acciones secundarias y paginación compacta
-        assert hasattr(panel, "btn_tools_overflow")
-        assert panel.btn_tools_overflow.menu() is panel.tools_overflow_menu
-        overflow_actions = [a for a in panel.tools_overflow_menu.actions() if not a.isSeparator()]
-        assert len(overflow_actions) == 4
         assert panel.lbl_current_page.text() == "1 / 2"
 
-        # En una ventana estándar, las 4 pestañas no desbordan el ancho del panel derecho
-        panel.view_stack.setCurrentIndex(1)
-        panel.resize(1100, 680)
-        panel.show()
+        # 1. Cinta responsiva real: ancho estrecho muestra ⋯ solo con desbordados; ancho amplio muestra las 14 en línea
+        assert len(panel._ribbon_entries) == 14
+        panel._update_responsive_ribbon(available_width=320)
         qapp.processEvents()
+        vis_narrow = sum(1 for e in panel._ribbon_entries if not e["widget"].isHidden())
+        ov_narrow = len(panel.tools_overflow_menu.actions())
+        assert not panel.btn_tools_overflow.isHidden()
+        assert vis_narrow < 14
+        assert ov_narrow > 0
+        assert vis_narrow + ov_narrow == 14
+
+        panel._update_responsive_ribbon(available_width=520)
+        qapp.processEvents()
+        vis_wide = sum(1 for e in panel._ribbon_entries if not e["widget"].isHidden())
+        assert vis_wide == 14
+        assert panel.btn_tools_overflow.isHidden()
+        assert len(panel.tools_overflow_menu.actions()) == 0
+
+        # 2. Miniaturas centradas y proporcionales (landscape vs portrait)
+        item_rect = QRect(0, 0, 160, 140)
+        land_pix = QPixmap(200, 100)
+        port_pix = QPixmap(100, 180)
+        r_land = ThumbnailItemDelegate.compute_thumb_rect(item_rect, land_pix)
+        r_port = ThumbnailItemDelegate.compute_thumb_rect(item_rect, port_pix)
+        assert r_land.width() > r_land.height()
+        assert r_port.height() > r_port.width()
+        # Simetría izquierda/derecha exacta (tolerancia máx 1px por redondeo entero)
+        assert abs((r_land.left() - item_rect.left()) - (item_rect.right() - r_land.right())) <= 1
+        assert abs((r_port.left() - item_rect.left()) - (item_rect.right() - r_port.right())) <= 1
+
+        # 3. Escalado dinámico de miniaturas al ensanchar left_pane
+        panel.thumb_list.item(0).setData(ROLE_THUMB_RAW, port_pix)
+        panel.editor_splitter.setSizes([130, 560, 365])
+        panel._on_splitter_moved()
+        qapp.processEvents()
+        opt = QStyleOptionViewItem()
+        opt.widget = panel.thumb_list
+        h_small = panel.thumb_delegate.sizeHint(opt, panel.thumb_list.model().index(0, 0)).height()
+
+        panel.editor_splitter.setSizes([240, 450, 365])
+        panel._on_splitter_moved()
+        qapp.processEvents()
+        h_large = panel.thumb_delegate.sizeHint(opt, panel.thumb_list.model().index(0, 0)).height()
+        assert h_large > h_small
+
+        # 4. Colapsado tipo PowerPoint (< 95px) a listón vertical + clic para re-expandir
+        panel._sync_thumbnails_collapse_state(70)
+        qapp.processEvents()
+        assert panel._thumbs_collapsed is True
+        assert panel.thumbs_expanded_widget.isHidden() is True
+        assert panel.thumbs_collapsed_strip.isHidden() is False
+        assert panel.editor_splitter.sizes()[0] == 34
+
+        panel.thumbs_collapsed_strip.click()
+        qapp.processEvents()
+        assert panel._thumbs_collapsed is False
+        assert panel.thumbs_collapsed_strip.isHidden() is True
+        assert panel.thumbs_expanded_widget.isHidden() is False
+        assert panel.editor_splitter.sizes()[0] >= 145
+
+        # 5. En una ventana estándar, las 4 pestañas no desbordan el ancho del panel derecho
         tb = panel.tool_tabs.tabBar()
         total_tabs_w = sum(tb.tabRect(i).width() for i in range(tb.count()))
         assert total_tabs_w <= panel.tool_tabs.width() + 4, (

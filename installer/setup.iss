@@ -58,7 +58,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "L
 Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "LICENSE_en.txt"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "LICENSE_fr.txt"
 Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"; LicenseFile: "LICENSE_pt.txt"
-Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl,compiler:Languages\ChineseSimplified.isl"; LicenseFile: "LICENSE_zh.txt"
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"; LicenseFile: "LICENSE_zh.txt"
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "LICENSE_ru.txt"
 
 [Tasks]
